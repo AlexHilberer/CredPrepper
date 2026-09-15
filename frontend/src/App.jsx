@@ -1,25 +1,41 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import { useAuth } from './auth.jsx';
+import Status from './components/Status.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import Home from './pages/Home.jsx';
 import ExamList from './pages/ExamList.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
+import Login from './pages/Login.jsx';
 
 export default function App() {
+  const { user, logout } = useAuth();
   return (
     <>
       <header className="app-bar">
         <Link to="/" className="brand">
           exam-preparer
         </Link>
-        <ThemeToggle />
+        <div className="app-bar-actions">
+          {user && (
+            <span className="session">
+              {user.username}
+              <button type="button" className="link-button" onClick={logout}>logout</button>
+            </span>
+          )}
+          <ThemeToggle />
+        </div>
       </header>
       <main className="page">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/:providerSlug" element={<ExamList />} />
-          <Route path="/:providerSlug/:examSlug" element={<ExamRunner />} />
-          <Route path="*" element={<p className="message">Page not found.</p>} />
-        </Routes>
+        {user === undefined && <Status isLoading />}
+        {user === null && <Login />}
+        {user && (
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/:providerSlug" element={<ExamList />} />
+            <Route path="/:providerSlug/:examSlug" element={<ExamRunner />} />
+            <Route path="*" element={<p className="message">Page not found.</p>} />
+          </Routes>
+        )}
       </main>
     </>
   );

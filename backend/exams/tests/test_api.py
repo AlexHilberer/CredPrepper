@@ -1,6 +1,7 @@
 from io import StringIO
 from pathlib import Path
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
@@ -13,6 +14,10 @@ class ApiTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("import_exams", str(FIXTURES), stdout=StringIO())
+        cls.user = get_user_model().objects.create_user("tester", password="password")
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def test_health(self):
         self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok"})

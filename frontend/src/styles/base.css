@@ -65,6 +65,23 @@ h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--f
 .brand::after { content: ':~$'; margin-left: 1px; color: var(--color-primary); }
 .brand:hover { color: var(--color-primary); }
 @keyframes blink { 50% { opacity: 0; } }
+.app-bar-actions { display: flex; align-items: center; gap: 20px; }
+.session { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); font: 0.78rem var(--font-mono); }
+.session .link-button { margin-left: 0; }
+
+.login { max-width: 400px; margin: 64px auto 0; }
+.login h1 { font: 600 2.4rem var(--font-mono); letter-spacing: -0.04em; }
+.login h1::after { content: '_'; color: var(--color-primary); }
+.login-hint { margin: 0 0 24px; color: var(--color-text-muted); font: 0.85rem var(--font-mono); }
+.login-hint::before { content: '# '; color: var(--color-primary); }
+.login-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.login-form label { display: flex; flex-direction: column; gap: 6px; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
+.login-form input {
+  height: 38px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface-2); font: 0.9rem var(--font-mono);
+}
+.login-form input:focus { outline: none; border-color: var(--color-primary); }
+.login-form .button { justify-content: center; }
 
 .theme-toggle { display: flex; gap: 10px; font: 0.78rem var(--font-mono); }
 .theme-toggle button { padding: 0; border: none; background: none; color: var(--color-text-muted); font: inherit; cursor: pointer; }

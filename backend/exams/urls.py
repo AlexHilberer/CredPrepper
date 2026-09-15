@@ -1,9 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import auth_views, views
 
 urlpatterns = [
     path("health/", views.health),
+    path("auth/csrf/", auth_views.CsrfView.as_view()),
+    path("auth/login/", auth_views.LoginView.as_view()),
+    path("auth/logout/", auth_views.LogoutView.as_view()),
+    path("auth/me/", auth_views.MeView.as_view()),
     path("providers/", views.ProviderList.as_view()),
     path("providers/<slug:slug>/exams/", views.ProviderExamList.as_view()),
     path("exams/", views.ExamList.as_view()),

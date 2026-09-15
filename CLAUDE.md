@@ -12,13 +12,13 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
-- **Status:** Iteration 1 done (milestones 1–5): import, read-only API, React UI with all 5 question types.
+- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phase 1 auth done; next phase 2 (Area model, exam/provider fields, admin create).
 
 ## Commands
 
 - **Dev:** `docker compose up --build -d` (db, backend :8000, frontend :5173 with hot reload)
 - **Import data:** `docker compose exec backend python manage.py import_exams /data` (idempotent, ~1 min, keeps `is_retired`)
-- **Admin user:** set `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` in `.env` (copy `.env.example`); the backend creates or updates that user on every start (`ensure_superuser`). Admin: http://localhost:8000/admin/ (Exams: retired toggle; Questions: status, filterable by exam)
+- **Users:** set `DJANGO_SUPERUSER_*` (admin) and `TEST_USER_*` (normal user) in `.env` (copy `.env.example`); the backend creates or updates both on every start (`ensure_users`). Admin: http://localhost:8000/admin/ (Exams: retired toggle; Questions: status, filterable by exam)
 - **Test:** `docker compose exec backend python manage.py test`; `docker compose exec frontend npm test`
 - **New migration:** `docker compose exec backend python manage.py makemigrations exams`
 - **Lockfile:** after editing `frontend/package.json`, run `npm install` in a node:20 container, then rebuild the frontend image
@@ -151,6 +151,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Error handling:** Validate input at system boundaries (CLI args, files, network, external APIs), and trust internal code. Fail fast with specific error types and messages that name the bad value. Keep the cause when wrapping errors. Never swallow errors silently (no empty catch blocks). Catch only what you can handle, and let the rest propagate.
 - **Testing:** Use the test framework the project already uses. Every behavior change comes with a test. Tests are fast, deterministic, offline and independent of each other. Test behavior through public interfaces, not implementation details. Mock only at external boundaries (network, time, filesystem, subprocess).
 - **Visual style:** terminal theme, amber accent: graphite (dark) / warm paper (light), IBM Plex Sans + Plex Mono, shell-style cues (`exam-preparer:~$` brand, `##` headings, `# ` hints, `[tag]` chips, `[x]` toggles), question cards look like terminal windows with a title bar. Deliberately distinct from hilberer.dev; don't copy its teal/dot-grid look.
+- **Auth:** the whole app needs a login. DRF uses session auth with `IsAuthenticated` by default; only `/api/health/` and `/api/auth/*` are public, and `/media/` is behind `login_required`. The frontend `AuthProvider` (`src/auth.jsx`) shows `Login` when there is no session; `api.js` sends `X-CSRFToken` on writes and fires `auth:expired` on 403.
 - **Theme:** dark by default; `ThemeToggle` sets `data-theme` on `<html>` and stores it in `localStorage`; `index.html` applies it before first paint.
 - **Filters:** `GET /api/exams/<slug>/questions/?topic=A&topic=B&context=case_study&context=none` — OR within a key, AND across keys, no param = all; `context` ∈ `scenario|case_study|none` (else 400). Exam detail returns `topics` and `contexts` with counts.
 - **API shape:** questions are served as `{number, type, stem, explanation, answer_text, payload, flags, panel}`; `payload` keeps the source field names (`choices`, `blanks`, `templateMode`, …).
