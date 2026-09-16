@@ -48,7 +48,7 @@ export default function QuestionCard({ question, isRevealedByDefault }) {
       <header className="question-header">
         <span className="question-number">Question {question.number}</span>
         <span className="chip">{TYPE_LABELS[question.type]}</span>
-        {question.topic && <span className="chip chip-muted" title={question.topic}>{question.topic}</span>}
+        {question.area && <span className="chip chip-muted" title={question.area}>{question.area}</span>}
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}

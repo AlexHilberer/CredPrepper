@@ -13,12 +13,12 @@ const CONTEXT_LABELS = { case_study: 'Case studies', scenario: 'Scenarios', none
 
 function filterGroups(exam) {
   const groups = [];
-  if (exam.topics.length > 1) {
+  if (exam.areas.length > 1) {
     groups.push({
-      key: 'topic',
+      key: 'area',
       title: 'Areas',
       unit: 'areas',
-      options: exam.topics.map(topic => ({ value: topic.name, label: topic.name || 'No area', count: topic.count })),
+      options: exam.areas.map(area => ({ value: String(area.id), label: area.name || 'No area', count: area.count })),
     });
   }
   const contexts = exam.contexts.filter(context => context.count > 0);
@@ -38,7 +38,7 @@ export default function ExamRunner() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Number(searchParams.get('page')) || 1;
   const pageSize = Number(searchParams.get('size')) || 25;
-  const filters = { topic: searchParams.getAll('topic'), context: searchParams.getAll('context') };
+  const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
   const filterKey = searchParams.toString();
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(false);
   const exam = useFetch(() => api.exam(examSlug), [examSlug]);

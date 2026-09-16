@@ -12,7 +12,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
-- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phase 1 auth done; next phase 2 (Area model, exam/provider fields, admin create).
+- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth) and 2 (areas, exam/provider fields, admin create, uploads volume) done; next phase 3 (exam landing page, verified-only filter).
 
 ## Commands
 
@@ -133,7 +133,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `exam_questions/<provider>/<exam>/` | Source data: `<exam>.json`, `images/`, `scenarios/`, `case_studies/`. Read-only input, git-ignored (373 MB); copy it in on a fresh clone |
 | `examples/` | Vanilla-JS reference renderer for all 5 question types. Port this behavior to React |
 | `backend/config/` | Django settings (env: `DATABASE_URL`, `DATA_DIR`, `DEBUG`, `ALLOWED_HOSTS`), root URLs, `/media/` serving |
-| `backend/exams/models.py` | Provider, Exam, ContextPanel, Question (type-specific fields in `payload` JSON) |
+| `backend/exams/models.py` | Provider, Exam, Area (exam sections), ContextPanel, Question (type-specific fields in `payload` JSON; `created_by` set for user submissions) |
 | `backend/exams/importer.py` | JSON → DB import, rewrites image links to `/media/<provider>/<exam>/images/` |
 | `backend/exams/{views,serializers,urls}.py` | Read-only API under `/api/` |
 | `backend/exams/tests/` | Django tests, fixture bank in `fixtures/` |
@@ -153,7 +153,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Visual style:** terminal theme, amber accent: graphite (dark) / warm paper (light), IBM Plex Sans + Plex Mono, shell-style cues (`exam-preparer:~$` brand, `##` headings, `# ` hints, `[tag]` chips, `[x]` toggles), question cards look like terminal windows with a title bar. Deliberately distinct from hilberer.dev; don't copy its teal/dot-grid look.
 - **Auth:** the whole app needs a login. DRF uses session auth with `IsAuthenticated` by default; only `/api/health/` and `/api/auth/*` are public, and `/media/` is behind `login_required`. The frontend `AuthProvider` (`src/auth.jsx`) shows `Login` when there is no session; `api.js` sends `X-CSRFToken` on writes and fires `auth:expired` on 403.
 - **Theme:** dark by default; `ThemeToggle` sets `data-theme` on `<html>` and stores it in `localStorage`; `index.html` applies it before first paint.
-- **Filters:** `GET /api/exams/<slug>/questions/?topic=A&topic=B&context=case_study&context=none` — OR within a key, AND across keys, no param = all; `context` ∈ `scenario|case_study|none` (else 400). Exam detail returns `topics` and `contexts` with counts.
+- **Filters:** `GET /api/exams/<slug>/questions/?area=<id>&area=none&context=case_study` — OR within a key, AND across keys, no param = all; `context` ∈ `scenario|case_study|none` (else 400). Exam detail returns `areas` and `contexts` with counts.
+- **Uploads:** Django file storage lives in the `uploads` volume (`UPLOAD_ROOT=/uploads`), served at `/uploads/` behind login. Exam source images stay under `/media/`.
 - **API shape:** questions are served as `{number, type, stem, explanation, answer_text, payload, flags, panel}`; `payload` keeps the source field names (`choices`, `blanks`, `templateMode`, …).
 - **Dependencies:** Prefer the standard library, then existing dependencies. Add a new one only if it saves substantial code, is actively maintained, and has a compatible license. Declare it in the project's manifest (`pyproject.toml`, `package.json`, `pom.xml`/`build.gradle`, `.csproj`) with a version constraint, use the lock file of the existing package manager, and keep dev-only tools out of the runtime dependencies. Record every new dependency and why it was added in this file.
 - **Current dependencies:** Django, djangorestframework (API), psycopg (Postgres), dj-database-url (DB config from env for Azure later); react, react-dom, react-router-dom (routing), marked + dompurify (safe Markdown, as in `examples/`); dev: vite, @vitejs/plugin-react, vitest.
@@ -166,7 +167,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 - Retired exams are marked only by a `" Retired"` suffix on `exam_title` (9 Microsoft exams); every question's `status` is `"Verified"`. The importer strips the suffix and sets `is_retired`, but never clears it, so admin toggles survive re-imports. Location: `backend/exams/importer.py`
 - Re-importing deletes and recreates an exam's questions. Question `status` values (Verified/Unverified) edited in the admin are carried over by question number. Location: `backend/exams/importer.py`
-- `topic` is null on 256 questions. Stored as `""`. Location: `exam_questions/**`
+- `topic` is null on 256 source questions; they get no `Area`. Location: `exam_questions/**`
+- The importer only replaces imported questions (`created_by IS NULL`), updates case studies in place by `ref`, and fails if a source number is already used by a user submission. Question counts are computed (`annotate(Count)`), not stored. Location: `backend/exams/importer.py`
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. In UI checks do one warm-up drag and use a tall viewport.
 - Django ignores `Meta.ordering` on aggregated (`annotate(Count)`) querysets. Order explicitly. Location: `backend/exams/views.py`
 - `/media/` is served by Django's `static.serve` regardless of `DEBUG`. Dev only; replace with Blob Storage/CDN before production. Location: `backend/config/urls.py`

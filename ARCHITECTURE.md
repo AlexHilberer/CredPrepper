@@ -86,7 +86,7 @@ frontend/ Dockerfile package.json vite.config.js src/{api.js,App.jsx,pages/,comp
 
 ## Iteration 2: Login, exam landing pages, user-submitted questions
 
-**Progress:** phase 1 (auth) done.
+**Progress:** phases 1 (auth) and 2 (model + admin) done.
 
 ### Context
 Iteration 1 (commit `4affc61`) serves 27k imported questions read-only. Now users should contribute questions through the frontend. Every submission starts as **Unverified**, is hidden by default (users see verified only unless they opt in), and an admin verifies it in Django admin. The question view gets a new front door: a per-exam landing page with admin-editable info and a link to the official exam page. Admins can also create providers and exams. The whole app is only usable when logged in; for now there is one test user (real sign-up comes later).

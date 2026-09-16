@@ -17,6 +17,7 @@ services:
     environment:
       DATABASE_URL: postgres://exams:${POSTGRES_PASSWORD:-exams}@db:5432/exams
       DATA_DIR: /data
+      UPLOAD_ROOT: /uploads
       DEBUG: "1"
       DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-}
       DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
@@ -25,6 +26,7 @@ services:
     volumes:
       - ./backend:/app
       - ./exam_questions:/data:ro
+      - uploads:/uploads
     ports:
       - "8000:8000"
     depends_on:
@@ -45,3 +47,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

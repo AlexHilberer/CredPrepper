@@ -29,7 +29,7 @@ export const api = {
   exam: examSlug => request(`/api/exams/${examSlug}/`),
   questions: (examSlug, page, pageSize, filters) => {
     const params = new URLSearchParams({ page, page_size: pageSize });
-    for (const topic of filters.topic) params.append('topic', topic);
+    for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },

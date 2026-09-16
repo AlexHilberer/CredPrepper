@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
-from exams.models import Provider
+from exams.models import Area, Provider
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -23,7 +23,7 @@ class ApiTests(TestCase):
         self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok"})
 
     def test_providers_include_exam_count(self):
-        self.assertEqual(self.client.get("/api/providers/").json(), [{"slug": "microsoft", "name": "Microsoft", "exam_count": 1, "question_count": 3}])
+        self.assertEqual(self.client.get("/api/providers/").json(), [{"slug": "microsoft", "name": "Microsoft", "website_url": "", "logo_url": None, "exam_count": 1, "question_count": 3}])
 
     def test_provider_exams(self):
         exams = self.client.get("/api/providers/microsoft/exams/").json()
@@ -32,9 +32,17 @@ class ApiTests(TestCase):
     def test_unknown_provider_returns_404(self):
         self.assertEqual(self.client.get("/api/providers/nope/exams/").status_code, 404)
 
-    def test_exam_detail_lists_topics_and_contexts_with_counts(self):
+    def area_id(self, name):
+        return Area.objects.get(name=name).id
+
+    def test_exam_detail_lists_areas_and_contexts_with_counts(self):
         exam = self.client.get("/api/exams/demo-100/").json()
-        self.assertEqual(exam["topics"], [{"name": "", "count": 1}, {"name": "Compute", "count": 1}, {"name": "Storage", "count": 1}])
+        self.assertEqual(exam["areas"], [
+            {"id": self.area_id("Compute"), "name": "Compute", "count": 1},
+            {"id": self.area_id("Storage"), "name": "Storage", "count": 1},
+            {"id": "none", "name": "", "count": 1},
+        ])
+        self.assertEqual((exam["question_count"], exam["description"], exam["official_url"]), (3, "", ""))
         self.assertEqual(exam["contexts"], [{"kind": "scenario", "count": 0}, {"kind": "case_study", "count": 2}, {"kind": "none", "count": 1}])
         self.assertEqual(exam["provider"]["slug"], "microsoft")
 
@@ -57,10 +65,18 @@ class ApiTests(TestCase):
         response = self.client.get(f"/api/exams/demo-100/questions/?{query}")
         return [question["number"] for question in response.json()["results"]]
 
-    def test_questions_can_be_filtered_by_several_topics(self):
-        self.assertEqual(self.numbers("topic=Storage"), [3])
-        self.assertEqual(self.numbers("topic=Storage&topic=Compute"), [1, 3])
-        self.assertEqual(self.numbers("topic="), [2])
+    def test_questions_can_be_filtered_by_several_areas(self):
+        storage, compute = self.area_id("Storage"), self.area_id("Compute")
+        self.assertEqual(self.numbers(f"area={storage}"), [3])
+        self.assertEqual(self.numbers(f"area={storage}&area={compute}"), [1, 3])
+        self.assertEqual(self.numbers("area=none"), [2])
+
+    def test_questions_include_area_name(self):
+        results = self.client.get("/api/exams/demo-100/questions/").json()["results"]
+        self.assertEqual([question["area"] for question in results], ["Compute", None, "Storage"])
+
+    def test_unknown_area_is_rejected(self):
+        self.assertEqual(self.client.get("/api/exams/demo-100/questions/?area=abc").status_code, 400)
 
     def test_questions_can_be_filtered_by_context(self):
         self.assertEqual(self.numbers("context=case_study"), [1, 2])
@@ -69,7 +85,7 @@ class ApiTests(TestCase):
         self.assertEqual(self.numbers("context=scenario&context=none"), [3])
 
     def test_topic_and_context_filters_combine(self):
-        self.assertEqual(self.numbers("context=case_study&topic=Compute&topic=Storage"), [1])
+        self.assertEqual(self.numbers(f"context=case_study&area={self.area_id('Compute')}&area={self.area_id('Storage')}"), [1])
 
     def test_unknown_context_is_rejected(self):
         response = self.client.get("/api/exams/demo-100/questions/?context=video")

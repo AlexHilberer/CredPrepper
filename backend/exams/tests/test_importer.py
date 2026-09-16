@@ -4,10 +4,11 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from django.core.management import call_command
+from django.contrib.auth import get_user_model
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 
-from exams.models import ContextPanel, Exam, Question
+from exams.models import Area, ContextPanel, Exam, Question
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -19,7 +20,7 @@ class ImportExamsTests(TestCase):
     def test_imports_exam_with_questions_and_shared_panel(self):
         self.import_fixtures()
         exam = Exam.objects.get(slug="demo-100")
-        self.assertEqual((exam.code, exam.provider.slug, exam.question_count), ("DEMO-100", "microsoft", 3))
+        self.assertEqual((exam.code, exam.provider.slug), ("DEMO-100", "microsoft"))
         self.assertEqual(exam.questions.count(), 3)
         self.assertEqual(ContextPanel.objects.count(), 1)
         self.assertEqual(exam.questions.filter(panel__isnull=False).count(), 2)
@@ -39,9 +40,37 @@ class ImportExamsTests(TestCase):
         self.assertEqual(ContextPanel.objects.count(), 1)
         self.assertTrue(Exam.objects.get(slug="demo-100").is_retired)
 
-    def test_null_topic_becomes_empty_string(self):
+    def test_topics_become_ordered_areas_and_missing_topic_has_no_area(self):
         self.import_fixtures()
-        self.assertEqual(Question.objects.get(number=2).topic, "")
+        exam = Exam.objects.get(slug="demo-100")
+        self.assertEqual(list(exam.areas.values_list("name", "position")), [("Compute", 0), ("Storage", 1)])
+        self.assertEqual(Question.objects.get(number=1).area.name, "Compute")
+        self.assertIsNone(Question.objects.get(number=2).area)
+
+    def test_reimport_keeps_areas_added_in_admin(self):
+        self.import_fixtures()
+        exam = Exam.objects.get(slug="demo-100")
+        Area.objects.create(exam=exam, name="Networking", position=5)
+        self.import_fixtures()
+        self.assertEqual(list(exam.areas.values_list("name", flat=True)), ["Compute", "Storage", "Networking"])
+
+    def test_reimport_keeps_user_questions_and_their_case_study(self):
+        self.import_fixtures()
+        exam = Exam.objects.get(slug="demo-100")
+        user = get_user_model().objects.create_user("tester")
+        panel = ContextPanel.objects.get(exam=exam)
+        Question.objects.create(exam=exam, number=4, type="answer_reveal", stem="Mine", answer_text="Yes", created_by=user, panel=panel)
+        self.import_fixtures()
+        user_question = Question.objects.get(created_by=user)
+        self.assertEqual((user_question.number, user_question.panel_id), (4, panel.id))
+        self.assertEqual(exam.questions.count(), 4)
+
+    def test_reimport_fails_when_a_user_question_has_an_imported_number(self):
+        self.import_fixtures()
+        exam = Exam.objects.get(slug="demo-100")
+        Question.objects.filter(number=3).update(created_by=get_user_model().objects.create_user("tester"))
+        with self.assertRaisesMessage(CommandError, "question numbers [3] are already used by user submissions"):
+            self.import_fixtures()
 
     def test_retired_suffix_marks_exam_retired_and_is_stripped_from_title(self):
         with TemporaryDirectory() as data_dir:

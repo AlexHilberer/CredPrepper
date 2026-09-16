@@ -1,9 +1,13 @@
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Provider(models.Model):
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=100)
+    website_url = models.URLField(max_length=500, blank=True)
+    logo = models.FileField(upload_to="providers/", blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -18,13 +22,27 @@ class Exam(models.Model):
     code = models.CharField(max_length=120)
     title = models.CharField(max_length=255)
     is_retired = models.BooleanField(default=False)
-    question_count = models.PositiveIntegerField(default=0)
+    description = models.TextField(blank=True, help_text="Markdown shown on the exam landing page.")
+    official_url = models.URLField(max_length=500, blank=True, help_text="The provider's page for this exam.")
 
     class Meta:
         ordering = ["code"]
 
     def __str__(self):
         return f"{self.code} – {self.title}"
+
+
+class Area(models.Model):
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name="areas")
+    name = models.CharField(max_length=255)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "name"]
+        constraints = [models.UniqueConstraint(fields=["exam", "name"], name="unique_area_name")]
+
+    def __str__(self):
+        return self.name
 
 
 class ContextPanel(models.Model):
@@ -36,7 +54,9 @@ class ContextPanel(models.Model):
     kind = models.CharField(max_length=20, choices=Kind.choices)
     ref = models.CharField(max_length=200)
     title = models.CharField(max_length=255)
-    html = models.TextField()
+    html = models.TextField(blank=True)
+    markdown = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["exam", "ref"], name="unique_panel_ref")]
@@ -61,13 +81,15 @@ class Question(models.Model):
     number = models.PositiveIntegerField()
     type = models.CharField(max_length=20, choices=Type.choices)
     status = models.CharField(max_length=40, choices=Status.choices, default=Status.VERIFIED)
-    topic = models.CharField(max_length=255, blank=True)
     stem = models.TextField(blank=True)
     explanation = models.TextField(blank=True)
     answer_text = models.TextField(blank=True)
     payload = models.JSONField(default=dict)
     flags = models.JSONField(default=dict)
     panel = models.ForeignKey(ContextPanel, null=True, blank=True, on_delete=models.SET_NULL)
+    area = models.ForeignKey(Area, null=True, blank=True, on_delete=models.SET_NULL, related_name="questions")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["number"]

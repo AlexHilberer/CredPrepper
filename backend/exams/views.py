@@ -1,4 +1,4 @@
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from .models import ContextPanel, Exam, Provider
 from .serializers import (
+    NO_AREA,
     NO_CONTEXT,
     ExamDetailSerializer,
     ExamSerializer,
@@ -33,7 +34,7 @@ def health(request):
 class ProviderList(generics.ListAPIView):
     serializer_class = ProviderSerializer
     pagination_class = None
-    queryset = Provider.objects.annotate(exam_count=Count("exams"), question_count=Sum("exams__question_count")).order_by("name")
+    queryset = Provider.objects.annotate(exam_count=Count("exams", distinct=True), question_count=Count("exams__questions")).order_by("name")
 
 
 class ProviderExamList(generics.ListAPIView):
@@ -42,18 +43,18 @@ class ProviderExamList(generics.ListAPIView):
 
     def get_queryset(self):
         provider = get_object_or_404(Provider, slug=self.kwargs["slug"])
-        return provider.exams.all()
+        return provider.exams.annotate(question_count=Count("questions"))
 
 
 class ExamList(generics.ListAPIView):
     serializer_class = ExamWithProviderSerializer
     pagination_class = None
-    queryset = Exam.objects.select_related("provider")
+    queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
 
 
 class ExamDetail(generics.RetrieveAPIView):
     serializer_class = ExamDetailSerializer
-    queryset = Exam.objects.select_related("provider")
+    queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
     lookup_field = "slug"
 
 
@@ -63,14 +64,24 @@ class ExamQuestionList(generics.ListAPIView):
 
     def get_queryset(self):
         exam = get_object_or_404(Exam, slug=self.kwargs["slug"])
-        questions = exam.questions.select_related("panel")
-        topics = self.request.query_params.getlist("topic")
-        if topics:
-            questions = questions.filter(topic__in=topics)
+        questions = exam.questions.select_related("panel", "area")
+        areas = self.request.query_params.getlist("area")
+        if areas:
+            questions = questions.filter(area_filter(areas))
         contexts = self.request.query_params.getlist("context")
         if contexts:
             questions = questions.filter(context_filter(contexts))
         return questions
+
+
+def area_filter(areas):
+    unknown = [area for area in areas if area != NO_AREA and not area.isdigit()]
+    if unknown:
+        raise ValidationError({"area": f"Unknown area {unknown}; expected area ids or {NO_AREA!r}"})
+    condition = Q(area_id__in=[int(area) for area in areas if area != NO_AREA])
+    if NO_AREA in areas:
+        condition |= Q(area__isnull=True)
+    return condition
 
 
 def context_filter(contexts):

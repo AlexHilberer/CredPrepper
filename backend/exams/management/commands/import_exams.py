@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.importer import find_exam_files, import_exam
+from exams.importer import ImportConflict, find_exam_files, import_exam
 
 
 class Command(BaseCommand):
@@ -16,7 +16,10 @@ class Command(BaseCommand):
             raise CommandError(f"Data directory not found: {data_dir}")
         exam_total = question_total = 0
         for exam_file in find_exam_files(data_dir):
-            exam, count = import_exam(exam_file)
+            try:
+                exam, count = import_exam(exam_file)
+            except ImportConflict as conflict:
+                raise CommandError(str(conflict)) from conflict
             exam_total += 1
             question_total += count
             self.stdout.write(f"{exam.provider.slug}/{exam.slug}: {count} questions")
