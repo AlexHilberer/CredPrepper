@@ -1,0 +1,87 @@
+import { Link, useParams } from 'react-router-dom';
+import { api } from '../api.js';
+import ProviderLogo from '../components/ProviderLogo.jsx';
+import RetiredChip from '../components/RetiredChip.jsx';
+import RichText from '../components/RichText.jsx';
+import Status from '../components/Status.jsx';
+import useFetch from '../hooks/useFetch.js';
+import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
+
+function ExternalLink({ href, children }) {
+  return <a className="external-link" href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;
+}
+
+export default function ExamLanding() {
+  const { providerSlug, examSlug } = useParams();
+  const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug]);
+  const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
+
+  return (
+    <>
+      <nav className="breadcrumbs">
+        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / {exam?.code ?? examSlug}
+      </nav>
+      <Status isLoading={isLoading && !exam} error={error} />
+      {exam && (
+        <>
+          <section className="exam-hero">
+            <ProviderLogo provider={exam.provider} />
+            <div className="exam-hero-text">
+              <div className="exam-hero-meta">
+                <span className="exam-code">{exam.code}</span>
+                <RetiredChip isRetired={exam.is_retired} />
+              </div>
+              <h1>{exam.title}</h1>
+              <div className="exam-links">
+                <Link to={`/${providerSlug}`}>all {exam.provider.name} exams</Link>
+                {exam.official_url && <ExternalLink href={exam.official_url}>official exam page</ExternalLink>}
+                {exam.provider.website_url && <ExternalLink href={exam.provider.website_url}>{exam.provider.name} website</ExternalLink>}
+              </div>
+            </div>
+          </section>
+
+          <div className="exam-actions">
+            <Link to={questionsUrl} className="button button-primary">start practicing</Link>
+          </div>
+
+          <div className="exam-columns">
+            <section className="exam-panel exam-about">
+              <h2 className="panel-title">about</h2>
+              {exam.description
+                ? <RichText markdown={exam.description} />
+                : <p className="message">No description yet. An admin can add one in the admin page.</p>}
+            </section>
+
+            <section className="exam-panel">
+              <h2 className="panel-title">questions</h2>
+              <dl className="stat-list">
+                <div><dt>verified</dt><dd>{exam.status_counts.Verified}</dd></div>
+                <div><dt>unverified</dt><dd>{exam.status_counts.Unverified}</dd></div>
+                {Object.entries(exam.type_counts).map(([type, count]) => (
+                  <div key={type}><dt>{TYPE_LABELS[type].toLowerCase()}</dt><dd>{count}</dd></div>
+                ))}
+                {exam.contexts.filter(context => context.kind !== 'none' && context.count > 0).map(context => (
+                  <div key={context.kind}><dt>{CONTEXT_LABELS[context.kind].toLowerCase()}</dt><dd>{context.count}</dd></div>
+                ))}
+              </dl>
+            </section>
+          </div>
+
+          {exam.areas.length > 0 && (
+            <section className="exam-panel">
+              <h2 className="panel-title">areas</h2>
+              <ul className="area-list">
+                {exam.areas.map(area => (
+                  <li key={area.id}>
+                    <Link to={`${questionsUrl}?area=${area.id}`}>{area.name || 'No area'}</Link>
+                    <span className="area-count">{area.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  );
+}

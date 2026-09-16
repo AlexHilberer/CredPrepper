@@ -41,18 +41,41 @@ class ExamDetailSerializer(serializers.ModelSerializer):
     question_count = serializers.IntegerField(read_only=True)
     areas = serializers.SerializerMethodField()
     contexts = serializers.SerializerMethodField()
+    type_counts = serializers.SerializerMethodField()
+    status_counts = serializers.SerializerMethodField()
+    panels = serializers.SerializerMethodField()
 
     class Meta:
         model = Exam
-        fields = ["slug", "code", "title", "description", "official_url", "question_count", "is_retired", "provider", "areas", "contexts"]
+        fields = [
+            "slug", "code", "title", "description", "official_url", "question_count", "is_retired", "provider",
+            "areas", "contexts", "type_counts", "status_counts", "panels",
+        ]
+
+    def scoped_questions(self, exam):
+        questions = exam.questions.all()
+        return questions.filter(status=Question.Status.VERIFIED) if self.context.get("verified_only") else questions
+
+    def count_by(self, exam, field):
+        return dict(self.scoped_questions(exam).values_list(field).annotate(count=Count("id")).order_by())
 
     def get_areas(self, exam):
-        areas = [{"id": area.id, "name": area.name, "count": area.count} for area in exam.areas.annotate(count=Count("questions"))]
-        unassigned = exam.questions.filter(area=None).count()
-        return areas + ([{"id": NO_AREA, "name": "", "count": unassigned}] if unassigned else [])
+        counts = self.count_by(exam, "area")
+        areas = [{"id": area.id, "name": area.name, "count": counts.get(area.id, 0)} for area in exam.areas.all()]
+        return areas + ([{"id": NO_AREA, "name": "", "count": counts[None]}] if counts.get(None) else [])
+
+    def get_type_counts(self, exam):
+        return self.count_by(exam, "type")
+
+    def get_status_counts(self, exam):
+        counts = dict(exam.questions.values_list("status").annotate(count=Count("id")).order_by())
+        return {status: counts.get(status, 0) for status in Question.Status.values}
+
+    def get_panels(self, exam):
+        return [{"id": panel.id, "kind": panel.kind, "title": panel.title} for panel in exam.panels.order_by("kind", "title")]
 
     def get_contexts(self, exam):
-        counts = dict(exam.questions.values_list("panel__kind").annotate(count=Count("id")).order_by())
+        counts = self.count_by(exam, "panel__kind")
         kinds = [*ContextPanel.Kind.values, NO_CONTEXT]
         return [{"kind": kind, "count": counts.get(None if kind == NO_CONTEXT else kind, 0)} for kind in kinds]
 

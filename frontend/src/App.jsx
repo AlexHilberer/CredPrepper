@@ -4,6 +4,7 @@ import Status from './components/Status.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import Home from './pages/Home.jsx';
 import ExamList from './pages/ExamList.jsx';
+import ExamLanding from './pages/ExamLanding.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
 
@@ -32,7 +33,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/:providerSlug" element={<ExamList />} />
-            <Route path="/:providerSlug/:examSlug" element={<ExamRunner />} />
+            <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
+            <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
             <Route path="*" element={<p className="message">Page not found.</p>} />
           </Routes>
         )}

@@ -7,6 +7,7 @@ import Dropdown from './questions/Dropdown.jsx';
 import MultipleChoice from './questions/MultipleChoice.jsx';
 import Statements from './questions/Statements.jsx';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
+import { TYPE_LABELS } from '../questionTypes.js';
 
 const RENDERERS = {
   multiple_choice: MultipleChoice,
@@ -14,14 +15,6 @@ const RENDERERS = {
   drag_drop: DragDrop,
   statements: Statements,
   answer_reveal: AnswerReveal,
-};
-
-const TYPE_LABELS = {
-  multiple_choice: 'Multiple choice',
-  dropdown: 'Dropdown',
-  drag_drop: 'Drag & drop',
-  statements: 'Yes / No',
-  answer_reveal: 'Hotspot',
 };
 
 export default function QuestionCard({ question, isRevealedByDefault }) {

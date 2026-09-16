@@ -7,7 +7,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .models import ContextPanel, Exam, Provider
+from .models import ContextPanel, Exam, Provider, Question
 from .serializers import (
     NO_AREA,
     NO_CONTEXT,
@@ -17,6 +17,15 @@ from .serializers import (
     ProviderSerializer,
     QuestionSerializer,
 )
+
+
+def is_verified_only(request):
+    return request.query_params.get("verified_only") == "1"
+
+
+def counted_questions(request):
+    only_verified = Q(questions__status=Question.Status.VERIFIED) if is_verified_only(request) else Q()
+    return Count("questions", filter=only_verified)
 
 
 class QuestionPagination(PageNumberPagination):
@@ -54,8 +63,13 @@ class ExamList(generics.ListAPIView):
 
 class ExamDetail(generics.RetrieveAPIView):
     serializer_class = ExamDetailSerializer
-    queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
     lookup_field = "slug"
+
+    def get_queryset(self):
+        return Exam.objects.select_related("provider").annotate(question_count=counted_questions(self.request))
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "verified_only": is_verified_only(self.request)}
 
 
 class ExamQuestionList(generics.ListAPIView):
@@ -65,6 +79,8 @@ class ExamQuestionList(generics.ListAPIView):
     def get_queryset(self):
         exam = get_object_or_404(Exam, slug=self.kwargs["slug"])
         questions = exam.questions.select_related("panel", "area")
+        if is_verified_only(self.request):
+            questions = questions.filter(status=Question.Status.VERIFIED)
         areas = self.request.query_params.getlist("area")
         if areas:
             questions = questions.filter(area_filter(areas))

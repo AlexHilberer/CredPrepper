@@ -4,12 +4,11 @@ import { api } from '../api.js';
 import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
-import RetiredChip from '../components/RetiredChip.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
+import { CONTEXT_LABELS } from '../questionTypes.js';
 
 const PAGE_SIZES = [1, 5, 10, 25, 50];
-const CONTEXT_LABELS = { case_study: 'Case studies', scenario: 'Scenarios', none: 'Standalone questions' };
 
 function filterGroups(exam) {
   const groups = [];
@@ -39,18 +38,20 @@ export default function ExamRunner() {
   const page = Number(searchParams.get('page')) || 1;
   const pageSize = Number(searchParams.get('size')) || 25;
   const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
+  const isVerifiedOnly = searchParams.get('unverified') !== '1';
   const filterKey = searchParams.toString();
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(false);
-  const exam = useFetch(() => api.exam(examSlug), [examSlug]);
-  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters), [examSlug, filterKey]);
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
+  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly), [examSlug, filterKey]);
   const total = questions.data?.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
   const lastShown = Math.min(page * pageSize, total);
 
-  function goTo(nextPage, nextSize = pageSize, nextFilters = filters) {
+  function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly) {
     const params = new URLSearchParams({ page: nextPage, size: nextSize });
     for (const [key, values] of Object.entries(nextFilters)) for (const value of values) params.append(key, value);
+    if (!nextVerifiedOnly) params.set('unverified', '1');
     setSearchParams(params);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -60,7 +61,7 @@ export default function ExamRunner() {
   return (
     <>
       <nav className="breadcrumbs">
-        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / {exam.data?.code ?? examSlug}
+        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={`/${providerSlug}/${examSlug}`}>{exam.data?.code ?? examSlug}</Link> / questions
       </nav>
       <Status isLoading={exam.isLoading && !exam.data} error={exam.error} />
       {exam.data && (
@@ -68,10 +69,6 @@ export default function ExamRunner() {
           <div>
             <span className="exam-code">{exam.data.code}</span>
             <h1>{exam.data.title}</h1>
-          </div>
-          <div className="exam-meta">
-            <RetiredChip isRetired={exam.data.is_retired} />
-            <span className="chip">{exam.data.question_count} questions</span>
           </div>
         </section>
       )}
@@ -90,6 +87,11 @@ export default function ExamRunner() {
               onChange={(key, values) => goTo(1, pageSize, { ...filters, [key]: values })}
             />
           )}
+          <label className="switch">
+            <input type="checkbox" checked={isVerifiedOnly} onChange={event => goTo(1, pageSize, filters, event.target.checked)} />
+            <span className="switch-track" aria-hidden="true" />
+            Verified only
+          </label>
           <label className="switch">
             <input type="checkbox" checked={isRevealedByDefault} onChange={event => setIsRevealedByDefault(event.target.checked)} />
             <span className="switch-track" aria-hidden="true" />

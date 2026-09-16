@@ -12,7 +12,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
-- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth) and 2 (areas, exam/provider fields, admin create, uploads volume) done; next phase 3 (exam landing page, verified-only filter).
+- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth), 2 (areas, exam/provider fields, admin create, uploads volume) and 3 (exam landing page, verified-only filter) done; next phase 4 (submission API).
 
 ## Commands
 
@@ -137,7 +137,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/exams/importer.py` | JSON → DB import, rewrites image links to `/media/<provider>/<exam>/images/` |
 | `backend/exams/{views,serializers,urls}.py` | Read-only API under `/api/` |
 | `backend/exams/tests/` | Django tests, fixture bank in `fixtures/` |
-| `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamRunner (paging, Filter menu with Areas + Question type checkboxes, reveal toggle; state in URL) |
+| `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamLanding (`/:provider/:exam`: description, links, stats, areas), ExamRunner (`/:provider/:exam/questions`: paging, Filter menu, verified-only and reveal toggles; state in URL), Login |
 | `frontend/src/components/QuestionCard.jsx` | Question shell: badges, panel, check/reveal, explanation |
 | `frontend/src/components/questions/` | One renderer per question type |
 | `frontend/src/grading.js`, `pagination.js`, `dragDrop.js`, `filters.js` | Pure logic, tested with Vitest |
@@ -153,7 +153,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Visual style:** terminal theme, amber accent: graphite (dark) / warm paper (light), IBM Plex Sans + Plex Mono, shell-style cues (`exam-preparer:~$` brand, `##` headings, `# ` hints, `[tag]` chips, `[x]` toggles), question cards look like terminal windows with a title bar. Deliberately distinct from hilberer.dev; don't copy its teal/dot-grid look.
 - **Auth:** the whole app needs a login. DRF uses session auth with `IsAuthenticated` by default; only `/api/health/` and `/api/auth/*` are public, and `/media/` is behind `login_required`. The frontend `AuthProvider` (`src/auth.jsx`) shows `Login` when there is no session; `api.js` sends `X-CSRFToken` on writes and fires `auth:expired` on 403.
 - **Theme:** dark by default; `ThemeToggle` sets `data-theme` on `<html>` and stores it in `localStorage`; `index.html` applies it before first paint.
-- **Filters:** `GET /api/exams/<slug>/questions/?area=<id>&area=none&context=case_study` — OR within a key, AND across keys, no param = all; `context` ∈ `scenario|case_study|none` (else 400). Exam detail returns `areas` and `contexts` with counts.
+- **Filters:** `GET /api/exams/<slug>/questions/?area=<id>&area=none&context=case_study` — OR within a key, AND across keys, no param = all; `verified_only=1` hides unverified questions (also scopes exam-detail counts); `context` ∈ `scenario|case_study|none` (else 400). Exam detail returns `areas` and `contexts` with counts.
 - **Uploads:** Django file storage lives in the `uploads` volume (`UPLOAD_ROOT=/uploads`), served at `/uploads/` behind login. Exam source images stay under `/media/`.
 - **API shape:** questions are served as `{number, type, stem, explanation, answer_text, payload, flags, panel}`; `payload` keeps the source field names (`choices`, `blanks`, `templateMode`, …).
 - **Dependencies:** Prefer the standard library, then existing dependencies. Add a new one only if it saves substantial code, is actively maintained, and has a compatible license. Declare it in the project's manifest (`pyproject.toml`, `package.json`, `pom.xml`/`build.gradle`, `.csproj`) with a version constraint, use the lock file of the existing package manager, and keep dev-only tools out of the runtime dependencies. Record every new dependency and why it was added in this file.

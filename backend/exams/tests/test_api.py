@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
-from exams.models import Area, Provider
+from exams.models import Area, Provider, Question
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -100,3 +100,19 @@ class ApiTests(TestCase):
         question = self.client.get("/api/exams/demo-100/questions/").json()["results"][0]
         self.assertNotIn("source_url", exam)
         self.assertNotIn("source_url", question)
+
+    def test_exam_detail_lists_type_and_status_counts_and_panels(self):
+        Question.objects.filter(number=3).update(status=Question.Status.UNVERIFIED)
+        exam = self.client.get("/api/exams/demo-100/").json()
+        self.assertEqual(exam["type_counts"], {"multiple_choice": 1, "statements": 1, "answer_reveal": 1})
+        self.assertEqual(exam["status_counts"], {"Verified": 2, "Unverified": 1})
+        self.assertEqual([(panel["kind"], panel["title"]) for panel in exam["panels"]], [("case_study", "Case study")])
+
+    def test_verified_only_hides_unverified_questions_and_counts(self):
+        Question.objects.filter(number=3).update(status=Question.Status.UNVERIFIED)
+        self.assertEqual(self.numbers("verified_only=1"), [1, 2])
+        self.assertEqual(self.numbers(""), [1, 2, 3])
+        exam = self.client.get("/api/exams/demo-100/?verified_only=1").json()
+        self.assertEqual(exam["question_count"], 2)
+        self.assertEqual([area["name"] for area in exam["areas"] if area["count"]], ["Compute", ""])
+        self.assertEqual(exam["contexts"][-1], {"kind": "none", "count": 0})

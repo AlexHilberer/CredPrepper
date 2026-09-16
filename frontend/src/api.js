@@ -26,9 +26,10 @@ export const api = {
   providers: () => request('/api/providers/'),
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),
-  exam: examSlug => request(`/api/exams/${examSlug}/`),
-  questions: (examSlug, page, pageSize, filters) => {
+  exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
+  questions: (examSlug, page, pageSize, filters, verifiedOnly) => {
     const params = new URLSearchParams({ page, page_size: pageSize });
+    if (verifiedOnly) params.set('verified_only', '1');
     for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
