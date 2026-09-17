@@ -47,7 +47,7 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
 
   const renderSlot = slot => {
     const item = response[slot.id];
-    const result = !isRevealed ? '' : item === slot.answer ? 'is-correct' : 'is-wrong';
+    const result = !isRevealed || !item ? '' : item === slot.answer ? 'is-correct' : 'is-wrong';
     return (
       <span className="drop-slot-wrapper">
         <span

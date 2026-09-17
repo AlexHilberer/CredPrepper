@@ -4,16 +4,23 @@ function csrfToken() {
   return document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='))?.split('=')[1] ?? '';
 }
 
+/** Flatten DRF errors ({field: [message]}) into {field: message}. */
+function fieldErrors(data) {
+  if (!data || typeof data !== 'object' || data.detail) return null;
+  return Object.fromEntries(Object.entries(data).map(([field, messages]) => [field, [messages].flat()[0]]));
+}
+
 async function request(path, { method = 'GET', body } = {}) {
-  const response = await fetch(path, {
-    method,
-    headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const isForm = body instanceof FormData;
+  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
+  const response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
   if (response.status === 403 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
   if (!response.ok) {
-    const detail = response.headers.get('Content-Type')?.includes('json') ? (await response.json()).detail : null;
-    throw new Error(detail ?? `Request failed (${response.status}): ${path}`);
+    const data = response.headers.get('Content-Type')?.includes('json') ? await response.json() : null;
+    const fields = fieldErrors(data);
+    const error = new Error(data?.detail ?? (fields ? Object.values(fields)[0] : null) ?? `Request failed (${response.status}): ${path}`);
+    error.fields = fields;
+    throw error;
   }
   return response.status === 204 ? null : response.json();
 }
@@ -26,6 +33,12 @@ export const api = {
   providers: () => request('/api/providers/'),
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),
+  submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
+  uploadImage: file => {
+    const form = new FormData();
+    form.append('image', file);
+    return request('/api/uploads/', { method: 'POST', body: form });
+  },
   exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
   questions: (examSlug, page, pageSize, filters, verifiedOnly) => {
     const params = new URLSearchParams({ page, page_size: pageSize });

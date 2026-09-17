@@ -142,7 +142,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamLanding (`/:provider/:exam`: description, links, stats, areas), ExamRunner (`/:provider/:exam/questions`: paging, Filter menu, verified-only and reveal toggles; state in URL), Login |
 | `frontend/src/components/QuestionCard.jsx` | Question shell: badges, panel, check/reveal, explanation |
 | `frontend/src/components/questions/` | One renderer per question type |
-| `frontend/src/grading.js`, `pagination.js`, `dragDrop.js`, `filters.js` | Pure logic, tested with Vitest |
+| `frontend/src/pages/QuestionEditor.jsx`, `components/editor/` | `/:provider/:exam/new`: form per question type with live `QuestionCard` preview; Markdown fields upload images |
+| `frontend/src/grading.js`, `pagination.js`, `dragDrop.js`, `filters.js`, `search.js`, `questionDraft.js` | Pure logic, tested with Vitest (`questionDraft.js` = editor state ↔ API body/preview) |
 | `frontend/src/styles/` | Plain CSS. Theme tokens in `base.css`: dark is `:root`, light is `[data-theme='light']`. Use tokens, never raw colors. Write files in place (see Workarounds) |
 | `frontend/src/assets/providers/<slug>.svg` | Local provider logos (Wikimedia / Simple Icons), bundled by Vite via `import.meta.glob`. A missing logo falls back to the initial |
 
@@ -171,6 +172,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Re-importing deletes and recreates an exam's questions. Question `status` values (Verified/Unverified) edited in the admin are carried over by question number. Location: `backend/exams/importer.py`
 - `topic` is null on 256 source questions; they get no `Area`. Location: `exam_questions/**`
 - The importer only replaces imported questions (`created_by IS NULL`), updates case studies in place by `ref`, and fails if a source number is already used by a user submission. Question counts are computed (`annotate(Count)`), not stored. Location: `backend/exams/importer.py`
+- Vite proxies `/api`, `/media` and `/uploads` to the backend; a new backend URL prefix must be added to `frontend/vite.config.js` or the browser gets `index.html` instead.
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. In UI checks do one warm-up drag and use a tall viewport.
 - Django ignores `Meta.ordering` on aggregated (`annotate(Count)`) querysets. Order explicitly. Location: `backend/exams/views.py`
 - `/media/` is served by Django's `static.serve` regardless of `DEBUG`. Dev only; replace with Blob Storage/CDN before production. Location: `backend/config/urls.py`

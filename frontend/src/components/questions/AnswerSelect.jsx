@@ -1,6 +1,6 @@
 export default function AnswerSelect({ options, value, answer, onChange, isRevealed, label }) {
   const isCorrect = value === answer;
-  const state = isRevealed ? (isCorrect ? 'is-correct' : 'is-wrong') : '';
+  const state = !isRevealed || !value ? '' : isCorrect ? 'is-correct' : 'is-wrong';
   return (
     <span className={`answer-select ${state}`}>
       <select value={value || ''} onChange={event => onChange(event.target.value)} disabled={isRevealed} aria-label={label}>

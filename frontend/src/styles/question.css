@@ -76,7 +76,6 @@
 .answer-select.is-correct select { border-color: var(--color-success); background: var(--color-success-soft); color: var(--color-success); opacity: 1; }
 .answer-select.is-wrong select { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); opacity: 1; }
 .correct-answer { display: inline-block; color: var(--color-success); font: 500 0.75rem var(--font-mono); white-space: normal; }
-.correct-answer::before { content: '\2192 '; }
 
 .drag-pool {
   display: flex; flex-wrap: wrap; gap: 8px; min-height: 54px; padding: 10px; margin-bottom: 8px;

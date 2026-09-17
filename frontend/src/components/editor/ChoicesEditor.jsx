@@ -1,0 +1,28 @@
+import { LETTERS, removeAt, replaceAt } from '../../questionDraft.js';
+import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+
+export default function ChoicesEditor({ draft, update, errors }) {
+  const { choices } = draft;
+  const setChoice = (index, patch) => update({ choices: replaceAt(choices, index, { ...choices[index], ...patch }) });
+  return (
+    <fieldset className="editor-section">
+      <legend>choices</legend>
+      <p className="hint">Tick every correct choice. Ticking more than one makes it a "choose N" question.</p>
+      {choices.map((choice, index) => (
+        <div key={index}>
+          <div className="editor-row">
+            <label className="correct-toggle" title="Correct answer">
+              <input type="checkbox" checked={choice.isCorrect} onChange={event => setChoice(index, { isCorrect: event.target.checked })} aria-label={`Choice ${LETTERS[index]} is correct`} />
+              <span>{LETTERS[index]}</span>
+            </label>
+            <input className="editor-input" value={choice.text} placeholder={`Choice ${LETTERS[index]}`} aria-label={`Choice ${LETTERS[index]}`} onChange={event => setChoice(index, { text: event.target.value })} />
+            <RemoveButton label={`Remove choice ${LETTERS[index]}`} onClick={() => update({ choices: removeAt(choices, index) })} isDisabled={choices.length <= 2} />
+          </div>
+          <FieldError message={errors[`payload.choices.${index}.text`]} />
+        </div>
+      ))}
+      <AddButton onClick={() => update({ choices: [...choices, { text: '', isCorrect: false }] })} isDisabled={choices.length >= LETTERS.length}>choice</AddButton>
+      <FieldError message={errors['payload.choices'] ?? errors['payload.answers']} />
+    </fieldset>
+  );
+}

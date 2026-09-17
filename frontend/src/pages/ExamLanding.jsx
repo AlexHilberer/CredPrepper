@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
@@ -15,12 +15,16 @@ export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
   const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug]);
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
+  const submittedNumber = useLocation().state?.submittedNumber;
 
   return (
     <>
       <nav className="breadcrumbs">
         <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / {exam?.code ?? examSlug}
       </nav>
+      {submittedNumber && (
+        <p className="notice" role="status">Question #{submittedNumber} submitted. It stays unverified until an admin reviews it.</p>
+      )}
       <Status isLoading={isLoading && !exam} error={error} />
       {exam && (
         <>
@@ -42,6 +46,7 @@ export default function ExamLanding() {
 
           <div className="exam-actions">
             <Link to={questionsUrl} className="button button-primary">start practicing</Link>
+            <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ add a question</Link>
           </div>
 
           <div className="exam-columns">

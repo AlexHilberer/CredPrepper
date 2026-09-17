@@ -7,6 +7,7 @@ import ExamList from './pages/ExamList.jsx';
 import ExamLanding from './pages/ExamLanding.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
+import QuestionEditor from './pages/QuestionEditor.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/:providerSlug" element={<ExamList />} />
             <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
             <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
+            <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
             <Route path="*" element={<p className="message">Page not found.</p>} />
           </Routes>
         )}
