@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import ContextPanel, Exam, Provider, Question
+from .question_validation import validate_submission
 from .serializers import (
     NO_AREA,
     NO_CONTEXT,
@@ -17,6 +18,7 @@ from .serializers import (
     ProviderSerializer,
     QuestionSerializer,
 )
+from .submissions import create_submission
 
 
 def is_verified_only(request):
@@ -72,9 +74,14 @@ class ExamDetail(generics.RetrieveAPIView):
         return {**super().get_serializer_context(), "verified_only": is_verified_only(self.request)}
 
 
-class ExamQuestionList(generics.ListAPIView):
+class ExamQuestionList(generics.ListCreateAPIView):
     serializer_class = QuestionSerializer
     pagination_class = QuestionPagination
+
+    def create(self, request, slug):
+        exam = get_object_or_404(Exam, slug=slug)
+        question = create_submission(exam, validate_submission(exam, request.data), request.user)
+        return Response(QuestionSerializer(question).data, status=201)
 
     def get_queryset(self):
         exam = get_object_or_404(Exam, slug=self.kwargs["slug"])

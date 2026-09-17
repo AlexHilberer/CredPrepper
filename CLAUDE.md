@@ -12,7 +12,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
-- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth), 2 (areas, exam/provider fields, admin create, uploads volume) and 3 (exam landing page, verified-only filter) done; next phase 4 (submission API).
+- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth), 2 (areas, exam/provider fields, admin create, uploads volume) 3 (exam landing page, verified-only filter) and 4 (submission + upload API) done; next phase 5 (question editor UI).
 
 ## Commands
 
@@ -135,7 +135,9 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/config/` | Django settings (env: `DATABASE_URL`, `DATA_DIR`, `DEBUG`, `ALLOWED_HOSTS`), root URLs, `/media/` serving |
 | `backend/exams/models.py` | Provider, Exam, Area (exam sections), ContextPanel, Question (type-specific fields in `payload` JSON; `created_by` set for user submissions) |
 | `backend/exams/importer.py` | JSON → DB import, rewrites image links to `/media/<provider>/<exam>/images/` |
-| `backend/exams/{views,serializers,urls}.py` | Read-only API under `/api/` |
+| `backend/exams/{views,serializers,urls}.py` | API under `/api/` |
+| `backend/exams/question_validation.py`, `submissions.py` | Per-type rules for submitted questions (errors keyed by field path, e.g. `payload.blanks.0.answer`) and saving them as Unverified |
+| `backend/exams/uploads.py` | `POST /api/uploads/` (PNG/JPEG/GIF/WebP ≤ 5 MB, detected by magic bytes, random names) and `/uploads/` serving |
 | `backend/exams/tests/` | Django tests, fixture bank in `fixtures/` |
 | `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamLanding (`/:provider/:exam`: description, links, stats, areas), ExamRunner (`/:provider/:exam/questions`: paging, Filter menu, verified-only and reveal toggles; state in URL), Login |
 | `frontend/src/components/QuestionCard.jsx` | Question shell: badges, panel, check/reveal, explanation |
