@@ -23,6 +23,17 @@ def image_extension(head):
     return None
 
 
+def validated_image_extension(image):
+    """Return the image's file extension, or raise ValueError explaining why it is refused."""
+    if image.size > MAX_IMAGE_BYTES:
+        raise ValueError("Images can be at most 5 MB.")
+    extension = image_extension(image.read(12))
+    image.seek(0)
+    if extension is None:
+        raise ValueError("Upload a PNG, JPEG, GIF or WebP image.")
+    return extension
+
+
 class ImageUploadView(APIView):
     parser_classes = [MultiPartParser]
 
@@ -30,12 +41,10 @@ class ImageUploadView(APIView):
         image = request.FILES.get("image")
         if image is None:
             raise ValidationError({"image": "Attach an image file."})
-        if image.size > MAX_IMAGE_BYTES:
-            raise ValidationError({"image": "Images can be at most 5 MB."})
-        extension = image_extension(image.read(12))
-        if extension is None:
-            raise ValidationError({"image": "Upload a PNG, JPEG, GIF or WebP image."})
-        image.seek(0)
+        try:
+            extension = validated_image_extension(image)
+        except ValueError as refusal:
+            raise ValidationError({"image": str(refusal)}) from refusal
         name = default_storage.save(f"questions/{uuid4().hex}.{extension}", image)
         return Response({"url": default_storage.url(name)}, status=201)
 

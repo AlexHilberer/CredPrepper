@@ -142,6 +142,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamLanding (`/:provider/:exam`: description, links, stats, areas), ExamRunner (`/:provider/:exam/questions`: paging, Filter menu, verified-only and reveal toggles; state in URL), Login |
 | `frontend/src/components/QuestionCard.jsx` | Question shell: badges, panel, check/reveal, explanation |
 | `frontend/src/components/questions/` | One renderer per question type |
+| `frontend/src/pages/panel/` | `/panel` (admins): create providers and exams with areas, set user roles and maintained exams. Backed by `backend/exams/admin_api.py` |
 | `frontend/src/pages/QuestionEditor.jsx`, `components/editor/` | `/:provider/:exam/new`: form per question type with live `QuestionCard` preview; Markdown fields upload images |
 | `frontend/src/grading.js`, `pagination.js`, `dragDrop.js`, `filters.js`, `search.js`, `questionDraft.js` | Pure logic, tested with Vitest (`questionDraft.js` = editor state ↔ API body/preview) |
 | `frontend/src/styles/` | Plain CSS. Theme tokens in `base.css`: dark is `:root`, light is `[data-theme='light']`. Use tokens, never raw colors. Write files in place (see Workarounds) |

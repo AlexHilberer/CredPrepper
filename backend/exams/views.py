@@ -7,6 +7,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ProviderCreateSerializer
 from .models import ContextPanel, Exam, Provider, Question
 from .permissions import Permissions
 from .question_validation import validate_submission
@@ -52,9 +53,11 @@ def health(request):
     return Response({"status": "ok"})
 
 
-class ProviderList(generics.ListAPIView):
-    serializer_class = ProviderSerializer
+class ProviderList(AdminOnlyForWrites, generics.ListCreateAPIView):
     pagination_class = None
+
+    def get_serializer_class(self):
+        return ProviderCreateSerializer if self.request.method == "POST" else ProviderSerializer
     queryset = Provider.objects.annotate(exam_count=Count("exams", distinct=True), question_count=Count("exams__questions")).order_by("name")
 
 
@@ -67,9 +70,11 @@ class ProviderExamList(generics.ListAPIView):
         return provider.exams.annotate(question_count=Count("questions"))
 
 
-class ExamList(generics.ListAPIView):
-    serializer_class = ExamWithProviderSerializer
+class ExamList(AdminOnlyForWrites, generics.ListCreateAPIView):
     pagination_class = None
+
+    def get_serializer_class(self):
+        return ExamCreateSerializer if self.request.method == "POST" else ExamWithProviderSerializer
     queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
 
 

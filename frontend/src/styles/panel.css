@@ -1,0 +1,24 @@
+.panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.panel-row { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.panel-users { overflow-x: auto; }
+.app-link { margin-right: 12px; color: var(--color-primary); }
+
+.users-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.users-table th { padding: 6px 10px; border-bottom: 1px solid var(--color-border); text-align: left; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
+.users-table td { padding: 10px; border-bottom: 1px dashed var(--color-border); vertical-align: top; }
+.user-name { font: 600 0.85rem var(--font-mono); }
+.you-tag { color: var(--color-text-muted); font-weight: 400; }
+
+.exam-picker { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+.picked { display: flex; flex-wrap: wrap; gap: 6px; }
+.picked-exam { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: 0.75rem var(--font-mono); }
+.picked-exam button { border: none; background: none; color: var(--color-text-muted); cursor: pointer; }
+.picked-exam button:hover { color: var(--color-danger); }
+.picker-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow); }
+.picker-results button { display: block; width: 100%; padding: 6px 8px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-text); font: 0.82rem var(--font); text-align: left; cursor: pointer; }
+.picker-results button:hover:not(:disabled) { background: var(--color-surface-2); }
+.picker-results button:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 900px) {
+  .panel-grid, .panel-row { grid-template-columns: 1fr; }
+}

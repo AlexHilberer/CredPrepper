@@ -7,6 +7,7 @@ import ExamList from './pages/ExamList.jsx';
 import ExamLanding from './pages/ExamLanding.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
+import Panel from './pages/panel/Panel.jsx';
 import QuestionEditor from './pages/QuestionEditor.jsx';
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <div className="app-bar-actions">
           {user && (
             <span className="session">
+              {user.is_admin && <Link to="/panel" className="app-link">panel</Link>}
               {user.username}
               <button type="button" className="link-button" onClick={logout}>logout</button>
             </span>
@@ -37,6 +39,7 @@ export default function App() {
             <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
             <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
             <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
+            <Route path="/panel" element={user.is_admin ? <Panel /> : <p className="message">Only admins can open the panel.</p>} />
             <Route path="*" element={<p className="message">Page not found.</p>} />
           </Routes>
         )}
