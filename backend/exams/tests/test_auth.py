@@ -30,8 +30,8 @@ class AuthTests(TestCase):
     def test_login_with_valid_credentials_starts_a_session(self):
         client, token = self.csrf_client()
         response = client.post("/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json", HTTP_X_CSRFTOKEN=token)
-        self.assertEqual(response.json(), {"username": "tester", "is_staff": False})
-        self.assertEqual(client.get("/api/auth/me/").json(), {"username": "tester", "is_staff": False})
+        self.assertEqual(response.json()["username"], "tester")
+        self.assertEqual(client.get("/api/auth/me/").json(), {"username": "tester", "role": "user", "is_admin": False, "maintained_exams": []})
         self.assertEqual(client.get("/api/providers/").status_code, 200)
 
     def test_login_with_wrong_password_is_rejected(self):

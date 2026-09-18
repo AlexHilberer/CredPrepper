@@ -44,13 +44,17 @@ class ExamDetailSerializer(serializers.ModelSerializer):
     type_counts = serializers.SerializerMethodField()
     status_counts = serializers.SerializerMethodField()
     panels = serializers.SerializerMethodField()
+    can_maintain = serializers.SerializerMethodField()
 
     class Meta:
         model = Exam
         fields = [
             "slug", "code", "title", "description", "official_url", "question_count", "is_retired", "provider",
-            "areas", "contexts", "type_counts", "status_counts", "panels",
+            "areas", "contexts", "type_counts", "status_counts", "panels", "can_maintain",
         ]
+
+    def get_can_maintain(self, exam):
+        return self.context["permissions"].can_maintain(exam.id)
 
     def scoped_questions(self, exam):
         questions = exam.questions.all()
@@ -89,7 +93,39 @@ class ContextPanelSerializer(serializers.ModelSerializer):
 class QuestionSerializer(serializers.ModelSerializer):
     panel = ContextPanelSerializer(read_only=True)
     area = serializers.SlugRelatedField(slug_field="name", read_only=True)
+    area_id = serializers.IntegerField(read_only=True)
+    created_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
+    verified_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
+    can_edit = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
+    can_verify = serializers.SerializerMethodField()
 
     class Meta:
         model = Question
-        fields = ["number", "type", "status", "area", "stem", "explanation", "answer_text", "payload", "flags", "panel"]
+        fields = [
+            "id", "number", "type", "status", "area", "area_id", "stem", "explanation", "answer_text", "payload", "flags", "panel",
+            "created_by", "verified_by", "verified_at", "can_edit", "can_delete", "can_verify",
+        ]
+
+    def get_can_edit(self, question):
+        return self.context["permissions"].can_edit_question(question)
+
+    def get_can_delete(self, question):
+        return self.context["permissions"].can_maintain(question.exam_id)
+
+    get_can_verify = get_can_delete
+
+
+class ReviewQuestionSerializer(QuestionSerializer):
+    exam_slug = serializers.CharField(source="exam.slug", read_only=True)
+    exam_code = serializers.CharField(source="exam.code", read_only=True)
+    provider_slug = serializers.CharField(source="exam.provider.slug", read_only=True)
+
+    class Meta(QuestionSerializer.Meta):
+        fields = QuestionSerializer.Meta.fields + ["exam_slug", "exam_code", "provider_slug"]
+
+
+class ExamUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Exam
+        fields = ["description", "official_url"]

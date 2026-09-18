@@ -4,7 +4,7 @@ from rest_framework.exceptions import ValidationError
 
 from .models import ContextPanel, Question
 
-ID_PATTERN = re.compile(r"^[a-z0-9_]+$")
+ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
 PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
 MAX_LONG_TEXT = 20_000
 MAX_SHORT_TEXT = 2_000
@@ -54,7 +54,7 @@ class Errors:
 
     def unique_id(self, value, path, seen):
         if not isinstance(value, str) or not ID_PATTERN.match(value) or value in seen:
-            self.add(path, "Use a unique id made of lowercase letters, digits and _.")
+            self.add(path, "Use a unique id made of letters, digits, _, . or -.")
         seen.append(value)
         return value
 
@@ -103,10 +103,6 @@ def validate_dropdown(payload, errors):
     template, mode, used = template_placeholders(errors, payload, ids)
     if template and used != set(ids):
         errors.add("payload.template", "Every dropdown must appear in the template exactly once.")
-    if not template:
-        for index, blank in enumerate(normalized):
-            if not blank["label"].strip():
-                errors.add(f"payload.blanks.{index}.label", "Add a label, or place the dropdown in a template.")
     return {"blanks": normalized, "template": template, "templateMode": mode}
 
 
@@ -126,10 +122,7 @@ def validate_drag_drop(payload, errors):
     answers = [slot["answer"] for slot in normalized]
     if not reuse and len(set(answers)) != len(answers):
         errors.add("payload.slots", "Each item can be used only once unless reuse is allowed.")
-    template, mode, used = template_placeholders(errors, payload, ids)
-    for index, slot in enumerate(normalized):
-        if slot["id"] not in used and not slot["label"].strip():
-            errors.add(f"payload.slots.{index}.label", "Add a label, or place the target in a template.")
+    template, mode, _ = template_placeholders(errors, payload, ids)
     return {"items": items, "slots": normalized, "reuse": reuse, "template": template, "templateMode": mode}
 
 

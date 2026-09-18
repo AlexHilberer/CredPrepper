@@ -13,5 +13,8 @@ urlpatterns = [
     path("exams/", views.ExamList.as_view()),
     path("exams/<slug:slug>/", views.ExamDetail.as_view()),
     path("exams/<slug:slug>/questions/", views.ExamQuestionList.as_view()),
+    path("questions/<int:pk>/", views.QuestionDetail.as_view()),
+    path("questions/<int:pk>/verify/", views.QuestionVerify.as_view()),
+    path("review/", views.ReviewList.as_view()),
     path("uploads/", uploads.ImageUploadView.as_view()),
 ]

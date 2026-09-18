@@ -3,6 +3,19 @@ from django.db import models
 from django.utils import timezone
 
 
+class Profile(models.Model):
+    class Role(models.TextChoices):
+        USER = "user"
+        MAINTAINER = "maintainer"
+        ADMIN = "admin"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.USER)
+
+    def __str__(self):
+        return f"{self.user} ({self.role})"
+
+
 class Provider(models.Model):
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=100)
@@ -24,6 +37,7 @@ class Exam(models.Model):
     is_retired = models.BooleanField(default=False)
     description = models.TextField(blank=True, help_text="Markdown shown on the exam landing page.")
     official_url = models.URLField(max_length=500, blank=True, help_text="The provider's page for this exam.")
+    maintainers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="maintained_exams")
 
     class Meta:
         ordering = ["code"]
@@ -90,6 +104,10 @@ class Question(models.Model):
     area = models.ForeignKey(Area, null=True, blank=True, on_delete=models.SET_NULL, related_name="questions")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(default=timezone.now)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    verified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["number"]

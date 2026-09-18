@@ -5,9 +5,18 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .models import Exam
+from .permissions import Permissions, role_of
+
 
 def user_data(user):
-    return {"username": user.username, "is_staff": user.is_staff}
+    permissions = Permissions(user)
+    return {
+        "username": user.username,
+        "role": role_of(user),
+        "is_admin": permissions.is_admin,
+        "maintained_exams": list(Exam.objects.filter(id__in=permissions.maintained_exam_ids).order_by("slug").values_list("slug", flat=True)),
+    }
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")

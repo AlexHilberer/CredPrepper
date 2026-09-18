@@ -113,8 +113,8 @@ class SubmissionTests(TestCase):
         bad_blank = {"id": "verb", "label": "", "options": ["create", "create"], "answer": "update"}
         errors = self.errors(self.submission("dropdown", payload={**PAYLOADS["dropdown"], "blanks": [bad_blank]}))
         self.assertEqual(set(errors), {"payload.blanks.0.options", "payload.blanks.0.answer", "payload.template"})
-        rows_without_label = {"blanks": [{"id": "a", "label": "", "options": ["x", "y"], "answer": "x"}], "template": "", "templateMode": ""}
-        self.assertIn("payload.blanks.0.label", self.errors(self.submission("dropdown", payload=rows_without_label)))
+        bad_id = {"blanks": [{"id": "has space", "label": "", "options": ["x", "y"], "answer": "x"}], "template": "", "templateMode": ""}
+        self.assertIn("payload.blanks.0.id", self.errors(self.submission("dropdown", payload=bad_id)))
         bad_mode = {**PAYLOADS["dropdown"], "templateMode": "html"}
         self.assertIn("payload.templateMode", self.errors(self.submission("dropdown", payload=bad_mode)))
 

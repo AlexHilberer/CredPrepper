@@ -2,23 +2,28 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .models import ContextPanel, Exam, Provider, Question
+from .permissions import Permissions
 from .question_validation import validate_submission
 from .serializers import (
     NO_AREA,
     NO_CONTEXT,
     ExamDetailSerializer,
     ExamSerializer,
+    ExamUpdateSerializer,
     ExamWithProviderSerializer,
     ProviderSerializer,
     QuestionSerializer,
+    ReviewQuestionSerializer,
 )
-from .submissions import create_submission
+from .submissions import create_submission, update_submission, verify_question
+
+QUESTION_RELATIONS = ["panel", "area", "created_by", "verified_by"]
 
 
 def is_verified_only(request):
@@ -34,6 +39,11 @@ class QuestionPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
     max_page_size = 50
+
+
+class PermissionsContextMixin:
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "permissions": Permissions(self.request.user)}
 
 
 @api_view(["GET"])
@@ -63,9 +73,10 @@ class ExamList(generics.ListAPIView):
     queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
 
 
-class ExamDetail(generics.RetrieveAPIView):
+class ExamDetail(PermissionsContextMixin, generics.RetrieveUpdateAPIView):
     serializer_class = ExamDetailSerializer
     lookup_field = "slug"
+    http_method_names = ["get", "patch", "head", "options"]
 
     def get_queryset(self):
         return Exam.objects.select_related("provider").annotate(question_count=counted_questions(self.request))
@@ -73,19 +84,28 @@ class ExamDetail(generics.RetrieveAPIView):
     def get_serializer_context(self):
         return {**super().get_serializer_context(), "verified_only": is_verified_only(self.request)}
 
+    def partial_update(self, request, slug):
+        exam = self.get_object()
+        if not Permissions(request.user).can_maintain(exam.id):
+            raise PermissionDenied("Only maintainers of this exam can edit it.")
+        serializer = ExamUpdateSerializer(exam, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.retrieve(request, slug=slug)
 
-class ExamQuestionList(generics.ListCreateAPIView):
+
+class ExamQuestionList(PermissionsContextMixin, generics.ListCreateAPIView):
     serializer_class = QuestionSerializer
     pagination_class = QuestionPagination
 
     def create(self, request, slug):
         exam = get_object_or_404(Exam, slug=slug)
         question = create_submission(exam, validate_submission(exam, request.data), request.user)
-        return Response(QuestionSerializer(question).data, status=201)
+        return Response(self.get_serializer(question).data, status=201)
 
     def get_queryset(self):
         exam = get_object_or_404(Exam, slug=self.kwargs["slug"])
-        questions = exam.questions.select_related("panel", "area")
+        questions = exam.questions.select_related(*QUESTION_RELATIONS)
         if is_verified_only(self.request):
             questions = questions.filter(status=Question.Status.VERIFIED)
         areas = self.request.query_params.getlist("area")
@@ -95,6 +115,60 @@ class ExamQuestionList(generics.ListCreateAPIView):
         if contexts:
             questions = questions.filter(context_filter(contexts))
         return questions
+
+
+class QuestionDetail(PermissionsContextMixin, generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = QuestionSerializer
+    queryset = Question.objects.select_related("exam", *QUESTION_RELATIONS)
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def partial_update(self, request, pk):
+        question = self.get_object()
+        if not Permissions(request.user).can_edit_question(question):
+            raise PermissionDenied("You can edit your own unverified questions, or any question of an exam you maintain.")
+        update_submission(question, validate_submission(question.exam, request.data), request.user)
+        return Response(self.get_serializer(question).data)
+
+    def perform_destroy(self, question):
+        if not Permissions(self.request.user).can_maintain(question.exam_id):
+            raise PermissionDenied("Only maintainers of this exam can delete questions.")
+        question.delete()
+
+
+class QuestionVerify(PermissionsContextMixin, generics.GenericAPIView):
+    serializer_class = QuestionSerializer
+    queryset = Question.objects.select_related("exam", *QUESTION_RELATIONS)
+
+    def post(self, request, pk):
+        question = self.get_object()
+        if not Permissions(request.user).can_maintain(question.exam_id):
+            raise PermissionDenied("Only maintainers of this exam can verify questions.")
+        return Response(self.get_serializer(verify_question(question, request.user)).data)
+
+
+class ReviewList(PermissionsContextMixin, generics.ListAPIView):
+    """Unverified questions of the exams the user maintains, oldest first."""
+
+    serializer_class = ReviewQuestionSerializer
+    pagination_class = QuestionPagination
+
+    def unverified(self):
+        exams = Permissions(self.request.user).maintained_exams()
+        return Question.objects.filter(status=Question.Status.UNVERIFIED, exam__in=exams)
+
+    def get_queryset(self):
+        questions = self.unverified().select_related("exam__provider", *QUESTION_RELATIONS).order_by("created_at", "id")
+        exam_slug = self.request.query_params.get("exam")
+        return questions.filter(exam__slug=exam_slug) if exam_slug else questions
+
+    def list(self, request):
+        permissions = Permissions(request.user)
+        if not permissions.is_admin and not permissions.maintained_exam_ids:
+            raise PermissionDenied("Only maintainers can review questions.")
+        response = super().list(request)
+        counts = self.unverified().values("exam__slug", "exam__code").annotate(count=Count("id")).order_by("exam__code")
+        response.data["exams"] = [{"slug": row["exam__slug"], "code": row["exam__code"], "count": row["count"]} for row in counts]
+        return response
 
 
 def area_filter(areas):

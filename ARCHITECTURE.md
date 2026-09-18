@@ -177,3 +177,76 @@ Breadcrumbs, `ExamCard` and search keep linking to `/:provider/:exam`, which is 
 - Playwright (scratchpad venv) after phases 1, 3 and 5 as listed above, in dark and light themes.
 - After each frontend edit, check that the container's files match the ones on disk (Docker Desktop pitfall in `CLAUDE.md`).
 - A commit after each phase, following the `CLAUDE.md` git rules.
+
+---
+
+## Iteration 3: Roles, maintainers, review queue, admin panel, simpler editor
+
+**Progress:** step 1 (backend roles and permissions) done.
+
+### Context
+Iteration 2 (commits `e473a0d`…`ea905b0`) lets any logged-in user add questions, but only the Django admin can edit exams or verify questions, and the editor feels cramped. Now:
+- **Roles**: user, maintainer, admin. An admin assigns maintainers to specific exams.
+- **Maintainers** (for their exams): edit the exam description and official link, delete questions, edit and verify questions on a dedicated **review page**. The question records who verified it.
+- **Admins**: everything a maintainer can do, on every exam, plus an in-app **panel** to create providers and exams and to assign roles and maintainers.
+- **Everyone** can add questions. A question can be edited by its **creator while it is unverified**, or by a **maintainer of its exam** at any time. **Any edit sets it back to Unverified.**
+- For now the test user is an **admin**, so it can do everything.
+- The question editor becomes much roomier and simpler (user choice: a wide form, with the preview opening on demand).
+- Everything editable is saved in the database.
+
+### Data model (`backend/exams/models.py`, migration 0007)
+- `Profile(user OneToOne, role: user|maintainer|admin)`. Created by a `post_save` signal on User; existing users are backfilled in the migration. Django superusers count as admin.
+- `Exam.maintainers` (M2M → User, blank).
+- `Question`: add `verified_by` (FK user, null), `verified_at`, `updated_by`, `updated_at`. Imported questions keep `verified_by=None` ("verified at import").
+- `ensure_users`: new `TEST_USER_ROLE` (default `admin`) in `.env` / `.env.example`.
+
+### Permissions (`backend/exams/permissions.py`, the single place for the rules)
+- `can_maintain(user, exam)`: the user is an admin (role or superuser), or is a maintainer and is listed in `exam.maintainers`.
+- `can_edit_question(user, question)`: `can_maintain(user, question.exam)`, or (`question.created_by == user` and the status is Unverified).
+- `can_delete_question` = `can_verify_question` = `can_maintain`.
+- `is_admin(user)`: for the panel endpoints.
+
+### API
+- `GET /api/auth/me/` → `{username, role, is_admin, maintained_exams: [slug…]}`.
+- `GET /api/exams/<slug>/` adds `can_maintain`.
+- Questions are addressed by id: `GET/PATCH/DELETE /api/questions/<id>/` and `POST /api/questions/<id>/verify/`.
+  - PATCH reuses `validate_submission` from `question_validation.py`. It saves the content, sets `status=Unverified`, `updated_by`/`updated_at`, and clears `verified_by`. A new case study in the PATCH body is created the same way as in `create_submission` (`submissions.py`; refactor a shared `save_question` helper).
+  - Verify sets `status=Verified`, `verified_by`, `verified_at`.
+- `QuestionSerializer` adds `id`, `created_by`, `verified_by` (usernames), `verified_at`, and per-request `can_edit` / `can_delete` / `can_verify` flags.
+- `PATCH /api/exams/<slug>/` (maintainer): `description`, `official_url` (validated URL).
+- `GET /api/review/?exam=<slug>&page=` (maintainer): unverified questions from the exams the user maintains (all exams for admins), oldest first, with exam code/slug per question and per-exam counts for a filter.
+- Admin only:
+  - `POST /api/providers/` (name, website_url, optional logo upload reusing the PNG/JPEG/GIF/WebP checks in `uploads.py`; no SVG, since it can carry scripts).
+  - `POST /api/exams/` (provider, code, title, description, official_url, areas[]).
+  - `GET /api/users/`.
+  - `PATCH /api/users/<id>/` (role, maintained exam slugs).
+- Django admin: Profile inline on User, `filter_horizontal` for `Exam.maintainers`, and `verified_by` / `updated_by` columns on questions.
+
+### Frontend
+- `auth.jsx` exposes `role`, `isAdmin`, `maintainedExams`. A small `permissions.js` mirrors the rules for showing and hiding buttons; the server enforces them.
+- **QuestionCard footer**: `added by X`, `verified by Y on <date>` (or `verified at import`), plus action links: **edit** (if `can_edit`) and **delete** (if `can_delete`, with a confirm dialog). After a delete, the list refetches.
+- **Edit route** `/:provider/:exam/questions/:id/edit`: the same editor, prefilled via a new `questionToDraft(question)` in `questionDraft.js` (the inverse of `draftToSubmission`, unit-tested round trip). The banner says "saving sends this question back to review". From the review page it also offers **save & verify** to maintainers.
+- **Exam landing**: maintainers get **edit** on the "about" panel (inline Markdown editor) and the official link (input). Saved through PATCH.
+- **Review page** `/review` (app-bar link `review (N)` for maintainers): an exam filter, then the unverified questions shown as answer-revealed `QuestionCard`s with **verify**, **edit** and **delete** buttons. Verified ones drop out of the list.
+- **Admin panel** `/panel` (app-bar link for admins), with three sections:
+  1. New provider (name, website, logo).
+  2. New exam (provider, code, title, official link, description, area list with add/remove/reorder).
+  3. Users: role select per user, plus the exams they maintain (searchable multi-select). The success view links to the new exam's landing page.
+- **Editor overhaul** (`pages/QuestionEditor.jsx`, `components/editor/*`, `styles/editor.css`):
+  - Full-width page (editor container up to ~1400px). The form is a single wide column with generous spacing and taller textareas.
+  - Step 1 is **type cards**: five large cards with an icon, name and one-line explanation ("Multiple choice: pick one or more answers") instead of a select. Area sits right below as a big select.
+  - Sections in a natural order: Question → Answers (type editor) → Explanation → Case study (collapsed "optional" section).
+  - **Paste or drag screenshots** straight into any Markdown field: it uploads and inserts the image at the cursor. The "+ image" button stays.
+  - **Preview drawer**: a "preview" button in a sticky bottom action bar opens a right-side drawer with the live `QuestionCard`. The bar also holds **submit/save** and **cancel**, so they're always reachable.
+  - Clearer copy: inline examples and placeholders in each type editor; errors scroll the first problem into view.
+
+### Delivery (each step tested and committed)
+1. **Backend roles and permissions**: models + migration, permissions module, me/exam detail flags, question detail/edit/delete/verify, exam PATCH, review endpoint, Django admin. *Check:* a Django test matrix of user / creator / maintainer-of-exam / maintainer-of-other-exam / admin × view/edit-unverified/edit-verified/delete/verify/exam PATCH/review; any edit resets to Unverified; verify records the user.
+2. **Admin panel API + UI**: provider/exam creation, user roles and maintainers, the `/panel` page. *Check:* Django tests (non-admin → 403, exam with areas created, role and maintainer update); Playwright: tester creates a provider and an exam with areas, opens its landing page, adds a question.
+3. **Question card actions, edit route, landing edits, review page**. *Check:* Vitest round trip `questionToDraft` ↔ `draftToSubmission`; Playwright: a regular user (temporary account created in the test) sees no edit on verified questions but can edit their own unverified one. The admin edits a verified question, it drops to unverified, verifies it on `/review`, and the card shows "verified by tester". The landing description edit survives a reload.
+4. **Editor overhaul**. *Check:* Playwright: add a question of each type via the type cards; paste a PNG from the clipboard into the question text and see it uploaded and inserted; the preview drawer opens and closes; screenshots in both themes at 1400px and phone width.
+
+### Verification (overall)
+- `docker compose exec backend python manage.py test`, `docker compose exec frontend npm test`, and `vite build` green after every step.
+- Playwright scripts in the scratchpad (existing `common.py` login helpers); clean up all test data afterwards.
+- Check the container's files match the ones on disk after edits (Docker Desktop pitfall). Update `CLAUDE.md` and `ARCHITECTURE.md` and commit per step following the `CLAUDE.md` git rules.

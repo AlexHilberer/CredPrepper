@@ -10,6 +10,7 @@ CREDENTIALS = {
     "DJANGO_SUPERUSER_PASSWORD": "admin-password",
     "TEST_USER_USERNAME": "tester",
     "TEST_USER_PASSWORD": "tester-password",
+    "TEST_USER_ROLE": "admin",
 }
 
 
@@ -25,6 +26,7 @@ class EnsureUsersTests(TestCase):
         self.assertTrue(admin.is_superuser and admin.is_staff and admin.check_password("admin-password"))
         self.assertFalse(tester.is_superuser or tester.is_staff)
         self.assertTrue(tester.check_password("tester-password"))
+        self.assertEqual(tester.profile.role, "admin")
 
     def test_updates_passwords_when_environment_changes(self):
         self.run_command(CREDENTIALS)
