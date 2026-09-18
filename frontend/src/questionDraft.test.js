@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftToQuestion, draftToSubmission, emptyDraft, insertAt, nextId, removePlaceholder, validateDraft } from './questionDraft.js';
+import { draftToQuestion, draftToSubmission, emptyDraft, insertAt, nextId, questionToDraft, removePlaceholder, validateDraft } from './questionDraft.js';
 
 function draft(overrides) {
   return { ...emptyDraft(), areaId: '7', stem: 'What?', ...overrides };
@@ -90,5 +90,42 @@ describe('validateDraft', () => {
   it('requires the new panel content and the hotspot answer', () => {
     const errors = validateDraft(draft({ type: 'answer_reveal', panelMode: 'new' }));
     expect(Object.keys(errors).sort()).toEqual(['answer_text', 'new_panel.markdown', 'new_panel.title']);
+  });
+});
+
+describe('questionToDraft', () => {
+  const base = { area_id: 7, stem: 'Q?', explanation: 'Because.', answer_text: '', panel: null };
+  const empty = { choices: [], answers: [], blanks: [], statements: [], columns: [], slots: [], items: [], template: '', templateMode: '', reuse: false };
+  const roundTrip = question => draftToSubmission(questionToDraft({ ...base, ...question, payload: { ...empty, ...question.payload } }));
+
+  it('round-trips multiple choice', () => {
+    const payload = { choices: [{ label: 'A', text: 'Yes' }, { label: 'B', text: 'No' }], answers: ['B'] };
+    expect(roundTrip({ type: 'multiple_choice', payload })).toMatchObject({
+      area_id: 7, stem: 'Q?', explanation: 'Because.', payload: { choices: [{ text: 'Yes' }, { text: 'No' }], answers: ['B'] },
+    });
+  });
+
+  it('round-trips a code template dropdown and treats a template without mode as prose', () => {
+    const blanks = [{ id: 'verbName', label: '', options: ['create', 'delete'], answer: 'delete' }];
+    expect(roundTrip({ type: 'dropdown', payload: { blanks, template: 'az {{verbName}}', templateMode: 'code' } }).payload)
+      .toEqual({ template: 'az {{verbName}}', templateMode: 'code', blanks });
+    expect(roundTrip({ type: 'dropdown', payload: { blanks, template: 'az {{verbName}}' } }).payload.templateMode).toBe('prose');
+  });
+
+  it('round-trips drag and drop rows even when the source claims a code mode', () => {
+    const payload = { items: ['A', 'B'], slots: [{ id: 'all-products', label: '', answer: 'B', group: '', index: 0 }], reuse: true, templateMode: 'code' };
+    expect(roundTrip({ type: 'drag_drop', payload }).payload).toEqual({
+      template: '', templateMode: '', items: ['A', 'B'], reuse: true, slots: [{ id: 'all-products', label: '', answer: 'B' }],
+    });
+  });
+
+  it('keeps custom statement columns and the linked panel', () => {
+    const payload = { statements: [{ text: 'S', answer: 'Configure' }], columns: ['Configure', 'Not configured'] };
+    const body = roundTrip({ type: 'statements', payload, panel: { id: 3, kind: 'case_study', title: 'Contoso' } });
+    expect([body.payload, body.panel_id]).toEqual([{ statements: [{ text: 'S', answer: 'Configure' }], columns: ['Configure', 'Not configured'] }, 3]);
+  });
+
+  it('round-trips the hotspot answer', () => {
+    expect(roundTrip({ type: 'answer_reveal', answer_text: '![x](/media/a.png)' }).answer_text).toBe('![x](/media/a.png)');
   });
 });

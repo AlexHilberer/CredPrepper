@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import ChoicesEditor from '../components/editor/ChoicesEditor.jsx';
 import DragDropEditor from '../components/editor/DragDropEditor.jsx';
@@ -11,34 +11,50 @@ import StatementsEditor from '../components/editor/StatementsEditor.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
-import { draftToQuestion, draftToSubmission, emptyDraft, validateDraft } from '../questionDraft.js';
+import { draftToQuestion, draftToSubmission, emptyDraft, questionToDraft, validateDraft } from '../questionDraft.js';
 import { TYPE_LABELS } from '../questionTypes.js';
 
 const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor, drag_drop: DragDropEditor, statements: StatementsEditor };
 
 export default function QuestionEditor() {
-  const { providerSlug, examSlug } = useParams();
+  const { providerSlug, examSlug, questionId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isFromReview = useSearchParams()[0].get('review') === '1';
   const exam = useFetch(() => api.exam(examSlug), [examSlug]);
+  const existing = useFetch(() => (questionId ? api.question(questionId) : Promise.resolve(null)), [questionId]);
   const [draft, setDraft] = useState(emptyDraft);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isShowingAnswers, setIsShowingAnswers] = useState(true);
   const update = patch => setDraft(current => ({ ...current, ...patch }));
   const landingUrl = `/${providerSlug}/${examSlug}`;
+  const isEditing = Boolean(questionId);
+  const returnUrl = location.state?.from ?? (isFromReview ? '/review' : isEditing ? `${landingUrl}/questions` : landingUrl);
+  const canVerify = isEditing && existing.data?.can_verify;
+
+  useEffect(() => {
+    if (existing.data) setDraft(questionToDraft(existing.data));
+  }, [existing.data]);
   const TypeEditor = TYPE_EDITORS[draft.type];
   const areas = exam.data?.areas.filter(area => area.id !== 'none') ?? [];
   const errorCount = Object.keys(errors).length;
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function save({ andVerify = false } = {}) {
     const draftErrors = validateDraft(draft);
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length) return;
     setIsSubmitting(true);
     try {
-      const question = await api.submitQuestion(examSlug, draftToSubmission(draft));
-      navigate(landingUrl, { state: { submittedNumber: question.number } });
+      if (!isEditing) {
+        const question = await api.submitQuestion(examSlug, draftToSubmission(draft));
+        navigate(landingUrl, { state: { notice: `Question #${question.number} submitted. It stays unverified until a maintainer reviews it.` } });
+        return;
+      }
+      const question = await api.updateQuestion(questionId, draftToSubmission(draft));
+      if (andVerify) await api.verifyQuestion(questionId);
+      const outcome = andVerify ? 'saved and verified' : 'saved; it is back in review';
+      navigate(returnUrl, { state: { notice: `Question #${question.number} ${outcome}.` } });
     } catch (submitError) {
       setErrors(submitError.fields ?? { form: submitError.message });
       setIsSubmitting(false);
@@ -50,12 +66,15 @@ export default function QuestionEditor() {
       <nav className="breadcrumbs">
         <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={landingUrl}>{exam.data?.code ?? examSlug}</Link> / new
       </nav>
-      <h1>add a question</h1>
-      <p className="editor-intro">New questions are marked unverified until an admin reviews them.</p>
-      <Status isLoading={exam.isLoading && !exam.data} error={exam.error} />
-      {exam.data && (
+      <h1>{isEditing ? `edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'add a question'}</h1>
+      <p className="editor-intro">
+        {isEditing ? 'Saving sends this question back to review until a maintainer verifies it.' : 'New questions are marked unverified until a maintainer reviews them.'}
+      </p>
+      <Status isLoading={(exam.isLoading && !exam.data) || (existing.isLoading && !existing.data)} error={exam.error ?? existing.error} />
+      {existing.data && !existing.data.can_edit && <p className="message-error">You can only edit your own unverified questions, or questions of exams you maintain.</p>}
+      {exam.data && (!isEditing || existing.data?.can_edit) && (
         <div className="editor-layout">
-          <form className="editor-form" onSubmit={handleSubmit} noValidate>
+          <form className="editor-form" onSubmit={event => { event.preventDefault(); save(); }} noValidate>
             <fieldset className="editor-section">
               <legend>basics</legend>
               <Field label="type" isRequired>
@@ -96,8 +115,13 @@ export default function QuestionEditor() {
                   {!errors.form && <ul>{Object.entries(errors).map(([path, message]) => <li key={path}>{message}</li>)}</ul>}
                 </div>
               )}
-              <button type="submit" className="button button-primary" disabled={isSubmitting || !areas.length}>{isSubmitting ? 'submitting…' : 'submit for review'}</button>
-              <Link to={landingUrl} className="button button-text">cancel</Link>
+              <button type="submit" className="button button-primary" disabled={isSubmitting || !areas.length}>
+                {isSubmitting ? 'saving…' : isEditing ? 'save' : 'submit for review'}
+              </button>
+              {canVerify && isFromReview && (
+                <button type="button" className="button button-text" onClick={() => save({ andVerify: true })} disabled={isSubmitting}>save &amp; verify</button>
+              )}
+              <Link to={returnUrl} className="button button-text">cancel</Link>
             </div>
           </form>
           <aside className="editor-preview">

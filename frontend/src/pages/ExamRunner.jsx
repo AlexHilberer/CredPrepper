@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -41,8 +41,10 @@ export default function ExamRunner() {
   const isVerifiedOnly = searchParams.get('unverified') !== '1';
   const filterKey = searchParams.toString();
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(false);
+  const [version, setVersion] = useState(0);
+  const notice = useLocation().state?.notice;
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
-  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly), [examSlug, filterKey]);
+  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly), [examSlug, filterKey, version]);
   const total = questions.data?.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
@@ -63,6 +65,7 @@ export default function ExamRunner() {
       <nav className="breadcrumbs">
         <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={`/${providerSlug}/${examSlug}`}>{exam.data?.code ?? examSlug}</Link> / questions
       </nav>
+      {notice && <p className="notice" role="status">{notice}</p>}
       <Status isLoading={exam.isLoading && !exam.data} error={exam.error} />
       {exam.data && (
         <section className="exam-header">
@@ -109,7 +112,13 @@ export default function ExamRunner() {
       {questions.data && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
           {questions.data.results.map(question => (
-            <QuestionCard key={`${question.number}-${isRevealedByDefault}`} question={question} isRevealedByDefault={isRevealedByDefault} />
+            <QuestionCard
+              key={`${question.id}-${isRevealedByDefault}`}
+              question={question}
+              isRevealedByDefault={isRevealedByDefault}
+              editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
+              onDeleted={() => setVersion(current => current + 1)}
+            />
           ))}
           <div className="list-summary list-summary-bottom">
             <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>

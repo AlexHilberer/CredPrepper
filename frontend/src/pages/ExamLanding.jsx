@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
-import RichText from '../components/RichText.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
+import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
 
 function ExternalLink({ href, children }) {
@@ -13,18 +14,17 @@ function ExternalLink({ href, children }) {
 
 export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
-  const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug]);
+  const [version, setVersion] = useState(0);
+  const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug, version]);
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
-  const submittedNumber = useLocation().state?.submittedNumber;
+  const notice = useLocation().state?.notice;
 
   return (
     <>
       <nav className="breadcrumbs">
         <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / {exam?.code ?? examSlug}
       </nav>
-      {submittedNumber && (
-        <p className="notice" role="status">Question #{submittedNumber} submitted. It stays unverified until an admin reviews it.</p>
-      )}
+      {notice && <p className="notice" role="status">{notice}</p>}
       <Status isLoading={isLoading && !exam} error={error} />
       {exam && (
         <>
@@ -50,12 +50,7 @@ export default function ExamLanding() {
           </div>
 
           <div className="exam-columns">
-            <section className="exam-panel exam-about">
-              <h2 className="panel-title">about</h2>
-              {exam.description
-                ? <RichText markdown={exam.description} />
-                : <p className="message">No description yet. An admin can add one in the admin page.</p>}
-            </section>
+            <ExamAbout exam={exam} onSaved={() => setVersion(current => current + 1)} />
 
             <section className="exam-panel">
               <h2 className="panel-title">questions</h2>

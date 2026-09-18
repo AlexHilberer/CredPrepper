@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { api } from '../api.js';
 import ContextPanel from './ContextPanel.jsx';
 import RichText from './RichText.jsx';
 import AnswerReveal from './questions/AnswerReveal.jsx';
@@ -17,7 +19,18 @@ const RENDERERS = {
   answer_reveal: AnswerReveal,
 };
 
-export default function QuestionCard({ question, isRevealedByDefault }) {
+function provenance(question) {
+  const parts = question.created_by ? [`added by ${question.created_by}`] : [];
+  if (question.status === 'Verified') {
+    parts.push(question.verified_by
+      ? `verified by ${question.verified_by} on ${new Date(question.verified_at).toLocaleDateString()}`
+      : 'verified at import');
+  }
+  return parts.join(' · ');
+}
+
+export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted }) {
+  const location = useLocation();
   const [response, setResponse] = useState(() => emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
   const Renderer = RENDERERS[question.type];
@@ -29,6 +42,12 @@ export default function QuestionCard({ question, isRevealedByDefault }) {
   function handleChange(next) {
     setResponse(next);
     if (isSingleChoice) setIsRevealed(true);
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete question ${question.number}? This cannot be undone.`)) return;
+    await api.deleteQuestion(question.id);
+    onDeleted(question);
   }
 
   function reset() {
@@ -43,6 +62,11 @@ export default function QuestionCard({ question, isRevealedByDefault }) {
         <span className="chip">{TYPE_LABELS[question.type]}</span>
         {question.area && <span className="chip chip-muted" title={question.area}>{question.area}</span>}
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
+        <span className="question-header-end">
+          {provenance(question) && <span className="provenance">{provenance(question)}</span>}
+          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">edit</Link>}
+          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={handleDelete}>delete</button>}
+        </span>
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}
       {repair && (

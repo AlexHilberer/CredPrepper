@@ -41,6 +41,7 @@ export function emptyDraft() {
     dropdown: { layout: 'rows', template: '', blanks: [newBlank('blank_1')] },
     dragDrop: { layout: 'rows', template: '', items: ['', ''], slots: [newSlot('target_1')], reuse: false },
     statements: [{ text: '', answer: 'Yes' }],
+    statementColumns: COLUMNS,
   };
 }
 
@@ -68,7 +69,7 @@ export function draftPayload(draft) {
         slots: draft.dragDrop.slots.map(({ id, label, answerIndex }) => ({ id, label, answer: draft.dragDrop.items[answerIndex] ?? null })),
       };
     case 'statements':
-      return { statements: draft.statements };
+      return { statements: draft.statements, columns: draft.statementColumns };
     default:
       return {};
   }
@@ -87,12 +88,59 @@ export function draftToSubmission(draft) {
   };
 }
 
+function layoutOf({ template, templateMode }) {
+  return template ? (templateMode || 'prose') : 'rows';
+}
+
+function indexOrNull(list, value) {
+  const index = list.indexOf(value);
+  return index === -1 ? null : index;
+}
+
+/** Turn an API question back into editor state (the inverse of draftToSubmission). */
+export function questionToDraft(question) {
+  const { payload } = question;
+  const draft = {
+    ...emptyDraft(),
+    type: question.type,
+    areaId: question.area_id ? String(question.area_id) : '',
+    stem: question.stem,
+    explanation: question.explanation,
+    answerText: question.answer_text,
+    panelMode: question.panel ? 'existing' : 'none',
+    panelId: question.panel ? String(question.panel.id) : '',
+  };
+  if (question.type === 'multiple_choice') {
+    draft.choices = payload.choices.map(choice => ({ text: choice.text, isCorrect: payload.answers.includes(choice.label) }));
+  }
+  if (question.type === 'dropdown') {
+    draft.dropdown = {
+      layout: layoutOf(payload),
+      template: payload.template,
+      blanks: payload.blanks.map(({ id, label, options, answer }) => ({ id, label, options, answerIndex: indexOrNull(options, answer) })),
+    };
+  }
+  if (question.type === 'drag_drop') {
+    draft.dragDrop = {
+      layout: layoutOf(payload),
+      template: payload.template,
+      items: payload.items,
+      reuse: payload.reuse,
+      slots: payload.slots.map(({ id, label, answer }) => ({ id, label, answerIndex: indexOrNull(payload.items, answer) })),
+    };
+  }
+  if (question.type === 'statements') {
+    draft.statements = payload.statements.map(({ text, answer }) => ({ text, answer }));
+    draft.statementColumns = payload.columns.length ? payload.columns : COLUMNS;
+  }
+  return draft;
+}
+
 /** Build the same question shape the API returns, so QuestionCard can render a live preview. */
 export function draftToQuestion(draft, exam) {
   const payload = { choices: [], answers: [], blanks: [], statements: [], columns: [], slots: [], items: [], template: '', templateMode: '', reuse: false, ...draftPayload(draft) };
   payload.choices = payload.choices.map((choice, index) => ({ label: LETTERS[index], text: choice.text }));
   payload.slots = payload.slots.map((slot, index) => ({ ...slot, group: '', index }));
-  if (draft.type === 'statements') payload.columns = COLUMNS;
   const existingPanel = exam?.panels.find(panel => String(panel.id) === String(draft.panelId));
   return {
     number: 'preview',
