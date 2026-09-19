@@ -116,3 +116,8 @@ class ApiTests(TestCase):
         self.assertEqual(exam["question_count"], 2)
         self.assertEqual([area["name"] for area in exam["areas"] if area["count"]], ["Compute", ""])
         self.assertEqual(exam["contexts"][-1], {"kind": "none", "count": 0})
+
+    def test_questions_can_be_filtered_by_type(self):
+        self.assertEqual(self.numbers("type=statements"), [2])
+        self.assertEqual(self.numbers("type=statements&type=answer_reveal"), [2, 3])
+        self.assertEqual(self.client.get("/api/exams/demo-100/questions/?type=essay").status_code, 400)

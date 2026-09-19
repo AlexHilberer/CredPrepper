@@ -119,6 +119,12 @@ class ExamQuestionList(PermissionsContextMixin, generics.ListCreateAPIView):
         contexts = self.request.query_params.getlist("context")
         if contexts:
             questions = questions.filter(context_filter(contexts))
+        types = self.request.query_params.getlist("type")
+        if types:
+            unknown = [question_type for question_type in types if question_type not in Question.Type.values]
+            if unknown:
+                raise ValidationError({"type": f"Unknown type {unknown}; expected any of {Question.Type.values}"})
+            questions = questions.filter(type__in=types)
         return questions
 
 
