@@ -1,0 +1,175 @@
+\documentclass[a4paper,11pt,parskip=half-,headsepline,footsepline]{scrartcl}
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.7cm,bottom=2.6cm,headsep=0.7cm,footskip=1.2cm]{geometry}
+\usepackage{fontspec}
+\directlua{luaotfload.add_fallback("examfallback", {"DejaVu Sans:mode=node;", "DejaVu Sans Mono:mode=node;"})}
+\setmainfont{Inter}[RawFeature={fallback=examfallback}, Scale=0.94]
+\setsansfont{Inter}[RawFeature={fallback=examfallback}, Scale=0.94]
+\setmonofont{JetBrains Mono}[RawFeature={fallback=examfallback}, Scale=0.84]
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1F1D1A}
+\definecolor{muted}{HTML}{6D685F}
+\definecolor{rule}{HTML}{DDD8CD}
+\definecolor{paper}{HTML}{FAF8F4}
+\definecolor{soft}{HTML}{F1EEE7}
+\definecolor{accent}{HTML}{A86200}
+\definecolor{success}{HTML}{1D7A40}
+\definecolor{successbg}{HTML}{EEF6F0}
+\color{ink}
+\usepackage[most]{tcolorbox}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{environ}
+\usepackage{longtable,booktabs,array,calc,tabularx,multirow}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{scrlayer-scrpage}
+\hypersetup{colorlinks=true, linkcolor=ink, urlcolor=accent, pdftitle={((( exam.code ))) – ((( exam.title )))}}
+
+\newcommand{\examimage}[1]{\includegraphics[max width=\linewidth,max height=0.38\textheight,keepaspectratio]{#1}}
+\providecommand{\pandocbounded}[1]{#1}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\st}[1]{#1}
+\newcommand{\examcaption}[1]{\par{\small\color{muted}#1}\par}
+\NewEnviron{tablebox}{\par\noindent\adjustbox{max width=\linewidth}{\BODY}\par}
+\setlength{\emergencystretch}{3em}
+\setlist{nosep, topsep=4pt}
+
+\setkomafont{disposition}{\sffamily\bfseries\color{ink}}
+\setkomafont{section}{\sffamily\bfseries\LARGE}
+\setkomafont{pageheadfoot}{\footnotesize\color{muted}}
+\setkomafont{minisec}{\sffamily\bfseries\normalsize}
+\addtokomafont{sectionentry}{\color{ink}}
+\KOMAoptions{headsepline=0.4pt, footsepline=0.4pt}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ihead{\textbf{((( exam.code )))}\quad ((( exam.title )))}
+\ohead{((( exam.provider )))}
+\ofoot{page \thepage\ of \pageref*{LastPage}}
+\ifoot{Exam Preparer}
+\renewcommand*{\headfont}{\footnotesize\color{muted}}
+
+\newcommand{\checkbox}{\tikz[baseline=-0.6ex]\draw[muted, line width=0.6pt, rounded corners=1pt] (0,-0.8ex) rectangle (1.7ex,0.9ex);}
+\newcommand{\checkedbox}{\tikz[baseline=-0.6ex]{\filldraw[draw=success, fill=successbg, line width=0.6pt, rounded corners=1pt] (0,-0.8ex) rectangle (1.7ex,0.9ex); \draw[success, line width=1pt] (0.35ex,0.05ex) -- (0.75ex,-0.4ex) -- (1.4ex,0.55ex);}}
+\newcommand{\choicelabel}[1]{\checkbox\hspace{0.55em}\textbf{#1}}
+\newcommand{\correctlabel}[1]{\checkedbox\hspace{0.55em}\textbf{\color{success}#1}}
+\newcommand{\blank}[1]{\tikz[baseline=(b.base)]\node[draw=accent, line width=0.6pt, rounded corners=1.5pt, inner xsep=5pt, inner ysep=1.6pt, minimum width=2.6em, font=\footnotesize\sffamily\bfseries, text=accent] (b) {#1};}
+\newcommand{\blankfilled}[2]{\tikz[baseline=(b.base)]\node[draw=success, fill=successbg, line width=0.6pt, rounded corners=1.5pt, inner xsep=4pt, inner ysep=1.6pt, font=\footnotesize\sffamily, text=success] (b) {\textbf{#1}\enspace #2};}
+\newcommand{\itemtag}[1]{\tikz[baseline=(b.base)]\node[draw=rule, fill=soft, line width=0.5pt, rounded corners=1.5pt, inner xsep=5pt, inner ysep=2.4pt, font=\small] (b) {\strut #1};}
+\newcommand{\answerline}{\textcolor{rule}{\rule[-0.5ex]{0.42\linewidth}{0.6pt}}}
+\newcommand{\metasep}{\enspace\textcolor{rule}{|}\enspace}
+\newcommand{\solutionheading}[1]{{\sffamily\bfseries\small\color{success}#1}\par\smallskip}
+
+\tcbset{
+  questionstyle/.style={enhanced, colback=white, colframe=rule, boxrule=0.6pt, arc=2.5pt, left=11pt, right=11pt, top=9pt, bottom=10pt,
+    colbacktitle=soft, coltitle=ink, fonttitle=\small\sffamily, toptitle=5pt, bottomtitle=5pt, titlerule=0.6pt, titlerule style=rule,
+    before skip=0pt, after skip=0pt, parbox=false},
+}
+% Question and solution are measured first and placed as one unit when they fit on a page;
+% otherwise the question stays whole and the solution follows, and only a question taller than a page may split.
+\newsavebox{\questionbox}
+\newsavebox{\solutionbox}
+\newif\ifhassolution
+\newcommand{\boxheight}[1]{\dimexpr\ht#1+\dp#1\relax}
+\NewEnviron{questionpart}[2]{%
+  \global\hassolutionfalse
+  \gdef\questiontitle{\textbf{Question #1}\hfill #2}%
+  \global\let\questionbody\BODY
+  \global\setbox\questionbox=\vbox{\begin{tcolorbox}[questionstyle, unbreakable, title={\questiontitle}]\BODY\end{tcolorbox}}}
+\NewEnviron{solutionpart}{%
+  \global\hassolutiontrue
+  \global\let\solutionbody\BODY
+  \global\setbox\solutionbox=\vbox{\begin{tcolorbox}[solutionstyle, unbreakable]\BODY\end{tcolorbox}}}
+\newcommand{\flushquestion}{%
+  \par\addvspace{14pt}%
+  \ifhassolution\dimen0=\dimexpr\boxheight{\questionbox}+\boxheight{\solutionbox}+6pt\relax\else\dimen0=\boxheight{\questionbox}\fi
+  \ifdim\dimen0>\dimexpr\textheight-12pt\relax
+    \ifdim\boxheight{\questionbox}>\textheight
+      \typeout{TALLQ}\begin{tcolorbox}[questionstyle, breakable, title={\questiontitle}]\questionbody\end{tcolorbox}%
+    \else
+      \noindent\usebox{\questionbox}\par
+    \fi
+    \ifhassolution
+      \vspace{6pt}%
+      \ifdim\boxheight{\solutionbox}>\textheight
+        \begin{tcolorbox}[solutionstyle, breakable]\solutionbody\end{tcolorbox}%
+      \else
+        \noindent\usebox{\solutionbox}%
+      \fi
+    \fi
+  \else
+    \noindent\vbox{\usebox{\questionbox}\ifhassolution\vskip6pt\usebox{\solutionbox}\fi}%
+  \fi
+  \par\addvspace{6pt}}
+\tcbset{solutionstyle/.style={enhanced, colback=successbg, colframe=success!35, boxrule=0.6pt, arc=2.5pt, left=11pt, right=11pt, top=8pt, bottom=9pt, before skip=0pt, after skip=0pt, fontupper=\small, parbox=false}}
+\tcbset{casestudystyle/.style={enhanced, colback=paper, colframe=accent!45, boxrule=0.6pt, arc=2.5pt, left=14pt, right=14pt, top=10pt, bottom=12pt,
+  colbacktitle=accent!12, coltitle=ink, fonttitle=\sffamily, toptitle=6pt, bottomtitle=6pt, before skip=0pt, after skip=0pt, parbox=false}}
+% Case studies that fit on a page are placed whole; longer ones flow across pages.
+\newsavebox{\casestudybox}
+\NewEnviron{casestudy}[2]{%
+  \par\addvspace{14pt}%
+  \setbox\casestudybox=\vbox{\begin{tcolorbox}[casestudystyle, unbreakable, title={{\color{accent}\textbf{#1}}\quad #2}]\BODY\end{tcolorbox}}%
+  \ifdim\boxheight{\casestudybox}>\dimexpr\textheight-12pt\relax
+    \begin{tcolorbox}[casestudystyle, breakable, title={{\color{accent}\textbf{#1}}\quad #2}]\BODY\end{tcolorbox}%
+  \else
+    \noindent\usebox{\casestudybox}%
+  \fi
+  \par\addvspace{6pt}}
+\newtcolorbox{codetext}{enhanced, unbreakable, colback=paper, colframe=rule, boxrule=0.5pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt, before skip=6pt, after skip=6pt, fontupper=\ttfamily\small\raggedright\setlength{\parskip}{0pt}, parbox=false}
+\newtcolorbox{codetemplate}{enhanced, unbreakable, colback=paper, colframe=rule, boxrule=0.5pt, arc=2pt, left=9pt, right=9pt, top=7pt, bottom=7pt, before skip=8pt, after skip=8pt, fontupper=\ttfamily\small\raggedright, parbox=false}
+
+((* import "question.tex.j2" as q *))
+\begin{document}
+
+\begin{titlepage}
+  \raggedright
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[accent] (current page.north west) rectangle ([yshift=-0.55cm]current page.north east);
+  \end{tikzpicture}
+  \vspace*{2.8cm}
+  ((* if logo_path *))
+  \includegraphics[max height=1.6cm, max width=5cm, keepaspectratio]{((( logo_path )))}\par\vspace{1.2cm}
+  ((* endif *))
+  {\sffamily\large\color{muted}((( exam.provider )))\par}
+  \vspace{0.5cm}
+  {\sffamily\bfseries\fontsize{40}{44}\selectfont\color{accent}((( exam.code )))\par}
+  \vspace{0.4cm}
+  {\sffamily\bfseries\fontsize{24}{30}\selectfont ((( exam.title )))\par}
+  \vspace{0.8cm}
+  {\color{accent}\rule{2.5cm}{2pt}}\par
+  \vspace{1.2cm}
+  {\sffamily\large ((( question_count ))) question((* if question_count != 1 *))s((* endif *))\par}
+  \vspace{0.9cm}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}>{\color{muted}\small}l>{\small}p{10cm}@{}}
+  ((* for label, value in summary *))
+    ((( label ))) & ((( value ))) \\
+  ((* endfor *))
+  \end{tabular}
+  \vfill
+  {\small\color{muted} Generated with Exam Preparer on ((( generated ))).\par}
+\end{titlepage}
+
+((* if has_toc *))
+\setcounter{page}{2}
+{\sffamily\bfseries\LARGE Contents\par}\vspace{0.6cm}
+\makeatletter\@starttoc{toc}\makeatother
+((* endif *))
+
+((* for section in sections *))
+\clearpage
+((* if section.title *))
+\section{((( section.title )))}
+{\small\color{muted}((( section.count ))) question((* if section.count != 1 *))s((* endif *))\par}
+((* endif *))
+((* for entry in section.entries *))
+((* if entry.kind == "panel" *))
+((( q.panel(entry.panel) )))
+((* else *))
+((( q.question(entry.question, solutions, explanations, show_area=not section.title) )))
+((* endif *))
+((* endfor *))
+((* endfor *))
+\end{document}

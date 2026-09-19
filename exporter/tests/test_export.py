@@ -1,0 +1,86 @@
+import re
+import subprocess
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app, get_transport
+
+from .conftest import FakeBackend, question
+
+URL = "/export/microsoft/demo-100.pdf"
+
+
+def client_for(backend):
+    app.dependency_overrides[get_transport] = lambda: httpx.MockTransport(backend)
+    return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def reset_overrides():
+    yield
+    app.dependency_overrides.clear()
+
+
+def pdf_pages(pdf, tmp_path):
+    path = tmp_path / "out.pdf"
+    path.write_bytes(pdf)
+    return subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True, text=True, check=True).stdout.split("\f")
+
+
+def test_exports_every_question_type_with_solutions(backend, tmp_path):
+    response = client_for(backend).get(URL, params={"solutions": 1, "unverified": 1})
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/pdf"
+    assert re.match(r'attachment; filename="DEMO-100_questions_\d{4}-\d{2}-\d{2}\.pdf"', response.headers["content-disposition"])
+    text = "\n".join(pdf_pages(response.content, tmp_path))
+    for expected in ["DEMO-100", "Demo & Friends", "Contoso", "Berlin", "Solution", "Explanation for 4", "Standard_D4s", "unverified", "Policy A", "image not available"]:
+        assert expected in text, expected
+
+
+def test_without_solutions_no_answers_are_printed(backend, tmp_path):
+    response = client_for(backend).get(URL, params={"solutions": 0, "unverified": 1})
+    text = "\n".join(pdf_pages(response.content, tmp_path))
+    assert not re.search(r"^\s*Solution\s*$", text, re.M)
+    assert "Explanation for" not in text and "Policy A" not in text and "not included" in text
+
+
+def test_filters_are_forwarded_to_the_backend(backend):
+    client_for(backend).get(URL, params=[("area", "1"), ("context", "case_study"), ("type", "dropdown"), ("type", "statements")])
+    params = backend.requests[1].url.params
+    assert (params.get_list("area"), params.get_list("context"), params.get_list("type"), params.get("verified_only")) == (["1"], ["case_study"], ["dropdown", "statements"], "1")
+
+
+def test_unverified_questions_are_requested_only_when_asked(backend):
+    client_for(backend).get(URL, params={"unverified": 1, "type": "multiple_choice"})
+    assert "verified_only" not in backend.requests[1].url.params
+
+
+def test_errors_are_reported_cleanly():
+    assert client_for(FakeBackend(is_logged_in=False)).get(URL).status_code == 401
+    assert client_for(FakeBackend()).get("/export/google/demo-100.pdf").status_code == 404
+    assert client_for(FakeBackend(questions=[])).get(URL).json()["detail"] == "No questions match these filters."
+    assert client_for(FakeBackend()).get(URL, params={"order": "chaos"}).status_code == 422
+
+
+def test_questions_never_split_across_pages(tmp_path):
+    questions = []
+    for number in range(1, 31):
+        filler = " ".join(["Context sentence that adds some length to the stem."] * (number % 9 * 4))
+        choices = [{"label": label, "text": f"Option {label} for {number}."} for label in "ABCD"]
+        questions.append(question(number, "multiple_choice", {"choices": choices, "answers": ["C"]}, stem=f"Question body {number}. {filler}", explanation=f"Reason closing-{number}."))
+    response = client_for(FakeBackend(questions=questions)).get(URL, params={"solutions": 1})
+    pages = pdf_pages(response.content, tmp_path)
+    page_of = lambda pattern: next(index for index, page in enumerate(pages) if re.search(pattern, page))
+    for number in range(1, 31):
+        assert page_of(rf"Question {number}\b") == page_of(rf"closing-{number}\.")
+
+
+def test_a_question_taller_than_a_page_still_compiles_and_spans_pages(tmp_path):
+    long_stem = "\n\n".join(f"Paragraph {index} " + "with plenty of words to fill the line nicely " * 8 for index in range(60))
+    tall = question(1, "multiple_choice", {"choices": [{"label": "A", "text": "Yes"}, {"label": "B", "text": "No"}], "answers": ["A"]}, stem=long_stem, explanation="Reason closing-tall.")
+    response = client_for(FakeBackend(questions=[tall])).get(URL, params={"solutions": 1})
+    assert response.status_code == 200
+    pages = pdf_pages(response.content, tmp_path)
+    assert next(i for i, page in enumerate(pages) if "Question 1" in page) < next(i for i, page in enumerate(pages) if "closing-tall" in page)

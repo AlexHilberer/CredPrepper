@@ -12,6 +12,7 @@ export default defineConfig({
       '/api': backend,
       '/media': backend,
       '/uploads': backend,
+      '/export': { target: process.env.EXPORTER_URL || 'http://localhost:8001', timeout: 300000, proxyTimeout: 300000 },
     },
   },
 });

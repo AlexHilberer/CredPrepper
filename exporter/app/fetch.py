@@ -1,0 +1,88 @@
+import io
+import os
+import re
+
+import httpx
+from PIL import Image
+
+BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
+PAGE_SIZE = 50
+MAX_IMAGES = 3000
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+LOCAL_IMAGE = re.compile(r"(?:\]\(|src=\")(/(?:media|uploads)/[^)\"\s]+)")
+
+
+class BackendError(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def make_client(cookie, transport=None):
+    return httpx.Client(base_url=BACKEND_URL, headers={"Cookie": cookie}, timeout=60, transport=transport)
+
+
+def get_json(client, path, params=None):
+    response = client.get(path, params=params)
+    if response.status_code in (401, 403):
+        raise BackendError(401, "Log in to export questions.")
+    if response.status_code == 404:
+        raise BackendError(404, "Exam not found.")
+    if response.status_code == 400:
+        messages = [str(value) for value in response.json().values()]
+        raise BackendError(400, " ".join(messages) or "Invalid filter.")
+    response.raise_for_status()
+    return response.json()
+
+
+def fetch_exam(client, provider_slug, exam_slug):
+    exam = get_json(client, f"/api/exams/{exam_slug}/")
+    if exam["provider"]["slug"] != provider_slug:
+        raise BackendError(404, "Exam not found.")
+    return exam
+
+
+def fetch_questions(client, exam_slug, filters):
+    """Fetch every page of questions; filters is a list of (name, value) query pairs."""
+    questions, page = [], 1
+    while True:
+        data = get_json(client, f"/api/exams/{exam_slug}/questions/", [("page_size", PAGE_SIZE), ("page", page), *filters])
+        questions.extend(data["results"])
+        if not data["next"]:
+            return questions
+        page += 1
+
+
+def image_urls(texts):
+    return sorted({url for text in texts if text for url in LOCAL_IMAGE.findall(text)})
+
+
+def save_image(content, path_without_suffix):
+    """Store an image LaTeX can include; PNG and JPEG stay as they are, everything else becomes PNG."""
+    with Image.open(io.BytesIO(content)) as image:
+        image_format = image.format
+        if image_format in ("PNG", "JPEG"):
+            path = path_without_suffix.with_suffix(".png" if image_format == "PNG" else ".jpg")
+            path.write_bytes(content)
+        else:
+            path = path_without_suffix.with_suffix(".png")
+            image.convert("RGBA").save(path, "PNG")
+    return path
+
+
+def download_images(client, urls, workdir):
+    """Download images into workdir/img and return {url: path relative to workdir}; failures are skipped."""
+    folder = workdir / "img"
+    folder.mkdir(exist_ok=True)
+    images = {}
+    for index, url in enumerate(urls[:MAX_IMAGES]):
+        response = client.get(url)
+        if response.status_code != 200 or len(response.content) > MAX_IMAGE_BYTES:
+            continue
+        try:
+            path = save_image(response.content, folder / f"{index:04d}")
+        except (OSError, Image.DecompressionBombError):
+            continue
+        images[url] = path.relative_to(workdir).as_posix()
+    return images
+

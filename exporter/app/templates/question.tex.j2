@@ -1,0 +1,118 @@
+((# Macros for one question and one case study; data comes from app/model.py. #))
+((* macro panel(panel) *))
+\begin{casestudy}{((( panel.kind )))}{((( panel.title )))}
+\label{panel-((( panel.id )))}%
+((( panel.body )))
+\end{casestudy}
+((* endmacro *))
+
+((* macro tags(texts) *))
+{\raggedright\setlength{\lineskip}{4pt}((* for text in texts *))\itemtag{((( text )))}((* if not loop.last *))\hspace{5pt plus 3pt}\allowbreak((* endif *))((* endfor *))\par}
+((* endmacro *))
+
+((* macro bullets(texts) *))
+\begin{itemize}[label={\textcolor{muted}{\textbullet}}, leftmargin=1.3em, itemsep=2pt]
+((* for text in texts *))
+  \item ((( text )))
+((* endfor *))
+\end{itemize}
+((* endmacro *))
+
+((* macro template_box(q, body) *))
+((* if q.template_mode == "code" *))
+\begin{codetemplate}
+((( body )))
+\end{codetemplate}
+((* else *))
+{\setlength{\parskip}{4pt}((( body )))\par}\medskip
+((* endif *))
+((* endmacro *))
+
+((* macro statements_table(q, solved) *))
+\par\smallskip
+\begin{tabularx}{\linewidth}{@{}X*{((( q.columns|length )))}{>{\centering\arraybackslash}p{1.7cm}}@{}}
+\toprule
+{\small\bfseries Statement}((* for column in q.columns *)) & {\small\bfseries ((( column )))}((* endfor *)) \\
+\midrule
+((* for statement in q.statements *))
+((( statement.text )))((* for column in q.raw_columns *)) & ((* if solved and statement.answer == column *))\checkedbox((* else *))\checkbox((* endif *))((* endfor *)) \\((* if not loop.last *))\addlinespace[4pt]((* endif *))
+
+((* endfor *))
+\bottomrule
+\end{tabularx}
+((* endmacro *))
+
+((* macro body(q) *))
+((* if q.type == "multiple_choice" *))
+((* if q.answer_count > 1 *)){\small\itshape\color{muted}Choose ((( q.answer_count ))).\par}((* endif *))
+\begin{itemize}[leftmargin=3.5em, labelwidth=3em, labelsep=0.5em, align=left, itemsep=6pt, topsep=8pt]
+((* for choice in q.choices *))
+  \item[{\choicelabel{((( choice.label )))}}] ((( choice.text )))
+((* endfor *))
+\end{itemize}
+((* elif q.type == "dropdown" *))
+((* if q.template *))((( template_box(q, q.template) )))((* endif *))
+\begin{itemize}[leftmargin=3.6em, labelwidth=3.1em, labelsep=0.5em, align=left, itemsep=8pt, topsep=6pt]
+((* for blank in q.blanks *))
+  \item[{\blank{((( blank.number )))}}] ((* if blank.label *))((( blank.label )))\par\smallskip((* endif *))
+  ((* if blank.options_are_short *))((( tags(blank.options) )))((* else *))((( bullets(blank.options) )))((* endif *))
+((* endfor *))
+\end{itemize}
+((* elif q.type == "drag_drop" *))
+{\small\color{muted}Items((* if q.reuse *)) (each item may be used more than once)((* endif *))\par}\smallskip
+((* if q.items_are_short *))\noindent{}((( tags(q.drag_items) )))((* else *))((( bullets(q.drag_items) )))((* endif *))
+\medskip
+((* if q.template *))((( template_box(q, q.template) )))((* endif *))
+((* if q.slots|rejectattr("in_template")|list *))
+\begin{itemize}[leftmargin=3.6em, labelwidth=3.1em, labelsep=0.5em, align=left, itemsep=10pt]
+((* for slot in q.slots if not slot.in_template *))
+  \item[{\blank{((( slot.number )))}}] ((( slot.label or "Target" )))\par\answerline
+((* endfor *))
+\end{itemize}
+((* endif *))
+((* elif q.type == "statements" *))
+((( statements_table(q, false) )))
+((* endif *))
+((* endmacro *))
+
+((* macro solution(q, explanations) *))
+\begin{solutionpart}
+\solutionheading{Solution\enspace{}\textcolor{success!70!black}{\mdseries question ((( q.sequence )))}}
+((* if q.type == "multiple_choice" *))
+\begin{itemize}[leftmargin=3.5em, labelwidth=3em, labelsep=0.5em, align=left, itemsep=4pt, topsep=2pt]
+((* for choice in q.choices if choice.is_correct *))
+  \item[{\correctlabel{((( choice.label )))}}] ((( choice.text )))
+((* endfor *))
+\end{itemize}
+((* elif q.type == "dropdown" or q.type == "drag_drop" *))
+((* if q.template *))((( template_box(q, q.template_solution) )))((* endif *))
+\begin{itemize}[leftmargin=3.6em, labelwidth=3.1em, labelsep=0.5em, align=left, itemsep=4pt, topsep=2pt]
+((* for entry in (q.blanks if q.type == "dropdown" else q.slots) *))
+  \item[{\blankfilled{((( entry.number )))}{}}] ((* if entry.label *))((( entry.label )))\enspace\textcolor{muted}{$\rightarrow$}\enspace((* endif *))\textbf{((( entry.answer )))}
+((* endfor *))
+\end{itemize}
+((* elif q.type == "statements" *))
+((( statements_table(q, true) )))
+((* else *))
+((( q.answer )))
+((* endif *))
+((* if explanations and q.explanation *))
+\par\medskip
+\solutionheading{Explanation}
+((( q.explanation )))
+((* endif *))
+\end{solutionpart}
+((* endmacro *))
+
+((* macro question(q, solutions, explanations, show_area) *))
+\begin{questionpart}{((( q.sequence )))}{%
+{\color{muted}\#((( q.number )))}\metasep ((( q.type_label )))((* if show_area and q.area *))\metasep ((( q.area )))((* endif *))((* if q.is_unverified *))\metasep\textcolor{accent}{\textbf{unverified}}((* endif *))}
+((* if q.panel *))
+{\small\color{accent}\textbf{((( q.panel.kind )))}\enspace{}((( q.panel.title )))\enspace\textcolor{muted}{(page \pageref*{panel-((( q.panel.id )))})}\par}\medskip
+((* endif *))
+((( q.stem )))\par
+((( body(q) )))
+\end{questionpart}
+((* if solutions *))((( solution(q, explanations) )))((* endif *))
+\flushquestion
+((* endmacro *))

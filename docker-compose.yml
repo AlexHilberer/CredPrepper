@@ -34,10 +34,21 @@ services:
       db:
         condition: service_healthy
 
+  exporter:
+    build: ./exporter
+    environment:
+      BACKEND_URL: http://backend:8000
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./exporter:/app
+    depends_on:
+      - backend
+
   frontend:
     build: ./frontend
     environment:
       BACKEND_URL: http://backend:8000
+      EXPORTER_URL: http://exporter:8001
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -45,6 +56,7 @@ services:
       - "5173:5173"
     depends_on:
       - backend
+      - exporter
 
 volumes:
   pgdata:

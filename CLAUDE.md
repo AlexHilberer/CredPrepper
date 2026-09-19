@@ -19,7 +19,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Dev:** `docker compose up --build -d` (db, backend :8000, frontend :5173 with hot reload)
 - **Import data:** `docker compose exec backend python manage.py import_exams /data` (idempotent, ~1 min, keeps `is_retired`)
 - **Users:** set `DJANGO_SUPERUSER_*` (admin) and `TEST_USER_*` (test user; `TEST_USER_ROLE`, currently admin) in `.env` (copy `.env.example`); the backend creates or updates both on every start (`ensure_users`). Admin: http://localhost:8000/admin/ (Exams: retired toggle; Questions: status, filterable by exam)
-- **Test:** `docker compose exec backend python manage.py test`; `docker compose exec frontend npm test`
+- **Test:** `docker compose exec backend python manage.py test`; `docker compose exec frontend npm test`; `docker compose exec exporter pytest -q`
 - **New migration:** `docker compose exec backend python manage.py makemigrations exams`
 - **Lockfile:** after editing `frontend/package.json`, run `npm install` in a node:20 container, then rebuild the frontend image
 - **Lint / format:** none yet

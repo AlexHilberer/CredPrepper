@@ -1,0 +1,83 @@
+import random
+from datetime import date
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from .latex import latex_escape
+from .model import TYPE_LABELS
+
+TEMPLATES = Path(__file__).with_name("templates")
+NO_AREA = "Questions without an area"
+ENVIRONMENT = Environment(
+    loader=FileSystemLoader(TEMPLATES),
+    block_start_string="((*", block_end_string="*))",
+    variable_start_string="(((", variable_end_string=")))",
+    comment_start_string="((#", comment_end_string="#))",
+    trim_blocks=True, lstrip_blocks=True, autoescape=False, undefined=StrictUndefined,
+)
+
+
+def group_questions(questions, areas, order, seed):
+    """Return [(section title or None, [question, ...])] in reading order."""
+    if order == "random":
+        shuffled = sorted(questions, key=lambda question: question["number"])
+        random.Random(seed).shuffle(shuffled)
+        return [(None, shuffled)]
+    by_area = {}
+    for question in sorted(questions, key=lambda question: question["number"]):
+        by_area.setdefault(question["area_id"], []).append(question)
+    sections = [(area["name"], by_area[area["id"]]) for area in areas if area["id"] in by_area]
+    return sections + ([(NO_AREA, by_area[None])] if None in by_area else [])
+
+
+def build_sections(groups, models, panels):
+    """Number questions in reading order and place each case study before its first question."""
+    sections, placed, sequence = [], set(), 0
+    for title, questions in groups:
+        entries = []
+        for question in questions:
+            panel_id = question["panel"]["id"] if question["panel"] else None
+            if panel_id and panel_id not in placed:
+                placed.add(panel_id)
+                entries.append({"kind": "panel", "panel": panels[panel_id]})
+            sequence += 1
+            model = models[question["id"]]
+            model["sequence"] = sequence
+            entries.append({"kind": "question", "question": model})
+        sections.append({"title": latex_escape(title) if title else None, "count": len(questions), "entries": entries})
+    return sections
+
+
+def filter_summary(exam, options):
+    areas = {str(area["id"]): area["name"] or "No area" for area in exam["areas"]}
+    lines = [
+        ("Solutions", ("included" + (" with explanations" if options["explanations"] else "")) if options["solutions"] else "not included"),
+        ("Questions", "verified and unverified" if options["unverified"] else "verified only"),
+        ("Order", "random" if options["order"] == "random" else "by area"),
+    ]
+    if options["area"]:
+        lines.append(("Areas", ", ".join(areas.get(area, area) for area in options["area"])))
+    if options["context"]:
+        names = {"case_study": "case studies", "scenario": "scenarios", "none": "standalone"}
+        lines.append(("Kinds", ", ".join(names.get(context, context) for context in options["context"])))
+    if options["type"]:
+        lines.append(("Types", ", ".join(TYPE_LABELS.get(kind, kind) for kind in options["type"])))
+    if options["order"] == "random":
+        lines.append(("Seed", str(options["seed"])))
+    return [(latex_escape(label), latex_escape(value)) for label, value in lines]
+
+
+def render_document(exam, questions, models, panels, options, logo_path=None):
+    sections = build_sections(group_questions(questions, exam["areas"], options["order"], options["seed"]), models, panels)
+    return ENVIRONMENT.get_template("document.tex.j2").render(
+        exam={"code": latex_escape(exam["code"]), "title": latex_escape(exam["title"]), "provider": latex_escape(exam["provider"]["name"])},
+        logo_path=logo_path,
+        question_count=len(questions),
+        generated=latex_escape(date.today().strftime("%d %B %Y")),
+        summary=filter_summary(exam, options),
+        sections=sections,
+        has_toc=options["order"] == "area" and len(sections) > 1,
+        solutions=options["solutions"],
+        explanations=options["explanations"],
+    )

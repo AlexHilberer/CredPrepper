@@ -4,3 +4,4 @@ __pycache__/
 node_modules/
 frontend/dist/
 exam_questions/
+.pytest_cache/

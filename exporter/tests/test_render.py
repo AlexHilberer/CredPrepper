@@ -1,0 +1,25 @@
+from app.render import NO_AREA, build_sections, group_questions
+
+from .conftest import EXAM, sample_questions
+
+
+def test_area_order_follows_exam_areas_and_question_numbers():
+    questions = sample_questions() + [{**sample_questions()[0], "id": 9, "number": 9, "area_id": None, "panel": None}]
+    groups = group_questions(questions, EXAM["areas"], "area", 1)
+    assert [(title, [q["number"] for q in items]) for title, items in groups] == [("Plan", [1, 3, 4, 5]), ("Build", [2]), (NO_AREA, [9])]
+
+
+def test_random_order_is_reproducible_with_a_seed():
+    first = [q["number"] for q in group_questions(sample_questions(), EXAM["areas"], "random", 42)[0][1]]
+    again = [q["number"] for q in group_questions(sample_questions(), EXAM["areas"], "random", 42)[0][1]]
+    other = [q["number"] for q in group_questions(sample_questions(), EXAM["areas"], "random", 7)[0][1]]
+    assert first == again and sorted(first) == [1, 2, 3, 4, 5] and first != other
+
+
+def test_case_study_is_placed_once_before_its_first_question():
+    questions = sample_questions()
+    models = {q["id"]: {"id": q["id"]} for q in questions}
+    sections = build_sections(group_questions(questions, EXAM["areas"], "area", 1), models, {7: {"id": 7}})
+    kinds = [entry["kind"] for entry in sections[0]["entries"]]
+    assert kinds == ["panel", "question", "question", "question", "question"]
+    assert [entry["question"]["sequence"] for section in sections for entry in section["entries"] if entry["kind"] == "question"] == [1, 2, 3, 4, 5]
