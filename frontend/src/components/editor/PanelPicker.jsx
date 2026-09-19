@@ -9,7 +9,6 @@ export default function PanelPicker({ draft, update, panels, errors }) {
   const setNewPanel = patch => update({ newPanel: { ...draft.newPanel, ...patch } });
   return (
     <fieldset className="editor-section">
-      <legend>case study / scenario</legend>
       <div className="segmented" role="radiogroup" aria-label="Case study or scenario">
         {Object.entries(MODES).map(([mode, label]) => (
           <label key={mode} className={draft.panelMode === mode ? 'is-active' : ''}>

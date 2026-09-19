@@ -182,7 +182,7 @@ Breadcrumbs, `ExamCard` and search keep linking to `/:provider/:exam`, which is 
 
 ## Iteration 3: Roles, maintainers, review queue, admin panel, simpler editor
 
-**Progress:** steps 1 (backend roles and permissions), 2 (admin panel) and 3 (actions, editing, review page) done.
+**Progress:** all four steps done and verified end to end (Playwright: permission matrix with a regular user, review/verify flow, panel creation, every question type via type cards, paste/drop uploads, phone widths).
 
 ### Context
 Iteration 2 (commits `e473a0d`…`ea905b0`) lets any logged-in user add questions, but only the Django admin can edit exams or verify questions, and the editor feels cramped. Now:

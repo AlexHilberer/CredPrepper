@@ -11,10 +11,9 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
   const [uploadError, setUploadError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  async function handleFile(event) {
-    const file = event.target.files[0];
-    event.target.value = '';
-    if (!file) return;
+  const [isDropTarget, setIsDropTarget] = useState(false);
+
+  async function upload(file) {
     setIsUploading(true);
     setUploadError(null);
     try {
@@ -28,9 +27,39 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
     }
   }
 
+  function handleFile(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) upload(file);
+  }
+
+  function imageFrom(dataTransfer) {
+    return [...(dataTransfer?.files ?? [])].find(file => file.type.startsWith('image/'));
+  }
+
+  function handlePaste(event) {
+    const image = imageFrom(event.clipboardData);
+    if (!image) return;
+    event.preventDefault();
+    upload(image);
+  }
+
+  function handleDrop(event) {
+    setIsDropTarget(false);
+    const image = imageFrom(event.dataTransfer);
+    if (!image) return;
+    event.preventDefault();
+    upload(image);
+  }
+
   return (
     <Field label={label} hint={hint} error={error ?? uploadError} isRequired={isRequired}>
-      <div className="markdown-field">
+      <div
+        className={`markdown-field ${isDropTarget ? 'is-drop-target' : ''}`}
+        onDragOver={event => { if ([...event.dataTransfer.types].includes('Files')) { event.preventDefault(); setIsDropTarget(true); } }}
+        onDragLeave={() => setIsDropTarget(false)}
+        onDrop={handleDrop}
+      >
         <div className="markdown-toolbar">
           {['write', 'preview'].map(tab => (
             <button key={tab} type="button" className={mode === tab ? 'is-active' : ''} onClick={() => setMode(tab)}>{tab}</button>
@@ -41,7 +70,7 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
           <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={handleFile} />
         </div>
         {mode === 'write'
-          ? <textarea ref={textarea} className="editor-textarea" rows={rows} value={value} placeholder={placeholder} aria-label={label} onChange={event => onChange(event.target.value)} />
+          ? <textarea ref={textarea} className="editor-textarea" rows={rows} value={value} placeholder={placeholder} aria-label={label} onChange={event => onChange(event.target.value)} onPaste={handlePaste} />
           : <div className="markdown-preview">{value.trim() ? <RichText markdown={value} /> : <p className="hint">Nothing to preview.</p>}</div>}
       </div>
     </Field>
