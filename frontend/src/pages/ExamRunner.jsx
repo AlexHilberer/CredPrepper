@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import ExportDialog from '../components/ExportDialog.jsx';
 import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
@@ -42,6 +43,7 @@ export default function ExamRunner() {
   const filterKey = searchParams.toString();
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(false);
   const [version, setVersion] = useState(0);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const notice = useLocation().state?.notice;
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
   const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly), [examSlug, filterKey, version]);
@@ -100,6 +102,7 @@ export default function ExamRunner() {
             <span className="switch-track" aria-hidden="true" />
             Show solutions immediately
           </label>
+          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>export pdf</button>
         </div>
         {questions.data && (
           <div className="list-summary">
@@ -108,6 +111,14 @@ export default function ExamRunner() {
           </div>
         )}
       </div>
+      {isExportOpen && exam.data && (
+        <ExportDialog
+          exam={exam.data}
+          providerSlug={providerSlug}
+          initial={{ area: filters.area, context: filters.context, unverified: !isVerifiedOnly }}
+          onClose={() => setIsExportOpen(false)}
+        />
+      )}
       <Status isLoading={questions.isLoading && !questions.data} error={questions.error} />
       {questions.data && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>

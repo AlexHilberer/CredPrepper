@@ -167,6 +167,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   color: var(--color-text-muted); font: 0.78rem var(--font-mono);
 }
 .field { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.toolbar-export { margin-left: auto; }
 .field select { max-width: 280px; }
 .list-summary {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;

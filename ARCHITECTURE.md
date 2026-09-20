@@ -250,3 +250,91 @@ Iteration 2 (commits `e473a0d`…`ea905b0`) lets any logged-in user add question
 - `docker compose exec backend python manage.py test`, `docker compose exec frontend npm test`, and `vite build` green after every step.
 - Playwright scripts in the scratchpad (existing `common.py` login helpers); clean up all test data afterwards.
 - Check the container's files match the ones on disk after edits (Docker Desktop pitfall). Update `CLAUDE.md` and `ARCHITECTURE.md` and commit per step following the `CLAUDE.md` git rules.
+
+---
+
+## PDF export service
+
+**Progress:** done and verified (pytest incl. page-break check, real exports of MB-330/AZ-104/PCA with 0 overflowing pages, Playwright download flow). Fonts: Inter + JetBrains Mono (IBM Plex is not packaged in Debian 13).
+
+### Context
+Users want to take questions offline. Add a separate **exporter service**: an HTTP API that takes provider + exam plus filters and returns a professional, LaTeX-typeset PDF. Users choose:
+- with or without solutions (a solution is always its own separate box under the question)
+- whether to include unverified questions
+- the same filters as the runner: areas, case studies / scenarios / standalone, plus question type
+- order: by area, or random
+
+The export is started from each exam (landing page and question runner). Hard rule: **a question never splits across a page break.**
+
+User decisions:
+- The solution box goes directly under each question, inside the same unbreakable block.
+- Case studies get their own section, printed once right before the first question that uses it. Questions reference it as "Case study: Contoso, p. 12".
+- The user chooses the order: grouped by area (one chapter per area, plus a table of contents) or random (shuffled; a seed is printed on the title page so the same order can be reproduced).
+
+### Architecture
+```
+browser ──/export/…──▶ exporter (FastAPI, :8001, internal only via Vite proxy)
+                          │  forwards the user's session cookie
+                          ▼
+                       backend (Django API) ── questions, case studies, /media + /uploads images
+```
+- The new `exporter/` service (Python 3.12, FastAPI, Jinja2, **pandoc**, **LuaLaTeX** from TeX Live, IBM Plex fonts) has its own Dockerfile and runs in `docker-compose.yml`. No port is published; the Vite proxy forwards `/export`.
+- **No duplicated auth or permission logic.** The exporter calls the Django API with the **user's cookie**, so Django enforces login and verified/unverified visibility. A logged-out request gets 403 from Django, which the exporter passes through as 401.
+- Endpoint: `GET /export/{provider}/{exam}.pdf` with these parameters:
+  - `solutions=0|1`, `explanations=0|1` (only with solutions)
+  - `unverified=0|1`
+  - `area=<id>…`, `context=case_study|scenario|none…`, `type=<question type>…`
+  - `order=area|random`, `seed=<int>` (random)
+  - It returns `application/pdf` named `AZ-104_questions_2026-10-30.pdf`. If nothing matches it returns 400 with a message. An unknown provider/exam pair returns 404, checked against the exam's provider.
+- Backend change: add a repeatable `?type=` filter to `ExamQuestionList` (`backend/exams/views.py`), validated against `Question.Type` and tested. Everything else reuses the existing endpoints: `GET /api/exams/<slug>/` and `GET /api/exams/<slug>/questions/` (paged in 50s, `verified_only`, `area`, `context`).
+
+### Exporter internals (`exporter/app/`, each file < 300 lines)
+- `main.py`: FastAPI app, parameter validation, response streaming, `/health`.
+- `fetch.py`: an httpx client to `BACKEND_URL` (env) that forwards the cookie. Fetches the exam detail and all question pages. Downloads every referenced image (`/media/…`, `/uploads/…`) into a temp dir, converts WebP/GIF to PNG with Pillow, and caps the count and size.
+- `convert.py`: Markdown and HTML (case studies) to LaTeX with **one pandoc call per format per export**. Each fragment is wrapped in a fenced div / `<div id>`, and a small Lua filter (`fragments.lua`) turns the divs into raw-LaTeX start/end markers, so the output splits back per fragment. Image links are rewritten to the downloaded local files, and all plain strings (choices, options, labels) get a tested `latex_escape`.
+- `render.py`: builds the ordered document model: area chapters or a shuffled list, and case studies placed before their first referencing question with page references via `\label` / `\pageref`. Renders the Jinja2 templates with LaTeX-safe delimiters.
+- `compile.py`: runs `lualatex` twice (for TOC and page references) in a temp dir with a timeout. On failure it raises a clean 500 with the LaTeX log tail in the server log only.
+- `templates/`:
+  - `document.tex.j2`: KOMA-Script `scrartcl` on A4. IBM Plex Sans/Serif/Mono via `fontspec`. Amber accent used sparingly. `scrlayer-scrpage` headers (exam code, title) and footers ("page x of y").
+  - The title page has the provider logo, exam code and title, a summary of the chosen filters, question count, date and seed.
+  - A TOC for area order.
+- **Question layout**: each question is one **unbreakable `tcolorbox`** with a header line (`Question 17 · Multiple choice · Area · verified/unverified`), the case-study reference, and the stem with images capped at `width=\linewidth, height=0.38\textheight, keepaspectratio`. Then by type:
+  - **Multiple choice**: lettered choices with empty check boxes, plus "Choose two" when there are several answers.
+  - **Dropdown**: code templates render in a monospaced listing with numbered boxes `[1]` in place of the dropdowns, followed by option lists "[1] create · delete". Row layout renders as a table of label → options.
+  - **Drag and drop**: an item pool as framed tags, plus numbered targets with blank lines (or numbered boxes inside the template).
+  - **Yes/No**: a statements table with empty boxes per column.
+  - **Hotspot**: the stem and exhibit.
+  - **Solution box** (separate, green-tinted, still inside the unbreakable question block): correct letters, filled-in dropdowns or targets, a ticked statement table, or the hotspot answer, plus the explanation if selected.
+- **Never split**: unbreakable boxes. When a question alone is taller than a page (rare, e.g. huge exhibits), Python's size estimate (text length + image count) switches that one box to `breakable` so LaTeX doesn't fail or overflow.
+- **Case-study section** (breakable): a full-width titled box with the HTML-converted content, always starting on a fresh page.
+
+### Frontend
+- A new `components/ExportDialog.jsx` modal opened by an **export pdf** button on the exam landing page and in the runner toolbar. It contains:
+  - checkboxes: include solutions → include explanations; include unverified
+  - area, context and type checkbox groups (reusing `filters.js` rules and labels from `questionTypes.js`), prefilled from the runner's current filters
+  - order: by area / random
+  - a live "N questions" count from `GET /api/exams/<slug>/questions/?page_size=1&…`
+- Download via `fetch` → blob → `a[download]`, with a spinner and an "exporting… large exams take up to a minute" message, plus an error display.
+- `vite.config.js`: proxy `/export` → `http://exporter:8001` (long timeout).
+
+### Tests
+- **Exporter (pytest, run in its container)**:
+  - `latex_escape` and fragment splitting.
+  - Each question type renders and **compiles** (fixture questions, including unicode, code, an image and a case study).
+  - Filter parameters are forwarded to the backend (mocked httpx).
+  - Random order is reproducible with a seed.
+  - The not-logged-in path returns 401.
+  - **Page-break check**: compile a fixture with many mixed questions, then use `pdftotext -layout` per page to assert each question's start marker and its last line (solution end) land on the same page.
+- **Backend**: a Django test for the `type` filter.
+- **Frontend**: a Vitest for the export-URL builder (`exportUrl(params)`).
+
+### Delivery (each step tested and committed)
+1. Exporter skeleton: Dockerfile (TeX Live LuaLaTeX + latex-extra + fonts-ibm-plex + pandoc), compose service, Vite proxy, `/health`, backend `type` filter.
+2. Fetch + convert + render + compile pipeline with templates for all five types, the solution boxes, the case-study section, area/random order and the title page; pytest incl. the page-break check.
+3. Export dialog in the frontend; end-to-end in Playwright as `tester`. Export MB-330 with and without solutions, case studies only, and random order. Check the downloaded PDF with `pdfinfo`/`pdftotext` (counts, solution text present or absent, no question split), and view rendered pages as PNG (`pdftoppm`) to check the visual quality.
+
+### Verification
+- `docker compose exec exporter pytest`, `docker compose exec backend python manage.py test`, `docker compose exec frontend npm test`, and `vite build` are all green.
+- Visual review of the rendered pages (title page, an area chapter, every question type with and without solutions, a case study, light and long content) via `pdftoppm` PNGs before committing.
+- A large exam (AZ-104, 593 questions) exports within a reasonable time. I'll record the measured duration in `CLAUDE.md`.
+- Update `CLAUDE.md` (exporter service, commands, pitfalls) and `ARCHITECTURE.md`. Commit per step following the `CLAUDE.md` git rules; the Docker Desktop sync check applies to edits in `exporter/` as well.

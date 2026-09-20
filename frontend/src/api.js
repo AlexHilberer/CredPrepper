@@ -55,6 +55,7 @@ export const api = {
     if (verifiedOnly) params.set('verified_only', '1');
     for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
+    for (const type of filters.type ?? []) params.append('type', type);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },
 };

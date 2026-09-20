@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
 import Status from '../components/Status.jsx';
+import ExportDialog from '../components/ExportDialog.jsx';
 import useFetch from '../hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
@@ -15,6 +16,7 @@ function ExternalLink({ href, children }) {
 export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
   const [version, setVersion] = useState(0);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug, version]);
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
   const notice = useLocation().state?.notice;
@@ -47,6 +49,7 @@ export default function ExamLanding() {
           <div className="exam-actions">
             <Link to={questionsUrl} className="button button-primary">start practicing</Link>
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ add a question</Link>
+            <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>export pdf</button>
           </div>
 
           <div className="exam-columns">
@@ -67,6 +70,7 @@ export default function ExamLanding() {
             </section>
           </div>
 
+          {isExportOpen && <ExportDialog exam={exam} providerSlug={providerSlug} onClose={() => setIsExportOpen(false)} />}
           {exam.areas.length > 0 && (
             <section className="exam-panel">
               <h2 className="panel-title">areas</h2>

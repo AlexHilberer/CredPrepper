@@ -9,6 +9,7 @@ import './styles/home.css';
 import './styles/exam.css';
 import './styles/editor.css';
 import './styles/panel.css';
+import './styles/export.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
