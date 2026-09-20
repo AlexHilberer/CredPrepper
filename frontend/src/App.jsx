@@ -17,7 +17,7 @@ export default function App() {
     <>
       <header className="app-bar">
         <Link to="/" className="brand">
-          exam-preparer
+          certprepper
         </Link>
         <div className="app-bar-actions">
           {user && (
