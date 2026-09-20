@@ -90,3 +90,12 @@ class ImportExamsTests(TestCase):
         self.import_fixtures()
         self.assertEqual(Question.objects.get(number=2).status, Question.Status.UNVERIFIED)
         self.assertEqual(Question.objects.get(number=1).status, Question.Status.VERIFIED)
+
+    def test_if_empty_imports_into_an_empty_database_only(self):
+        output = StringIO()
+        call_command("import_exams", str(FIXTURES), "--if-empty", stdout=output)
+        self.assertEqual(Question.objects.count(), 3)
+        Question.objects.filter(number=1).update(stem="Edited in the app")
+        call_command("import_exams", str(FIXTURES), "--if-empty", stdout=output)
+        self.assertEqual(Question.objects.get(number=1).stem, "Edited in the app")
+        self.assertIn("already contains exams", output.getvalue())
