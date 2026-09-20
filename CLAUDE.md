@@ -8,16 +8,16 @@ Priority: explicit user instruction > this file > agent defaults.
 
 ## Project
 
-- **Name:** ExamPreparer
+- **Name:** CertPrepper (repository folder: ExamPreparer)
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
-- **Status:** Iteration 1 done. Iteration 2 (plan in `ARCHITECTURE.md`): phases 1 (auth), 2 (areas, exam/provider fields, admin create, uploads volume) 3 (exam landing page, verified-only filter) and 4 (submission + upload API) done; next phase 5 (question editor UI).
+- **Status:** Iterations 1–3 and the PDF exporter done (see `ARCHITECTURE.md`): login, roles, exam landing pages, review queue, admin panel, question editor, PDF export with case-study appendix.
 
 ## Commands
 
-- **Dev:** `docker compose up --build -d` (db, backend :8000, frontend :5173 with hot reload)
-- **Import data:** `docker compose exec backend python manage.py import_exams /data` (idempotent, ~1 min, keeps `is_retired`)
+- **Dev:** `docker compose up --build -d` (db, backend :8000, exporter, frontend :5173 with hot reload). A fresh database is migrated, gets the users from `.env` and imports `exam_questions/` automatically on first start.
+- **Import data:** `docker compose exec backend python manage.py import_exams /data` (idempotent, ~1 min, keeps `is_retired`); startup runs it with `--if-empty`
 - **Users:** set `DJANGO_SUPERUSER_*` (admin) and `TEST_USER_*` (test user; `TEST_USER_ROLE`, currently admin) in `.env` (copy `.env.example`); the backend creates or updates both on every start (`ensure_users`). Admin: http://localhost:8000/admin/ (Exams: retired toggle; Questions: status, filterable by exam)
 - **Test:** `docker compose exec backend python manage.py test`; `docker compose exec frontend npm test`; `docker compose exec exporter pytest -q`
 - **New migration:** `docker compose exec backend python manage.py makemigrations exams`
@@ -133,7 +133,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `exam_questions/<provider>/<exam>/` | Source data: `<exam>.json`, `images/`, `scenarios/`, `case_studies/`. Read-only input, git-ignored (373 MB); copy it in on a fresh clone |
 | `examples/` | Vanilla-JS reference renderer for all 5 question types. Port this behavior to React |
 | `exporter/` | PDF export service: FastAPI + pandoc + LuaLaTeX on port 8001, reached via the Vite `/export` proxy. Calls Django with the user's cookie (no own auth). Pipeline `app/fetch.py` → `convert.py` (one pandoc run per format, Lua filter `fragments.lua`) → `model.py` → `render.py` (Jinja with `((( )))` delimiters, `templates/`) → `compile.py` |
-| `frontend/src/components/ExportDialog.jsx` | Export options (solutions, explanations, unverified, order, area/kind/type) with live count; opened from the exam landing page and runner toolbar |
+| `frontend/src/components/ExportDialog.jsx` | Export options (solutions, explanations, unverified, order, case-study placement, area/kind/type) with live count; opened from the exam landing page and runner toolbar |
 | `backend/config/` | Django settings (env: `DATABASE_URL`, `DATA_DIR`, `DEBUG`, `ALLOWED_HOSTS`), root URLs, `/media/` serving |
 | `backend/exams/models.py` | Provider, Exam, Area (exam sections), ContextPanel, Question (type-specific fields in `payload` JSON; `created_by` set for user submissions) |
 | `backend/exams/importer.py` | JSON → DB import, rewrites image links to `/media/<provider>/<exam>/images/` |
@@ -177,12 +177,13 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Re-importing deletes and recreates an exam's questions. Question `status` values (Verified/Unverified) edited in the admin are carried over by question number. Location: `backend/exams/importer.py`
 - `topic` is null on 256 source questions; they get no `Area`. Location: `exam_questions/**`
 - The importer only replaces imported questions (`created_by IS NULL`), updates case studies in place by `ref`, and fails if a source number is already used by a user submission. Question counts are computed (`annotate(Count)`), not stored. Location: `backend/exams/importer.py`
-- **PDF export:** questions are typeset by LaTeX twice-measured: question (+ solution) are placed as one unbreakable unit when they fit on a page; otherwise the question stays whole and the solution follows; only a question taller than a page may split. Measured: MB-330 (439 q.) ~70 s, AZ-104 (593 q., 376 images) ~120 s.
+- **PDF export:** case studies/scenarios go to an appendix (A.1, A.2, … with page references) by default, or before their first question with `panels=inline`. Questions are measured by LaTeX first: question (+ solution) are placed as one unbreakable unit when they fit on a page; otherwise the question stays whole and the solution follows; only a question taller than a page may split. Measured: MB-330 (439 q.) ~70 s, AZ-104 (593 q., 376 images) ~120 s.
 - Exporter LaTeX pitfalls: no verbatim anywhere (bodies are captured with `NewEnviron` and typeset twice; code becomes `codetext`); terminate control words before template values (`\enspace{}((( x )))`); escape every plain string (`latex_escape`/`breakable_escape`); pandoc runs with raw TeX disabled and `--no-highlight`; `openin_any` cannot be restricted because luaotfload reads its cache by absolute path.
 - Vite proxies `/api`, `/media`, `/uploads` and `/export` to the backend; a new backend URL prefix must be added to `frontend/vite.config.js` or the browser gets `index.html` instead.
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. In UI checks do one warm-up drag and use a tall viewport.
 - Django ignores `Meta.ordering` on aggregated (`annotate(Count)`) querysets. Order explicitly. Location: `backend/exams/views.py`
 - `/media/` is served by Django's `static.serve` regardless of `DEBUG`. Dev only; replace with Blob Storage/CDN before production. Location: `backend/config/urls.py`
+- If containers fail with "network … not found" after the stack was deleted outside compose, run `docker compose down` (keeps volumes) and `up` again.
 
 ### Workarounds
 

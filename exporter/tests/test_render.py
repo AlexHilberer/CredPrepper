@@ -16,10 +16,21 @@ def test_random_order_is_reproducible_with_a_seed():
     assert first == again and sorted(first) == [1, 2, 3, 4, 5] and first != other
 
 
-def test_case_study_is_placed_once_before_its_first_question():
+def test_inline_case_study_is_placed_once_before_its_first_question():
     questions = sample_questions()
     models = {q["id"]: {"id": q["id"]} for q in questions}
-    sections = build_sections(group_questions(questions, EXAM["areas"], "area", 1), models, {7: {"id": 7}})
+    sections, appendix = build_sections(group_questions(questions, EXAM["areas"], "area", 1), models, {7: {"id": 7}}, "inline")
     kinds = [entry["kind"] for entry in sections[0]["entries"]]
-    assert kinds == ["panel", "question", "question", "question", "question"]
+    assert kinds == ["panel", "question", "question", "question", "question"] and appendix == []
     assert [entry["question"]["sequence"] for section in sections for entry in section["entries"] if entry["kind"] == "question"] == [1, 2, 3, 4, 5]
+
+
+def test_appendix_collects_case_studies_in_order_of_first_reference():
+    questions = sample_questions()
+    scenario = {"id": 8, "kind": "scenario", "title": "Scenario: Fabrikam", "html": "<p>x</p>", "markdown": ""}
+    questions[1]["panel"] = scenario
+    models = {q["id"]: {"id": q["id"]} for q in questions}
+    panels = {7: {"id": 7}, 8: {"id": 8}}
+    sections, appendix = build_sections(group_questions(questions, EXAM["areas"], "area", 1), models, panels, "appendix")
+    assert all(entry["kind"] == "question" for section in sections for entry in section["entries"])
+    assert [(panel["id"], panel["reference"]) for panel in appendix] == [(7, "A.1"), (8, "A.2")]

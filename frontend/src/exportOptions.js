@@ -1,4 +1,4 @@
-export const DEFAULT_EXPORT = { solutions: false, explanations: true, unverified: false, area: [], context: [], type: [], order: 'area' };
+export const DEFAULT_EXPORT = { solutions: false, explanations: true, unverified: false, area: [], context: [], type: [], order: 'area', panels: 'appendix' };
 
 export function exportUrl(providerSlug, examSlug, options) {
   const params = new URLSearchParams({
@@ -6,6 +6,7 @@ export function exportUrl(providerSlug, examSlug, options) {
     explanations: options.explanations ? '1' : '0',
     unverified: options.unverified ? '1' : '0',
     order: options.order,
+    panels: options.panels,
   });
   for (const key of ['area', 'context', 'type']) for (const value of options[key]) params.append(key, value);
   if (options.order === 'random' && options.seed) params.set('seed', String(options.seed));

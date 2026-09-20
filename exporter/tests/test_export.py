@@ -84,3 +84,16 @@ def test_a_question_taller_than_a_page_still_compiles_and_spans_pages(tmp_path):
     assert response.status_code == 200
     pages = pdf_pages(response.content, tmp_path)
     assert next(i for i, page in enumerate(pages) if "Question 1" in page) < next(i for i, page in enumerate(pages) if "closing-tall" in page)
+
+
+def test_case_studies_go_to_an_appendix_by_default(backend, tmp_path):
+    text = "\n".join(pdf_pages(client_for(backend).get(URL, params={"unverified": 1}).content, tmp_path))
+    assert "Appendix" in text and "A.1" in text
+    assert re.search(r"Case study\s+A\.1\s+Contoso\s+\(page \d+\)", text)
+
+
+def test_case_studies_can_stay_with_their_questions(backend, tmp_path):
+    response = client_for(backend).get(URL, params={"unverified": 1, "panels": "inline"})
+    text = "\n".join(pdf_pages(response.content, tmp_path))
+    assert "Appendix" not in text and "Contoso" in text
+    assert client_for(backend).get(URL, params={"panels": "nowhere"}).status_code == 422

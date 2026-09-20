@@ -9,6 +9,7 @@
 .dialog-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--color-border); }
 .export-count { margin-right: auto; color: var(--color-text-muted); font: 0.78rem var(--font-mono); }
 .export-toggles { display: flex; flex-direction: column; gap: 10px; color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
+.export-choices { display: flex; flex-wrap: wrap; gap: 16px 32px; }
 .export-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .export-filters .export-group:first-child:not(:only-child) { grid-column: 1 / -1; }
 .switch:has(input:disabled) { opacity: 0.45; cursor: default; }

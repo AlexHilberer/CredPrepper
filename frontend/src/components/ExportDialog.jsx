@@ -21,6 +21,22 @@ function CheckboxGroup({ title, options, selected, onChange }) {
   );
 }
 
+function Choice({ title, name, value, onChange, choices }) {
+  return (
+    <fieldset className="export-group">
+      <legend>{title}</legend>
+      <div className="segmented" role="radiogroup" aria-label={title}>
+        {choices.map(([choice, label]) => (
+          <label key={choice} className={value === choice ? 'is-active' : ''}>
+            <input type="radio" name={name} checked={value === choice} onChange={() => onChange(choice)} />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function Toggle({ checked, onChange, children, disabled = false }) {
   return (
     <label className="switch">
@@ -89,17 +105,18 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
             <Toggle checked={options.explanations} onChange={explanations => update({ explanations })} disabled={!options.solutions}>…with explanations</Toggle>
             <Toggle checked={options.unverified} onChange={unverified => update({ unverified })}>Include unverified questions</Toggle>
           </div>
-          <fieldset className="export-group">
-            <legend>order</legend>
-            <div className="segmented" role="radiogroup" aria-label="Order">
-              {[['area', 'by area'], ['random', 'random']].map(([value, label]) => (
-                <label key={value} className={options.order === value ? 'is-active' : ''}>
-                  <input type="radio" name="export-order" checked={options.order === value} onChange={() => update({ order: value })} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <div className="export-choices">
+            <Choice title="order" name="export-order" value={options.order} onChange={order => update({ order })} choices={[['area', 'by area'], ['random', 'random']]} />
+            {contexts.some(context => context.value !== 'none') && (
+              <Choice
+                title="case studies & scenarios"
+                name="export-panels"
+                value={options.panels}
+                onChange={panels => update({ panels })}
+                choices={[['appendix', 'in appendix'], ['inline', 'with questions']]}
+              />
+            )}
+          </div>
           <div className="export-filters">
             {areas.length > 1 && <CheckboxGroup title="areas" options={areas} selected={options.area} onChange={area => update({ area })} />}
             {contexts.length > 1 && <CheckboxGroup title="kind" options={contexts} selected={options.context} onChange={context => update({ context })} />}

@@ -50,7 +50,7 @@ def render_template(template, mode, numbers, answers=None):
         if match and match.group(1) in numbers:
             identifier = match.group(1)
             if answers is None:
-                pieces.append(f"\\blank{{{numbers[identifier]}}}")
+                pieces.append(f"\\blankgap{{{numbers[identifier]}}}")
             else:
                 answer = answers.get(identifier) or ""
                 inline = latex_escape(answer) if len(answer) <= MAX_INLINE_CHARACTERS else ""
