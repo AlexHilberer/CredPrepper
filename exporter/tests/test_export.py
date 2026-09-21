@@ -97,3 +97,22 @@ def test_case_studies_can_stay_with_their_questions(backend, tmp_path):
     text = "\n".join(pdf_pages(response.content, tmp_path))
     assert "Appendix" not in text and "Contoso" in text
     assert client_for(backend).get(URL, params={"panels": "nowhere"}).status_code == 422
+
+
+def test_drag_and_drop_uses_lettered_items_and_a_target_table(tmp_path):
+    drag = [q for q in FakeBackend().questions if q["type"] == "drag_drop"]
+    rows = question(9, "drag_drop", {"items": ["Standard", "Intra-class", "Inter-class"], "reuse": False,
+                                     "slots": [{"id": "all", "label": "All products", "answer": "Inter-class", "group": "", "index": 0}]})
+    response = client_for(FakeBackend(questions=drag + [rows])).get(URL, params={"solutions": 1})
+    text = "\n".join(pdf_pages(response.content, tmp_path))
+    assert text.count("Items") >= 2 and text.count("Target") >= 4 and text.count("Correct item") == 2
+    assert re.search(r"All products\s+C\s+Inter-class", text)
+    assert re.search(r"B\s+Short", text)
+
+
+def test_line_breaks_inside_items_and_answers_still_compile(tmp_path):
+    multiline = question(1, "drag_drop", {"items": ["First line\n\nsecond line", "Other"], "reuse": False,
+                                          "slots": [{"id": "a", "label": "Target", "answer": "First line\n\nsecond line", "group": "", "index": 0}]})
+    response = client_for(FakeBackend(questions=[multiline])).get(URL, params={"solutions": 1})
+    assert response.status_code == 200
+    assert "First line second line" in "\n".join(pdf_pages(response.content, tmp_path))

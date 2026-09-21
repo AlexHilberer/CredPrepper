@@ -22,6 +22,7 @@
 \usepackage{environ}
 \usepackage{longtable,booktabs,array,calc,tabularx,multirow}
 \usepackage{enumitem}
+\usepackage{multicol}
 \usepackage{amssymb}
 \usepackage{lastpage}
 \usepackage[hidelinks]{hyperref}
@@ -61,6 +62,12 @@
 \newcommand{\blank}[1]{\numberbadge{accent}{#1}}
 \newcommand{\blankgap}[1]{\numberbadge{accent}{#1}\,\textcolor{accent}{\rule[-0.45ex]{3em}{1pt}}}
 \newcommand{\blankfilled}[2]{\numberbadge{success}{#1}\ifx&#2&\else\,{\sffamily\bfseries\color{success}#2}\fi}
+% Drag and drop has its own vocabulary: lettered items and dashed drop zones, never the solid dropdown badges.
+\newcommand{\itemletter}[1]{\tikz[baseline=(b.base)]\node[draw=ink!75, fill=white, line width=0.8pt, rounded corners=2.2pt, font=\sffamily\bfseries\small, minimum height=1.55em, minimum width=1.55em, inner sep=1.5pt] (b) {#1};}
+\newcommand{\dropzone}[1]{\tikz[baseline=(b.base)]\node[draw=accent, dashed, dash pattern=on 2.2pt off 1.6pt, fill=white, line width=0.9pt, rounded corners=2.2pt, font=\sffamily\bfseries\small, text=accent, minimum height=1.55em, minimum width=4.4em, inner sep=1.5pt] (b) {#1};}
+\newcommand{\dropfilled}[2]{\tikz[baseline=(b.base)]\node[draw=success, fill=successbg, line width=0.9pt, rounded corners=2.2pt, font=\sffamily\bfseries\small, text=success, minimum height=1.55em, minimum width=4.4em, inner sep=1.5pt] (b) {#1\,$\rightarrow$\,#2};}
+\newcommand{\answerbox}{\tikz[baseline=-0.75ex]\draw[ink!60, dashed, dash pattern=on 2.2pt off 1.6pt, line width=0.8pt, rounded corners=2pt] (0,-1.1ex) rectangle (2.4em,1.4ex);}
+\newtcolorbox{itempool}{enhanced, unbreakable, colback=paper, colframe=paper, boxrule=0pt, borderline={0.8pt}{0pt}{ink!40, dashed}, arc=2.5pt, left=10pt, right=10pt, top=7pt, bottom=8pt, before skip=8pt, after skip=8pt, parbox=false}
 \newcommand{\itemtag}[1]{\tikz[baseline=(b.base)]\node[draw=ink!45, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small] (b) {\strut #1};}
 \newcommand{\answerline}{\textcolor{rule}{\rule[-0.5ex]{0.42\linewidth}{0.6pt}}}
 \newcommand{\metasep}{\enspace\textcolor{rule}{|}\enspace}

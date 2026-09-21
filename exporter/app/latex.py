@@ -23,9 +23,9 @@ MIN_BREAK_LENGTH = 20
 
 
 def breakable_escape(text):
-    """Escape plain text and let long words such as resource paths wrap after separators."""
+    """Escape single-line text (whitespace collapsed) and let long words such as resource paths wrap."""
     words = []
-    for word in str(text).split(" "):
+    for word in str(text).split():
         if len(word) < MIN_BREAK_LENGTH:
             words.append(latex_escape(word))
         else:

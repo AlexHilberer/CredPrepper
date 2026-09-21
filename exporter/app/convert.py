@@ -17,8 +17,8 @@ IMAGE_COMMAND = re.compile(r"\\includegraphics(\[[^\]]*\])?\{")
 HEADING = re.compile(r"\\(?:(?:sub)*section|paragraph|subparagraph)\*?\{")
 VERBATIM = re.compile(r"\\begin\{verbatim\}\n(.*?)\n?\\end\{verbatim\}", re.S)
 FIGURE = re.compile(r"\\(begin|end)\{figure\}(\[[^\]]*\])?")
-# Raw TeX is disabled so question content can never inject LaTeX; raw HTML is simply dropped by the LaTeX writer.
-FORMATS = {"markdown": "markdown-raw_tex-raw_attribute-implicit_figures", "html": "html-raw_tex"}
+# Raw TeX and $-math are disabled: content can never inject LaTeX, and $ is used for prices and variables here.
+FORMATS = {"markdown": "markdown-raw_tex-raw_attribute-implicit_figures-tex_math_dollars-tex_math_single_backslash", "html": "html-raw_tex"}
 
 
 def localize_images(text, images, source_format):

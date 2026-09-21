@@ -42,7 +42,7 @@ def panel_fragments(questions):
     return panels, html, markdown
 
 
-def render_template(template, mode, numbers, answers=None):
+def render_template(template, mode, numbers, answers=None, blank="blankgap", filled="blankfilled"):
     """Template text with numbered blanks; answers maps id -> answer text for the solution version."""
     pieces = []
     for part in PLACEHOLDER.split(template):
@@ -50,11 +50,11 @@ def render_template(template, mode, numbers, answers=None):
         if match and match.group(1) in numbers:
             identifier = match.group(1)
             if answers is None:
-                pieces.append(f"\\blankgap{{{numbers[identifier]}}}")
+                pieces.append(f"\\{blank}{{{numbers[identifier]}}}")
             else:
                 answer = answers.get(identifier) or ""
-                inline = latex_escape(answer) if len(answer) <= MAX_INLINE_CHARACTERS else ""
-                pieces.append(f"\\blankfilled{{{numbers[identifier]}}}{{{inline}}}")
+                inline = breakable_escape(answer) if len(answer) <= MAX_INLINE_CHARACTERS else ""
+                pieces.append(f"\\{filled}{{{numbers[identifier]}}}{{{inline}}}")
         elif mode == "code":
             lines = latex_escape(part).split("\n")
             pieces.append("\\par\n".join(re.sub(r"^ +", lambda spaces: "~" * len(spaces.group()), line) for line in lines))
@@ -68,6 +68,10 @@ def build_question(question, latex, sequence, panel_labels):
     part = lambda *names: latex.get((key, *names), "")
     numbers = {item["id"]: index + 1 for index, item in enumerate(payload["blanks"] or payload["slots"])}
     answers = {item["id"]: item["answer"] for item in payload["blanks"] or payload["slots"]}
+    letters = {item: chr(ord("A") + index) for index, item in enumerate(payload["items"])}
+    is_drag = question["type"] == "drag_drop"
+    template_macros = {"blank": "dropzone", "filled": "dropfilled"} if is_drag else {}
+    template_answers = {identifier: letters.get(answer, "?") for identifier, answer in answers.items()} if is_drag else answers
     model = {
         "sequence": sequence,
         "number": question["number"],
@@ -84,12 +88,12 @@ def build_question(question, latex, sequence, panel_labels):
         "statements": [{"text": part("statement", index), "answer": statement["answer"]} for index, statement in enumerate(payload["statements"])],
         "columns": [latex_escape(column) for column in payload["columns"]],
         "raw_columns": payload["columns"],
-        "drag_items": [breakable_escape(item) for item in payload["items"]],
-        "items_are_short": all(len(item) <= MAX_INLINE_CHARACTERS for item in payload["items"]),
+        "drag_items": [{"letter": letters[item], "text": breakable_escape(item)} for item in payload["items"]],
+        "items_in_columns": len(payload["items"]) >= 4 and all(len(item) <= MAX_INLINE_CHARACTERS for item in payload["items"]),
         "reuse": payload["reuse"],
         "template_mode": payload["templateMode"] if payload["template"] else "",
-        "template": render_template(payload["template"], payload["templateMode"], numbers) if payload["template"] else "",
-        "template_solution": render_template(payload["template"], payload["templateMode"], numbers, answers) if payload["template"] else "",
+        "template": render_template(payload["template"], payload["templateMode"], numbers, **template_macros) if payload["template"] else "",
+        "template_solution": render_template(payload["template"], payload["templateMode"], numbers, template_answers, **template_macros) if payload["template"] else "",
         "blanks": [
             {
                 "number": index + 1, "label": part("blank", index), "answer": breakable_escape(blank["answer"] or ""),
@@ -99,7 +103,10 @@ def build_question(question, latex, sequence, panel_labels):
             for index, blank in enumerate(payload["blanks"])
         ],
         "slots": [
-            {"number": index + 1, "label": part("slot", index), "answer": breakable_escape(slot["answer"] or ""), "in_template": f"{{{{{slot['id']}}}}}" in payload["template"]}
+            {
+                "number": index + 1, "label": part("slot", index), "answer": breakable_escape(slot["answer"] or ""),
+                "letter": letters.get(slot["answer"], "?"), "in_template": f"{{{{{slot['id']}}}}}" in payload["template"],
+            }
             for index, slot in enumerate(payload["slots"])
         ],
     }

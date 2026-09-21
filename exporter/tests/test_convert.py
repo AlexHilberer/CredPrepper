@@ -54,3 +54,8 @@ def test_breakable_escape_only_touches_long_words():
     from app.latex import breakable_escape
     assert breakable_escape("short a_b") == r"short a\_b"
     assert breakable_escape("constraints/storage.retentionPolicySeconds") == r"constraints/\allowbreak{}storage.\allowbreak{}retentionPolicySeconds"
+
+
+def test_dollar_signs_are_text_not_math():
+    result = to_latex({"x": "Use {{$userId}} and {{$name}} here, it costs $5"}, "markdown")["x"]
+    assert r"\(" not in result and r"\{\{\$userId\}\}" in result and r"\$5" in result
