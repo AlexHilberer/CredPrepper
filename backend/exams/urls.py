@@ -8,6 +8,8 @@ urlpatterns = [
     path("auth/login/", auth_views.LoginView.as_view()),
     path("auth/logout/", auth_views.LogoutView.as_view()),
     path("auth/me/", auth_views.MeView.as_view()),
+    path("auth/preferences/", auth_views.PreferencesView.as_view()),
+    path("admin/stats/", admin_api.StatsView.as_view()),
     path("providers/", views.ProviderList.as_view()),
     path("providers/<slug:slug>/exams/", views.ProviderExamList.as_view()),
     path("exams/", views.ExamList.as_view()),

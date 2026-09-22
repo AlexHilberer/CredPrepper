@@ -5,17 +5,21 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Exam
+from .models import Exam, Profile, Question
 from .permissions import Permissions, role_of
+from .preferences import preferences_of, validate_preferences
 
 
 def user_data(user):
     permissions = Permissions(user)
+    profile, _ = Profile.objects.get_or_create(user=user)
     return {
         "username": user.username,
         "role": role_of(user),
         "is_admin": permissions.is_admin,
         "maintained_exams": list(Exam.objects.filter(id__in=permissions.maintained_exam_ids).order_by("slug").values_list("slug", flat=True)),
+        "review_count": Question.objects.filter(status=Question.Status.UNVERIFIED, exam__in=permissions.maintained_exams()).count(),
+        "preferences": preferences_of(profile),
     }
 
 
@@ -49,3 +53,11 @@ class LogoutView(APIView):
 class MeView(APIView):
     def get(self, request):
         return Response(user_data(request.user))
+
+
+class PreferencesView(APIView):
+    def patch(self, request):
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        profile.preferences = {**profile.preferences, **validate_preferences(request.data)}
+        profile.save(update_fields=["preferences"])
+        return Response(preferences_of(profile))

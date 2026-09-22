@@ -1,12 +1,18 @@
+from datetime import timedelta
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Count
+from django.db.models.functions import TruncWeek
+from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework import generics, serializers
 from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import Area, Exam, Profile, Provider
+from .models import Area, Exam, Profile, Provider, Question
 from .permissions import is_admin, role_of
 from .uploads import validated_image_extension
 
@@ -124,3 +130,47 @@ class UserUpdate(generics.UpdateAPIView):
     serializer_class = UserSerializer
     queryset = get_user_model().objects.all()
     http_method_names = ["patch"]
+
+
+WEEKS_OF_ACTIVITY = 12
+LEADER_COUNT = 5
+
+
+def weekly_counts(queryset, date_field, start):
+    rows = queryset.filter(**{f"{date_field}__gte": start}).annotate(week=TruncWeek(date_field)).values("week").annotate(count=Count("id"))
+    return {row["week"].date(): row["count"] for row in rows}
+
+
+def leaders(queryset, user_field):
+    rows = queryset.exclude(**{user_field: None}).values(f"{user_field}__username").annotate(count=Count("id")).order_by("-count", f"{user_field}__username")
+    return [{"username": row[f"{user_field}__username"], "count": row["count"]} for row in rows[:LEADER_COUNT]]
+
+
+class StatsView(APIView):
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def get(self, request):
+        questions = Question.objects.all()
+        roles = dict(Profile.objects.values_list("role").annotate(count=Count("id")))
+        this_week = timezone.localdate() - timedelta(days=timezone.localdate().weekday())
+        weeks = [this_week - timedelta(weeks=offset) for offset in reversed(range(WEEKS_OF_ACTIVITY))]
+        submitted = weekly_counts(questions.exclude(created_by=None), "created_at", weeks[0])
+        verified = weekly_counts(questions, "verified_at", weeks[0])
+        unverified = questions.filter(status=Question.Status.UNVERIFIED)
+        queue = unverified.values("exam__slug", "exam__code", "exam__provider__slug").annotate(count=Count("id")).order_by("-count", "exam__code")
+        providers = Provider.objects.annotate(exam_count=Count("exams", distinct=True), question_count=Count("exams__questions")).order_by("name")
+        return Response({
+            "users": {"total": get_user_model().objects.count(), **{role: roles.get(role, 0) for role in Profile.Role.values}},
+            "questions": {
+                "total": questions.count(),
+                "verified": questions.filter(status=Question.Status.VERIFIED).count(),
+                "unverified": unverified.count(),
+                "imported": questions.filter(created_by=None).count(),
+                "submitted": questions.exclude(created_by=None).count(),
+            },
+            "activity": [{"week": week.isoformat(), "submitted": submitted.get(week, 0), "verified": verified.get(week, 0)} for week in weeks],
+            "top_contributors": leaders(questions, "created_by"),
+            "top_reviewers": leaders(questions, "verified_by"),
+            "review_queue": [{"exam": row["exam__slug"], "code": row["exam__code"], "provider": row["exam__provider__slug"], "count": row["count"]} for row in queue],
+            "providers": [{"slug": provider.slug, "name": provider.name, "exams": provider.exam_count, "questions": provider.question_count} for provider in providers],
+        })

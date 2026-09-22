@@ -124,7 +124,8 @@ class PermissionTests(TestCase):
 
     def test_me_reports_role_and_maintained_exams(self):
         self.as_user(self.maintainer)
-        self.assertEqual(self.client.get("/api/auth/me/").json(), {"username": "maintainer", "role": "maintainer", "is_admin": False, "maintained_exams": ["demo-100"]})
+        me = self.client.get("/api/auth/me/").json()
+        self.assertEqual((me["username"], me["role"], me["is_admin"], me["maintained_exams"]), ("maintainer", "maintainer", False, ["demo-100"]))
         superuser = get_user_model().objects.create_superuser("root", password="password")
         self.as_user(superuser)
         self.assertTrue(self.client.get("/api/auth/me/").json()["is_admin"])
