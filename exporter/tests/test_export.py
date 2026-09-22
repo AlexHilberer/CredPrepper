@@ -86,17 +86,31 @@ def test_a_question_taller_than_a_page_still_compiles_and_spans_pages(tmp_path):
     assert next(i for i, page in enumerate(pages) if "Question 1" in page) < next(i for i, page in enumerate(pages) if "closing-tall" in page)
 
 
-def test_case_studies_go_to_an_appendix_by_default(backend, tmp_path):
-    text = "\n".join(pdf_pages(client_for(backend).get(URL, params={"unverified": 1}).content, tmp_path))
-    assert "Appendix" in text and "A.1" in text
+def with_scenario():
+    questions = FakeBackend().questions
+    questions[1]["panel"] = {"id": 8, "kind": "scenario", "title": "Scenario: Fabrikam", "html": "<p>Fabrikam sells bikes.</p>", "markdown": ""}
+    return FakeBackend(questions=questions)
+
+
+def test_by_default_case_studies_go_to_the_appendix_and_scenarios_stay_with_questions(tmp_path):
+    text = "\n".join(pdf_pages(client_for(with_scenario()).get(URL, params={"unverified": 1}).content, tmp_path))
+    assert "Appendix: case studies" in text and "Appendix: case studies & scenarios" not in text
     assert re.search(r"Case study\s+A\.1\s+Contoso\s+\(page \d+\)", text)
+    assert re.search(r"Scenario\s+Fabrikam\s+\(page \d+\)", text) and not re.search(r"Scenario\s+A\.\d", text)
 
 
-def test_case_studies_can_stay_with_their_questions(backend, tmp_path):
-    response = client_for(backend).get(URL, params={"unverified": 1, "panels": "inline"})
+@pytest.mark.parametrize("case_studies,scenarios,heading", [
+    ("inline", "inline", None), ("inline", "appendix", "Appendix: scenarios"), ("appendix", "appendix", "Appendix: case studies & scenarios"),
+])
+def test_every_placement_combination_compiles(tmp_path, case_studies, scenarios, heading):
+    response = client_for(with_scenario()).get(URL, params={"unverified": 1, "case_studies": case_studies, "scenarios": scenarios})
+    assert response.status_code == 200
     text = "\n".join(pdf_pages(response.content, tmp_path))
-    assert "Appendix" not in text and "Contoso" in text
-    assert client_for(backend).get(URL, params={"panels": "nowhere"}).status_code == 422
+    assert (heading in text) if heading else ("Appendix" not in text)
+
+
+def test_invalid_placement_is_rejected(backend):
+    assert client_for(backend).get(URL, params={"case_studies": "nowhere"}).status_code == 422
 
 
 def test_drag_and_drop_uses_lettered_items_and_a_target_table(tmp_path):

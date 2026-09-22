@@ -31,8 +31,8 @@ def group_questions(questions, areas, order, seed):
     return sections + ([(NO_AREA, by_area[None])] if None in by_area else [])
 
 
-def build_sections(groups, models, panels, placement):
-    """Number questions in reading order; case studies go before their first question or into a numbered appendix."""
+def build_sections(groups, models, panels, placements):
+    """Number questions in reading order; each panel kind goes before its first question or into a numbered appendix."""
     sections, placed, appendix, sequence = [], set(), [], 0
     for title, questions in groups:
         entries = []
@@ -40,7 +40,7 @@ def build_sections(groups, models, panels, placement):
             panel_id = question["panel"]["id"] if question["panel"] else None
             if panel_id and panel_id not in placed:
                 placed.add(panel_id)
-                if placement == "inline":
+                if placements[panels[panel_id]["kind_key"]] == "inline":
                     entries.append({"kind": "panel", "panel": panels[panel_id]})
                 else:
                     panels[panel_id]["reference"] = f"A.{len(appendix) + 1}"
@@ -53,15 +53,21 @@ def build_sections(groups, models, panels, placement):
     return sections, appendix
 
 
-def filter_summary(exam, options, has_panels):
+def appendix_title(appendix):
+    kinds = {panel["kind_key"] for panel in appendix}
+    return {frozenset({"case_study"}): "case studies", frozenset({"scenario"}): "scenarios"}.get(frozenset(kinds), "case studies \\& scenarios")
+
+
+def filter_summary(exam, options, panel_kinds):
     areas = {str(area["id"]): area["name"] or "No area" for area in exam["areas"]}
     lines = [
         ("Solutions", ("included" + (" with explanations" if options["explanations"] else "")) if options["solutions"] else "not included"),
         ("Questions", "verified and unverified" if options["unverified"] else "verified only"),
         ("Order", "random" if options["order"] == "random" else "by area"),
     ]
-    if has_panels:
-        lines.append(("Case studies", "in the appendix" if options["panels"] == "appendix" else "before their first question"))
+    for kind, label in [("case_study", "Case studies"), ("scenario", "Scenarios")]:
+        if kind in panel_kinds:
+            lines.append((label, "in the appendix" if options["placements"][kind] == "appendix" else "before their first question"))
     if options["area"]:
         lines.append(("Areas", ", ".join(areas.get(area, area) for area in options["area"])))
     if options["context"]:
@@ -76,15 +82,16 @@ def filter_summary(exam, options, has_panels):
 
 def render_document(exam, questions, models, panels, options, logo_path=None):
     groups = group_questions(questions, exam["areas"], options["order"], options["seed"])
-    sections, appendix = build_sections(groups, models, panels, options["panels"])
+    sections, appendix = build_sections(groups, models, panels, options["placements"])
     return ENVIRONMENT.get_template("document.tex.j2").render(
         exam={"code": latex_escape(exam["code"]), "title": latex_escape(exam["title"]), "provider": latex_escape(exam["provider"]["name"])},
         logo_path=logo_path,
         question_count=len(questions),
         generated=latex_escape(date.today().strftime("%d %B %Y")),
-        summary=filter_summary(exam, options, bool(panels)),
+        summary=filter_summary(exam, options, {panel["kind_key"] for panel in panels.values()}),
         sections=sections,
         appendix=appendix,
+        appendix_title=appendix_title(appendix) if appendix else "",
         has_toc=options["order"] == "area" and len(sections) > 1,
         solutions=options["solutions"],
         explanations=options["explanations"],

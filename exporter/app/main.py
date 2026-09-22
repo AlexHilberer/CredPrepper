@@ -55,13 +55,14 @@ def export_pdf(
     context: list[Literal["case_study", "scenario", "none"]] = Query(default=[]),
     type: list[Literal["multiple_choice", "dropdown", "drag_drop", "statements", "answer_reveal"]] = Query(default=[]),
     order: Literal["area", "random"] = "area",
-    panels: Literal["appendix", "inline"] = "appendix",
+    case_studies: Literal["appendix", "inline"] = "appendix",
+    scenarios: Literal["appendix", "inline"] = "inline",
     seed: int | None = None,
     transport=Depends(get_transport),
 ):
     options = {
         "solutions": solutions, "explanations": solutions and explanations, "unverified": unverified, "area": area,
-        "context": context, "type": type, "order": order, "panels": panels, "seed": seed if seed is not None else random.randrange(1, 10**6),
+        "context": context, "type": type, "order": order, "placements": {"case_study": case_studies, "scenario": scenarios}, "seed": seed if seed is not None else random.randrange(1, 10**6),
     }
     try:
         with make_client(request.headers.get("cookie", ""), transport) as client, TemporaryDirectory() as directory:

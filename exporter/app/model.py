@@ -122,7 +122,7 @@ def build_models(questions, images, include_solutions):
     latex = to_latex(fragments, "markdown", images)
     panel_latex = {**to_latex(panel_html, "html", images), **to_latex(panel_markdown, "markdown", images)}
     panel_models = {
-        panel_id: {"id": panel_id, "kind": PANEL_LABELS[panel["kind"]], "title": latex_escape(PANEL_TITLE_PREFIX.sub("", panel["title"])), "body": panel_latex.get(panel_id, "")}
+        panel_id: {"id": panel_id, "kind": PANEL_LABELS[panel["kind"]], "kind_key": panel["kind"], "title": latex_escape(PANEL_TITLE_PREFIX.sub("", panel["title"])), "body": panel_latex.get(panel_id, "")}
         for panel_id, panel in panels.items()
     }
     models = {question["id"]: build_question(question, latex, 0, panel_models) for question in questions}

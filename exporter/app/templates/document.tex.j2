@@ -185,9 +185,9 @@
 ((* endfor *))
 ((* if appendix *))
 \clearpage
-\section*{Appendix: case studies \& scenarios}
-\addcontentsline{toc}{section}{Appendix: case studies \& scenarios}
-{\small\color{muted}Referenced by the questions as A.1, A.2, \dots\par}
+\section*{Appendix: ((( appendix_title )))}
+\addcontentsline{toc}{section}{Appendix: ((( appendix_title )))}
+{\small\color{muted}Questions refer to these by their A-number.\par}
 ((* for panel in appendix *))
 ((( q.panel(panel) )))
 ((* endfor *))
