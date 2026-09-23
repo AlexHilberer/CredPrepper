@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { DEFAULT_EXPORT, exportUrl, filenameFrom } from '../exportOptions.js';
+import { useAuth } from '../auth.jsx';
+import { exportUrl, filenameFrom } from '../exportOptions.js';
+import { exportDefaults } from '../preferences.js';
 import { isSelected, toggleOption } from '../filters.js';
 import useFetch from '../hooks/useFetch.js';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
@@ -20,6 +22,8 @@ function CheckboxGroup({ title, options, selected, onChange }) {
     </fieldset>
   );
 }
+
+const PLACEMENTS = [['appendix', 'in appendix'], ['inline', 'with each question']];
 
 function Choice({ title, name, value, onChange, choices }) {
   return (
@@ -61,7 +65,8 @@ async function download(url) {
 }
 
 export default function ExportDialog({ exam, providerSlug, initial = {}, onClose }) {
-  const [options, setOptions] = useState({ ...DEFAULT_EXPORT, ...initial });
+  const { preferences } = useAuth().user;
+  const [options, setOptions] = useState({ ...exportDefaults(preferences), ...initial });
   const [state, setState] = useState({ isExporting: false, error: null, isDone: false });
   const update = patch => setOptions(current => ({ ...current, ...patch }));
   const filterKey = JSON.stringify([options.area, options.context, options.type, options.unverified]);
@@ -107,14 +112,11 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
           </div>
           <div className="export-choices">
             <Choice title="order" name="export-order" value={options.order} onChange={order => update({ order })} choices={[['area', 'by area'], ['random', 'random']]} />
-            {contexts.some(context => context.value !== 'none') && (
-              <Choice
-                title="case studies & scenarios"
-                name="export-panels"
-                value={options.panels}
-                onChange={panels => update({ panels })}
-                choices={[['appendix', 'in appendix'], ['inline', 'with questions']]}
-              />
+            {exam.contexts.some(context => context.kind === 'case_study' && context.count > 0) && (
+              <Choice title="case studies" name="export-case-studies" value={options.caseStudies} onChange={caseStudies => update({ caseStudies })} choices={PLACEMENTS} />
+            )}
+            {exam.contexts.some(context => context.kind === 'scenario' && context.count > 0) && (
+              <Choice title="scenarios" name="export-scenarios" value={options.scenarios} onChange={scenarios => update({ scenarios })} choices={PLACEMENTS} />
             )}
           </div>
           <div className="export-filters">

@@ -30,6 +30,7 @@ export const api = {
   me: () => request('/api/auth/me/'),
   login: (username, password) => request('/api/auth/login/', { method: 'POST', body: { username, password } }),
   logout: () => request('/api/auth/logout/', { method: 'POST' }),
+  updatePreferences: changes => request('/api/auth/preferences/', { method: 'PATCH', body: changes }),
   providers: () => request('/api/providers/'),
   createProvider: form => request('/api/providers/', { method: 'POST', body: form }),
   createExam: body => request('/api/exams/', { method: 'POST', body }),

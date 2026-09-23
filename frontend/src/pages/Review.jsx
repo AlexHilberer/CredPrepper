@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
 import Status from '../components/Status.jsx';
+import { useAuth } from '../auth.jsx';
 import useFetch from '../hooks/useFetch.js';
 
 const PAGE_SIZE = 10;
@@ -13,6 +14,7 @@ export default function Review() {
   const exam = searchParams.get('exam') ?? '';
   const page = Number(searchParams.get('page')) || 1;
   const [version, setVersion] = useState(0);
+  const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
   const review = useFetch(() => api.review({ exam, page }), [exam, page, version]);
   const total = review.data?.exams.reduce((sum, item) => sum + item.count, 0) ?? 0;
@@ -26,6 +28,7 @@ export default function Review() {
     await api.verifyQuestion(question.id);
     setNotice(`Question #${question.number} of ${question.exam_code} verified.`);
     setVersion(current => current + 1);
+    refreshUser();
   }
 
   return (
@@ -58,7 +61,7 @@ export default function Review() {
                   question={question}
                   isRevealedByDefault
                   editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
-                  onDeleted={() => { setNotice(`Question #${question.number} of ${question.exam_code} deleted.`); setVersion(current => current + 1); }}
+                  onDeleted={() => { setNotice(`Question #${question.number} of ${question.exam_code} deleted.`); setVersion(current => current + 1); refreshUser(); }}
                 />
               </div>
             ))}

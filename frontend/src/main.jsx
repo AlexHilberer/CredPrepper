@@ -10,6 +10,7 @@ import './styles/exam.css';
 import './styles/editor.css';
 import './styles/panel.css';
 import './styles/export.css';
+import './styles/menu.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

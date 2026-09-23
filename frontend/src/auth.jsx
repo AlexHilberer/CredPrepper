@@ -20,6 +20,11 @@ export function AuthProvider({ children }) {
       await api.logout();
       setUser(null);
     },
+    savePreferences: async changes => {
+      const preferences = await api.updatePreferences(changes);
+      setUser(current => ({ ...current, preferences }));
+    },
+    refreshUser: async () => setUser(await api.me()),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

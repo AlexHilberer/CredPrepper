@@ -6,7 +6,9 @@ import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
 import Status from '../components/Status.jsx';
+import { useAuth } from '../auth.jsx';
 import useFetch from '../hooks/useFetch.js';
+import { runnerSettings } from '../preferences.js';
 import { CONTEXT_LABELS } from '../questionTypes.js';
 
 const PAGE_SIZES = [1, 5, 10, 25, 50];
@@ -36,12 +38,11 @@ function filterGroups(exam) {
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const page = Number(searchParams.get('page')) || 1;
-  const pageSize = Number(searchParams.get('size')) || 25;
+  const { preferences } = useAuth().user;
+  const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
   const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
-  const isVerifiedOnly = searchParams.get('unverified') !== '1';
   const filterKey = searchParams.toString();
-  const [isRevealedByDefault, setIsRevealedByDefault] = useState(false);
+  const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [version, setVersion] = useState(0);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const notice = useLocation().state?.notice;
@@ -55,7 +56,7 @@ export default function ExamRunner() {
   function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly) {
     const params = new URLSearchParams({ page: nextPage, size: nextSize });
     for (const [key, values] of Object.entries(nextFilters)) for (const value of values) params.append(key, value);
-    if (!nextVerifiedOnly) params.set('unverified', '1');
+    if (nextVerifiedOnly !== preferences.verified_only) params.set('verified', nextVerifiedOnly ? '1' : '0');
     setSearchParams(params);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
