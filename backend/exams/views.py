@@ -4,10 +4,10 @@ from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ProviderCreateSerializer
+from .admin_api import AdminOnlyForWrites, IsAppAdmin, ExamCreateSerializer, ProviderCreateSerializer
 from .models import ContextPanel, Exam, Provider, Question
 from .permissions import Permissions
 from .question_validation import validate_submission
@@ -61,6 +61,16 @@ class ProviderList(AdminOnlyForWrites, generics.ListCreateAPIView):
     queryset = Provider.objects.annotate(exam_count=Count("exams", distinct=True), question_count=Count("exams__questions")).order_by("name")
 
 
+class ProviderDetail(generics.DestroyAPIView):
+    queryset = Provider.objects.all()
+    lookup_field = "slug"
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def perform_destroy(self, provider):
+        provider.logo.delete(save=False)
+        provider.delete()
+
+
 class ProviderExamList(generics.ListAPIView):
     serializer_class = ExamSerializer
     pagination_class = None
@@ -78,10 +88,10 @@ class ExamList(AdminOnlyForWrites, generics.ListCreateAPIView):
     queryset = Exam.objects.select_related("provider").annotate(question_count=Count("questions"))
 
 
-class ExamDetail(PermissionsContextMixin, generics.RetrieveUpdateAPIView):
+class ExamDetail(PermissionsContextMixin, generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ExamDetailSerializer
     lookup_field = "slug"
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         return Exam.objects.select_related("provider").annotate(question_count=counted_questions(self.request))
@@ -97,6 +107,11 @@ class ExamDetail(PermissionsContextMixin, generics.RetrieveUpdateAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return self.retrieve(request, slug=slug)
+
+    def perform_destroy(self, exam):
+        if not Permissions(self.request.user).is_admin:
+            raise PermissionDenied("Only admins can delete exams.")
+        exam.delete()
 
 
 class ExamQuestionList(PermissionsContextMixin, generics.ListCreateAPIView):

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import NewProviderDialog from '../components/admin/NewProviderDialog.jsx';
@@ -14,12 +14,14 @@ export default function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
+  const notice = useLocation().state?.notice;
   const providers = useFetch(api.providers, []);
   const exams = useFetch(api.allExams, []);
   const questionTotal = providers.data?.reduce((total, provider) => total + provider.question_count, 0);
 
   return (
     <>
+      {notice && <p className="notice" role="status">{notice}</p>}
       <section className="hero">
         <h1>find your exam</h1>
         <p>search every provider, or pick one below</p>

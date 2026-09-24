@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import ConfirmDeleteDialog from '../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../components/admin/NewExamDialog.jsx';
 import ExamCard from '../components/ExamCard.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
@@ -13,7 +14,8 @@ export default function ExamList() {
   const { providerSlug } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [isCreating, setIsCreating] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const notice = useLocation().state?.notice;
   const providers = useFetch(api.providers, []);
   const knownProvider = providers.data?.find(item => item.slug === providerSlug);
   const provider = knownProvider ?? { slug: providerSlug, name: providerSlug };
@@ -30,10 +32,12 @@ export default function ExamList() {
         <div className="provider-heading">
           <ProviderLogo provider={provider} />
           <h1 className="capitalize">{provider.name} exams</h1>
-          {user.is_admin && knownProvider && <button type="button" className="icon-button" onClick={() => setIsCreating(true)} aria-label="New exam" title="New exam">+</button>}
+          {user.is_admin && knownProvider && <button type="button" className="icon-button" onClick={() => setDialog('create')} aria-label="New exam" title="New exam">+</button>}
+          {user.is_admin && knownProvider && <button type="button" className="icon-button is-danger" onClick={() => setDialog('delete')} aria-label="Delete provider" title="Delete provider"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9z" /></svg></button>}
         </div>
         <input className="search" type="search" placeholder="Search exams" value={search} onChange={event => setSearch(event.target.value)} aria-label="Search exams" />
       </div>
+      {notice && <p className="notice" role="status">{notice}</p>}
       <Status isLoading={isLoading && !exams} error={error} />
       {matchingExams && (
         <>
@@ -51,7 +55,13 @@ export default function ExamList() {
           {matchingExams.length === 0 && <p className="message">{search ? `No exams match “${search}”.` : 'No exams yet.'}</p>}
         </>
       )}
-      {isCreating && <NewExamDialog provider={provider} onClose={() => setIsCreating(false)} onCreated={exam => navigate(`/${providerSlug}/${exam.slug}`)} />}
+      {dialog === 'delete' && (
+        <ConfirmDeleteDialog title={`Delete ${provider.name}?`} confirmText={provider.name} onClose={() => setDialog(null)}
+          onConfirm={async () => { await api.deleteProvider(providerSlug); navigate('/', { state: { notice: `${provider.name} deleted.` } }); }}>
+          <p>This deletes <strong>{provider.name}</strong> with its {provider.exam_count} exams and {provider.question_count} questions.</p>
+        </ConfirmDeleteDialog>
+      )}
+      {dialog === 'create' && <NewExamDialog provider={provider} onClose={() => setDialog(null)} onCreated={exam => navigate(`/${providerSlug}/${exam.slug}`)} />}
     </>
   );
 }

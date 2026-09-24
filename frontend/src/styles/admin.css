@@ -61,3 +61,13 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
   .users-table td { border-bottom: none; padding: 6px 0; }
   .users-table tr { padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
 }
+
+.button-danger { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
+.button-danger:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); cursor: default; }
+.button-text.is-danger { color: var(--color-danger); }
+.button-text.is-danger:hover { border-color: var(--color-danger); color: var(--color-danger); }
+.icon-button.is-danger:hover:not(:disabled) { background: var(--color-danger-soft); color: var(--color-danger); }
+.exam-delete { margin-left: auto; }
+.delete-warning { padding: 12px 14px; border-left: 3px solid var(--color-danger); background: var(--color-danger-soft); }
+.delete-warning p { margin: 0; }
+.delete-warning p + p { margin-top: 6px; color: var(--color-danger); font-weight: 600; }

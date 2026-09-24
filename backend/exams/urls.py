@@ -11,6 +11,7 @@ urlpatterns = [
     path("auth/preferences/", auth_views.PreferencesView.as_view()),
     path("admin/stats/", admin_api.StatsView.as_view()),
     path("providers/", views.ProviderList.as_view()),
+    path("providers/<slug:slug>/", views.ProviderDetail.as_view()),
     path("providers/<slug:slug>/exams/", views.ProviderExamList.as_view()),
     path("exams/", views.ExamList.as_view()),
     path("exams/<slug:slug>/", views.ExamDetail.as_view()),

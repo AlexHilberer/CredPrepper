@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from exams.models import Exam, Profile, Provider
+from exams.models import Exam, Profile, Provider, Question
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -78,9 +78,28 @@ class AdminApiTests(TestCase):
         self.assertIn("role", self.client.patch(f"/api/users/{self.maintainer.id}/", {"role": "king"}, content_type="application/json").json())
         self.assertEqual(self.client.patch(f"/api/users/{self.admin.id}/", {"role": "user"}, content_type="application/json").status_code, 400)
 
+    def test_admin_deletes_exam_with_its_questions(self):
+        exam = Exam.objects.get(slug="demo-100")
+        self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)
+        self.assertFalse(Exam.objects.filter(slug="demo-100").exists())
+        self.assertFalse(Question.objects.filter(exam_id=exam.id).exists())
+        self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)
+
+    def test_admin_deletes_provider_with_its_exams(self):
+        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"]
+        self.client.post("/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json")
+        stored = Path(settings.UPLOAD_ROOT) / logo.removeprefix("/uploads/")
+        self.assertTrue(stored.exists())
+        self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 204)
+        self.assertFalse(Provider.objects.filter(slug="hashicorp").exists())
+        self.assertFalse(Exam.objects.filter(slug="ta-004").exists())
+        self.assertFalse(stored.exists())
+
     def test_non_admins_are_refused(self):
         self.client.force_login(self.maintainer)
-        for method, url in [("post", "/api/providers/"), ("post", "/api/exams/"), ("get", "/api/users/"), ("patch", f"/api/users/{self.admin.id}/")]:
+        self.maintainer.maintained_exams.add(Exam.objects.get(slug="demo-100"))
+        for method, url in [("post", "/api/providers/"), ("post", "/api/exams/"), ("get", "/api/users/"), ("patch", f"/api/users/{self.admin.id}/"),
+                            ("delete", "/api/exams/demo-100/"), ("delete", "/api/providers/microsoft/")]:
             with self.subTest(url=url):
                 self.assertEqual(getattr(self.client, method)(url, {}, content_type="application/json").status_code, 403)
         self.assertEqual(self.client.get("/api/providers/").status_code, 200)

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import ConfirmDeleteDialog from '../components/admin/ConfirmDeleteDialog.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
 import Status from '../components/Status.jsx';
@@ -17,6 +19,9 @@ export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
   const [version, setVersion] = useState(0);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug, version]);
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
   const notice = useLocation().state?.notice;
@@ -50,6 +55,7 @@ export default function ExamLanding() {
             <Link to={questionsUrl} className="button button-primary">start practicing</Link>
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ add a question</Link>
             <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>export pdf</button>
+            {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>delete exam</button>}
           </div>
 
           <div className="exam-columns">
@@ -70,6 +76,12 @@ export default function ExamLanding() {
             </section>
           </div>
 
+          {isDeleteOpen && (
+            <ConfirmDeleteDialog title={`Delete ${exam.code}?`} confirmText={exam.code} onClose={() => setIsDeleteOpen(false)}
+              onConfirm={async () => { await api.deleteExam(examSlug); navigate(`/${providerSlug}`, { state: { notice: `${exam.code} deleted.` } }); }}>
+              <p>This deletes <strong>{exam.title}</strong> with all {exam.question_count} questions, its areas, case studies and scenarios.</p>
+            </ConfirmDeleteDialog>
+          )}
           {isExportOpen && <ExportDialog exam={exam} providerSlug={providerSlug} onClose={() => setIsExportOpen(false)} />}
           {exam.areas.length > 0 && (
             <section className="exam-panel">
