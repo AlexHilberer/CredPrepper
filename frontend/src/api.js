@@ -35,6 +35,7 @@ export const api = {
   createProvider: form => request('/api/providers/', { method: 'POST', body: form }),
   createExam: body => request('/api/exams/', { method: 'POST', body }),
   users: () => request('/api/users/'),
+  stats: () => request('/api/admin/stats/'),
   updateUser: (id, body) => request(`/api/users/${id}/`, { method: 'PATCH', body }),
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),

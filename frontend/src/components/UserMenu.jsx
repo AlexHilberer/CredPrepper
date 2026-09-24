@@ -52,6 +52,7 @@ export default function UserMenu() {
               Review{user.review_count > 0 && <span className="user-menu-badge">{user.review_count}</span>}
             </Link>
           )}
+          {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}
           <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={logout}>Log out</button>
         </div>
       )}

@@ -8,7 +8,7 @@ import './styles/question.css';
 import './styles/home.css';
 import './styles/exam.css';
 import './styles/editor.css';
-import './styles/panel.css';
+import './styles/admin.css';
 import './styles/export.css';
 import './styles/menu.css';
 

@@ -1,14 +1,19 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import NewProviderDialog from '../components/admin/NewProviderDialog.jsx';
 import ExamSearch from '../components/ExamSearch.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
 
-
 const formatNumber = value => value.toLocaleString('en-US');
 
 export default function Home() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [isCreating, setIsCreating] = useState(false);
   const providers = useFetch(api.providers, []);
   const exams = useFetch(api.allExams, []);
   const questionTotal = providers.data?.reduce((total, provider) => total + provider.question_count, 0);
@@ -30,7 +35,10 @@ export default function Home() {
       )}
 
       <section className="section">
-        <h2 className="section-title">Exam providers</h2>
+        <div className="section-heading">
+          <h2 className="section-title">Exam providers</h2>
+          {user.is_admin && <button type="button" className="icon-button" onClick={() => setIsCreating(true)} aria-label="New provider" title="New provider">+</button>}
+        </div>
         <Status isLoading={providers.isLoading && !providers.data} error={providers.error} />
         {providers.data && (
           <div className="card-grid">
@@ -46,6 +54,7 @@ export default function Home() {
           </div>
         )}
       </section>
+      {isCreating && <NewProviderDialog onClose={() => setIsCreating(false)} onCreated={provider => navigate(`/${provider.slug}`)} />}
     </>
   );
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import Dialog from './Dialog.jsx';
 import { exportUrl, filenameFrom } from '../exportOptions.js';
 import { exportDefaults } from '../preferences.js';
 import { isSelected, toggleOption } from '../filters.js';
@@ -76,12 +77,6 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
   );
   const questionCount = count.data?.count;
 
-  useEffect(() => {
-    const closeOnEscape = event => event.key === 'Escape' && !state.isExporting && onClose();
-    document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [onClose, state.isExporting]);
-
   async function handleExport() {
     setState({ isExporting: true, error: null, isDone: false });
     try {
@@ -98,46 +93,40 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
   const types = Object.entries(exam.type_counts).map(([type, typeCount]) => ({ value: type, label: TYPE_LABELS[type], count: typeCount }));
 
   return (
-    <div className="dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && !state.isExporting && onClose()}>
-      <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="export-title">
-        <header className="dialog-header">
-          <h2 id="export-title" className="panel-title">export {exam.code} as pdf</h2>
-          <button type="button" className="row-remove" onClick={onClose} disabled={state.isExporting} aria-label="Close">×</button>
-        </header>
-        <div className="dialog-body">
-          <div className="export-toggles">
-            <Toggle checked={options.solutions} onChange={solutions => update({ solutions })}>Include solutions</Toggle>
-            <Toggle checked={options.explanations} onChange={explanations => update({ explanations })} disabled={!options.solutions}>…with explanations</Toggle>
-            <Toggle checked={options.unverified} onChange={unverified => update({ unverified })}>Include unverified questions</Toggle>
-          </div>
-          <div className="export-choices">
-            <Choice title="order" name="export-order" value={options.order} onChange={order => update({ order })} choices={[['area', 'by area'], ['random', 'random']]} />
-            {exam.contexts.some(context => context.kind === 'case_study' && context.count > 0) && (
-              <Choice title="case studies" name="export-case-studies" value={options.caseStudies} onChange={caseStudies => update({ caseStudies })} choices={PLACEMENTS} />
-            )}
-            {exam.contexts.some(context => context.kind === 'scenario' && context.count > 0) && (
-              <Choice title="scenarios" name="export-scenarios" value={options.scenarios} onChange={scenarios => update({ scenarios })} choices={PLACEMENTS} />
-            )}
-          </div>
-          <div className="export-filters">
-            {areas.length > 1 && <CheckboxGroup title="areas" options={areas} selected={options.area} onChange={area => update({ area })} />}
-            {contexts.length > 1 && <CheckboxGroup title="kind" options={contexts} selected={options.context} onChange={context => update({ context })} />}
-            {types.length > 1 && <CheckboxGroup title="question type" options={types} selected={options.type} onChange={type => update({ type })} />}
-          </div>
+    <Dialog title={`export ${exam.code} as pdf`} onClose={onClose} isBusy={state.isExporting}>
+      <div className="dialog-body">
+        <div className="export-toggles">
+          <Toggle checked={options.solutions} onChange={solutions => update({ solutions })}>Include solutions</Toggle>
+          <Toggle checked={options.explanations} onChange={explanations => update({ explanations })} disabled={!options.solutions}>…with explanations</Toggle>
+          <Toggle checked={options.unverified} onChange={unverified => update({ unverified })}>Include unverified questions</Toggle>
         </div>
-        <footer className="dialog-footer">
-          <span className="export-count" role="status">
-            {state.isExporting ? 'typesetting… large exams take one to two minutes'
-              : state.error ? <span className="field-error">{state.error}</span>
-                : state.isDone ? 'Downloaded.'
-                  : questionCount === undefined ? 'counting…' : `${questionCount} question${questionCount === 1 ? '' : 's'} will be exported`}
-          </span>
-          <button type="button" className="button button-text" onClick={onClose} disabled={state.isExporting}>cancel</button>
-          <button type="button" className="button button-primary" onClick={handleExport} disabled={state.isExporting || !questionCount}>
-            {state.isExporting ? 'exporting…' : 'export pdf'}
-          </button>
-        </footer>
-      </section>
-    </div>
+        <div className="export-choices">
+          <Choice title="order" name="export-order" value={options.order} onChange={order => update({ order })} choices={[['area', 'by area'], ['random', 'random']]} />
+          {exam.contexts.some(context => context.kind === 'case_study' && context.count > 0) && (
+            <Choice title="case studies" name="export-case-studies" value={options.caseStudies} onChange={caseStudies => update({ caseStudies })} choices={PLACEMENTS} />
+          )}
+          {exam.contexts.some(context => context.kind === 'scenario' && context.count > 0) && (
+            <Choice title="scenarios" name="export-scenarios" value={options.scenarios} onChange={scenarios => update({ scenarios })} choices={PLACEMENTS} />
+          )}
+        </div>
+        <div className="export-filters">
+          {areas.length > 1 && <CheckboxGroup title="areas" options={areas} selected={options.area} onChange={area => update({ area })} />}
+          {contexts.length > 1 && <CheckboxGroup title="kind" options={contexts} selected={options.context} onChange={context => update({ context })} />}
+          {types.length > 1 && <CheckboxGroup title="question type" options={types} selected={options.type} onChange={type => update({ type })} />}
+        </div>
+      </div>
+      <footer className="dialog-footer">
+        <span className="export-count" role="status">
+          {state.isExporting ? 'typesetting… large exams take one to two minutes'
+            : state.error ? <span className="field-error">{state.error}</span>
+              : state.isDone ? 'Downloaded.'
+                : questionCount === undefined ? 'counting…' : `${questionCount} question${questionCount === 1 ? '' : 's'} will be exported`}
+        </span>
+        <button type="button" className="button button-text" onClick={onClose} disabled={state.isExporting}>cancel</button>
+        <button type="button" className="button button-primary" onClick={handleExport} disabled={state.isExporting || !questionCount}>
+          {state.isExporting ? 'exporting…' : 'export pdf'}
+        </button>
+      </footer>
+    </Dialog>
   );
 }

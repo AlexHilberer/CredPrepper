@@ -4,39 +4,9 @@ import { useAuth } from '../../auth.jsx';
 import { FieldError } from '../../components/editor/FormBits.jsx';
 import Status from '../../components/Status.jsx';
 import useFetch from '../../hooks/useFetch.js';
-import { searchExams } from '../../search.js';
+import ExamPicker from './ExamPicker.jsx';
 
 const ROLES = ['user', 'maintainer', 'admin'];
-
-function ExamPicker({ exams, selected, onChange }) {
-  const [search, setSearch] = useState('');
-  const matches = search.trim() ? searchExams(exams, search).slice(0, 8) : [];
-  return (
-    <div className="exam-picker">
-      <div className="picked">
-        {selected.map(slug => (
-          <span key={slug} className="picked-exam">
-            {exams.find(exam => exam.slug === slug)?.code ?? slug}
-            <button type="button" onClick={() => onChange(selected.filter(item => item !== slug))} aria-label={`Remove ${slug}`}>×</button>
-          </span>
-        ))}
-        {selected.length === 0 && <span className="hint">no exams yet</span>}
-      </div>
-      <input className="editor-input" value={search} onChange={event => setSearch(event.target.value)} placeholder="add an exam, e.g. az 104" aria-label="Search exams to maintain" />
-      {matches.length > 0 && (
-        <ul className="picker-results">
-          {matches.map(exam => (
-            <li key={exam.slug}>
-              <button type="button" disabled={selected.includes(exam.slug)} onClick={() => { onChange([...selected, exam.slug]); setSearch(''); }}>
-                <span className="exam-code">{exam.code}</span> {exam.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function UserRow({ user, exams, isSelf }) {
   const [draft, setDraft] = useState({ role: user.role, maintained_exams: user.maintained_exams });
@@ -64,7 +34,7 @@ function UserRow({ user, exams, isSelf }) {
       </td>
       <td>
         {draft.role === 'maintainer'
-          ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} />
+          ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.username} maintains`} />
           : <span className="hint">{draft.role === 'admin' ? 'maintains every exam' : 'can add questions'}</span>}
         <FieldError message={state.error} />
       </td>
@@ -75,13 +45,13 @@ function UserRow({ user, exams, isSelf }) {
   );
 }
 
-export default function UsersTable({ examsVersion }) {
+export default function UsersTable() {
   const { user: currentUser } = useAuth();
   const users = useFetch(api.users, []);
-  const exams = useFetch(api.allExams, [examsVersion]);
+  const exams = useFetch(api.allExams, []);
   return (
-    <fieldset className="editor-section panel-users">
-      <legend>users</legend>
+    <section className="exam-panel admin-card admin-users">
+      <h2 className="panel-title">Users &amp; roles</h2>
       <Status isLoading={(users.isLoading || exams.isLoading) && !users.data} error={users.error ?? exams.error} />
       {users.data && exams.data && (
         <table className="users-table">
@@ -91,6 +61,6 @@ export default function UsersTable({ examsVersion }) {
           </tbody>
         </table>
       )}
-    </fieldset>
+    </section>
   );
 }

@@ -1,14 +1,14 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Status from './components/Status.jsx';
 import UserMenu from './components/UserMenu.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import Admin from './pages/admin/Admin.jsx';
 import Home from './pages/Home.jsx';
 import ExamList from './pages/ExamList.jsx';
 import ExamLanding from './pages/ExamLanding.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
-import Panel from './pages/panel/Panel.jsx';
 import Review from './pages/Review.jsx';
 import QuestionEditor from './pages/QuestionEditor.jsx';
 import Settings from './pages/Settings.jsx';
@@ -36,7 +36,8 @@ export default function App() {
             <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
             <Route path="/review" element={<Review />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/panel" element={user.is_admin ? <Panel /> : <p className="message">Only admins can open the panel.</p>} />
+            <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />
+            <Route path="/panel" element={<Navigate to="/admin" replace />} />
             <Route path="*" element={<p className="message">Page not found.</p>} />
           </Routes>
         )}
