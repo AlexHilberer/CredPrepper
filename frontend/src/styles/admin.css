@@ -49,8 +49,10 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .exam-picker { min-width: 280px; }
 .exam-picker .filter-button { width: 100%; justify-content: space-between; }
-.exam-picker-panel { display: flex; flex-direction: column; gap: 8px; width: 380px; max-width: 80vw; }
+.exam-picker-panel { display: flex; flex-direction: column; gap: 8px; width: 380px; max-width: 80vw; max-height: none; overflow: visible; }
 .exam-picker-list { max-height: 320px; overflow-y: auto; }
+/* Room for an open picker on the last row, so the page height never jumps. */
+.admin-users { margin-bottom: 380px; }
 
 @media (max-width: 700px) {
   .form-row { grid-template-columns: 1fr; }

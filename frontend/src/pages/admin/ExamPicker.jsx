@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { searchExams } from '../../search.js';
 
+const MAX_CODE_LENGTH = 12;
+
+// Some providers use long slugs as codes that repeat the title.
+const hasShortCode = exam => exam.code.length <= MAX_CODE_LENGTH;
+
 function summarize(exams, selected) {
   if (selected.length === 0) return 'No exams selected';
-  const codes = selected.map(slug => exams.find(exam => exam.slug === slug)?.code ?? slug);
+  const codes = selected.map(slug => exams.find(exam => exam.slug === slug)).map((exam, index) => (exam ? (hasShortCode(exam) ? exam.code : exam.title) : selected[index]));
   return codes.length <= 3 ? codes.join(', ') : `${codes.slice(0, 2).join(', ')} +${codes.length - 2} more`;
 }
 
@@ -48,7 +53,7 @@ export default function ExamPicker({ exams, selected, onChange, label }) {
                 {providerExams.map(exam => (
                   <label key={exam.slug} className="filter-option">
                     <input type="checkbox" checked={selected.includes(exam.slug)} onChange={() => toggle(exam.slug)} />
-                    <span className="filter-label"><span className="exam-code">{exam.code}</span> {exam.title}</span>
+                    <span className="filter-label">{hasShortCode(exam) && <><span className="exam-code">{exam.code}</span> </>}{exam.title}</span>
                   </label>
                 ))}
               </fieldset>
