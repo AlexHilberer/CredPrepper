@@ -80,7 +80,7 @@ export default function QuestionEditor() {
       <nav className="breadcrumbs">
         <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={landingUrl}>{exam.data?.code ?? examSlug}</Link> / {isEditing ? 'edit' : 'new'}
       </nav>
-      <h1>{isEditing ? `edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'add a question'}</h1>
+      <h1 className="page-title">{isEditing ? `Edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'Add a question'}</h1>
       <p className="editor-intro">
         {isEditing ? 'Saving sends this question back to review until a maintainer verifies it.' : 'New questions are marked unverified until a maintainer reviews them.'}
       </p>
@@ -89,9 +89,9 @@ export default function QuestionEditor() {
       {exam.data && (!isEditing || existing.data?.can_edit) && (
         <form className="editor-form" onSubmit={event => { event.preventDefault(); save(); }} noValidate>
           <fieldset className="editor-section">
-            <legend>1. what kind of question?</legend>
+            <legend>1. What kind of question?</legend>
             <TypePicker value={draft.type} onChange={type => update({ type })} />
-            <Field label="area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
+            <Field label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
               <select className="editor-select-large" value={draft.areaId} onChange={event => update({ areaId: event.target.value })} aria-label="Area" disabled={!areas.length}>
                 <option value="">Choose…</option>
                 {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
@@ -99,26 +99,26 @@ export default function QuestionEditor() {
             </Field>
           </fieldset>
           <fieldset className="editor-section">
-            <legend>2. the question</legend>
-            <MarkdownField label="question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={8} isRequired
+            <legend>2. The question</legend>
+            <MarkdownField label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={8} isRequired
               placeholder="e.g. You have an Azure subscription that contains… You need to… What should you do?"
               hint="Paste or drop screenshots straight into the text. Markdown is supported." />
           </fieldset>
           {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
           {draft.type === 'answer_reveal' && (
             <fieldset className="editor-section">
-              <legend>answer</legend>
-              <MarkdownField label="answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired
+              <legend>Answer</legend>
+              <MarkdownField label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired
                 hint="Describe the answer, or paste a screenshot with the correct selections marked." />
             </fieldset>
           )}
           <fieldset className="editor-section">
-            <legend>explanation <span className="optional">optional</span></legend>
-            <MarkdownField label="why is this the answer?" value={draft.explanation} onChange={explanation => update({ explanation })} error={errors.explanation} rows={6}
+            <legend>Explanation <span className="optional">optional</span></legend>
+            <MarkdownField label="Why is this the answer?" value={draft.explanation} onChange={explanation => update({ explanation })} error={errors.explanation} rows={6}
               placeholder="Explain the reasoning and add links, e.g. [Azure docs](https://learn.microsoft.com/azure)." />
           </fieldset>
           <details className="editor-optional" open={draft.panelMode !== 'none'}>
-            <summary>attach a case study or scenario <span className="optional">optional</span></summary>
+            <summary>Attach a case study or scenario <span className="optional">optional</span></summary>
             <PanelPicker draft={draft} update={update} panels={exam.data.panels} errors={errors} />
           </details>
           <div className="editor-actions">
@@ -127,14 +127,14 @@ export default function QuestionEditor() {
                 {errors.form ?? `${errorCount} ${errorCount === 1 ? 'problem' : 'problems'} to fix`}
               </button>
             )}
-            <button type="button" className="button button-text" onClick={() => setIsPreviewOpen(!isPreviewOpen)}>{isPreviewOpen ? 'hide preview' : 'preview question'}</button>
+            <button type="button" className="button button-text" onClick={() => setIsPreviewOpen(!isPreviewOpen)}>{isPreviewOpen ? 'Hide preview' : 'Preview question'}</button>
             <span className="editor-actions-end">
-              <Link to={returnUrl} className="button button-text">cancel</Link>
+              <Link to={returnUrl} className="button button-text">Cancel</Link>
               {canVerify && isFromReview && (
-                <button type="button" className="button button-text" onClick={() => save({ andVerify: true })} disabled={isSubmitting}>save &amp; verify</button>
+                <button type="button" className="button button-text" onClick={() => save({ andVerify: true })} disabled={isSubmitting}>Save &amp; verify</button>
               )}
               <button type="submit" className="button button-primary" disabled={isSubmitting || !areas.length}>
-                {isSubmitting ? 'saving…' : isEditing ? 'save' : 'submit for review'}
+                {isSubmitting ? 'Saving…' : isEditing ? 'Save' : 'Submit for review'}
               </button>
             </span>
           </div>

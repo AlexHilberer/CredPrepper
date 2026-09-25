@@ -26,20 +26,20 @@ export default function ExamAbout({ exam, onSaved }) {
   return (
     <section className="exam-panel exam-about">
       <div className="panel-heading">
-        <h2 className="panel-title">about</h2>
+        <h2 className="panel-title">About</h2>
         {exam.can_maintain && !form && (
-          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description, official_url: exam.official_url })}>edit</button>
+          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description, official_url: exam.official_url })}>Edit</button>
         )}
       </div>
       {form ? (
         <div className="editor-form">
-          <MarkdownField label="description" value={form.description} onChange={description => setForm({ ...form, description })} error={errors.description} rows={8} />
-          <Field label="official exam page" error={errors.official_url}>
+          <MarkdownField label="Description" value={form.description} onChange={description => setForm({ ...form, description })} error={errors.description} rows={8} />
+          <Field label="Official exam page" error={errors.official_url}>
             <input className="editor-input" value={form.official_url} onChange={event => setForm({ ...form, official_url: event.target.value })} aria-label="Official exam page" placeholder="https://…" />
           </Field>
           <div className="editor-submit">
-            <button type="button" className="button button-primary" onClick={save} disabled={isSaving}>{isSaving ? 'saving…' : 'save'}</button>
-            <button type="button" className="button button-text" onClick={() => { setForm(null); setErrors({}); }}>cancel</button>
+            <button type="button" className="button button-primary" onClick={save} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="button button-text" onClick={() => { setForm(null); setErrors({}); }}>Cancel</button>
           </div>
         </div>
       ) : exam.description

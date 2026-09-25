@@ -33,7 +33,7 @@ export default function Review() {
 
   return (
     <>
-      <h1>review</h1>
+      <h1 className="page-title">Review</h1>
       <p className="editor-intro">Unverified questions of the exams you maintain, oldest first.</p>
       {notice && <p className="notice" role="status">{notice}</p>}
       <Status isLoading={review.isLoading && !review.data} error={review.error} />
@@ -55,7 +55,7 @@ export default function Review() {
               <div key={question.id} className="review-item">
                 <div className="review-bar">
                   <Link to={`/${question.provider_slug}/${question.exam_slug}`} className="exam-code">{question.exam_code}</Link>
-                  <button type="button" className="button button-primary" onClick={() => verify(question)}>verify</button>
+                  <button type="button" className="button button-primary" onClick={() => verify(question)}>Verify</button>
                 </div>
                 <QuestionCard
                   question={question}

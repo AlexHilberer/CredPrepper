@@ -25,7 +25,7 @@ export default function DropdownEditor({ draft, update, errors }) {
 
   return (
     <fieldset className="editor-section">
-      <legend>dropdowns</legend>
+      <legend>Dropdowns</legend>
       <LayoutPicker value={layout} onChange={changeLayout} />
       {layout !== 'rows' && (
         <TemplateField layout={layout} value={template} onChange={value => setDropdown({ template: value })} onInsert={addBlank} insertLabel="dropdown" error={errors['payload.template']} />
@@ -55,12 +55,12 @@ export default function DropdownEditor({ draft, update, errors }) {
                 />
               </div>
             ))}
-            <AddButton onClick={() => setBlank(index, { options: [...blank.options, ''] })}>option</AddButton>
+            <AddButton onClick={() => setBlank(index, { options: [...blank.options, ''] })}>Option</AddButton>
             <FieldError message={errors[`${path}.options`] ?? errors[`${path}.answer`] ?? errors[`${path}.id`]} />
           </div>
         );
       })}
-      {layout === 'rows' && <AddButton onClick={() => addBlank()}>dropdown</AddButton>}
+      {layout === 'rows' && <AddButton onClick={() => addBlank()}>Dropdown</AddButton>}
     </fieldset>
   );
 }

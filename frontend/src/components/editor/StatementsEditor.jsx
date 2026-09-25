@@ -6,7 +6,7 @@ export default function StatementsEditor({ draft, update, errors }) {
   const setStatement = (index, patch) => update({ statements: replaceAt(statements, index, { ...statements[index], ...patch }) });
   return (
     <fieldset className="editor-section">
-      <legend>statements</legend>
+      <legend>Statements</legend>
       <p className="hint">Each statement is answered with {statementColumns.join(' or ')}.</p>
       {statements.map((statement, index) => (
         <div key={index}>
@@ -25,7 +25,7 @@ export default function StatementsEditor({ draft, update, errors }) {
           <FieldError message={errors[`payload.statements.${index}.text`] ?? errors[`payload.statements.${index}.answer`]} />
         </div>
       ))}
-      <AddButton onClick={() => update({ statements: [...statements, { text: '', answer: statementColumns[0] }] })}>statement</AddButton>
+      <AddButton onClick={() => update({ statements: [...statements, { text: '', answer: statementColumns[0] }] })}>Statement</AddButton>
     </fieldset>
   );
 }

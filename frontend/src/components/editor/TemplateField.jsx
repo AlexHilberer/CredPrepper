@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Field } from './FormBits.jsx';
 
-const LAYOUT_LABELS = { rows: 'one per row', code: 'inside code', prose: 'inside text' };
+const LAYOUT_LABELS = { rows: 'One per row', code: 'Inside code', prose: 'Inside text' };
 
 export function LayoutPicker({ value, onChange }) {
   return (
@@ -22,13 +22,13 @@ export function TemplateField({ layout, value, onChange, onInsert, insertLabel, 
     ? 'Paste the code, then put the cursor where an answer goes and insert a placeholder.'
     : 'Write the sentence, then put the cursor where an answer goes and insert a placeholder.';
   return (
-    <Field label="template" hint={hint} error={error} isRequired>
+    <Field label="Template" hint={hint} error={error} isRequired>
       <textarea
         ref={textarea}
         className={`editor-textarea ${layout === 'code' ? 'is-code' : ''}`}
         rows={layout === 'code' ? 8 : 4}
         value={value}
-        aria-label="template"
+        aria-label="Template"
         onChange={event => onChange(event.target.value)}
         spellCheck={layout !== 'code'}
       />

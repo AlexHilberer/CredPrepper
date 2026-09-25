@@ -50,7 +50,7 @@ export default function Settings() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Settings</h1>
+          <h1 className="page-title">Settings</h1>
           <p className="editor-intro">Your defaults are saved to your account and used everywhere.</p>
         </div>
         {status && <span className="settings-status" role="status">{status}</span>}

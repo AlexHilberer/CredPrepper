@@ -37,18 +37,18 @@ export default function NewExamDialog({ provider, onClose, onCreated }) {
       <form className="dialog-form" onSubmit={handleSubmit} noValidate>
         <div className="dialog-body">
           <div className="form-row">
-            <Field label="code" error={errors.code} isRequired>
+            <Field label="Code" error={errors.code} isRequired>
               <input className="editor-input" value={exam.code} onChange={event => update({ code: event.target.value })} aria-label="Exam code" placeholder="TA-004" autoFocus />
             </Field>
-            <Field label="title" error={errors.title} isRequired>
+            <Field label="Title" error={errors.title} isRequired>
               <input className="editor-input" value={exam.title} onChange={event => update({ title: event.target.value })} aria-label="Exam title" placeholder="Terraform Associate" />
             </Field>
           </div>
-          <Field label="official exam page" error={errors.official_url}>
+          <Field label="Official exam page" error={errors.official_url}>
             <input className="editor-input" value={exam.official_url} onChange={event => update({ official_url: event.target.value })} aria-label="Official exam page" placeholder="https://…" />
           </Field>
-          <MarkdownField label="description" value={exam.description} onChange={description => update({ description })} error={errors.description} rows={4} />
-          <Field label="areas" hint="The sections of the exam. Every question belongs to one." error={errors.areas} isRequired>
+          <MarkdownField label="Description" value={exam.description} onChange={description => update({ description })} error={errors.description} rows={4} />
+          <Field label="Areas" hint="The sections of the exam. Every question belongs to one." error={errors.areas} isRequired>
             {exam.areas.map((area, index) => (
               <div key={index} className="editor-row">
                 <input className="editor-input" value={area} onChange={event => update({ areas: replaceAt(exam.areas, index, event.target.value) })} aria-label={`Area ${index + 1}`} placeholder={`Area ${index + 1}`} />
@@ -57,7 +57,7 @@ export default function NewExamDialog({ provider, onClose, onCreated }) {
                 <RemoveButton label="Remove area" onClick={() => update({ areas: removeAt(exam.areas, index) })} isDisabled={exam.areas.length <= 1} />
               </div>
             ))}
-            <AddButton onClick={() => update({ areas: [...exam.areas, ''] })}>area</AddButton>
+            <AddButton onClick={() => update({ areas: [...exam.areas, ''] })}>Area</AddButton>
           </Field>
           <FieldError message={errors.provider ?? errors.form} />
         </div>

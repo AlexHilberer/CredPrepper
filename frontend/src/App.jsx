@@ -19,7 +19,7 @@ export default function App() {
     <>
       <header className="app-bar">
         <Link to="/" className="brand">
-          certprepper
+          CertPrepper
         </Link>
         <ThemeToggle />
       </header>

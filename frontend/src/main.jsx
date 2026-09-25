@@ -11,6 +11,7 @@ import './styles/editor.css';
 import './styles/admin.css';
 import './styles/export.css';
 import './styles/menu.css';
+import './styles/light.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

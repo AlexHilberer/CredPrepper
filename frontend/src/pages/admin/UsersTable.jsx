@@ -35,11 +35,11 @@ function UserRow({ user, exams, isSelf }) {
       <td>
         {draft.role === 'maintainer'
           ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.username} maintains`} />
-          : <span className="hint">{draft.role === 'admin' ? 'maintains every exam' : 'can add questions'}</span>}
+          : <span className="hint">{draft.role === 'admin' ? 'Maintains every exam' : 'Can add questions'}</span>}
         <FieldError message={state.error} />
       </td>
       <td>
-        <button type="button" className="button button-text" onClick={save} disabled={!isChanged || state.isSaving}>{state.isSaving ? 'saving…' : state.isSaved ? 'saved ✓' : 'save'}</button>
+        <button type="button" className="button button-text" onClick={save} disabled={!isChanged || state.isSaving}>{state.isSaving ? 'Saving…' : state.isSaved ? 'Saved ✓' : 'Save'}</button>
       </td>
     </tr>
   );
@@ -55,7 +55,7 @@ export default function UsersTable() {
       <Status isLoading={(users.isLoading || exams.isLoading) && !users.data} error={users.error ?? exams.error} />
       {users.data && exams.data && (
         <table className="users-table">
-          <thead><tr><th>user</th><th>role</th><th>maintains</th><th /></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Maintains</th><th /></tr></thead>
           <tbody>
             {users.data.map(user => <UserRow key={user.id} user={user} exams={exams.data} isSelf={user.username === currentUser.username} />)}
           </tbody>

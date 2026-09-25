@@ -29,17 +29,17 @@ export default function DragDropEditor({ draft, update, errors }) {
 
   return (
     <fieldset className="editor-section">
-      <legend>drag &amp; drop</legend>
+      <legend>Drag &amp; drop</legend>
       <p className="hint">Items are what the user drags; targets are where they drop them.</p>
       <div className="editor-subsection">
-        <span className="editor-label">items <span className="required">*</span></span>
+        <span className="editor-label">Items <span className="required">*</span></span>
         {items.map((item, index) => (
           <div key={index} className="editor-row">
             <input className="editor-input" value={item} placeholder={`Item ${index + 1}`} aria-label={`Item ${index + 1}`} onChange={event => setDragDrop({ items: replaceAt(items, index, event.target.value) })} />
             <RemoveButton label="Remove item" onClick={() => removeItem(index)} isDisabled={items.length <= 2} />
           </div>
         ))}
-        <AddButton onClick={() => setDragDrop({ items: [...items, ''] })}>item</AddButton>
+        <AddButton onClick={() => setDragDrop({ items: [...items, ''] })}>Item</AddButton>
         <FieldError message={errors['payload.items']} />
       </div>
       <label className="switch">
@@ -62,7 +62,7 @@ export default function DragDropEditor({ draft, update, errors }) {
               <RemoveButton label="Remove target" onClick={() => setDragDrop({ slots: removeAt(slots, index), template: removePlaceholder(template, slot.id) })} isDisabled={slots.length <= 1} />
             </div>
             <div className="editor-row">
-              <span className="hint">correct item</span>
+              <span className="hint">Correct item</span>
               <select value={slot.answerIndex ?? ''} onChange={event => setSlot(index, { answerIndex: event.target.value === '' ? null : Number(event.target.value) })} aria-label={`Target ${index + 1} correct item`}>
                 <option value="">Choose…</option>
                 {items.map((item, itemIndex) => <option key={itemIndex} value={itemIndex}>{item || `Item ${itemIndex + 1}`}</option>)}
@@ -72,7 +72,7 @@ export default function DragDropEditor({ draft, update, errors }) {
           </div>
         );
       })}
-      {layout === 'rows' && <AddButton onClick={() => addSlot()}>target</AddButton>}
+      {layout === 'rows' && <AddButton onClick={() => addSlot()}>Target</AddButton>}
       <FieldError message={errors['payload.slots']} />
     </fieldset>
   );

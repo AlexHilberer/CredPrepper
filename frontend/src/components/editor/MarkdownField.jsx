@@ -62,10 +62,10 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
       >
         <div className="markdown-toolbar">
           {['write', 'preview'].map(tab => (
-            <button key={tab} type="button" className={mode === tab ? 'is-active' : ''} onClick={() => setMode(tab)}>{tab}</button>
+            <button key={tab} type="button" className={mode === tab ? 'is-active' : ''} onClick={() => setMode(tab)}>{tab === 'write' ? 'Write' : 'Preview'}</button>
           ))}
           <button type="button" className="markdown-image" onClick={() => fileInput.current.click()} disabled={isUploading}>
-            {isUploading ? 'uploading…' : '+ image'}
+            {isUploading ? 'Uploading…' : '+ Image'}
           </button>
           <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={handleFile} />
         </div>

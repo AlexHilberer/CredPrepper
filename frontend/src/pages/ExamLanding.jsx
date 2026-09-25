@@ -44,33 +44,33 @@ export default function ExamLanding() {
               </div>
               <h1>{exam.title}</h1>
               <div className="exam-links">
-                <Link to={`/${providerSlug}`}>all {exam.provider.name} exams</Link>
-                {exam.official_url && <ExternalLink href={exam.official_url}>official exam page</ExternalLink>}
+                <Link to={`/${providerSlug}`}>All {exam.provider.name} exams</Link>
+                {exam.official_url && <ExternalLink href={exam.official_url}>Official exam page</ExternalLink>}
                 {exam.provider.website_url && <ExternalLink href={exam.provider.website_url}>{exam.provider.name} website</ExternalLink>}
               </div>
             </div>
           </section>
 
           <div className="exam-actions">
-            <Link to={questionsUrl} className="button button-primary">start practicing</Link>
-            <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ add a question</Link>
-            <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>export pdf</button>
-            {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>delete exam</button>}
+            <Link to={questionsUrl} className="button button-primary">Start practicing</Link>
+            <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ Add a question</Link>
+            <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>Export PDF</button>
+            {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>Delete exam</button>}
           </div>
 
           <div className="exam-columns">
             <ExamAbout exam={exam} onSaved={() => setVersion(current => current + 1)} />
 
             <section className="exam-panel">
-              <h2 className="panel-title">questions</h2>
+              <h2 className="panel-title">Questions</h2>
               <dl className="stat-list">
-                <div><dt>verified</dt><dd>{exam.status_counts.Verified}</dd></div>
-                <div><dt>unverified</dt><dd>{exam.status_counts.Unverified}</dd></div>
+                <div><dt>Verified</dt><dd>{exam.status_counts.Verified}</dd></div>
+                <div><dt>Unverified</dt><dd>{exam.status_counts.Unverified}</dd></div>
                 {Object.entries(exam.type_counts).map(([type, count]) => (
-                  <div key={type}><dt>{TYPE_LABELS[type].toLowerCase()}</dt><dd>{count}</dd></div>
+                  <div key={type}><dt>{TYPE_LABELS[type]}</dt><dd>{count}</dd></div>
                 ))}
                 {exam.contexts.filter(context => context.kind !== 'none' && context.count > 0).map(context => (
-                  <div key={context.kind}><dt>{CONTEXT_LABELS[context.kind].toLowerCase()}</dt><dd>{context.count}</dd></div>
+                  <div key={context.kind}><dt>{CONTEXT_LABELS[context.kind]}</dt><dd>{context.count}</dd></div>
                 ))}
               </dl>
             </section>
@@ -85,7 +85,7 @@ export default function ExamLanding() {
           {isExportOpen && <ExportDialog exam={exam} providerSlug={providerSlug} onClose={() => setIsExportOpen(false)} />}
           {exam.areas.length > 0 && (
             <section className="exam-panel">
-              <h2 className="panel-title">areas</h2>
+              <h2 className="panel-title">Areas</h2>
               <ul className="area-list">
                 {exam.areas.map(area => (
                   <li key={area.id}>

@@ -27,7 +27,7 @@ export default function Admin() {
 
   return (
     <>
-      <h1>Admin</h1>
+      <h1 className="page-title">Admin</h1>
       <p className="editor-intro">How the question banks are growing, and who can do what.</p>
       <Status isLoading={stats.isLoading && !data} error={stats.error} />
       {data && (

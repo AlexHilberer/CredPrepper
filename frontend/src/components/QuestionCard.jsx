@@ -64,8 +64,8 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
-          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">edit</Link>}
-          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={handleDelete}>delete</button>}
+          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">Edit</Link>}
+          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={handleDelete}>Delete</button>}
         </span>
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}

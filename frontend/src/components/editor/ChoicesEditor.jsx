@@ -6,7 +6,7 @@ export default function ChoicesEditor({ draft, update, errors }) {
   const setChoice = (index, patch) => update({ choices: replaceAt(choices, index, { ...choices[index], ...patch }) });
   return (
     <fieldset className="editor-section">
-      <legend>choices</legend>
+      <legend>Choices</legend>
       <p className="hint">Tick every correct choice. Ticking more than one makes it a "choose N" question.</p>
       {choices.map((choice, index) => (
         <div key={index}>
@@ -21,7 +21,7 @@ export default function ChoicesEditor({ draft, update, errors }) {
           <FieldError message={errors[`payload.choices.${index}.text`]} />
         </div>
       ))}
-      <AddButton onClick={() => update({ choices: [...choices, { text: '', isCorrect: false }] })} isDisabled={choices.length >= LETTERS.length}>choice</AddButton>
+      <AddButton onClick={() => update({ choices: [...choices, { text: '', isCorrect: false }] })} isDisabled={choices.length >= LETTERS.length}>Choice</AddButton>
       <FieldError message={errors['payload.choices'] ?? errors['payload.answers']} />
     </fieldset>
   );

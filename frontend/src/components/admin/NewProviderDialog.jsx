@@ -29,13 +29,13 @@ export default function NewProviderDialog({ onClose, onCreated }) {
     <Dialog title="New provider" onClose={onClose} isBusy={isSaving}>
       <form className="dialog-form" onSubmit={handleSubmit} noValidate>
         <div className="dialog-body">
-          <Field label="name" error={errors.name} isRequired>
+          <Field label="Name" error={errors.name} isRequired>
             <input className="editor-input" value={name} onChange={event => setName(event.target.value)} aria-label="Provider name" placeholder="HashiCorp" autoFocus />
           </Field>
-          <Field label="website" error={errors.website_url}>
+          <Field label="Website" error={errors.website_url}>
             <input className="editor-input" value={websiteUrl} onChange={event => setWebsiteUrl(event.target.value)} aria-label="Provider website" placeholder="https://www.hashicorp.com" />
           </Field>
-          <Field label="logo" hint="PNG, JPEG, GIF or WebP, up to 5 MB." error={errors.logo}>
+          <Field label="Logo" hint="PNG, JPEG, GIF or WebP, up to 5 MB." error={errors.logo}>
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={event => setLogo(event.target.files[0] ?? null)} aria-label="Provider logo" />
           </Field>
           <FieldError message={errors.form} />

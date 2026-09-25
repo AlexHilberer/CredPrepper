@@ -103,7 +103,7 @@ export default function ExamRunner() {
             <span className="switch-track" aria-hidden="true" />
             Show solutions immediately
           </label>
-          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>export pdf</button>
+          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>Export PDF</button>
         </div>
         {questions.data && (
           <div className="list-summary">

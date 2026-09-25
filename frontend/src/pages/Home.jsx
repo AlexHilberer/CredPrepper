@@ -23,8 +23,8 @@ export default function Home() {
     <>
       {notice && <p className="notice" role="status">{notice}</p>}
       <section className="hero">
-        <h1>find your exam</h1>
-        <p>search every provider, or pick one below</p>
+        <h1>Find your exam</h1>
+        <p>Search every provider, or pick one below</p>
         <ExamSearch exams={exams.data} />
       </section>
 

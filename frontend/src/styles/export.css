@@ -14,5 +14,5 @@
 .export-filters .export-group:first-child:not(:only-child) { grid-column: 1 / -1; }
 .switch:has(input:disabled) { opacity: 0.45; cursor: default; }
 .export-group { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: none; min-width: 0; }
-.export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); text-transform: lowercase; }
+.export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 .export-group legend::before { content: '# '; color: var(--color-primary); }
