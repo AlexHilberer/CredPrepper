@@ -26,6 +26,7 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export const api = {
+  authConfig: () => request('/api/auth/config/'),
   csrf: () => request('/api/auth/csrf/'),
   me: () => request('/api/auth/me/'),
   login: (username, password) => request('/api/auth/login/', { method: 'POST', body: { username, password } }),

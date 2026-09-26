@@ -1,9 +1,12 @@
 from django.urls import path
 
-from . import admin_api, auth_views, uploads, views
+from . import admin_api, auth_views, entra, uploads, views
 
 urlpatterns = [
     path("health/", views.health),
+    path("auth/config/", auth_views.ConfigView.as_view()),
+    path("auth/entra/login/", entra.EntraLoginView.as_view()),
+    path("auth/entra/callback/", entra.EntraCallbackView.as_view()),
     path("auth/csrf/", auth_views.CsrfView.as_view()),
     path("auth/login/", auth_views.LoginView.as_view()),
     path("auth/logout/", auth_views.LogoutView.as_view()),

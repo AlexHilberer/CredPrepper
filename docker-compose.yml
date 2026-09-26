@@ -24,6 +24,12 @@ services:
       TEST_USER_USERNAME: ${TEST_USER_USERNAME:-}
       TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-}
       TEST_USER_ROLE: ${TEST_USER_ROLE:-user}
+      AUTH_MODE: ${AUTH_MODE:-local}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_BACKEND_CLIENT_ID: ${ENTRA_BACKEND_CLIENT_ID:-}
+      ENTRA_BACKEND_CLIENT_SECRET: ${ENTRA_BACKEND_CLIENT_SECRET:-}
+      ENTRA_ADMIN_EMAILS: ${ENTRA_ADMIN_EMAILS:-}
     volumes:
       - ./backend:/app
       - ./exam_questions:/data:ro

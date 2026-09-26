@@ -32,7 +32,7 @@ function Segmented({ label, value, choices, onChange }) {
 }
 
 export default function Settings() {
-  const { user, savePreferences } = useAuth();
+  const { user, authMode, savePreferences } = useAuth();
   const preferences = user.preferences;
   const [status, setStatus] = useState(null);
 
@@ -86,7 +86,7 @@ export default function Settings() {
         )}
         <section className="exam-panel settings-card">
           <h2 className="panel-title">Account</h2>
-          <p className="setting-hint">Signed in as <strong>{user.username}</strong> ({user.role}). Profile and sign-in settings will arrive with Microsoft Entra.</p>
+          <p className="setting-hint">Signed in as <strong>{user.username}</strong> ({user.role}).{authMode === 'entra' && ' Your profile and password are managed in your Microsoft account.'}</p>
         </section>
       </div>
     </>

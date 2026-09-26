@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -37,11 +38,20 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        if settings.AUTH_MODE == "entra":
+            return Response({"detail": "Password sign-in is disabled. Sign in with Microsoft."}, status=403)
         user = authenticate(request, username=request.data.get("username", ""), password=request.data.get("password", ""))
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=400)
         login(request, user)
         return Response(user_data(user))
+
+
+class ConfigView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"auth_mode": settings.AUTH_MODE})
 
 
 class LogoutView(APIView):
