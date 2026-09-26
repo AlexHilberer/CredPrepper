@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Status from '../../components/Status.jsx';
 import useFetch from '../../hooks/useFetch.js';
 import ActivityChart from './ActivityChart.jsx';
+import CatalogManager from './CatalogManager.jsx';
 import UsersTable from './UsersTable.jsx';
 
 const formatNumber = value => value.toLocaleString('en-US');
@@ -21,7 +23,8 @@ function Leaders({ title, rows, unit }) {
 }
 
 export default function Admin() {
-  const stats = useFetch(api.stats, []);
+  const [version, setVersion] = useState(0);
+  const stats = useFetch(api.stats, [version]);
   const data = stats.data;
   const verifiedShare = data?.questions.total ? Math.round((data.questions.verified / data.questions.total) * 100) : 0;
 
@@ -33,7 +36,7 @@ export default function Admin() {
       {data && (
         <>
           <section className="kpi-grid" aria-label="Totals">
-            <div className="exam-panel kpi"><span className="kpi-label">Users</span><strong>{formatNumber(data.users.total)}</strong><span className="kpi-detail">{data.users.maintainer} maintainers · {data.users.admin} admins</span></div>
+            <div className="exam-panel kpi"><span className="kpi-label">Registered users</span><strong>{formatNumber(data.users.total)}</strong></div>
             <div className="exam-panel kpi"><span className="kpi-label">Questions</span><strong>{formatNumber(data.questions.total)}</strong><span className="kpi-detail">{formatNumber(data.questions.submitted)} added by users</span></div>
             <div className="exam-panel kpi"><span className="kpi-label">Verified</span><strong>{verifiedShare}%</strong><span className="kpi-detail">{formatNumber(data.questions.verified)} questions</span></div>
             <Link to="/review" className="exam-panel kpi"><span className="kpi-label">Waiting for review</span><strong>{formatNumber(data.questions.unverified)}</strong><span className="kpi-detail">in {data.review_queue.length} exams</span></Link>
@@ -77,7 +80,8 @@ export default function Admin() {
           </div>
         </>
       )}
-      <UsersTable />
+      <CatalogManager onChanged={() => setVersion(current => current + 1)} />
+      <UsersTable examsVersion={version} />
     </>
   );
 }

@@ -11,14 +11,14 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Name:** CertPrepper (repository folder: ExamPreparer)
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
 - **Stack:** Django 5 + DRF + PostgreSQL 16 (backend), Vite + React 18 plain JS (frontend), all in Docker Compose. Azure managed services later.
-- **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/. Design: `ARCHITECTURE.md`.
+- **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/ (JSON only; the Django admin site is removed, everything is managed in the app's `/admin` page). Design: `ARCHITECTURE.md`.
 - **Status:** Iterations 1–3 and the PDF exporter done (see `ARCHITECTURE.md`): login, roles, exam landing pages, review queue, admin panel, question editor, PDF export with case-study appendix.
 
 ## Commands
 
 - **Dev:** `docker compose up --build -d` (db, backend :8000, exporter, frontend :5173 with hot reload). A fresh database is migrated, gets the users from `.env` and imports `exam_questions/` automatically on first start.
 - **Import data:** `docker compose exec backend python manage.py import_exams /data` (idempotent, ~1 min, keeps `is_retired`); startup runs it with `--if-empty`
-- **Users:** set `DJANGO_SUPERUSER_*` (admin) and `TEST_USER_*` (test user; `TEST_USER_ROLE`, currently admin) in `.env` (copy `.env.example`); the backend creates or updates both on every start (`ensure_users`). Admin: http://localhost:8000/admin/ (Exams: retired toggle; Questions: status, filterable by exam)
+- **Users:** set `DJANGO_SUPERUSER_*` (admin) and `TEST_USER_*` (test user; `TEST_USER_ROLE`, currently admin) in `.env` (copy `.env.example`); the backend creates or updates both on every start (`ensure_users`).
 - **Test:** `docker compose exec backend python manage.py test`; `docker compose exec frontend npm test`; `docker compose exec exporter pytest -q`
 - **New migration:** `docker compose exec backend python manage.py makemigrations exams`
 - **Lockfile:** after editing `frontend/package.json`, run `npm install` in a node:20 container, then rebuild the frontend image
@@ -144,7 +144,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `frontend/src/pages/` | Home (search, stats, providers), ExamList, ExamLanding (`/:provider/:exam`: description, links, stats, areas), ExamRunner (`/:provider/:exam/questions`: paging, Filter menu, verified-only and reveal toggles; state in URL), Login |
 | `frontend/src/components/QuestionCard.jsx` | Question shell: badges, panel, check/reveal, explanation |
 | `frontend/src/components/questions/` | One renderer per question type |
-| `frontend/src/pages/admin/` | `/admin` (admins, via user menu): KPI tiles, 12-week activity chart (plain SVG, palette validated with the dataviz script), leaders, review queue, provider counts, users & roles (maintainers pick their exams in a checkbox dropdown). Backed by `backend/exams/admin_api.py`. `/panel` redirects here |
+| `frontend/src/pages/admin/` | `/admin` (admins, via user menu): KPI tiles, 12-week activity chart (plain SVG, palette validated with the dataviz script), leaders, review queue, provider counts, providers & exams manager (create, retire/activate with a save bar, delete), users & roles (maintainers pick their exams in a checkbox dropdown). Backed by `backend/exams/admin_api.py` and `PATCH/DELETE /api/exams/<slug>/`. `/panel` redirects here |
 | `frontend/src/components/Dialog.jsx`, `components/admin/` | Shared modal shell; `NewProviderDialog` ("+" on Home) and `NewExamDialog` ("+" on a provider's exam list), admins only |
 | `frontend/src/pages/Review.jsx` | `/review` (maintainers): unverified questions of maintained exams with verify/edit/delete |
 | `frontend/src/pages/QuestionEditor.jsx`, `components/editor/` | `/:provider/:exam/new` and `/:provider/:exam/questions/:id/edit` (prefilled via `questionToDraft`): type cards, sticky action bar, preview drawer, paste/drop images into Markdown fields; form per question type with live `QuestionCard` preview; Markdown fields upload images |
@@ -174,8 +174,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ### Known issues
 
-- Retired exams are marked only by a `" Retired"` suffix on `exam_title` (9 Microsoft exams); every question's `status` is `"Verified"`. The importer strips the suffix and sets `is_retired`, but never clears it, so admin toggles survive re-imports. Location: `backend/exams/importer.py`
-- Re-importing deletes and recreates an exam's questions. Question `status` values (Verified/Unverified) edited in the admin are carried over by question number. Location: `backend/exams/importer.py`
+- Retired exams are marked only by a `" Retired"` suffix on `exam_title` (9 Microsoft exams); every question's `status` is `"Verified"`. The importer strips the suffix and sets `is_retired`, but never clears it, so retired toggles from the Admin page survive re-imports. Location: `backend/exams/importer.py`
+- Re-importing deletes and recreates an exam's questions. Question `status` values (Verified/Unverified) are carried over by question number. Location: `backend/exams/importer.py`
 - Deleting an imported exam or provider is undone by a manual `import_exams /data` (startup's `--if-empty` doesn't re-import). Location: `backend/exams/importer.py`
 - `topic` is null on 256 source questions; they get no `Area`. Location: `exam_questions/**`
 - The importer only replaces imported questions (`created_by IS NULL`), updates case studies in place by `ref`, and fails if a source number is already used by a user submission. Question counts are computed (`annotate(Count)`), not stored. Location: `backend/exams/importer.py`

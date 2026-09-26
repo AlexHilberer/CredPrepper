@@ -71,3 +71,25 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .delete-warning { padding: 12px 14px; border-left: 3px solid var(--color-danger); background: var(--color-danger-soft); }
 .delete-warning p { margin: 0; }
 .delete-warning p + p { margin-top: 6px; color: var(--color-danger); font-weight: 600; }
+
+.catalog-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.catalog-head .panel-title { margin-right: auto; }
+.catalog-provider { border-top: 1px solid var(--color-border); }
+.catalog-provider summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 4px; cursor: pointer; list-style: none; }
+.catalog-provider summary::-webkit-details-marker { display: none; }
+.catalog-provider summary::before { content: '\25B8'; color: var(--color-primary); }
+.catalog-provider[open] summary::before { content: '\25BE'; }
+.catalog-provider summary .hint { margin: 0; }
+.catalog-provider-name { font-weight: 600; }
+.catalog-provider .data-table { margin: 0 0 16px; }
+.catalog-provider > .hint { margin: 0 0 14px 24px; }
+.catalog-actions { display: flex; gap: 4px; margin-left: auto; justify-content: flex-end; }
+.catalog-title { color: var(--color-text); }
+.catalog-provider .switch { font-size: 0.85rem; white-space: nowrap; }
+.catalog-provider tr.is-changed td { background: var(--color-primary-soft); }
+.unsaved-mark { color: var(--color-primary); font-size: 0.78rem; }
+.catalog-savebar {
+  position: sticky; bottom: 16px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
+}
+.catalog-savebar > span { margin-right: auto; font-weight: 600; }

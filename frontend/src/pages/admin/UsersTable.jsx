@@ -45,10 +45,10 @@ function UserRow({ user, exams, isSelf }) {
   );
 }
 
-export default function UsersTable() {
+export default function UsersTable({ examsVersion }) {
   const { user: currentUser } = useAuth();
   const users = useFetch(api.users, []);
-  const exams = useFetch(api.allExams, []);
+  const exams = useFetch(api.allExams, [examsVersion]);
   return (
     <section className="exam-panel admin-card admin-users">
       <h2 className="panel-title">Users &amp; roles</h2>

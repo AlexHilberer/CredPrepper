@@ -78,6 +78,15 @@ class AdminApiTests(TestCase):
         self.assertIn("role", self.client.patch(f"/api/users/{self.maintainer.id}/", {"role": "king"}, content_type="application/json").json())
         self.assertEqual(self.client.patch(f"/api/users/{self.admin.id}/", {"role": "user"}, content_type="application/json").status_code, 400)
 
+    def test_admin_retires_and_reactivates_exam(self):
+        for is_retired in [True, False]:
+            response = self.client.patch("/api/exams/demo-100/", {"is_retired": is_retired}, content_type="application/json")
+            self.assertEqual((response.status_code, response.json()["is_retired"]), (200, is_retired))
+        self.client.force_login(self.maintainer)
+        self.maintainer.maintained_exams.add(Exam.objects.get(slug="demo-100"))
+        self.assertEqual(self.client.patch("/api/exams/demo-100/", {"is_retired": True}, content_type="application/json").status_code, 403)
+        self.assertFalse(Exam.objects.get(slug="demo-100").is_retired)
+
     def test_admin_deletes_exam_with_its_questions(self):
         exam = Exam.objects.get(slug="demo-100")
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)

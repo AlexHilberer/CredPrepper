@@ -101,8 +101,11 @@ class ExamDetail(PermissionsContextMixin, generics.RetrieveUpdateDestroyAPIView)
 
     def partial_update(self, request, slug):
         exam = self.get_object()
-        if not Permissions(request.user).can_maintain(exam.id):
+        permissions = Permissions(request.user)
+        if not permissions.can_maintain(exam.id):
             raise PermissionDenied("Only maintainers of this exam can edit it.")
+        if "is_retired" in request.data and not permissions.is_admin:
+            raise PermissionDenied("Only admins can retire exams.")
         serializer = ExamUpdateSerializer(exam, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

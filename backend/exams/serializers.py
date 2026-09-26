@@ -128,4 +128,4 @@ class ReviewQuestionSerializer(QuestionSerializer):
 class ExamUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Exam
-        fields = ["description", "official_url"]
+        fields = ["description", "official_url", "is_retired"]
