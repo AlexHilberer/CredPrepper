@@ -61,7 +61,8 @@ export default function Login() {
     <section className="login">
       <h1>Welcome back</h1>
       <p className="login-hint">Sign in to continue</p>
-      {authMode === 'entra' ? <MicrosoftLogin error={authError} /> : <PasswordLogin />}
+      {authMode !== 'local' && <MicrosoftLogin error={authError} />}
+      {authMode !== 'entra' && <PasswordLogin />}
     </section>
   );
 }

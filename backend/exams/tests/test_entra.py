@@ -86,6 +86,17 @@ class EntraLoginTests(TestCase):
         self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "entra"})
 
 
+@override_settings(**{**ENTRA, "AUTH_MODE": "both"})
+class BothModesTests(TestCase):
+    def test_password_and_microsoft_sign_in_both_work(self):
+        get_user_model().objects.create_user("tester", password="secret-password")
+        response = self.client.post("/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        with patch("exams.entra.build_client", return_value=fake_client()):
+            self.assertEqual(self.client.get("/api/auth/entra/login/").status_code, 302)
+        self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "both"})
+
+
 class LocalModeTests(TestCase):
     def test_entra_endpoints_do_not_exist_in_local_mode(self):
         for url in ["/api/auth/entra/login/", "/api/auth/entra/callback/"]:

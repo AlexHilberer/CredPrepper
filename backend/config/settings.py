@@ -62,15 +62,15 @@ LOGIN_URL = "/"
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:5173").split(",")
 
 AUTH_MODE = os.environ.get("AUTH_MODE", "local")
-if AUTH_MODE not in ("local", "entra"):
-    raise ImproperlyConfigured(f"AUTH_MODE must be 'local' or 'entra', not {AUTH_MODE!r}")
+if AUTH_MODE not in ("local", "entra", "both"):
+    raise ImproperlyConfigured(f"AUTH_MODE must be 'local', 'entra' or 'both', not {AUTH_MODE!r}")
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")
 ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_BACKEND_CLIENT_SECRET", "")
 ENTRA_ADMIN_EMAILS = [email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()]
-if AUTH_MODE == "entra" and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET):
-    raise ImproperlyConfigured("AUTH_MODE=entra needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET")
+if AUTH_MODE != "local" and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET):
+    raise ImproperlyConfigured("AUTH_MODE=entra or both needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET")
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
