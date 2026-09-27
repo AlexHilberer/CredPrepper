@@ -40,7 +40,7 @@ class EntraLoginTests(TestCase):
         self.assertEqual((profile.role, profile.user.username, profile.user.email, profile.user.first_name), ("user", "ada@example.com", "ada@example.com", "Ada Lovelace"))
         self.assertFalse(profile.user.has_usable_password())
         me = self.client.get("/api/auth/me/").json()
-        self.assertEqual((me["username"], me["role"], me["is_admin"]), ("ada@example.com", "user", False))
+        self.assertEqual((me["username"], me["display_name"], me["role"], me["is_admin"]), ("ada@example.com", "Ada Lovelace", "user", False))
 
     def test_later_sign_ins_reuse_the_account_and_keep_the_role(self):
         self.sign_in()
@@ -97,6 +97,7 @@ class BothModesTests(TestCase):
         self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "both"})
 
 
+@override_settings(AUTH_MODE="local")
 class LocalModeTests(TestCase):
     def test_entra_endpoints_do_not_exist_in_local_mode(self):
         for url in ["/api/auth/entra/login/", "/api/auth/entra/callback/"]:

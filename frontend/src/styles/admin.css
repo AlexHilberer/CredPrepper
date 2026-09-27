@@ -93,3 +93,4 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
   padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
 }
 .catalog-savebar > span { margin-right: auto; font-weight: 600; }
+.user-login { display: block; color: var(--color-text-muted); font: 400 0.75rem var(--font); }

@@ -26,15 +26,15 @@ function UserRow({ user, exams, isSelf }) {
 
   return (
     <tr>
-      <td className="user-name">{user.username}{isSelf && <span className="you-tag"> (you)</span>}</td>
+      <td className="user-name">{user.display_name}{isSelf && <span className="you-tag"> (you)</span>}{user.display_name !== user.username && <span className="user-login">{user.username}</span>}</td>
       <td>
-        <select value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })} disabled={isSelf} aria-label={`Role of ${user.username}`}>
+        <select value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })} disabled={isSelf} aria-label={`Role of ${user.display_name}`}>
           {ROLES.map(role => <option key={role} value={role}>{role}</option>)}
         </select>
       </td>
       <td>
         {draft.role === 'maintainer'
-          ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.username} maintains`} />
+          ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.display_name} maintains`} />
           : <span className="hint">{draft.role === 'admin' ? 'Maintains every exam' : 'Can add questions'}</span>}
         <FieldError message={state.error} />
       </td>

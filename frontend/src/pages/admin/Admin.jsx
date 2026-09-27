@@ -15,7 +15,7 @@ function Leaders({ title, rows, unit }) {
       <h2 className="panel-title">{title}</h2>
       {rows.length === 0 ? <p className="hint">Nobody yet.</p> : (
         <ol className="leader-list">
-          {rows.map(row => <li key={row.username}><span>{row.username}</span><span className="leader-count">{formatNumber(row.count)} {unit}</span></li>)}
+          {rows.map(row => <li key={row.username}><span>{row.name}</span><span className="leader-count">{formatNumber(row.count)} {unit}</span></li>)}
         </ol>
       )}
     </section>

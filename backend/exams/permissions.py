@@ -10,6 +10,10 @@ def role_of(user):
         return Profile.Role.USER
 
 
+def display_name(user):
+    return user.first_name or user.username
+
+
 def is_admin(user):
     return user.is_authenticated and role_of(user) == Profile.Role.ADMIN
 

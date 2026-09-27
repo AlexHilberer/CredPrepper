@@ -30,8 +30,8 @@ class StatsTests(TestCase):
         self.assertEqual(len(stats["activity"]), 12)
         this_week = stats["activity"][-1]
         self.assertEqual((this_week["submitted"], this_week["verified"]), (1, 1))
-        self.assertEqual(stats["top_contributors"], [{"username": "writer", "count": 1}])
-        self.assertEqual(stats["top_reviewers"], [{"username": "boss", "count": 1}])
+        self.assertEqual(stats["top_contributors"], [{"username": "writer", "name": "writer", "count": 1}])
+        self.assertEqual(stats["top_reviewers"], [{"username": "boss", "name": "boss", "count": 1}])
         self.assertEqual(stats["review_queue"], [{"exam": "demo-100", "code": "DEMO-100", "provider": "microsoft", "count": 1}])
         self.assertEqual(stats["providers"], [{"slug": "microsoft", "name": "Microsoft", "exams": 1, "questions": 4}])
 

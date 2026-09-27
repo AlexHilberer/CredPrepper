@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Exam, Profile, Question
-from .permissions import Permissions, role_of
+from .permissions import Permissions, display_name, role_of
 from .preferences import preferences_of, validate_preferences
 
 
@@ -16,6 +16,7 @@ def user_data(user):
     profile, _ = Profile.objects.get_or_create(user=user)
     return {
         "username": user.username,
+        "display_name": display_name(user),
         "role": role_of(user),
         "is_admin": permissions.is_admin,
         "maintained_exams": list(Exam.objects.filter(id__in=permissions.maintained_exam_ids).order_by("slug").values_list("slug", flat=True)),

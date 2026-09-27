@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Area, Exam, Profile, Provider, Question
-from .permissions import is_admin, role_of
+from .permissions import display_name, is_admin, role_of
 from .uploads import validated_image_extension
 
 
@@ -96,10 +96,14 @@ class ExamCreateSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     role = serializers.ChoiceField(choices=Profile.Role.choices, required=False)
     maintained_exams = serializers.SlugRelatedField(many=True, slug_field="slug", queryset=Exam.objects.all(), required=False)
+    display_name = serializers.SerializerMethodField()
+
+    def get_display_name(self, user):
+        return display_name(user)
 
     class Meta:
         model = get_user_model()
-        fields = ["id", "username", "role", "maintained_exams"]
+        fields = ["id", "username", "display_name", "role", "maintained_exams"]
         read_only_fields = ["username"]
 
     def to_representation(self, user):
@@ -142,8 +146,8 @@ def weekly_counts(queryset, date_field, start):
 
 
 def leaders(queryset, user_field):
-    rows = queryset.exclude(**{user_field: None}).values(f"{user_field}__username").annotate(count=Count("id")).order_by("-count", f"{user_field}__username")
-    return [{"username": row[f"{user_field}__username"], "count": row["count"]} for row in rows[:LEADER_COUNT]]
+    rows = queryset.exclude(**{user_field: None}).values(f"{user_field}__username", f"{user_field}__first_name").annotate(count=Count("id")).order_by("-count", f"{user_field}__username")
+    return [{"username": row[f"{user_field}__username"], "name": row[f"{user_field}__first_name"] or row[f"{user_field}__username"], "count": row["count"]} for row in rows[:LEADER_COUNT]]
 
 
 class StatsView(APIView):

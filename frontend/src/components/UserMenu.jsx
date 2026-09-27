@@ -43,7 +43,8 @@ export default function UserMenu() {
       {isOpen && (
         <div className="user-menu-panel" role="menu" aria-label="Account">
           <div className="user-menu-identity">
-            <strong>{user.username}</strong>
+            <strong>{user.display_name}</strong>
+            {user.display_name !== user.username && <span>{user.username}</span>}
             <span>{user.role}</span>
           </div>
           <Link to="/settings" role="menuitem" className="user-menu-item">Settings</Link>
@@ -57,9 +58,9 @@ export default function UserMenu() {
         </div>
       )}
       <button type="button" className="user-button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} aria-haspopup="menu">
-        <span className="avatar-initials" aria-hidden="true">{initials(user.username)}</span>
+        <span className="avatar-initials" aria-hidden="true">{initials(user.display_name)}</span>
         <span className="user-button-text">
-          <span className="user-button-name">{user.username}</span>
+          <span className="user-button-name">{user.display_name}</span>
           <span className="user-button-role">{user.role}</span>
         </span>
       </button>
