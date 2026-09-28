@@ -14,8 +14,8 @@ CHOICES = {
 DEFAULT_PREFERENCES = {key: values[0] for key, values in CHOICES.items()}
 
 
-def preferences_of(profile):
-    return {**DEFAULT_PREFERENCES, **{key: value for key, value in profile.preferences.items() if key in CHOICES}}
+def preferences_of(user):
+    return {**DEFAULT_PREFERENCES, **{key: value for key, value in user.preferences.items() if key in CHOICES}}
 
 
 def validate_preferences(changes):

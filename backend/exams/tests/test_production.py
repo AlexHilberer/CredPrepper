@@ -4,8 +4,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import override_settings
+
+from .support import StorageTestCase
 
 
 class FakeResponse:
@@ -16,7 +17,7 @@ class FakeResponse:
         return self.body.read(size)
 
 
-class SpaTests(TestCase):
+class SpaTests(StorageTestCase):
     def test_client_side_routes_load_the_built_frontend_but_api_routes_do_not(self):
         with TemporaryDirectory() as directory:
             (Path(directory) / "index.html").write_text("<html>app</html>")
@@ -30,11 +31,12 @@ class SpaTests(TestCase):
         self.assertEqual(self.client.get("/anything").status_code, 404)
 
 
-@override_settings(EXPORTER_URL="http://exporter:8001")
-class ExportProxyTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user("tester")
+class ExportProxyTests(StorageTestCase):
+    extra_settings = {"EXPORTER_URL": "http://exporter:8001"}
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user("tester")
 
     def test_signed_out_visitors_never_reach_the_exporter(self):
         with patch("exams.export_proxy.urlopen") as upstream:
@@ -42,7 +44,7 @@ class ExportProxyTests(TestCase):
         upstream.assert_not_called()
 
     def test_pdf_is_streamed_back_with_the_users_cookie_forwarded(self):
-        self.client.force_login(self.user)
+        self.login(self.user)
         with patch("exams.export_proxy.urlopen", return_value=FakeResponse()) as upstream:
             response = self.client.get("/export/microsoft/az-104.pdf?solutions=true&area=3")
         request = upstream.call_args.args[0]
@@ -52,7 +54,7 @@ class ExportProxyTests(TestCase):
         self.assertIn("x.pdf", response["Content-Disposition"])
 
     def test_exporter_errors_keep_their_status_and_message(self):
-        self.client.force_login(self.user)
+        self.login(self.user)
         error = HTTPError("http://exporter", 400, "bad", {"Content-Type": "application/json"}, BytesIO(b'{"detail": "No questions match these filters."}'))
         with patch("exams.export_proxy.urlopen", side_effect=error):
             response = self.client.get("/export/microsoft/az-104.pdf")
@@ -60,5 +62,5 @@ class ExportProxyTests(TestCase):
 
     @override_settings(EXPORTER_URL="")
     def test_without_an_exporter_the_route_does_not_exist(self):
-        self.client.force_login(self.user)
+        self.login(self.user)
         self.assertEqual(self.client.get("/export/microsoft/az-104.pdf").status_code, 404)

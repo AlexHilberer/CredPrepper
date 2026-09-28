@@ -1,27 +1,22 @@
-from datetime import timedelta
-from uuid import uuid4
+from datetime import datetime, timedelta, timezone
 
-from django.contrib.auth import get_user_model
-from django.db import transaction
-from django.db.models import Count
-from django.db.models.functions import TruncWeek
-from django.utils import timezone
 from django.utils.text import slugify
-from rest_framework import generics, serializers
+from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Area, Exam, Profile, Provider, Question
-from .permissions import display_name, is_admin, role_of
-from .uploads import validated_image_extension
+from .store import catalog, questions
+from .store.records import ROLES, STATUS_UNVERIFIED, STATUS_VERIFIED, Exam, Provider
+from .uploads import store_image, validated_image_extension
 
 
 class IsAppAdmin(BasePermission):
     message = "Only admins can do this."
 
     def has_permission(self, request, view):
-        return is_admin(request.user)
+        return request.user.is_authenticated and request.user.is_admin
 
 
 class AdminOnlyForWrites:
@@ -31,16 +26,13 @@ class AdminOnlyForWrites:
         return [IsAuthenticated(), IsAppAdmin()] if self.request.method == "POST" else super().get_permissions()
 
 
-class ProviderCreateSerializer(serializers.ModelSerializer):
+class ProviderCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    website_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
     logo = serializers.FileField(required=False)
 
-    class Meta:
-        model = Provider
-        fields = ["name", "slug", "website_url", "logo"]
-        read_only_fields = ["slug"]
-
     def validate_name(self, name):
-        if not slugify(name) or Provider.objects.filter(slug=slugify(name)).exists():
+        if not slugify(name) or catalog.get_provider(slugify(name)):
             raise serializers.ValidationError("A provider with this name already exists.")
         return name
 
@@ -52,30 +44,29 @@ class ProviderCreateSerializer(serializers.ModelSerializer):
         return logo
 
     def create(self, data):
-        logo = data.pop("logo", None)
-        provider = Provider(slug=slugify(data["name"]), **data)
+        logo = data.get("logo")
+        provider = Provider(slug=slugify(data["name"]), name=data["name"], website_url=data.get("website_url", ""))
         if logo:
-            provider.logo.save(f"{uuid4().hex}.{self.logo_extension}", logo, save=False)
-        provider.save()
+            provider.logo = store_image(logo, "providers", self.logo_extension)
+        catalog.save_provider(provider)
         return provider
 
-    def to_representation(self, provider):
-        return {"slug": provider.slug, "name": provider.name, "website_url": provider.website_url, "logo_url": provider.logo.url if provider.logo else None}
 
+class ExamCreateSerializer(serializers.Serializer):
+    provider = serializers.CharField(error_messages={"blank": "Choose a provider.", "required": "Choose a provider.", "null": "Choose a provider."})
+    code = serializers.CharField(max_length=120)
+    title = serializers.CharField(max_length=255)
+    description = serializers.CharField(required=False, allow_blank=True)
+    official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    areas = serializers.ListField(child=serializers.CharField(max_length=255), allow_empty=False)
 
-class ExamCreateSerializer(serializers.ModelSerializer):
-    provider = serializers.SlugRelatedField(
-        slug_field="slug", queryset=Provider.objects.all(), error_messages={"null": "Choose a provider.", "does_not_exist": "Choose a provider."},
-    )
-    areas = serializers.ListField(child=serializers.CharField(max_length=255), allow_empty=False, write_only=True)
-
-    class Meta:
-        model = Exam
-        fields = ["provider", "code", "slug", "title", "description", "official_url", "areas"]
-        read_only_fields = ["slug"]
+    def validate_provider(self, slug):
+        if catalog.get_provider(slug) is None:
+            raise serializers.ValidationError("Choose a provider.")
+        return slug
 
     def validate_code(self, code):
-        if not slugify(code) or Exam.objects.filter(slug=slugify(code)).exists():
+        if not slugify(code) or catalog.get_exam(slugify(code)):
             raise serializers.ValidationError("An exam with this code already exists.")
         return code
 
@@ -85,96 +76,120 @@ class ExamCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Area names must be distinct.")
         return names
 
-    @transaction.atomic
     def create(self, data):
-        areas = data.pop("areas")
-        exam = Exam.objects.create(slug=slugify(data["code"]), **data)
-        Area.objects.bulk_create([Area(exam=exam, name=name, position=position) for position, name in enumerate(areas)])
+        areas = [{"id": position + 1, "name": name, "position": position} for position, name in enumerate(data["areas"])]
+        exam = Exam(
+            provider=data["provider"], slug=slugify(data["code"]), code=data["code"], title=data["title"],
+            description=data.get("description", ""), official_url=data.get("official_url", ""), areas=areas,
+        )
+        catalog.save_exam(exam)
         return exam
 
 
-class UserSerializer(serializers.ModelSerializer):
-    role = serializers.ChoiceField(choices=Profile.Role.choices, required=False)
-    maintained_exams = serializers.SlugRelatedField(many=True, slug_field="slug", queryset=Exam.objects.all(), required=False)
-    display_name = serializers.SerializerMethodField()
+class ExamUpdateSerializer(serializers.Serializer):
+    description = serializers.CharField(required=False, allow_blank=True)
+    official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    is_retired = serializers.BooleanField(required=False)
 
-    def get_display_name(self, user):
-        return display_name(user)
 
-    class Meta:
-        model = get_user_model()
-        fields = ["id", "username", "display_name", "role", "maintained_exams"]
-        read_only_fields = ["username"]
-
-    def to_representation(self, user):
-        return {**super().to_representation(user), "role": role_of(user)}
+class UserUpdateSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=ROLES, required=False)
+    maintained_exams = serializers.ListField(child=serializers.CharField(), required=False)
 
     def validate_role(self, role):
-        if self.instance == self.context["request"].user and role != role_of(self.instance):
+        if self.context["user"].id == self.context["request"].user.id and role != self.context["user"].role:
             raise serializers.ValidationError("You cannot change your own role.")
         return role
 
-    def update(self, user, data):
-        if "role" in data:
-            Profile.objects.update_or_create(user=user, defaults={"role": data["role"]})
-        if "maintained_exams" in data:
-            user.maintained_exams.set(data["maintained_exams"])
-        return user
+    def validate_maintained_exams(self, slugs):
+        known = {exam.slug for exam in catalog.list_exams()}
+        unknown = [slug for slug in slugs if slug not in known]
+        if unknown:
+            raise serializers.ValidationError(f"Unknown exams: {', '.join(unknown)}.")
+        return sorted(set(slugs))
 
 
-class UserList(generics.ListAPIView):
+def user_data(user):
+    return {"id": user.id, "username": user.username, "display_name": user.shown_name, "role": user.role, "maintained_exams": sorted(user.maintained_exams)}
+
+
+class UserList(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
-    serializer_class = UserSerializer
-    pagination_class = None
-    queryset = get_user_model().objects.select_related("profile").prefetch_related("maintained_exams").order_by("username")
+
+    def get(self, request):
+        return Response([user_data(user) for user in catalog.list_users()])
 
 
-class UserUpdate(generics.UpdateAPIView):
+class UserUpdate(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
-    serializer_class = UserSerializer
-    queryset = get_user_model().objects.all()
-    http_method_names = ["patch"]
+
+    def patch(self, request, pk):
+        user = catalog.get_user(pk)
+        if user is None:
+            raise NotFound("User not found.")
+        serializer = UserUpdateSerializer(data=request.data, partial=True, context={"request": request, "user": user})
+        serializer.is_valid(raise_exception=True)
+        user.role = serializer.validated_data.get("role", user.role)
+        user.maintained_exams = serializer.validated_data.get("maintained_exams", user.maintained_exams)
+        catalog.save_user(user)
+        return Response(user_data(user))
 
 
 WEEKS_OF_ACTIVITY = 12
 LEADER_COUNT = 5
 
 
-def weekly_counts(queryset, date_field, start):
-    rows = queryset.filter(**{f"{date_field}__gte": start}).annotate(week=TruncWeek(date_field)).values("week").annotate(count=Count("id"))
-    return {row["week"].date(): row["count"] for row in rows}
+def week_start(iso_text):
+    day = datetime.fromisoformat(iso_text).astimezone(timezone.utc).date()
+    return day - timedelta(days=day.weekday())
 
 
-def leaders(queryset, user_field):
-    rows = queryset.exclude(**{user_field: None}).values(f"{user_field}__username", f"{user_field}__first_name").annotate(count=Count("id")).order_by("-count", f"{user_field}__username")
-    return [{"username": row[f"{user_field}__username"], "name": row[f"{user_field}__first_name"] or row[f"{user_field}__username"], "count": row["count"]} for row in rows[:LEADER_COUNT]]
+def weekly_counts(rows, column, start):
+    counts = {}
+    for row in rows:
+        week = week_start(row[column])
+        if week >= start:
+            counts[week] = counts.get(week, 0) + 1
+    return counts
+
+
+def leaders(rows, column, names):
+    counts = {}
+    for row in rows:
+        counts[row[column]] = counts.get(row[column], 0) + 1
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:LEADER_COUNT]
+    return [{"username": username, "name": names.get(username, username), "count": count} for username, count in ranked]
 
 
 class StatsView(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def get(self, request):
-        questions = Question.objects.all()
-        roles = dict(Profile.objects.values_list("role").annotate(count=Count("id")))
-        this_week = timezone.localdate() - timedelta(days=timezone.localdate().weekday())
+        users, providers, exams = catalog.list_users(), catalog.list_providers(), catalog.list_exams()
+        names = {user.username: user.shown_name for user in users}
+        submitted = questions.scan(where="created_by ne ''")
+        verified = questions.scan(where="verified_at ne ''")
+        total = sum(exam.counts["questions"] for exam in exams)
+        today = datetime.now(timezone.utc).date()
+        this_week = today - timedelta(days=today.weekday())
         weeks = [this_week - timedelta(weeks=offset) for offset in reversed(range(WEEKS_OF_ACTIVITY))]
-        submitted = weekly_counts(questions.exclude(created_by=None), "created_at", weeks[0])
-        verified = weekly_counts(questions, "verified_at", weeks[0])
-        unverified = questions.filter(status=Question.Status.UNVERIFIED)
-        queue = unverified.values("exam__slug", "exam__code", "exam__provider__slug").annotate(count=Count("id")).order_by("-count", "exam__code")
-        providers = Provider.objects.annotate(exam_count=Count("exams", distinct=True), question_count=Count("exams__questions")).order_by("name")
+        submitted_weeks, verified_weeks = weekly_counts(submitted, "created_at", weeks[0]), weekly_counts(verified, "verified_at", weeks[0])
+        queue = sorted((exam for exam in exams if exam.counts[STATUS_UNVERIFIED]), key=lambda exam: (-exam.counts[STATUS_UNVERIFIED], exam.code))
         return Response({
-            "users": {"total": get_user_model().objects.count(), **{role: roles.get(role, 0) for role in Profile.Role.values}},
+            "users": {"total": len(users), **{role: sum(user.role == role for user in users) for role in ROLES}},
             "questions": {
-                "total": questions.count(),
-                "verified": questions.filter(status=Question.Status.VERIFIED).count(),
-                "unverified": unverified.count(),
-                "imported": questions.filter(created_by=None).count(),
-                "submitted": questions.exclude(created_by=None).count(),
+                "total": total,
+                "verified": sum(exam.counts[STATUS_VERIFIED] for exam in exams),
+                "unverified": sum(exam.counts[STATUS_UNVERIFIED] for exam in exams),
+                "imported": total - len(submitted),
+                "submitted": len(submitted),
             },
-            "activity": [{"week": week.isoformat(), "submitted": submitted.get(week, 0), "verified": verified.get(week, 0)} for week in weeks],
-            "top_contributors": leaders(questions, "created_by"),
-            "top_reviewers": leaders(questions, "verified_by"),
-            "review_queue": [{"exam": row["exam__slug"], "code": row["exam__code"], "provider": row["exam__provider__slug"], "count": row["count"]} for row in queue],
-            "providers": [{"slug": provider.slug, "name": provider.name, "exams": provider.exam_count, "questions": provider.question_count} for provider in providers],
+            "activity": [{"week": week.isoformat(), "submitted": submitted_weeks.get(week, 0), "verified": verified_weeks.get(week, 0)} for week in weeks],
+            "top_contributors": leaders(submitted, "created_by", names),
+            "top_reviewers": leaders([row for row in verified if row["verified_by"]], "verified_by", names),
+            "review_queue": [{"exam": exam.slug, "code": exam.code, "provider": exam.provider, "count": exam.counts[STATUS_UNVERIFIED]} for exam in queue],
+            "providers": [
+                {"slug": provider.slug, "name": provider.name, "exams": len(owned), "questions": sum(exam.counts["questions"] for exam in owned)}
+                for provider in providers for owned in [[exam for exam in exams if exam.provider == provider.slug]]
+            ],
         })

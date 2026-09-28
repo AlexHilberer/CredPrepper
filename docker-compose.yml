@@ -1,23 +1,18 @@
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: exams
-      POSTGRES_USER: exams
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-exams}
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite --blobHost 0.0.0.0 --tableHost 0.0.0.0 --queueHost 0.0.0.0 --location /data --skipApiVersionCheck --loose
     volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U exams -d exams"]
-      interval: 3s
-      retries: 20
+      - azurite:/data
+    ports:
+      - "10000:10000"
+      - "10002:10002"
 
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgres://exams:${POSTGRES_PASSWORD:-exams}@db:5432/exams
+      STORAGE_CONNECTION_STRING: ${STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;}
       DATA_DIR: /data
-      UPLOAD_ROOT: /uploads
       DEBUG: "1"
       DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-}
       DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
@@ -33,12 +28,10 @@ services:
     volumes:
       - ./backend:/app
       - ./exam_questions:/data:ro
-      - uploads:/uploads
     ports:
       - "8000:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      - azurite
 
   exporter:
     build: ./exporter
@@ -65,5 +58,4 @@ services:
       - exporter
 
 volumes:
-  pgdata:
-  uploads:
+  azurite:

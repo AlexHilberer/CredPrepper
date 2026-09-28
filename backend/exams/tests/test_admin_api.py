@@ -1,49 +1,32 @@
-from io import StringIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
-from django.test import TestCase, override_settings
 
-from exams.models import Exam, Profile, Provider, Question
+from exams.store import catalog, files, questions
 
-FIXTURES = Path(__file__).parent / "fixtures"
+from .support import StorageTestCase
+
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
-def make_user(username, role):
-    user = get_user_model().objects.create_user(username)
-    Profile.objects.filter(user=user).update(role=role)
-    return user
-
-
-class AdminApiTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        call_command("import_exams", str(FIXTURES), stdout=StringIO())
-        cls.admin = make_user("boss", Profile.Role.ADMIN)
-        cls.maintainer = make_user("keeper", Profile.Role.MAINTAINER)
-
+class AdminApiTests(StorageTestCase):
     def setUp(self):
-        upload_dir = TemporaryDirectory()
-        self.addCleanup(upload_dir.cleanup)
-        storages = {**settings.STORAGES, "default": {**settings.STORAGES["default"], "OPTIONS": {"location": upload_dir.name, "base_url": "/uploads/"}}}
-        overrides = override_settings(UPLOAD_ROOT=upload_dir.name, STORAGES=storages)
-        overrides.enable()
-        self.addCleanup(overrides.disable)
-        self.client.force_login(self.admin)
+        super().setUp()
+        self.import_fixtures()
+        self.admin = self.make_user("boss", "admin")
+        self.maintainer = self.make_user("keeper", "maintainer")
+        self.login(self.admin)
 
     def exam_body(self, **overrides):
         return {"provider": "microsoft", "code": "AZ-999", "title": "Azure Wizardry", "description": "Spells.", "official_url": "https://learn.microsoft.com/az-999", "areas": ["Plan", "Build"], **overrides}
+
+    def patch_user(self, user, body):
+        return self.client.patch(f"/api/users/{user.id}/", body, content_type="application/json")
 
     def test_admin_creates_provider_with_logo(self):
         response = self.client.post("/api/providers/", {"name": "HashiCorp", "website_url": "https://www.hashicorp.com", "logo": SimpleUploadedFile("logo.png", PNG)})
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["slug"], "hashicorp")
         self.assertRegex(response.json()["logo_url"], r"^/uploads/providers/[0-9a-f]{32}\.png$")
+        self.assertEqual(files.size_of("uploads", catalog.get_provider("hashicorp").logo), len(PNG))
 
     def test_provider_rules(self):
         self.assertEqual(self.client.post("/api/providers/", {"name": "Microsoft"}).status_code, 400)
@@ -54,8 +37,8 @@ class AdminApiTests(TestCase):
     def test_admin_creates_exam_with_areas(self):
         response = self.client.post("/api/exams/", self.exam_body(), content_type="application/json")
         self.assertEqual(response.status_code, 201, response.content)
-        exam = Exam.objects.get(slug="az-999")
-        self.assertEqual((exam.title, exam.provider.slug, list(exam.areas.values_list("name", "position"))), ("Azure Wizardry", "microsoft", [("Plan", 0), ("Build", 1)]))
+        exam = catalog.get_exam("az-999")
+        self.assertEqual((exam.title, exam.provider, [(area["name"], area["position"]) for area in exam.areas]), ("Azure Wizardry", "microsoft", [("Plan", 0), ("Build", 1)]))
         self.assertEqual(response.json()["slug"], "az-999")
 
     def test_exam_rules(self):
@@ -69,44 +52,41 @@ class AdminApiTests(TestCase):
     def test_admin_lists_users_and_assigns_maintainers(self):
         users = {user["username"]: user for user in self.client.get("/api/users/").json()}
         self.assertEqual(users["keeper"]["role"], "maintainer")
-        response = self.client.patch(f"/api/users/{self.maintainer.id}/", {"role": "maintainer", "maintained_exams": ["demo-100"]}, content_type="application/json")
+        response = self.patch_user(self.maintainer, {"role": "maintainer", "maintained_exams": ["demo-100"]})
         self.assertEqual(response.json()["maintained_exams"], ["demo-100"])
-        self.assertEqual(list(self.maintainer.maintained_exams.values_list("slug", flat=True)), ["demo-100"])
+        self.assertEqual(catalog.get_user(self.maintainer.id).maintained_exams, ["demo-100"])
 
     def test_user_update_rules(self):
-        self.assertIn("maintained_exams", self.client.patch(f"/api/users/{self.maintainer.id}/", {"maintained_exams": ["nope"]}, content_type="application/json").json())
-        self.assertIn("role", self.client.patch(f"/api/users/{self.maintainer.id}/", {"role": "king"}, content_type="application/json").json())
-        self.assertEqual(self.client.patch(f"/api/users/{self.admin.id}/", {"role": "user"}, content_type="application/json").status_code, 400)
+        self.assertIn("maintained_exams", self.patch_user(self.maintainer, {"maintained_exams": ["nope"]}).json())
+        self.assertIn("role", self.patch_user(self.maintainer, {"role": "king"}).json())
+        self.assertEqual(self.patch_user(self.admin, {"role": "user"}).status_code, 400)
+        self.assertEqual(self.client.patch("/api/users/nobody/", {"role": "user"}, content_type="application/json").status_code, 404)
 
     def test_admin_retires_and_reactivates_exam(self):
         for is_retired in [True, False]:
             response = self.client.patch("/api/exams/demo-100/", {"is_retired": is_retired}, content_type="application/json")
             self.assertEqual((response.status_code, response.json()["is_retired"]), (200, is_retired))
-        self.client.force_login(self.maintainer)
-        self.maintainer.maintained_exams.add(Exam.objects.get(slug="demo-100"))
+        self.login(self.make_user("keeper2", "maintainer", ["demo-100"]))
         self.assertEqual(self.client.patch("/api/exams/demo-100/", {"is_retired": True}, content_type="application/json").status_code, 403)
-        self.assertFalse(Exam.objects.get(slug="demo-100").is_retired)
+        self.assertFalse(catalog.get_exam("demo-100").is_retired)
 
-    def test_admin_deletes_exam_with_its_questions(self):
-        exam = Exam.objects.get(slug="demo-100")
+    def test_admin_deletes_exam_with_its_questions_and_panels(self):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)
-        self.assertFalse(Exam.objects.filter(slug="demo-100").exists())
-        self.assertFalse(Question.objects.filter(exam_id=exam.id).exists())
+        self.assertIsNone(catalog.get_exam("demo-100"))
+        self.assertEqual((questions.scan("demo-100"), catalog.list_panels("demo-100")), ([], []))
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)
 
-    def test_admin_deletes_provider_with_its_exams(self):
-        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"]
+    def test_admin_deletes_provider_with_its_exams_and_logo(self):
+        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/uploads/")
         self.client.post("/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json")
-        stored = Path(settings.UPLOAD_ROOT) / logo.removeprefix("/uploads/")
-        self.assertTrue(stored.exists())
         self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 204)
-        self.assertFalse(Provider.objects.filter(slug="hashicorp").exists())
-        self.assertFalse(Exam.objects.filter(slug="ta-004").exists())
-        self.assertFalse(stored.exists())
+        self.assertIsNone(catalog.get_provider("hashicorp"))
+        self.assertIsNone(catalog.get_exam("ta-004"))
+        self.assertIsNone(files.size_of("uploads", logo))
+        self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 404)
 
     def test_non_admins_are_refused(self):
-        self.client.force_login(self.maintainer)
-        self.maintainer.maintained_exams.add(Exam.objects.get(slug="demo-100"))
+        self.login(self.make_user("keeper3", "maintainer", ["demo-100"]))
         for method, url in [("post", "/api/providers/"), ("post", "/api/exams/"), ("get", "/api/users/"), ("patch", f"/api/users/{self.admin.id}/"),
                             ("delete", "/api/exams/demo-100/"), ("delete", "/api/providers/microsoft/")]:
             with self.subTest(url=url):

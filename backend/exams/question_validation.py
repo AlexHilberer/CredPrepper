@@ -2,7 +2,7 @@ import re
 
 from rest_framework.exceptions import ValidationError
 
-from .models import ContextPanel, Question
+from .store.records import PANEL_KINDS, QUESTION_TYPES
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
 PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
@@ -141,26 +141,26 @@ def validate_statements(payload, errors):
 
 
 VALIDATORS = {
-    Question.Type.MULTIPLE_CHOICE: validate_multiple_choice,
-    Question.Type.DROPDOWN: validate_dropdown,
-    Question.Type.DRAG_DROP: validate_drag_drop,
-    Question.Type.STATEMENTS: validate_statements,
-    Question.Type.ANSWER_REVEAL: lambda payload, errors: {},
+    "multiple_choice": validate_multiple_choice,
+    "dropdown": validate_dropdown,
+    "drag_drop": validate_drag_drop,
+    "statements": validate_statements,
+    "answer_reveal": lambda payload, errors: {},
 }
 
 
-def validate_panel(exam, data, errors):
+def validate_panel(panels, data, errors):
     panel_id, new_panel = data.get("panel_id"), data.get("new_panel")
     if panel_id is not None and new_panel:
         errors.add("panel_id", "Pick an existing case study or scenario, or write a new one, not both.")
     if panel_id is not None:
-        panel = exam.panels.filter(pk=panel_id).first() if is_id(panel_id) else None
+        panel = next((candidate for candidate in panels if candidate.id == panel_id), None) if isinstance(panel_id, str) else None
         if panel is None:
             errors.add("panel_id", "Choose a case study or scenario of this exam.")
         return panel, None
     if not new_panel:
         return None, None
-    if field(new_panel, "kind") not in ContextPanel.Kind.values:
+    if field(new_panel, "kind") not in PANEL_KINDS:
         errors.add("new_panel.kind", "Choose case study or scenario.")
     return None, {
         "kind": field(new_panel, "kind"),
@@ -169,19 +169,19 @@ def validate_panel(exam, data, errors):
     }
 
 
-def validate_submission(exam, data):
+def validate_submission(exam, panels, data):
     """Check a submitted question against the rules of its type and return clean values."""
     if not isinstance(data, dict):
         raise ValidationError({"non_field_errors": "Send a JSON object."})
     errors = Errors()
     question_type = data.get("type")
-    if question_type not in Question.Type.values:
-        errors.add("type", f"Choose one of {Question.Type.values}.")
+    if question_type not in QUESTION_TYPES:
+        errors.add("type", f"Choose one of {QUESTION_TYPES}.")
     area_id = data.get("area_id")
-    area = exam.areas.filter(pk=area_id).first() if is_id(area_id) else None
+    area = next((candidate for candidate in exam.areas if candidate["id"] == area_id), None) if is_id(area_id) else None
     if area is None:
         errors.add("area_id", "Choose one of this exam's areas.")
-    panel, new_panel = validate_panel(exam, data, errors)
+    panel, new_panel = validate_panel(panels, data, errors)
     payload = data.get("payload") or {}
     if not isinstance(payload, dict):
         errors.add("payload", "Must be an object.")
@@ -191,7 +191,7 @@ def validate_submission(exam, data):
         "area": area,
         "stem": errors.text(data.get("stem"), "stem", limit=MAX_LONG_TEXT),
         "explanation": errors.text(data.get("explanation") or "", "explanation", required=False, limit=MAX_LONG_TEXT),
-        "answer_text": errors.text(data.get("answer_text") or "", "answer_text", required=question_type == Question.Type.ANSWER_REVEAL, limit=MAX_LONG_TEXT),
+        "answer_text": errors.text(data.get("answer_text") or "", "answer_text", required=question_type == "answer_reveal", limit=MAX_LONG_TEXT),
         "panel": panel,
         "new_panel": new_panel,
     }

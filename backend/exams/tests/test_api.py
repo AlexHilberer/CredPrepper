@@ -1,23 +1,14 @@
-from io import StringIO
-from pathlib import Path
+from exams.store import catalog
+from exams.store.records import Provider
 
-from django.contrib.auth import get_user_model
-from django.core.management import call_command
-from django.test import TestCase
-
-from exams.models import Area, Provider, Question
-
-FIXTURES = Path(__file__).parent / "fixtures"
+from .support import StorageTestCase
 
 
-class ApiTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        call_command("import_exams", str(FIXTURES), stdout=StringIO())
-        cls.user = get_user_model().objects.create_user("tester", password="password")
-
+class ApiTests(StorageTestCase):
     def setUp(self):
-        self.client.force_login(self.user)
+        super().setUp()
+        self.import_fixtures()
+        self.login(self.make_user("tester"))
 
     def test_health(self):
         self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok"})
@@ -31,9 +22,6 @@ class ApiTests(TestCase):
 
     def test_unknown_provider_returns_404(self):
         self.assertEqual(self.client.get("/api/providers/nope/exams/").status_code, 404)
-
-    def area_id(self, name):
-        return Area.objects.get(name=name).id
 
     def test_exam_detail_lists_areas_and_contexts_with_counts(self):
         exam = self.client.get("/api/exams/demo-100/").json()
@@ -52,12 +40,15 @@ class ApiTests(TestCase):
         self.assertEqual([question["number"] for question in page["results"]], [1, 2])
         self.assertEqual(page["results"][0]["panel"]["kind"], "case_study")
         self.assertEqual(page["results"][0]["payload"]["answers"], ["A"])
+        self.assertTrue(page["next"])
         second = self.client.get("/api/exams/demo-100/questions/?page_size=2&page=2").json()
         self.assertEqual([question["number"] for question in second["results"]], [3])
+        self.assertEqual((second["next"], bool(second["previous"])), (None, True))
+        self.assertEqual(self.client.get("/api/exams/demo-100/questions/?page=9").status_code, 404)
 
     def test_providers_are_sorted_by_name(self):
-        Provider.objects.create(slug="zeta", name="Zeta")
-        Provider.objects.create(slug="amazon", name="Amazon")
+        catalog.save_provider(Provider(slug="zeta", name="Zeta"))
+        catalog.save_provider(Provider(slug="amazon", name="Amazon"))
         names = [provider["name"] for provider in self.client.get("/api/providers/").json()]
         self.assertEqual(names, ["Amazon", "Microsoft", "Zeta"])
 
@@ -102,14 +93,14 @@ class ApiTests(TestCase):
         self.assertNotIn("source_url", question)
 
     def test_exam_detail_lists_type_and_status_counts_and_panels(self):
-        Question.objects.filter(number=3).update(status=Question.Status.UNVERIFIED)
+        self.change_question("demo-100", 3, status="Unverified")
         exam = self.client.get("/api/exams/demo-100/").json()
         self.assertEqual(exam["type_counts"], {"multiple_choice": 1, "statements": 1, "answer_reveal": 1})
         self.assertEqual(exam["status_counts"], {"Verified": 2, "Unverified": 1})
         self.assertEqual([(panel["kind"], panel["title"]) for panel in exam["panels"]], [("case_study", "Case study")])
 
     def test_verified_only_hides_unverified_questions_and_counts(self):
-        Question.objects.filter(number=3).update(status=Question.Status.UNVERIFIED)
+        self.change_question("demo-100", 3, status="Unverified")
         self.assertEqual(self.numbers("verified_only=1"), [1, 2])
         self.assertEqual(self.numbers(""), [1, 2, 3])
         exam = self.client.get("/api/exams/demo-100/?verified_only=1").json()
@@ -121,3 +112,8 @@ class ApiTests(TestCase):
         self.assertEqual(self.numbers("type=statements"), [2])
         self.assertEqual(self.numbers("type=statements&type=answer_reveal"), [2, 3])
         self.assertEqual(self.client.get("/api/exams/demo-100/questions/?type=essay").status_code, 400)
+
+    def test_signed_out_visitors_get_nothing(self):
+        self.logout()
+        for url in ["/api/providers/", "/api/exams/", "/api/exams/demo-100/", "/api/exams/demo-100/questions/", "/api/auth/me/"]:
+            self.assertEqual(self.client.get(url).status_code, 403, url)

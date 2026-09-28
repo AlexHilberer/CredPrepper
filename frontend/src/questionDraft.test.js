@@ -44,7 +44,7 @@ describe('draftToSubmission', () => {
 
   it('only sends the answer text and panel that apply', () => {
     const body = draftToSubmission(draft({ type: 'answer_reveal', answerText: 'It is B', panelMode: 'existing', panelId: '3' }));
-    expect([body.answer_text, body.panel_id, body.new_panel, body.payload]).toEqual(['It is B', 3, null, {}]);
+    expect([body.answer_text, body.panel_id, body.new_panel, body.payload]).toEqual(['It is B', '3', null, {}]);
     const withNewPanel = draftToSubmission(draft({ answerText: 'unused', panelMode: 'new', newPanel: { kind: 'scenario', title: 'S', markdown: 'M' } }));
     expect([withNewPanel.answer_text, withNewPanel.panel_id, withNewPanel.new_panel]).toEqual(['', null, { kind: 'scenario', title: 'S', markdown: 'M' }]);
   });
@@ -122,7 +122,7 @@ describe('questionToDraft', () => {
   it('keeps custom statement columns and the linked panel', () => {
     const payload = { statements: [{ text: 'S', answer: 'Configure' }], columns: ['Configure', 'Not configured'] };
     const body = roundTrip({ type: 'statements', payload, panel: { id: 3, kind: 'case_study', title: 'Contoso' } });
-    expect([body.payload, body.panel_id]).toEqual([{ statements: [{ text: 'S', answer: 'Configure' }], columns: ['Configure', 'Not configured'] }, 3]);
+    expect([body.payload, body.panel_id]).toEqual([{ statements: [{ text: 'S', answer: 'Configure' }], columns: ['Configure', 'Not configured'] }, '3']);
   });
 
   it('round-trips the hotspot answer', () => {

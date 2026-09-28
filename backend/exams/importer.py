@@ -1,16 +1,20 @@
+import hashlib
 import json
+import mimetypes
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from django.conf import settings
-from django.db import transaction
 
-from .models import Area, ContextPanel, Exam, Provider, Question
+from .store import catalog, files, questions
+from .store.records import STATUS_VERIFIED, Exam, Panel, Provider, Question
 
 PAYLOAD_FIELDS = ["choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse"]
 FLAG_FIELDS = ["source_explanation_fallback", "source_choice_repair", "source_explanation_missing"]
 IMAGE_LINK = re.compile(r'(\]\(|src=")(?:\.\./)?images/')
 RETIRED_SUFFIX = " Retired"
+UPLOAD_THREADS = 16
 
 
 def rewrite_images(value, base_url):
@@ -35,75 +39,86 @@ class ImportConflict(Exception):
     pass
 
 
+def upload_images(exam_dir):
+    """Copy the exam's images to blob storage; images that are already there with the same size are skipped."""
+    prefix = f"{exam_dir.parent.name}/{exam_dir.name}/images/"
+    images = [path for path in sorted((exam_dir / "images").glob("*")) if path.is_file()]
+
+    def upload(path):
+        name = prefix + path.name
+        if files.size_of("media", name) != path.stat().st_size:
+            files.put("media", name, path.read_bytes(), mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+
+    with ThreadPoolExecutor(UPLOAD_THREADS) as pool:
+        list(pool.map(upload, images))
+    return len(images)
+
+
 def load_panel(exam, exam_dir, ref, kind, base_url, cache):
     """Update panels in place so user questions linked to them keep their link."""
     if ref not in cache:
         data = json.loads((exam_dir / ref).read_text(encoding="utf-8"))
-        cache[ref], _ = ContextPanel.objects.update_or_create(
-            exam=exam, ref=ref, defaults={"kind": kind, "title": data["title"], "html": rewrite_images(data["html"], base_url)}
-        )
+        existing = {panel.id: panel for panel in catalog.list_panels(exam.slug)}
+        panel_id = hashlib.sha1(ref.encode()).hexdigest()[:16]
+        panel = existing.get(panel_id) or Panel(exam=exam.slug, id=panel_id, kind=kind, ref=ref, title="")
+        panel.kind, panel.title, panel.html = kind, data["title"], rewrite_images(data["html"], base_url)
+        catalog.save_panel(panel)
+        cache[ref] = panel
     return cache[ref]
 
 
-def load_areas(exam, raw_questions):
-    areas = {area.name: area for area in exam.areas.all()}
-    for raw in raw_questions:
-        if raw["topic"] and raw["topic"] not in areas:
-            areas[raw["topic"]] = Area.objects.create(exam=exam, name=raw["topic"], position=len(areas))
-    return areas
+def area_id_for(exam, name):
+    for area in exam.areas:
+        if area["name"] == name:
+            return area["id"]
+    area = {"id": max((area["id"] for area in exam.areas), default=0) + 1, "name": name, "position": len(exam.areas)}
+    exam.areas.append(area)
+    return area["id"]
 
 
-@transaction.atomic
-def import_exam(exam_file):
+def import_exam(exam_file, with_images=True):
     exam_dir = exam_file.parent
     data = json.loads(exam_file.read_text(encoding="utf-8"))
-    provider, _ = Provider.objects.update_or_create(
-        slug=exam_dir.parent.name, defaults={"name": data["provider"]}
-    )
+    provider = catalog.get_provider(exam_dir.parent.name) or Provider(slug=exam_dir.parent.name, name=data["provider"])
+    provider.name = data["provider"]
+    catalog.save_provider(provider)
     title = data["exam_title"]
-    defaults = {
-        "provider": provider,
-        "code": data["exam_code"],
-        "title": title.removesuffix(RETIRED_SUFFIX),
-    }
-    # Only set, never clear, so exams retired by hand in the admin stay retired.
+    exam = catalog.get_exam(exam_dir.name) or Exam(provider=provider.slug, slug=exam_dir.name, code="", title="")
+    exam.provider, exam.code, exam.title = provider.slug, data["exam_code"], title.removesuffix(RETIRED_SUFFIX)
+    # Only set, never clear, so exams retired by hand on the Admin page stay retired.
     if title.endswith(RETIRED_SUFFIX):
-        defaults["is_retired"] = True
-    exam, _ = Exam.objects.update_or_create(slug=exam_dir.name, defaults=defaults)
-    imported = exam.questions.filter(created_by=None)
-    taken_numbers = set(exam.questions.exclude(created_by=None).values_list("number", flat=True))
+        exam.is_retired = True
+    rows = questions.scan(exam.slug)
+    imported = [row for row in rows if not row["created_by"]]
+    taken_numbers = {row["number"] for row in rows if row["created_by"]}
     collisions = sorted(taken_numbers & {raw["number"] for raw in data["questions"]})
     if collisions:
         raise ImportConflict(f"{exam.slug}: question numbers {collisions} are already used by user submissions")
-    # Keep statuses edited in the admin; the source data only knows "Verified".
-    previous_statuses = dict(imported.values_list("number", "status"))
-    imported.delete()
-    areas = load_areas(exam, data["questions"])
+    # Keep statuses edited since the last import; the source data only knows "Verified".
+    previous_statuses = {row["number"]: row["status"] for row in imported}
+    questions.delete_questions(exam.slug, [row["number"] for row in imported])
 
     base_url = f"{settings.MEDIA_URL}{exam_dir.parent.name}/{exam_dir.name}/"
-    panels = {}
-    questions = []
+    panels, records = {}, []
     for raw in data["questions"]:
         raw = rewrite_images(raw, base_url)
         panel = None
         if raw["case_study_ref"]:
-            panel = load_panel(exam, exam_dir, raw["case_study_ref"], ContextPanel.Kind.CASE_STUDY, base_url, panels)
+            panel = load_panel(exam, exam_dir, raw["case_study_ref"], "case_study", base_url, panels)
         elif raw["scenario_ref"]:
-            panel = load_panel(exam, exam_dir, raw["scenario_ref"], ContextPanel.Kind.SCENARIO, base_url, panels)
-        questions.append(
-            Question(
-                exam=exam,
-                number=raw["number"],
-                type=raw["type"],
-                status=previous_statuses.get(raw["number"], raw["status"] or Question.Status.VERIFIED),
-                area=areas.get(raw["topic"]) if raw["topic"] else None,
-                stem=raw["stemRaw"] or "",
-                explanation=raw["explanation"] or "",
-                answer_text=raw["answerText"] or "",
-                payload={field: raw[field] for field in PAYLOAD_FIELDS},
-                flags={field: raw[field] for field in FLAG_FIELDS if field in raw},
-                panel=panel,
-            )
-        )
-    Question.objects.bulk_create(questions)
-    return exam, len(questions)
+            panel = load_panel(exam, exam_dir, raw["scenario_ref"], "scenario", base_url, panels)
+        records.append(Question(
+            exam=exam.slug, number=raw["number"], type=raw["type"],
+            status=previous_statuses.get(raw["number"], raw["status"] or STATUS_VERIFIED),
+            area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else 0,
+            stem=raw["stemRaw"] or "", explanation=raw["explanation"] or "", answer_text=raw["answerText"] or "",
+            payload={field: raw[field] for field in PAYLOAD_FIELDS},
+            flags={field: raw[field] for field in FLAG_FIELDS if field in raw},
+            panel_id=panel.id if panel else "", panel_kind=panel.kind if panel else "",
+        ))
+    questions.save_questions(records)
+    catalog.save_exam(exam)
+    catalog.recount(exam.slug)
+    if with_images:
+        upload_images(exam_dir)
+    return exam, len(records)

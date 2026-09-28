@@ -2,14 +2,13 @@ from urllib.parse import urlencode
 
 import msal
 from django.conf import settings
-from django.contrib.auth import get_user_model, login
-from django.db import transaction
-from django.http import HttpResponseRedirect
-from django.http import Http404
+from django.http import Http404, HttpResponseRedirect
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from .models import Profile
+from .accounts import login
+from .store import catalog
+from .store.records import User
 
 CALLBACK_PATH = "/api/auth/entra/callback/"
 FLOW_SESSION_KEY = "entra_flow"
@@ -36,27 +35,20 @@ def email_of(claims):
 
 
 def unique_username(base, oid):
-    users = get_user_model().objects
-    return base if base and not users.filter(username__iexact=base).exists() else oid
+    return base if base and catalog.find_user(base) is None else oid
 
 
-@transaction.atomic
 def register_or_update(claims):
     """The first sign-in registers the person as a user; later sign-ins keep their role."""
-    oid, email = claims["oid"], email_of(claims)
-    profile = Profile.objects.select_related("user").filter(entra_oid=oid).first()
-    if profile is None:
-        user = get_user_model().objects.create(username=unique_username(email, oid), email=email, first_name=claims.get("name", "")[:150])
-        user.set_unusable_password()
-        user.save()
-        profile = Profile.objects.update_or_create(user=user, defaults={"entra_oid": oid})[0]
-    else:
-        profile.user.email, profile.user.first_name = email, claims.get("name", "")[:150]
-        profile.user.save(update_fields=["email", "first_name"])
-    if email and email in settings.ENTRA_ADMIN_EMAILS and profile.role != Profile.Role.ADMIN:
-        profile.role = Profile.Role.ADMIN
-        profile.save(update_fields=["role"])
-    return profile.user
+    oid, email, name = claims["oid"], email_of(claims), claims.get("name", "")[:150]
+    user = catalog.get_user(oid)
+    if user is None:
+        user = User(id=oid, username=unique_username(email, oid), entra_oid=oid)
+    user.email, user.display_name = email, name
+    if email and email in settings.ENTRA_ADMIN_EMAILS:
+        user.role = "admin"
+    catalog.save_user(user)
+    return user
 
 
 class EntraView(APIView):

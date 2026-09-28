@@ -1,27 +1,27 @@
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Exam, Profile, Question
-from .permissions import Permissions, display_name, role_of
+from . import accounts
+from .permissions import Permissions
 from .preferences import preferences_of, validate_preferences
+from .store import catalog
+from .store.records import STATUS_UNVERIFIED
 
 
 def user_data(user):
     permissions = Permissions(user)
-    profile, _ = Profile.objects.get_or_create(user=user)
     return {
         "username": user.username,
-        "display_name": display_name(user),
-        "role": role_of(user),
+        "display_name": user.shown_name,
+        "role": user.role,
         "is_admin": permissions.is_admin,
-        "maintained_exams": list(Exam.objects.filter(id__in=permissions.maintained_exam_ids).order_by("slug").values_list("slug", flat=True)),
-        "review_count": Question.objects.filter(status=Question.Status.UNVERIFIED, exam__in=permissions.maintained_exams()).count(),
-        "preferences": preferences_of(profile),
+        "maintained_exams": sorted(permissions.maintained_slugs),
+        "review_count": sum(exam.counts[STATUS_UNVERIFIED] for exam in permissions.maintained_exams()),
+        "preferences": preferences_of(user),
     }
 
 
@@ -41,10 +41,10 @@ class LoginView(APIView):
     def post(self, request):
         if settings.AUTH_MODE == "entra":
             return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
-        user = authenticate(request, username=request.data.get("username", ""), password=request.data.get("password", ""))
+        user = accounts.authenticate(request.data.get("username", ""), request.data.get("password", ""))
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=400)
-        login(request, user)
+        accounts.login(request, user)
         return Response(user_data(user))
 
 
@@ -57,7 +57,7 @@ class ConfigView(APIView):
 
 class LogoutView(APIView):
     def post(self, request):
-        logout(request)
+        accounts.logout(request)
         return Response(status=204)
 
 
@@ -68,7 +68,7 @@ class MeView(APIView):
 
 class PreferencesView(APIView):
     def patch(self, request):
-        profile, _ = Profile.objects.get_or_create(user=request.user)
-        profile.preferences = {**profile.preferences, **validate_preferences(request.data)}
-        profile.save(update_fields=["preferences"])
-        return Response(preferences_of(profile))
+        user = request.user
+        user.preferences = {**user.preferences, **validate_preferences(request.data)}
+        catalog.save_user(user)
+        return Response(preferences_of(user))

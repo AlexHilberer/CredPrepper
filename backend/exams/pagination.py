@@ -1,0 +1,30 @@
+from math import ceil
+
+from rest_framework.exceptions import NotFound
+from rest_framework.utils.urls import remove_query_param, replace_query_param
+
+DEFAULT_SIZE = 10
+MAX_SIZE = 50
+
+
+def number_param(request, name, default):
+    try:
+        return int(request.query_params.get(name, default))
+    except ValueError:
+        return None
+
+
+def paginate(request, items):
+    """One page of `items` and the paginator envelope (count, next, previous) of the original API."""
+    size = number_param(request, "page_size", DEFAULT_SIZE)
+    size = min(size, MAX_SIZE) if size and size > 0 else DEFAULT_SIZE
+    page = number_param(request, "page", 1)
+    pages = max(1, ceil(len(items) / size))
+    if page is None or not 1 <= page <= pages:
+        raise NotFound("Invalid page.")
+    url = request.build_absolute_uri()
+    next_url = replace_query_param(url, "page", page + 1) if page < pages else None
+    previous_url = None
+    if page > 1:
+        previous_url = remove_query_param(url, "page") if page == 2 else replace_query_param(url, "page", page - 1)
+    return {"count": len(items), "next": next_url, "previous": previous_url}, items[(page - 1) * size:page * size]

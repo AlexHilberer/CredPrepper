@@ -1,0 +1,104 @@
+from dataclasses import asdict, dataclass, field, fields
+from datetime import datetime, timezone
+
+STATUS_VERIFIED = "Verified"
+STATUS_UNVERIFIED = "Unverified"
+ROLES = ["user", "maintainer", "admin"]
+PANEL_KINDS = ["scenario", "case_study"]
+QUESTION_TYPES = ["multiple_choice", "dropdown", "drag_drop", "statements", "answer_reveal"]
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+class Record:
+    @classmethod
+    def from_dict(cls, data):
+        names = {item.name for item in fields(cls)}
+        return cls(**{key: value for key, value in data.items() if key in names})
+
+    def to_dict(self):
+        return asdict(self)
+
+
+@dataclass
+class Provider(Record):
+    slug: str
+    name: str
+    website_url: str = ""
+    logo: str = ""
+
+
+@dataclass
+class Exam(Record):
+    provider: str
+    slug: str
+    code: str
+    title: str
+    is_retired: bool = False
+    description: str = ""
+    official_url: str = ""
+    areas: list = field(default_factory=list)
+    counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
+
+
+@dataclass
+class Panel(Record):
+    exam: str
+    id: str
+    kind: str
+    ref: str
+    title: str
+    html: str = ""
+    markdown: str = ""
+    created_by: str = ""
+
+
+@dataclass
+class Question(Record):
+    exam: str
+    number: int
+    type: str
+    status: str = STATUS_VERIFIED
+    stem: str = ""
+    explanation: str = ""
+    answer_text: str = ""
+    payload: dict = field(default_factory=dict)
+    flags: dict = field(default_factory=dict)
+    panel_id: str = ""
+    panel_kind: str = ""
+    area_id: int = 0
+    created_by: str = ""
+    created_at: str = field(default_factory=now_iso)
+    updated_by: str = ""
+    updated_at: str = ""
+    verified_by: str = ""
+    verified_at: str = ""
+
+    @property
+    def id(self):
+        return f"{self.exam}.{self.number}"
+
+
+@dataclass
+class User(Record):
+    id: str
+    username: str
+    display_name: str = ""
+    email: str = ""
+    role: str = "user"
+    preferences: dict = field(default_factory=dict)
+    maintained_exams: list = field(default_factory=list)
+    password_hash: str = ""
+    entra_oid: str = ""
+    is_authenticated = True
+    is_active = True
+
+    @property
+    def is_admin(self):
+        return self.role == "admin"
+
+    @property
+    def shown_name(self):
+        return self.display_name or self.username

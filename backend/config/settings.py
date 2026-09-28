@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,9 +12,6 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",")
 
 INSTALLED_APPS = [
-    "django.contrib.auth",
-    "django.contrib.contenttypes",
-    "django.contrib.sessions",
     "django.contrib.staticfiles",
     "rest_framework",
     "exams",
@@ -27,7 +23,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "exams.accounts.UserMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -39,28 +35,26 @@ TEMPLATES = [
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
         "OPTIONS": {
-            "context_processors": [
-                "django.template.context_processors.request",
-                "django.contrib.auth.context_processors.auth",
-            ]
+            "context_processors": ["django.template.context_processors.request"]
         },
     }
 ]
 
-DATABASES = {
-    "default": dj_database_url.config(default="postgres://exams:exams@localhost:5432/exams")
-}
+# No relational database: data lives in Azure Table and Blob Storage (Azurite locally), users in a table, sessions in signed cookies.
+DATABASES = {}
+SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
+STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")
+STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
+if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
+    raise ImproperlyConfigured("Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 STATIC_URL = "static/"
 MEDIA_URL = "/media/"
-MEDIA_ROOT = os.environ.get("DATA_DIR", "/data")
-UPLOAD_ROOT = os.environ.get("UPLOAD_ROOT", "/uploads")
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": UPLOAD_ROOT, "base_url": "/uploads/"}},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-}
-
+UPLOAD_URL = "/uploads/"
+DATA_DIR = os.environ.get("DATA_DIR", "/data")
+STATICFILES_DIRS = []
 LOGIN_URL = "/"
 
 AUTH_MODE = os.environ.get("AUTH_MODE", "local")
@@ -86,5 +80,6 @@ if AUTH_MODE != "local" and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID and ENTRA_C
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "UNAUTHENTICATED_USER": "exams.accounts.Anonymous",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }

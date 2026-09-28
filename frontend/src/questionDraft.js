@@ -83,7 +83,7 @@ export function draftToSubmission(draft) {
     explanation: draft.explanation,
     answer_text: draft.type === 'answer_reveal' ? draft.answerText : '',
     payload: draftPayload(draft),
-    panel_id: draft.panelMode === 'existing' ? Number(draft.panelId) || null : null,
+    panel_id: draft.panelMode === 'existing' ? draft.panelId || null : null,
     new_panel: draft.panelMode === 'new' ? draft.newPanel : null,
   };
 }

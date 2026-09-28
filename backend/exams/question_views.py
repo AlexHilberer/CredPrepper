@@ -1,0 +1,139 @@
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .pagination import paginate
+from .permissions import Permissions
+from .question_validation import validate_submission
+from .serializers import NO_AREA, NO_CONTEXT, question_data
+from .store import catalog, questions
+from .store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_UNVERIFIED, STATUS_VERIFIED
+from .submissions import create_submission, update_submission, verify_question
+from .views import load_exam
+
+
+def area_filter(areas):
+    unknown = [area for area in areas if area != NO_AREA and not area.isdigit()]
+    if unknown:
+        raise ValidationError({"area": f"Unknown area {unknown}; expected area ids or {NO_AREA!r}"})
+    wanted = {int(area) for area in areas if area != NO_AREA} | ({0} if NO_AREA in areas else set())
+    return lambda row: row["area_id"] in wanted
+
+
+def context_filter(contexts):
+    allowed = [*PANEL_KINDS, NO_CONTEXT]
+    unknown = [context for context in contexts if context not in allowed]
+    if unknown:
+        raise ValidationError({"context": f"Unknown context {unknown}; expected any of {allowed}"})
+    wanted = {"" if context == NO_CONTEXT else context for context in contexts}
+    return lambda row: row["panel_kind"] in wanted
+
+
+def type_filter(types):
+    unknown = [question_type for question_type in types if question_type not in QUESTION_TYPES]
+    if unknown:
+        raise ValidationError({"type": f"Unknown type {unknown}; expected any of {QUESTION_TYPES}"})
+    return lambda row: row["type"] in types
+
+
+def filtered(request, rows):
+    if request.query_params.get("verified_only") == "1":
+        rows = [row for row in rows if row["status"] == STATUS_VERIFIED]
+    for name, build in [("area", area_filter), ("context", context_filter), ("type", type_filter)]:
+        values = request.query_params.getlist(name)
+        if values:
+            keep = build(values)
+            rows = [row for row in rows if keep(row)]
+    return rows
+
+
+def parse_id(question_id):
+    exam_slug, _, number = question_id.rpartition(".")
+    if not exam_slug or not number.isdigit():
+        raise NotFound("Question not found.")
+    return exam_slug, int(number)
+
+
+def load_question(question_id):
+    exam_slug, number = parse_id(question_id)
+    question = questions.get_question(exam_slug, number)
+    exam = catalog.get_exam(exam_slug)
+    if question is None or exam is None:
+        raise NotFound("Question not found.")
+    return question, exam
+
+
+def panels_of(exam_slug):
+    return {panel.id: panel for panel in catalog.list_panels(exam_slug)}
+
+
+class ExamQuestionList(APIView):
+    def get(self, request, slug):
+        exam = load_exam(slug)
+        envelope, page_rows = paginate(request, filtered(request, questions.scan(slug)))
+        full = questions.fetch((slug, row["number"]) for row in page_rows)
+        panels, permissions = panels_of(slug), Permissions(request.user)
+        return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})
+
+    def post(self, request, slug):
+        exam = load_exam(slug)
+        cleaned = validate_submission(exam, catalog.list_panels(slug), request.data)
+        question = create_submission(exam, cleaned, request.user)
+        return Response(question_data(question, exam, panels_of(slug), Permissions(request.user)), status=201)
+
+
+class QuestionDetail(APIView):
+    def get(self, request, pk):
+        question, exam = load_question(pk)
+        return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
+
+    def patch(self, request, pk):
+        question, exam = load_question(pk)
+        permissions = Permissions(request.user)
+        if not permissions.can_edit_question(question):
+            raise PermissionDenied("You can edit your own unverified questions, or any question of an exam you maintain.")
+        cleaned = validate_submission(exam, catalog.list_panels(exam.slug), request.data)
+        update_submission(question, exam, cleaned, request.user)
+        return Response(question_data(question, exam, panels_of(exam.slug), permissions))
+
+    def delete(self, request, pk):
+        question, exam = load_question(pk)
+        if not Permissions(request.user).can_maintain(exam.slug):
+            raise PermissionDenied("Only maintainers of this exam can delete questions.")
+        questions.delete_question(exam.slug, question.number)
+        catalog.recount(exam.slug)
+        return Response(status=204)
+
+
+class QuestionVerify(APIView):
+    def post(self, request, pk):
+        question, exam = load_question(pk)
+        permissions = Permissions(request.user)
+        if not permissions.can_maintain(exam.slug):
+            raise PermissionDenied("Only maintainers of this exam can verify questions.")
+        verify_question(question, request.user)
+        return Response(question_data(question, exam, panels_of(exam.slug), permissions))
+
+
+class ReviewList(APIView):
+    """Unverified questions of the exams the user maintains, oldest first."""
+
+    def get(self, request):
+        permissions = Permissions(request.user)
+        if not permissions.is_admin and not permissions.maintained_slugs:
+            raise PermissionDenied("Only maintainers can review questions.")
+        exams = {exam.slug: exam for exam in permissions.maintained_exams()}
+        rows = [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})]
+        counts = {}
+        for row in rows:
+            counts[row["exam"]] = counts.get(row["exam"], 0) + 1
+        wanted = request.query_params.get("exam")
+        shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=lambda row: (row["created_at"], row["exam"], row["number"]))
+        envelope, page_rows = paginate(request, shown)
+        full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
+        panels = {slug: panels_of(slug) for slug in {row["exam"] for row in page_rows}}
+        results = []
+        for row in page_rows:
+            question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
+            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider})
+        return Response({**envelope, "results": results, "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug]} for slug in sorted(counts, key=lambda slug: exams[slug].code)]})

@@ -1,16 +1,16 @@
 from uuid import uuid4
 
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
-from django.core.files.storage import default_storage
-from django.views.static import serve
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .store import files
+
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "gif"), (b"GIF89a", "gif")]
+CONTENT_TYPES = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
 def image_extension(head):
@@ -34,6 +34,17 @@ def validated_image_extension(image):
     return extension
 
 
+def store_image(image, folder, extension):
+    """Save an uploaded image in the uploads container and return its blob name."""
+    name = f"{folder}/{uuid4().hex}.{extension}"
+    files.put("uploads", name, image.read(), CONTENT_TYPES[extension])
+    return name
+
+
+def upload_url(name):
+    return f"{settings.UPLOAD_URL}{name}" if name else None
+
+
 class ImageUploadView(APIView):
     parser_classes = [MultiPartParser]
 
@@ -45,10 +56,4 @@ class ImageUploadView(APIView):
             extension = validated_image_extension(image)
         except ValueError as refusal:
             raise ValidationError({"image": str(refusal)}) from refusal
-        name = default_storage.save(f"questions/{uuid4().hex}.{extension}", image)
-        return Response({"url": default_storage.url(name)}, status=201)
-
-
-@login_required
-def serve_upload(request, path):
-    return serve(request, path, document_root=settings.UPLOAD_ROOT)
+        return Response({"url": upload_url(store_image(image, "questions", extension))}, status=201)

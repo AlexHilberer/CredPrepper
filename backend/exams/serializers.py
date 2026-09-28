@@ -1,131 +1,65 @@
-from django.db.models import Count
-from rest_framework import serializers
-
-from .models import ContextPanel, Exam, Provider, Question
+from .store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED
+from .uploads import upload_url
 
 NO_CONTEXT = "none"
 NO_AREA = "none"
 
 
-class ProviderSerializer(serializers.ModelSerializer):
-    exam_count = serializers.IntegerField(read_only=True)
-    question_count = serializers.IntegerField(read_only=True)
-    logo_url = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Provider
-        fields = ["slug", "name", "website_url", "logo_url", "exam_count", "question_count"]
-
-    def get_logo_url(self, provider):
-        return provider.logo.url if provider.logo else None
+def provider_data(provider, exams):
+    return {
+        "slug": provider.slug, "name": provider.name, "website_url": provider.website_url, "logo_url": upload_url(provider.logo),
+        "exam_count": len(exams), "question_count": sum(exam.counts["questions"] for exam in exams),
+    }
 
 
-class ExamSerializer(serializers.ModelSerializer):
-    question_count = serializers.IntegerField(read_only=True)
-
-    class Meta:
-        model = Exam
-        fields = ["slug", "code", "title", "question_count", "is_retired"]
+def exam_summary(exam):
+    return {"slug": exam.slug, "code": exam.code, "title": exam.title, "question_count": exam.counts["questions"], "is_retired": exam.is_retired}
 
 
-class ExamWithProviderSerializer(ExamSerializer):
-    provider = serializers.SlugRelatedField(slug_field="slug", read_only=True)
-    provider_name = serializers.CharField(source="provider.name", read_only=True)
-
-    class Meta(ExamSerializer.Meta):
-        fields = ExamSerializer.Meta.fields + ["provider", "provider_name"]
+def exam_with_provider(exam, provider_name):
+    return {**exam_summary(exam), "provider": exam.provider, "provider_name": provider_name}
 
 
-class ExamDetailSerializer(serializers.ModelSerializer):
-    provider = ProviderSerializer(read_only=True)
-    question_count = serializers.IntegerField(read_only=True)
-    areas = serializers.SerializerMethodField()
-    contexts = serializers.SerializerMethodField()
-    type_counts = serializers.SerializerMethodField()
-    status_counts = serializers.SerializerMethodField()
-    panels = serializers.SerializerMethodField()
-    can_maintain = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Exam
-        fields = [
-            "slug", "code", "title", "description", "official_url", "question_count", "is_retired", "provider",
-            "areas", "contexts", "type_counts", "status_counts", "panels", "can_maintain",
-        ]
-
-    def get_can_maintain(self, exam):
-        return self.context["permissions"].can_maintain(exam.id)
-
-    def scoped_questions(self, exam):
-        questions = exam.questions.all()
-        return questions.filter(status=Question.Status.VERIFIED) if self.context.get("verified_only") else questions
-
-    def count_by(self, exam, field):
-        return dict(self.scoped_questions(exam).values_list(field).annotate(count=Count("id")).order_by())
-
-    def get_areas(self, exam):
-        counts = self.count_by(exam, "area")
-        areas = [{"id": area.id, "name": area.name, "count": counts.get(area.id, 0)} for area in exam.areas.all()]
-        return areas + ([{"id": NO_AREA, "name": "", "count": counts[None]}] if counts.get(None) else [])
-
-    def get_type_counts(self, exam):
-        return self.count_by(exam, "type")
-
-    def get_status_counts(self, exam):
-        counts = dict(exam.questions.values_list("status").annotate(count=Count("id")).order_by())
-        return {status: counts.get(status, 0) for status in Question.Status.values}
-
-    def get_panels(self, exam):
-        return [{"id": panel.id, "kind": panel.kind, "title": panel.title} for panel in exam.panels.order_by("kind", "title")]
-
-    def get_contexts(self, exam):
-        counts = self.count_by(exam, "panel__kind")
-        kinds = [*ContextPanel.Kind.values, NO_CONTEXT]
-        return [{"kind": kind, "count": counts.get(None if kind == NO_CONTEXT else kind, 0)} for kind in kinds]
+def count_by(rows, key):
+    counts = {}
+    for row in rows:
+        counts[row[key]] = counts.get(row[key], 0) + 1
+    return counts
 
 
-class ContextPanelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ContextPanel
-        fields = ["id", "kind", "title", "html", "markdown"]
+def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verified_only):
+    scoped = [row for row in rows if not verified_only or row["status"] == STATUS_VERIFIED]
+    area_counts = count_by(scoped, "area_id")
+    areas = [{"id": area["id"], "name": area["name"], "count": area_counts.get(area["id"], 0)} for area in exam.areas]
+    if area_counts.get(0):
+        areas.append({"id": NO_AREA, "name": "", "count": area_counts[0]})
+    kind_counts = count_by(scoped, "panel_kind")
+    status_counts = count_by(rows, "status")
+    return {
+        "slug": exam.slug, "code": exam.code, "title": exam.title, "description": exam.description, "official_url": exam.official_url,
+        "question_count": len(scoped), "is_retired": exam.is_retired, "provider": provider_data(provider, provider_exams),
+        "areas": areas,
+        "contexts": [{"kind": kind, "count": kind_counts.get("" if kind == NO_CONTEXT else kind, 0)} for kind in [*PANEL_KINDS, NO_CONTEXT]],
+        "type_counts": count_by(scoped, "type"),
+        "status_counts": {status: status_counts.get(status, 0) for status in (STATUS_VERIFIED, STATUS_UNVERIFIED)},
+        "panels": [{"id": panel.id, "kind": panel.kind, "title": panel.title} for panel in sorted(panels, key=lambda panel: (panel.kind, panel.title))],
+        "can_maintain": permissions.can_maintain(exam.slug),
+    }
 
 
-class QuestionSerializer(serializers.ModelSerializer):
-    panel = ContextPanelSerializer(read_only=True)
-    area = serializers.SlugRelatedField(slug_field="name", read_only=True)
-    area_id = serializers.IntegerField(read_only=True)
-    created_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
-    verified_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
-    can_edit = serializers.SerializerMethodField()
-    can_delete = serializers.SerializerMethodField()
-    can_verify = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Question
-        fields = [
-            "id", "number", "type", "status", "area", "area_id", "stem", "explanation", "answer_text", "payload", "flags", "panel",
-            "created_by", "verified_by", "verified_at", "can_edit", "can_delete", "can_verify",
-        ]
-
-    def get_can_edit(self, question):
-        return self.context["permissions"].can_edit_question(question)
-
-    def get_can_delete(self, question):
-        return self.context["permissions"].can_maintain(question.exam_id)
-
-    get_can_verify = get_can_delete
+def panel_data(panel):
+    return {"id": panel.id, "kind": panel.kind, "title": panel.title, "html": panel.html, "markdown": panel.markdown}
 
 
-class ReviewQuestionSerializer(QuestionSerializer):
-    exam_slug = serializers.CharField(source="exam.slug", read_only=True)
-    exam_code = serializers.CharField(source="exam.code", read_only=True)
-    provider_slug = serializers.CharField(source="exam.provider.slug", read_only=True)
-
-    class Meta(QuestionSerializer.Meta):
-        fields = QuestionSerializer.Meta.fields + ["exam_slug", "exam_code", "provider_slug"]
-
-
-class ExamUpdateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Exam
-        fields = ["description", "official_url", "is_retired"]
+def question_data(question, exam, panels_by_id, permissions):
+    panel = panels_by_id.get(question.panel_id)
+    area = next((area for area in exam.areas if area["id"] == question.area_id), None)
+    can_maintain = permissions.can_maintain(exam.slug)
+    return {
+        "id": question.id, "number": question.number, "type": question.type, "status": question.status,
+        "area": area["name"] if area else None, "area_id": area["id"] if area else None,
+        "stem": question.stem, "explanation": question.explanation, "answer_text": question.answer_text,
+        "payload": question.payload, "flags": question.flags, "panel": panel_data(panel) if panel else None,
+        "created_by": question.created_by or None, "verified_by": question.verified_by or None, "verified_at": question.verified_at or None,
+        "can_edit": permissions.can_edit_question(question), "can_delete": can_maintain, "can_verify": can_maintain,
+    }

@@ -1,22 +1,14 @@
-from tempfile import TemporaryDirectory
-
-from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+
+from .support import StorageTestCase
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
-class UploadTests(TestCase):
+class UploadTests(StorageTestCase):
     def setUp(self):
-        upload_dir = TemporaryDirectory()
-        self.addCleanup(upload_dir.cleanup)
-        storages = {**settings.STORAGES, "default": {**settings.STORAGES["default"], "OPTIONS": {"location": upload_dir.name, "base_url": "/uploads/"}}}
-        overrides = override_settings(UPLOAD_ROOT=upload_dir.name, STORAGES=storages)
-        overrides.enable()
-        self.addCleanup(overrides.disable)
-        self.client.force_login(get_user_model().objects.create_user("tester"))
+        super().setUp()
+        self.login(self.make_user("tester"))
 
     def upload(self, content, name="picture.png"):
         return self.client.post("/api/uploads/", {"image": SimpleUploadedFile(name, content)})
@@ -43,5 +35,5 @@ class UploadTests(TestCase):
         self.assertEqual(self.client.post("/api/uploads/", {}).status_code, 400)
 
     def test_anonymous_users_cannot_upload(self):
-        self.client.logout()
+        self.logout()
         self.assertEqual(self.upload(PNG).status_code, 403)

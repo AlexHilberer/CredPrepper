@@ -338,3 +338,17 @@ browser ──/export/…──▶ exporter (FastAPI, :8001, internal only via V
 - Visual review of the rendered pages (title page, an area chapter, every question type with and without solutions, a case study, light and long content) via `pdftoppm` PNGs before committing.
 - A large exam (AZ-104, 593 questions) exports within a reasonable time. I'll record the measured duration in `CLAUDE.md`.
 - Update `CLAUDE.md` (exporter service, commands, pitfalls) and `ARCHITECTURE.md`. Commit per step following the `CLAUDE.md` git rules; the Docker Desktop sync check applies to edits in `exporter/` as well.
+
+
+---
+
+## Iteration 5: Azure Table and Blob Storage (supersedes the PostgreSQL parts above)
+
+The relational layer (Django models, migrations, Django auth and sessions) was replaced because the Azure free SQL tier sleeps after 15 minutes and allows only ~55 awake hours a month, while Table Storage costs pennies. The JSON API and the frontend are unchanged except that question and panel ids are strings.
+
+- **Tables** (`backend/exams/store/`): `providers`, `exams` (areas and denormalized question counts embedded), `panels` (partition = exam), `questions` (partition = exam, row = zero-padded number), `users`. Every record is stored as a JSON document in chunked string properties (`d00`, `d01`, …; 32K characters each, 480K maximum) plus a few light columns on questions (`status`, `type`, `area_id`, `panel_kind`, `created_by`, `verified_at`, …) that queries can select without downloading the documents.
+- **Reads:** an exam's question list scans its partition's light columns, filters and pages in Python, then fetches only the page's documents. Exam counts come from the denormalized `Exam.counts`, refreshed by `catalog.recount` after writes. The Admin statistics use server-side filtered scans.
+- **Blobs:** `media` (exam source images, written by the importer) and `uploads` (user images, provider logos), streamed to signed-in users by `blobs.py`.
+- **Auth:** `accounts.py` (signed-cookie sessions, `UserMiddleware`, password hashes for local users) and `entra.py` (Microsoft sign-in, user id = Entra object id). `AUTH_MODE` is `local`, `entra` or `both`.
+- **Local:** Azurite in `docker-compose.yml` emulates tables and blobs; tests use a fresh prefix per test.
+- **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs, managed identity access), App Service plan with the site and exporter web apps, Container Registry, Key Vault, logging. Data is imported once from a dev machine with `import_exams`.
