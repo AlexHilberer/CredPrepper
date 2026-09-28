@@ -11,11 +11,11 @@ output "exporter_url" {
 }
 
 output "web_app_name" {
-  value = azurerm_linux_web_app.web.name
+  value = azurerm_container_app.web.name
 }
 
 output "exporter_app_name" {
-  value = azurerm_linux_web_app.exporter.name
+  value = azurerm_container_app.exporter.name
 }
 
 output "registry_name" {

@@ -10,12 +10,6 @@ variable "resource_group_name" {
   default     = "rg-certprepper"
 }
 
-variable "app_service_sku" {
-  description = "App Service plan size shared by the site and the PDF exporter (B1 = 1.75 GB RAM, B2 = 3.5 GB)"
-  type        = string
-  default     = "B1"
-}
-
 variable "entra_tenant_id" {
   type = string
 }

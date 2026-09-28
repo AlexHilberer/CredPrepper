@@ -25,11 +25,11 @@ resource "azurerm_storage_container" "containers" {
 resource "azurerm_role_assignment" "web_tables" {
   scope                = azurerm_storage_account.main.id
   role_definition_name = "Storage Table Data Contributor"
-  principal_id         = azurerm_linux_web_app.web.identity[0].principal_id
+  principal_id         = azurerm_user_assigned_identity.web.principal_id
 }
 
 resource "azurerm_role_assignment" "web_blobs" {
   scope                = azurerm_storage_account.main.id
   role_definition_name = "Storage Blob Data Contributor"
-  principal_id         = azurerm_linux_web_app.web.identity[0].principal_id
+  principal_id         = azurerm_user_assigned_identity.web.principal_id
 }

@@ -19,7 +19,7 @@ resource "azurerm_role_assignment" "deployer_secrets" {
 resource "azurerm_role_assignment" "web_secrets" {
   scope                = azurerm_key_vault.main.id
   role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_linux_web_app.web.identity[0].principal_id
+  principal_id         = azurerm_user_assigned_identity.web.principal_id
 }
 
 resource "azurerm_key_vault_secret" "django_secret_key" {

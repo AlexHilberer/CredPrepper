@@ -1,85 +1,180 @@
-resource "azurerm_service_plan" "main" {
-  name                = "plan-certprepper-${local.suffix}"
+# One identity per app, created first so its roles exist before the apps pull images or read secrets.
+resource "azurerm_user_assigned_identity" "web" {
+  name                = "id-certprepper-web-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
-  os_type             = "Linux"
-  sku_name            = var.app_service_sku
   tags                = local.tags
 }
 
-locals {
-  vault_reference = { for name, secret in {
-    django_secret_key   = azurerm_key_vault_secret.django_secret_key
-    entra_client_secret = azurerm_key_vault_secret.entra_client_secret
-  } : name => "@Microsoft.KeyVault(SecretUri=${secret.versionless_id})" }
-}
-
-resource "azurerm_linux_web_app" "web" {
-  name                = local.web_app_name
+resource "azurerm_user_assigned_identity" "exporter" {
+  name                = "id-certprepper-pdf-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
-  service_plan_id     = azurerm_service_plan.main.id
-  https_only          = true
   tags                = local.tags
+}
+
+# Consumption environment: apps scale to zero and the monthly free grant covers normal use.
+resource "azurerm_container_app_environment" "main" {
+  name                = "cae-certprepper-${local.suffix}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  tags                = local.tags
+}
+
+resource "azurerm_container_app" "web" {
+  name                         = local.web_app_name
+  resource_group_name          = azurerm_resource_group.main.name
+  container_app_environment_id = azurerm_container_app_environment.main.id
+  revision_mode                = "Single"
+  tags                         = local.tags
 
   identity {
-    type = "SystemAssigned"
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.web.id]
   }
 
-  site_config {
-    always_on                               = true
-    ftps_state                              = "Disabled"
-    container_registry_use_managed_identity = true
-    application_stack {
-      docker_registry_url = "https://${azurerm_container_registry.main.login_server}"
-      docker_image_name   = "certprepper-web:${var.image_tag}"
+  registry {
+    server   = azurerm_container_registry.main.login_server
+    identity = azurerm_user_assigned_identity.web.id
+  }
+
+  secret {
+    name                = "django-secret-key"
+    identity            = azurerm_user_assigned_identity.web.id
+    key_vault_secret_id = azurerm_key_vault_secret.django_secret_key.versionless_id
+  }
+
+  secret {
+    name                = "entra-client-secret"
+    identity            = azurerm_user_assigned_identity.web.id
+    key_vault_secret_id = azurerm_key_vault_secret.entra_client_secret.versionless_id
+  }
+
+  ingress {
+    external_enabled = true
+    target_port      = 8000
+    transport        = "auto"
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
     }
   }
 
-  app_settings = {
-    WEBSITES_PORT                       = "8000"
-    WEBSITES_CONTAINER_START_TIME_LIMIT = "600"
-    WEBSITES_ENABLE_APP_SERVICE_STORAGE = "false"
-    DEBUG                               = "0"
-    ALLOWED_HOSTS                       = "${local.web_app_name}.azurewebsites.net"
-    PUBLIC_URL                          = local.web_url
-    STORAGE_ACCOUNT_NAME                = azurerm_storage_account.main.name
-    AUTH_MODE                           = "entra"
-    ENTRA_TENANT_ID                     = var.entra_tenant_id
-    ENTRA_BACKEND_CLIENT_ID             = var.entra_client_id
-    ENTRA_ADMIN_EMAILS                  = join(",", var.entra_admin_emails)
-    EXPORTER_URL                        = local.exporter_url
-    DJANGO_SECRET_KEY                   = local.vault_reference["django_secret_key"]
-    ENTRA_BACKEND_CLIENT_SECRET         = local.vault_reference["entra_client_secret"]
-  }
-}
+  template {
+    min_replicas = 0
+    max_replicas = 2
 
-resource "azurerm_linux_web_app" "exporter" {
-  name                = local.exporter_app_name
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
-  service_plan_id     = azurerm_service_plan.main.id
-  https_only          = true
-  tags                = local.tags
+    container {
+      name   = "web"
+      image  = "${azurerm_container_registry.main.login_server}/certprepper-web:${var.image_tag}"
+      cpu    = 0.5
+      memory = "1Gi"
 
-  identity {
-    type = "SystemAssigned"
-  }
-
-  site_config {
-    always_on                               = true
-    ftps_state                              = "Disabled"
-    container_registry_use_managed_identity = true
-    application_stack {
-      docker_registry_url = "https://${azurerm_container_registry.main.login_server}"
-      docker_image_name   = "certprepper-exporter:${var.image_tag}"
+      env {
+        name  = "DEBUG"
+        value = "0"
+      }
+      env {
+        name  = "ALLOWED_HOSTS"
+        value = "${local.web_app_name}.${local.env_domain}"
+      }
+      env {
+        name  = "PUBLIC_URL"
+        value = local.web_url
+      }
+      env {
+        name  = "STORAGE_ACCOUNT_NAME"
+        value = azurerm_storage_account.main.name
+      }
+      env {
+        name  = "AZURE_CLIENT_ID"
+        value = azurerm_user_assigned_identity.web.client_id
+      }
+      env {
+        name  = "AUTH_MODE"
+        value = "entra"
+      }
+      env {
+        name  = "ENTRA_TENANT_ID"
+        value = var.entra_tenant_id
+      }
+      env {
+        name  = "ENTRA_BACKEND_CLIENT_ID"
+        value = var.entra_client_id
+      }
+      env {
+        name  = "ENTRA_ADMIN_EMAILS"
+        value = join(",", var.entra_admin_emails)
+      }
+      env {
+        name  = "EXPORTER_URL"
+        value = local.exporter_url
+      }
+      env {
+        name        = "DJANGO_SECRET_KEY"
+        secret_name = "django-secret-key"
+      }
+      env {
+        name        = "ENTRA_BACKEND_CLIENT_SECRET"
+        secret_name = "entra-client-secret"
+      }
     }
   }
 
-  app_settings = {
-    WEBSITES_PORT                       = "8001"
-    WEBSITES_CONTAINER_START_TIME_LIMIT = "600"
-    WEBSITES_ENABLE_APP_SERVICE_STORAGE = "false"
-    BACKEND_URL                         = local.web_url
+  depends_on = [
+    azurerm_role_assignment.web_pull,
+    azurerm_role_assignment.web_secrets,
+    azurerm_role_assignment.web_tables,
+    azurerm_role_assignment.web_blobs,
+  ]
+}
+
+# Only reachable from inside the environment: the site forwards /export to it.
+resource "azurerm_container_app" "exporter" {
+  name                         = local.exporter_app_name
+  resource_group_name          = azurerm_resource_group.main.name
+  container_app_environment_id = azurerm_container_app_environment.main.id
+  revision_mode                = "Single"
+  tags                         = local.tags
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.exporter.id]
   }
+
+  registry {
+    server   = azurerm_container_registry.main.login_server
+    identity = azurerm_user_assigned_identity.exporter.id
+  }
+
+  ingress {
+    external_enabled = false
+    target_port      = 8001
+    transport        = "auto"
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
+  }
+
+  template {
+    min_replicas = 0
+    max_replicas = 1
+
+    container {
+      name   = "exporter"
+      image  = "${azurerm_container_registry.main.login_server}/certprepper-exporter:${var.image_tag}"
+      cpu    = 1
+      memory = "2Gi"
+
+      env {
+        name  = "BACKEND_URL"
+        value = local.web_url
+      }
+    }
+  }
+
+  depends_on = [azurerm_role_assignment.exporter_pull]
 }

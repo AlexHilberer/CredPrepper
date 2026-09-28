@@ -351,4 +351,4 @@ The relational layer (Django models, migrations, Django auth and sessions) was r
 - **Blobs:** `media` (exam source images, written by the importer) and `uploads` (user images, provider logos), streamed to signed-in users by `blobs.py`.
 - **Auth:** `accounts.py` (signed-cookie sessions, `UserMiddleware`, password hashes for local users) and `entra.py` (Microsoft sign-in, user id = Entra object id). `AUTH_MODE` is `local`, `entra` or `both`.
 - **Local:** Azurite in `docker-compose.yml` emulates tables and blobs; tests use a fresh prefix per test.
-- **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs, managed identity access), App Service plan with the site and exporter web apps, Container Registry, Key Vault, logging. Data is imported once from a dev machine with `import_exams`.
+- **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs, managed identity access), Container Apps consumption environment with the site (public) and exporter (internal) apps that scale to zero, Container Registry, Key Vault. Data is imported once from a dev machine with `import_exams`.
