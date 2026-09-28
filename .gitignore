@@ -5,3 +5,9 @@ node_modules/
 frontend/dist/
 exam_questions/
 .pytest_cache/
+
+# Terraform
+deploy/terraform/.terraform/
+deploy/terraform/*.tfstate*
+deploy/terraform/terraform.tfvars
+deploy/terraform/tfplan
