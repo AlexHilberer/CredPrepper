@@ -86,7 +86,7 @@ export default function Settings() {
         )}
         <section className="exam-panel settings-card">
           <h2 className="panel-title">Account</h2>
-          <p className="setting-hint">Signed in as <strong>{user.display_name}</strong>{user.display_name !== user.username && ` (${user.username})`}, {user.role}.{authMode === 'entra' && ' Your profile and password are managed in your Microsoft account.'}</p>
+          <p className="setting-hint">Signed in as <strong>{user.display_name}</strong>{user.display_name !== user.username && ` (${user.username})`}, {user.role}.{authMode === 'entra' && ' Your profile and password are managed in Microsoft Entra.'}</p>
         </section>
       </div>
     </>

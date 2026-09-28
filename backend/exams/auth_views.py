@@ -40,7 +40,7 @@ class LoginView(APIView):
 
     def post(self, request):
         if settings.AUTH_MODE == "entra":
-            return Response({"detail": "Password sign-in is disabled. Sign in with Microsoft."}, status=403)
+            return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
         user = authenticate(request, username=request.data.get("username", ""), password=request.data.get("password", ""))
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=400)

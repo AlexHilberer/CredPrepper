@@ -3,11 +3,12 @@ from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+@override_settings(AUTH_MODE="local")
 class AuthTests(TestCase):
     @classmethod
     def setUpTestData(cls):

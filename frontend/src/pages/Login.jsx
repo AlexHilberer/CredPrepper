@@ -8,12 +8,11 @@ function takeAuthError() {
   return message;
 }
 
-function MicrosoftLogin({ error }) {
+function EntraLogin({ error }) {
   return (
     <div className="login-form">
       {error && <p className="message-error" role="alert">{error}</p>}
-      <a className="button button-primary" href="/api/auth/entra/login/">Sign in with Microsoft</a>
-      <p className="hint">Your work account is registered on your first sign-in.</p>
+      <a className="button button-primary" href="/api/auth/entra/login/">Sign in with Entra ID</a>
     </div>
   );
 }
@@ -61,7 +60,7 @@ export default function Login() {
     <section className="login">
       <h1>Welcome back</h1>
       <p className="login-hint">Sign in to continue</p>
-      {authMode !== 'local' && <MicrosoftLogin error={authError} />}
+      {authMode !== 'local' && <EntraLogin error={authError} />}
       {authMode !== 'entra' && <PasswordLogin />}
     </section>
   );
