@@ -18,14 +18,14 @@ class BackendError(Exception):
         self.status = status
 
 
-def make_client(cookie, transport=None):
-    return httpx.Client(base_url=BACKEND_URL, headers={"Cookie": cookie}, timeout=60, transport=transport)
+def make_client(token, transport=None):
+    return httpx.Client(base_url=BACKEND_URL, headers={"Authorization": f"Bearer {token}"}, timeout=60, transport=transport)
 
 
 def get_json(client, path, params=None):
     response = client.get(path, params=params)
     if response.status_code in (401, 403):
-        raise BackendError(401, "Log in to export questions.")
+        raise BackendError(401, "The export service is not allowed to read the questions.")
     if response.status_code == 404:
         raise BackendError(404, "Exam not found.")
     if response.status_code == 400:

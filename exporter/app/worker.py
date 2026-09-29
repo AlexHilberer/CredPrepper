@@ -1,0 +1,60 @@
+"""Builds the PDFs requested on the export queue. `--once` handles one request (queue-triggered job); `--forever` polls (local development)."""
+import json
+import logging
+import os
+import sys
+import time
+
+from .builder import NoQuestions, build_pdf
+from .compile import CompileError
+from .fetch import BackendError, make_client
+from .storage import Storage, now_iso
+
+POLL_SECONDS = 5
+MAX_ATTEMPTS = 3
+log = logging.getLogger("worker")
+
+
+def process(storage, client, request):
+    exam, provider, key = request["exam"], request["provider"], request["key"]
+    storage.update_record(exam, key, status="building")
+    try:
+        pdf, version = build_pdf(client, provider, exam, request["options"])
+        storage.upload_pdf(provider, exam, key, pdf)
+        storage.update_record(exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error="")
+        log.info("Built %s/%s %s (%d bytes)", provider, exam, key, len(pdf))
+    except (BackendError, CompileError, NoQuestions) as error:
+        storage.update_record(exam, key, status="failed", error=str(error)[:500])
+        log.warning("Export %s/%s %s failed: %s", provider, exam, key, error)
+    except Exception as error:  # noqa: BLE001 - one bad request must not stop the worker
+        storage.update_record(exam, key, status="failed", error=f"Unexpected error: {error}"[:500])
+        log.exception("Export %s/%s %s crashed", provider, exam, key)
+
+
+def run_once(storage, client):
+    message = storage.receive()
+    if message is None:
+        return False
+    request = json.loads(message.content)
+    if message.dequeue_count > MAX_ATTEMPTS:
+        storage.update_record(request["exam"], request["key"], status="failed", error=f"Gave up after {MAX_ATTEMPTS} attempts; the worker stopped each time.")
+        log.error("Dropping %s/%s %s after %d attempts", request["provider"], request["exam"], request["key"], MAX_ATTEMPTS)
+    else:
+        process(storage, client, request)
+    storage.delete_message(message)
+    return True
+
+
+def main(arguments):
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    storage, client = Storage(), make_client(os.environ["EXPORT_SERVICE_TOKEN"])
+    if "--forever" not in arguments:
+        run_once(storage, client)
+        return
+    while True:
+        if not run_once(storage, client):
+            time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

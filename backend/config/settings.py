@@ -66,10 +66,10 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# The built frontend (production image only) and the PDF exporter this site forwards /export to.
+# The built frontend (production image only) and the token the PDF workers use to read data.
 FRONTEND_DIST = Path(os.environ["FRONTEND_DIST"]) if os.environ.get("FRONTEND_DIST") else None
 WHITENOISE_ROOT = FRONTEND_DIST
-EXPORTER_URL = os.environ.get("EXPORTER_URL", "").rstrip("/")
+EXPORT_SERVICE_TOKEN = os.environ.get("EXPORT_SERVICE_TOKEN", "")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")
 ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_BACKEND_CLIENT_SECRET", "")

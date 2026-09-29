@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Dialog from './Dialog.jsx';
-import { exportUrl, filenameFrom } from '../exportOptions.js';
+import { describeTime, exportBody, STATE_LABELS } from '../exportOptions.js';
+import { pause, pollUntil } from '../polling.js';
 import { exportDefaults } from '../preferences.js';
 import { isSelected, toggleOption } from '../filters.js';
 import useFetch from '../hooks/useFetch.js';
@@ -52,23 +53,59 @@ function Toggle({ checked, onChange, children, disabled = false }) {
   );
 }
 
-async function download(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const detail = response.headers.get('Content-Type')?.includes('json') ? (await response.json()).detail : null;
-    throw new Error(typeof detail === 'string' ? detail : `Export failed (${response.status}).`);
-  }
+function startDownload(url) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(await response.blob());
-  link.download = filenameFrom(response.headers.get('Content-Disposition'), 'questions.pdf');
+  link.href = url;
   link.click();
-  URL.revokeObjectURL(link.href);
 }
 
-export default function ExportDialog({ exam, providerSlug, initial = {}, onClose }) {
+function ReadyExports({ exam }) {
+  const [version, setVersion] = useState(0);
+  const list = useFetch(() => api.exportList(exam.slug), [exam.slug, version]);
+  const variants = list.data?.variants ?? [];
+  const isBuilding = variants.some(variant => variant.state === 'building');
+
+  useEffect(() => {
+    if (!isBuilding) return undefined;
+    const timer = setTimeout(() => setVersion(current => current + 1), 5000);
+    return () => clearTimeout(timer);
+  }, [isBuilding, version]);
+
+  async function build(options) {
+    await api.requestExport(exam.slug, options);
+    setVersion(current => current + 1);
+  }
+
+  async function rebuildAll() {
+    await api.rebuildExports(exam.slug);
+    setVersion(current => current + 1);
+  }
+
+  if (!list.data) return <p className="hint">Checking the ready-made PDFs…</p>;
+  return (
+    <fieldset className="export-group">
+      <legend>Ready-made PDFs</legend>
+      <ul className="export-ready">
+        {variants.map(variant => (
+          <li key={variant.id}>
+            <span className="export-ready-label">{variant.label}</span>
+            <span className={`chip chip-${variant.state === 'ready' ? 'success' : variant.state === 'failed' ? 'danger' : 'muted'}`}>{STATE_LABELS[variant.state]}</span>
+            <span className="export-ready-when">{describeTime(variant.generated_at)}</span>
+            {variant.url && <a className="button button-text" href={variant.url}>Download</a>}
+            {!variant.url && variant.state !== 'building' && <button type="button" className="button button-text" onClick={() => build(variant.options)}>Build now</button>}
+          </li>
+        ))}
+      </ul>
+      <p className="hint">Rebuilt every night when an exam changed.{list.data.can_refresh && <> <button type="button" className="link-button" onClick={rebuildAll}>Rebuild now</button></>}</p>
+    </fieldset>
+  );
+}
+
+export default function ExportDialog({ exam, initial = {}, onClose }) {
   const { preferences } = useAuth().user;
   const [options, setOptions] = useState({ ...exportDefaults(preferences), ...initial });
-  const [state, setState] = useState({ isExporting: false, error: null, isDone: false });
+  const [request, setRequest] = useState({ phase: 'idle', error: null });
+  const isClosed = useRef(false);
   const update = patch => setOptions(current => ({ ...current, ...patch }));
   const filterKey = JSON.stringify([options.area, options.context, options.type, options.unverified]);
   const count = useFetch(
@@ -77,14 +114,25 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
   );
   const questionCount = count.data?.count;
 
+  useEffect(() => {
+    isClosed.current = false;
+    return () => { isClosed.current = true; };
+  }, []);
+
   async function handleExport() {
-    setState({ isExporting: true, error: null, isDone: false });
+    setRequest({ phase: 'building', error: null });
     try {
-      const seed = options.order === 'random' ? Math.floor(Math.random() * 1_000_000) + 1 : undefined;
-      await download(exportUrl(providerSlug, exam.slug, { ...options, seed }));
-      setState({ isExporting: false, error: null, isDone: true });
+      const first = await api.requestExport(exam.slug, exportBody(options));
+      const finished = first.state === 'ready' ? first : await pollUntil(async () => {
+        const status = await api.exportStatus(exam.slug, first.key);
+        return status.state === 'ready' || status.state === 'failed' ? status : null;
+      }, { sleep: pause, isCancelled: () => isClosed.current });
+      if (isClosed.current) return;
+      if (!finished || finished.state === 'failed') throw new Error(finished?.error || 'The PDF could not be built. Try again later.');
+      startDownload(finished.url);
+      setRequest({ phase: 'done', error: null });
     } catch (exportError) {
-      setState({ isExporting: false, error: exportError.message, isDone: false });
+      setRequest({ phase: 'idle', error: exportError.message });
     }
   }
 
@@ -93,8 +141,11 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
   const types = Object.entries(exam.type_counts).map(([type, typeCount]) => ({ value: type, label: TYPE_LABELS[type], count: typeCount }));
 
   return (
-    <Dialog title={`Export ${exam.code} as PDF`} onClose={onClose} isBusy={state.isExporting}>
+    <Dialog title={`Export ${exam.code} as PDF`} onClose={onClose}>
       <div className="dialog-body">
+        <ReadyExports exam={exam} />
+        <h3 className="export-custom-title">Custom PDF</h3>
+        <p className="hint">Other combinations are built on request, usually within a minute or two, and kept for the next time.</p>
         <div className="export-toggles">
           <Toggle checked={options.solutions} onChange={solutions => update({ solutions })}>Include solutions</Toggle>
           <Toggle checked={options.explanations} onChange={explanations => update({ explanations })} disabled={!options.solutions}>…with explanations</Toggle>
@@ -117,14 +168,14 @@ export default function ExportDialog({ exam, providerSlug, initial = {}, onClose
       </div>
       <footer className="dialog-footer">
         <span className="export-count" role="status">
-          {state.isExporting ? 'Typesetting… large exams take one to two minutes'
-            : state.error ? <span className="field-error">{state.error}</span>
-              : state.isDone ? 'Downloaded.'
+          {request.phase === 'building' ? 'Building your PDF… this usually takes one to two minutes. It downloads when it is ready.'
+            : request.error ? <span className="field-error">{request.error}</span>
+              : request.phase === 'done' ? 'Downloaded.'
                 : questionCount === undefined ? 'Counting…' : `${questionCount} question${questionCount === 1 ? '' : 's'} will be exported`}
         </span>
-        <button type="button" className="button button-text" onClick={onClose} disabled={state.isExporting}>Cancel</button>
-        <button type="button" className="button button-primary" onClick={handleExport} disabled={state.isExporting || !questionCount}>
-          {state.isExporting ? 'Exporting…' : 'Export PDF'}
+        <button type="button" className="button button-text" onClick={onClose}>Close</button>
+        <button type="button" className="button button-primary" onClick={handleExport} disabled={request.phase === 'building' || !questionCount}>
+          {request.phase === 'building' ? 'Building…' : 'Get PDF'}
         </button>
       </footer>
     </Dialog>

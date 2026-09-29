@@ -1,11 +1,11 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from . import questions
+from . import files, questions
 from .clients import table
 from .documents import decode, encode
-from .records import Exam, Panel, Provider, User
+from .records import Exam, Panel, Provider, User, now_iso
 
-PROVIDERS, EXAMS, PANELS, USERS = "providers", "exams", "panels", "users"
+PROVIDERS, EXAMS, PANELS, USERS, EXPORTS = "providers", "exams", "panels", "users", "exports"
 PROVIDER_PARTITION, EXAM_PARTITION, USER_PARTITION = "p", "e", "u"
 BATCH_SIZE = 100
 
@@ -68,8 +68,12 @@ def save_exam(exam):
 
 
 def delete_exam(slug):
+    exam = get_exam(slug)
+    if exam:
+        files.delete_prefix("exports", f"{exam.provider}/{slug}/")
     questions.delete_questions(slug)
     delete_partition(PANELS, slug)
+    delete_partition(EXPORTS, slug)
     delete_row(EXAMS, EXAM_PARTITION, slug)
 
 
@@ -102,9 +106,10 @@ def save_user(user):
 
 
 def recount(exam_slug):
-    """Refresh the question counts kept on the exam, so lists never have to scan its questions."""
+    """Refresh the question counts kept on the exam and mark its content as changed (that is what triggers a new PDF)."""
     exam = get_exam(exam_slug)
     if exam:
         exam.counts = questions.counts_of(questions.scan(exam_slug))
+        exam.version = now_iso()
         save_exam(exam)
     return exam

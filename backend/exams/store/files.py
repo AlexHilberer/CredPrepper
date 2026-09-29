@@ -26,6 +26,11 @@ def open_stream(container_key, name):
     return stream.chunks(), stream.properties.content_settings.content_type, stream.size
 
 
+def delete_prefix(container_key, prefix):
+    for blob in list(container(container_key).list_blobs(name_starts_with=prefix)):
+        delete(container_key, blob.name)
+
+
 def delete(container_key, name):
     try:
         container(container_key).delete_blob(name)

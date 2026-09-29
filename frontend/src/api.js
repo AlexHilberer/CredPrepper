@@ -54,6 +54,12 @@ export const api = {
     form.append('image', file);
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  exportList: examSlug => request(`/api/exams/${examSlug}/exports/`),
+  requestExport: (examSlug, options) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { options } }),
+  exportStatus: (examSlug, key) => request(`/api/exams/${examSlug}/exports/${key}/`),
+  rebuildExports: examSlug => request(`/api/exams/${examSlug}/exports/refresh/`, { method: 'POST' }),
+  adminExports: () => request('/api/admin/exports/'),
+  refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
   questions: (examSlug, page, pageSize, filters, verifiedOnly) => {
     const params = new URLSearchParams({ page, page_size: pageSize });

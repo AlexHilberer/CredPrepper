@@ -2,10 +2,12 @@ from azure.core.exceptions import ResourceExistsError
 from azure.data.tables import TableServiceClient
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
+from azure.storage.queue import QueueServiceClient
 from django.conf import settings
 
-TABLES = ["providers", "exams", "panels", "questions", "users"]
-CONTAINERS = ["media", "uploads"]
+TABLES = ["providers", "exams", "panels", "questions", "users", "exports"]
+CONTAINERS = ["media", "uploads", "exports"]
+QUEUES = ["export-requests"]
 
 
 def account_url(service):
@@ -24,6 +26,12 @@ def blob_service():
     return BlobServiceClient(account_url("blob"), credential=DefaultAzureCredential())
 
 
+def queue_service():
+    if settings.STORAGE_CONNECTION_STRING:
+        return QueueServiceClient.from_connection_string(settings.STORAGE_CONNECTION_STRING)
+    return QueueServiceClient(account_url("queue"), credential=DefaultAzureCredential())
+
+
 def table_name(name):
     return f"{settings.STORAGE_PREFIX}{name}"
 
@@ -34,6 +42,10 @@ def container_name(name):
 
 def table(name):
     return table_service().get_table_client(table_name(name))
+
+
+def queue(name):
+    return queue_service().get_queue_client(container_name(name))
 
 
 def container(name):
@@ -49,6 +61,11 @@ def create_storage():
             blob_service().create_container(container_name(name))
         except ResourceExistsError:
             pass
+    for name in QUEUES:
+        try:
+            queue_service().create_queue(container_name(name))
+        except ResourceExistsError:
+            pass
 
 
 def delete_storage():
@@ -56,3 +73,5 @@ def delete_storage():
         table_service().delete_table(table_name(name))
     for name in CONTAINERS:
         blob_service().delete_container(container_name(name))
+    for name in QUEUES:
+        queue_service().delete_queue(container_name(name))

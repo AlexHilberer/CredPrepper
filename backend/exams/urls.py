@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin_api, auth_views, entra, question_views, uploads, views
+from . import admin_api, auth_views, entra, export_views, question_views, uploads, views
 
 urlpatterns = [
     path("health/", views.health),
@@ -18,6 +18,11 @@ urlpatterns = [
     path("providers/<slug:slug>/exams/", views.ProviderExamList.as_view()),
     path("exams/", views.ExamList.as_view()),
     path("exams/<slug:slug>/", views.ExamDetail.as_view()),
+    path("exams/<slug:slug>/exports/", export_views.ExamExports.as_view()),
+    path("exams/<slug:slug>/exports/refresh/", export_views.ExamExportRefresh.as_view()),
+    path("exams/<slug:slug>/exports/<str:key>/", export_views.ExportStatus.as_view()),
+    path("admin/exports/", export_views.AdminExports.as_view()),
+    path("admin/exports/refresh/", export_views.AdminExportsRefresh.as_view()),
     path("exams/<slug:slug>/questions/", question_views.ExamQuestionList.as_view()),
     path("questions/<str:pk>/", question_views.QuestionDetail.as_view()),
     path("questions/<str:pk>/verify/", question_views.QuestionVerify.as_view()),

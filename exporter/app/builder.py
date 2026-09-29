@@ -1,0 +1,62 @@
+import hashlib
+import json
+import random
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .compile import compile_pdf
+from .fetch import BackendError, download_images, fetch_exam, fetch_questions, image_urls
+from .model import build_models
+from .render import render_document
+
+DEFAULT_OPTIONS = {
+    "solutions": False, "explanations": True, "unverified": False, "area": [], "context": [], "type": [],
+    "order": "area", "case_studies": "appendix", "scenarios": "inline",
+}
+
+
+class NoQuestions(Exception):
+    pass
+
+
+def backend_filters(options):
+    filters = [] if options["unverified"] else [("verified_only", "1")]
+    return filters + [(name, value) for name in ("area", "context", "type") for value in options[name]]
+
+
+def texts_with_images(questions, solutions):
+    for question in questions:
+        yield question["stem"]
+        if solutions:
+            yield question["answer_text"]
+            yield question["explanation"]
+        yield from (choice["text"] for choice in question["payload"]["choices"])
+        yield from (statement["text"] for statement in question["payload"]["statements"])
+        if question["panel"]:
+            yield question["panel"]["html"] or question["panel"]["markdown"]
+
+
+def seed_of(options):
+    """Random order is shuffled once per option set, so the same request always gives the same file."""
+    return int(hashlib.sha1(json.dumps(options, sort_keys=True).encode()).hexdigest()[:8], 16) % 10**6 + 1
+
+
+def build_pdf(client, provider_slug, exam_slug, options):
+    """Fetch an exam through the site's API and typeset it; returns the PDF bytes and the exam content version it was built from."""
+    options = {**DEFAULT_OPTIONS, **options, "explanations": options.get("solutions", False) and options.get("explanations", True)}
+    settings = {
+        "solutions": options["solutions"], "explanations": options["explanations"], "unverified": options["unverified"], "area": options["area"],
+        "context": options["context"], "type": options["type"], "order": options["order"],
+        "placements": {"case_study": options["case_studies"], "scenario": options["scenarios"]}, "seed": seed_of(options),
+    }
+    with TemporaryDirectory() as directory:
+        workdir = Path(directory)
+        exam_data = fetch_exam(client, provider_slug, exam_slug)
+        questions = fetch_questions(client, exam_slug, backend_filters(options))
+        if not questions:
+            raise NoQuestions("No questions match these filters.")
+        logo_url = exam_data["provider"].get("logo_url")
+        images = download_images(client, image_urls(texts_with_images(questions, options["solutions"])) + ([logo_url] if logo_url else []), workdir)
+        models, panels = build_models(questions, images, options["solutions"])
+        latex = render_document(exam_data, questions, models, panels, settings, images.get(logo_url))
+        return compile_pdf(latex, workdir), exam_data.get("version", "")

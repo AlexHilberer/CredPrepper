@@ -35,7 +35,7 @@ def sample_questions():
 
 
 EXAM = {
-    "slug": "demo-100", "code": "DEMO-100", "title": "Demo & Friends", "provider": {"slug": "microsoft", "name": "Microsoft", "logo_url": None},
+    "slug": "demo-100", "code": "DEMO-100", "title": "Demo & Friends", "version": "v1", "provider": {"slug": "microsoft", "name": "Microsoft", "logo_url": None},
     "areas": [{"id": 1, "name": "Plan", "count": 3}, {"id": 2, "name": "Build", "count": 1}],
 }
 

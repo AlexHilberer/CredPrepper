@@ -37,7 +37,7 @@ def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verif
     status_counts = count_by(rows, "status")
     return {
         "slug": exam.slug, "code": exam.code, "title": exam.title, "description": exam.description, "official_url": exam.official_url,
-        "question_count": len(scoped), "is_retired": exam.is_retired, "provider": provider_data(provider, provider_exams),
+        "question_count": len(scoped), "is_retired": exam.is_retired, "version": exam.version, "provider": provider_data(provider, provider_exams),
         "areas": areas,
         "contexts": [{"kind": kind, "count": kind_counts.get("" if kind == NO_CONTEXT else kind, 0)} for kind in [*PANEL_KINDS, NO_CONTEXT]],
         "type_counts": count_by(scoped, "type"),

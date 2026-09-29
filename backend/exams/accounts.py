@@ -1,6 +1,8 @@
+import hmac
 from functools import wraps
 from uuid import uuid4
 
+from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.http import HttpResponseRedirect
 from django.middleware.csrf import rotate_token
@@ -23,6 +25,31 @@ class Anonymous:
     maintained_exams = ()
 
 
+class ServiceUser:
+    """The PDF workers: they read everything and may only ask for outdated exports to be queued."""
+
+    id = "service"
+    username = "export-service"
+    shown_name = "Export service"
+    display_name = ""
+    email = ""
+    role = "admin"
+    preferences = {}
+    maintained_exams = ()
+    is_admin = True
+    is_authenticated = True
+    is_active = True
+
+
+def service_user(request):
+    token = settings.EXPORT_SERVICE_TOKEN
+    expected = f"Bearer {token}".encode()
+    if not token or not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected):
+        return None
+    is_allowed = request.method in ("GET", "HEAD") or request.path == "/api/admin/exports/refresh/"
+    return ServiceUser() if is_allowed else None
+
+
 def load_user(request):
     user_id = request.session.get(SESSION_KEY)
     return (user_id and catalog.get_user(user_id)) or Anonymous()
@@ -35,7 +62,10 @@ class UserMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        request.user = SimpleLazyObject(lambda: load_user(request))
+        service = service_user(request)
+        if service:
+            request._dont_enforce_csrf_checks = True
+        request.user = service or SimpleLazyObject(lambda: load_user(request))
         return self.get_response(request)
 
 

@@ -16,3 +16,9 @@
 .export-group { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: none; min-width: 0; }
 .export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 .export-group legend::before { content: '# '; color: var(--color-primary); }
+
+.export-ready { display: flex; flex-direction: column; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.export-ready li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.export-ready-label { flex: 1 1 14rem; font-weight: 600; }
+.export-ready-when { color: var(--color-text-muted); font-size: 0.8rem; }
+.export-custom-title { margin: 8px 0 0; }

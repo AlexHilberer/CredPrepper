@@ -19,6 +19,7 @@ services:
       TEST_USER_USERNAME: ${TEST_USER_USERNAME:-}
       TEST_USER_PASSWORD: ${TEST_USER_PASSWORD:-}
       TEST_USER_ROLE: ${TEST_USER_ROLE:-user}
+      EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
       AUTH_MODE: ${AUTH_MODE:-local}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
@@ -37,7 +38,8 @@ services:
     build: ./exporter
     environment:
       BACKEND_URL: http://backend:8000
-      WATCHFILES_FORCE_POLLING: "true"
+      EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
+      STORAGE_CONNECTION_STRING: ${STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;}
     volumes:
       - ./exporter:/app
     depends_on:
@@ -47,7 +49,6 @@ services:
     build: ./frontend
     environment:
       BACKEND_URL: http://backend:8000
-      EXPORTER_URL: http://exporter:8001
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -55,7 +56,6 @@ services:
       - "5173:5173"
     depends_on:
       - backend
-      - exporter
 
 volumes:
   azurite:

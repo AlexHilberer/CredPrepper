@@ -41,6 +41,7 @@ class Exam(Record):
     official_url: str = ""
     areas: list = field(default_factory=list)
     counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
+    version: str = ""
 
 
 @dataclass
@@ -79,6 +80,19 @@ class Question(Record):
     @property
     def id(self):
         return f"{self.exam}.{self.number}"
+
+
+@dataclass
+class ExportRecord(Record):
+    exam: str
+    key: str
+    options: dict
+    status: str = "queued"
+    source_version: str = ""
+    requested_at: str = field(default_factory=now_iso)
+    generated_at: str = ""
+    size: int = 0
+    error: str = ""
 
 
 @dataclass
