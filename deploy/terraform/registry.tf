@@ -10,11 +10,11 @@ resource "azurerm_container_registry" "main" {
 resource "azurerm_role_assignment" "web_pull" {
   scope                = azurerm_container_registry.main.id
   role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.web.principal_id
+  principal_id         = azurerm_linux_web_app.web.identity[0].principal_id
 }
 
-resource "azurerm_role_assignment" "exporter_pull" {
+resource "azurerm_role_assignment" "jobs_pull" {
   scope                = azurerm_container_registry.main.id
   role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.exporter.principal_id
+  principal_id         = azurerm_user_assigned_identity.jobs.principal_id
 }

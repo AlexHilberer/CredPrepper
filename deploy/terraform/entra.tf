@@ -1,5 +1,7 @@
 # The registration is shared with other apps, so the callback is appended with `az` instead of managed as a whole.
 resource "terraform_data" "entra_redirect_uri" {
+  triggers_replace = [local.web_url]
+
   input = {
     client_id = var.entra_client_id
     uri       = "${local.web_url}/api/auth/entra/callback/"
