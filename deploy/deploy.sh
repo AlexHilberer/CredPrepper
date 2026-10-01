@@ -19,7 +19,10 @@ output() { $terraform output -raw "$1"; }
 
 up() {
   $terraform init -input=false >/dev/null
-  $terraform apply -target=azurerm_container_registry.main $approve
+  # A first deployment needs the registry before the images, and the images before the apps that run them.
+  if ! $terraform state list 2>/dev/null | grep -qx azurerm_container_registry.main; then
+    $terraform apply -target=azurerm_container_registry.main $approve
+  fi
   local registry; registry="$(output registry_name)"
   az acr build --registry "$registry" --image "certprepper-web:$tag" --file deploy/web.Dockerfile .
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
