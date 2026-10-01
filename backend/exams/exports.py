@@ -91,5 +91,5 @@ def variant_status(exam, variant):
     return {
         "id": variant["id"], "label": variant["label"], "key": key, "state": state, "options": options,
         "generated_at": record.generated_at if has_file else None, "size": record.size if has_file else 0,
-        "url": f"/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
+        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
     }

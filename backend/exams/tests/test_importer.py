@@ -26,10 +26,10 @@ class ImportExamsTests(StorageTestCase):
     def test_rewrites_relative_image_links_to_media_urls(self):
         self.import_fixtures()
         question = questions.get_question("demo-100", 1)
-        self.assertIn("](/media/microsoft/demo-100/images/demo-100-q1.png)", question.stem)
+        self.assertIn("](/api/media/microsoft/demo-100/images/demo-100-q1.png)", question.stem)
         panel = catalog.get_panel("demo-100", question.panel_id)
-        self.assertIn('src="/media/microsoft/demo-100/images/demo-100-cs.png"', panel.html)
-        self.assertIn("/media/microsoft/demo-100/images/", questions.get_question("demo-100", 3).answer_text)
+        self.assertIn('src="/api/media/microsoft/demo-100/images/demo-100-cs.png"', panel.html)
+        self.assertIn("/api/media/microsoft/demo-100/images/", questions.get_question("demo-100", 3).answer_text)
 
     def test_reimport_is_idempotent_and_keeps_retired_flag(self):
         self.import_fixtures()
@@ -109,9 +109,9 @@ class ImportExamsTests(StorageTestCase):
             call_command("import_exams", data_dir, stdout=StringIO())
             call_command("import_exams", data_dir, stdout=StringIO())
         self.assertEqual(files.size_of("media", "microsoft/demo-100/images/demo-100-q1.png"), len(PNG))
-        url = "/media/microsoft/demo-100/images/demo-100-q1.png"
+        url = "/api/media/microsoft/demo-100/images/demo-100-q1.png"
         self.assertEqual(self.client.get(url).status_code, 302)
         self.login(self.make_user("tester"))
         response = self.client.get(url)
         self.assertEqual((b"".join(response.streaming_content), response["Content-Type"]), (PNG, "image/png"))
-        self.assertEqual(self.client.get("/media/microsoft/demo-100/images/missing.png").status_code, 404)
+        self.assertEqual(self.client.get("/api/media/microsoft/demo-100/images/missing.png").status_code, 404)

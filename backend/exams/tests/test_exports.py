@@ -60,11 +60,11 @@ class ExportApiTests(StorageTestCase):
         key = self.standard_keys()["questions"]
         self.mark_ready(key, exports.normalize({}))
         variant = self.client.get("/api/exams/demo-100/exports/").json()["variants"][0]
-        self.assertEqual((variant["state"], variant["url"]), ("ready", f"/exports/microsoft/demo-100/{key}.pdf"))
+        self.assertEqual((variant["state"], variant["url"]), ("ready", f"/api/exports/microsoft/demo-100/{key}.pdf"))
         response = self.client.get(variant["url"])
         self.assertEqual((b"".join(response.streaming_content), response["Content-Type"]), (b"%PDF-1.7 fake", "application/pdf"))
         self.assertRegex(response["Content-Disposition"], r'^attachment; filename="DEMO-100_questions_\d{4}-\d{2}-\d{2}\.pdf"$')
-        self.assertEqual(self.client.get("/exports/microsoft/demo-100/0000000000000000.pdf").status_code, 404)
+        self.assertEqual(self.client.get("/api/exports/microsoft/demo-100/0000000000000000.pdf").status_code, 404)
         self.logout()
         self.assertEqual(self.client.get(variant["url"]).status_code, 302)
 

@@ -1,12 +1,19 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from azure.functions import HttpRequest, WsgiMiddleware
+from config.wsgi import application
 from django.test import override_settings
 
 from .support import StorageTestCase
 
 
 class SpaTests(StorageTestCase):
+    def test_functions_adapter_serves_api_routes(self):
+        request = HttpRequest(method="GET", url="http://localhost/api/health/", headers={}, body=b"")
+        response = WsgiMiddleware(application).handle(request)
+        self.assertEqual((response.status_code, response.get_body()), (200, b'{"status":"ok"}'))
+
     def test_client_side_routes_load_the_built_frontend_but_api_routes_do_not(self):
         with TemporaryDirectory() as directory:
             (Path(directory) / "index.html").write_text("<html>app</html>")

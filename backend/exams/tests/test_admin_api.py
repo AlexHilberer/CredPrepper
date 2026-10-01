@@ -25,7 +25,7 @@ class AdminApiTests(StorageTestCase):
         response = self.client.post("/api/providers/", {"name": "HashiCorp", "website_url": "https://www.hashicorp.com", "logo": SimpleUploadedFile("logo.png", PNG)})
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["slug"], "hashicorp")
-        self.assertRegex(response.json()["logo_url"], r"^/uploads/providers/[0-9a-f]{32}\.png$")
+        self.assertRegex(response.json()["logo_url"], r"^/api/uploads/providers/[0-9a-f]{32}\.png$")
         self.assertEqual(files.size_of("uploads", catalog.get_provider("hashicorp").logo), len(PNG))
 
     def test_provider_rules(self):
@@ -77,7 +77,7 @@ class AdminApiTests(StorageTestCase):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)
 
     def test_admin_deletes_provider_with_its_exams_and_logo(self):
-        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/uploads/")
+        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/api/uploads/")
         self.client.post("/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json")
         self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 204)
         self.assertIsNone(catalog.get_provider("hashicorp"))

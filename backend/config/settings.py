@@ -51,8 +51,8 @@ if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 STATIC_URL = "static/"
-MEDIA_URL = "/media/"
-UPLOAD_URL = "/uploads/"
+MEDIA_URL = "/api/media/"
+UPLOAD_URL = "/api/uploads/"
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
 STATICFILES_DIRS = []
 LOGIN_URL = "/"

@@ -23,7 +23,7 @@ class AuthTests(StorageTestCase):
     def test_api_and_media_require_login(self):
         for url in ["/api/providers/", "/api/exams/", "/api/exams/demo-100/", "/api/exams/demo-100/questions/", "/api/auth/me/"]:
             self.assertEqual(self.client.get(url).status_code, 403, url)
-        self.assertEqual(self.client.get("/media/microsoft/demo-100/demo-100.json").status_code, 302)
+        self.assertEqual(self.client.get("/api/media/microsoft/demo-100/demo-100.json").status_code, 302)
 
     def test_health_is_public(self):
         self.assertEqual(self.client.get("/api/health/").status_code, 200)

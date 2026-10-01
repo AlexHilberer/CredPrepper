@@ -17,7 +17,7 @@ class UploadTests(StorageTestCase):
         response = self.upload(PNG, name="../../evil.png")
         self.assertEqual(response.status_code, 201)
         url = response.json()["url"]
-        self.assertRegex(url, r"^/uploads/questions/[0-9a-f]{32}\.png$")
+        self.assertRegex(url, r"^/api/uploads/questions/[0-9a-f]{32}\.png$")
         self.assertEqual(b"".join(self.client.get(url).streaming_content), PNG)
 
     def test_extension_comes_from_the_content(self):

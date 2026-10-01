@@ -15,7 +15,7 @@ def status_of(exam, key, record):
     has_file = bool(record and record.generated_at)
     return {
         "key": key, "state": state, "generated_at": record.generated_at if has_file else None,
-        "url": f"/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None, "error": record.error if record else "",
+        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None, "error": record.error if record else "",
     }
 
 
