@@ -10,7 +10,7 @@ Priority: explicit user instruction > this file > agent defaults.
 
 - **Name:** CertPrepper (repository folder: ExamPreparer)
 - **Purpose:** Practice certification exams (provider → exam → questions) from the JSON banks in `exam_questions/`.
-- **Stack:** Django 5 + DRF (API only, no relational database), Azure Table Storage (data) + Blob Storage (images, uploads) with Azurite as the local emulator, Vite + React 18 plain JS (frontend), all in Docker Compose. Azure target: App Service + Storage + Key Vault via Terraform (`deploy/terraform`).
+- **Stack:** Django 5 + DRF (API only, no relational database), Azure Table Storage (data) + Blob Storage (images, uploads) with Azurite as the local emulator, Vite + React 18 plain JS (frontend), all in Docker Compose. Azure migration target: Static Web Apps Standard + Functions Flex Consumption + private Storage via Terraform (`deploy/terraform`).
 - **Entry point(s):** `docker-compose.yml`. App at http://localhost:5173, API at http://localhost:8000/api/ (JSON only; the Django admin site is removed, everything is managed in the app's `/admin` page). Design: `ARCHITECTURE.md`.
 - **Status:** Iterations 1–4 done (see `ARCHITECTURE.md`): Entra sign-in, roles, exam landing pages, review queue, admin page with statistics and catalog management, question editor, PDF export, both themes, storage on Azure Tables/Blobs. A Static Web Apps and Functions migration is underway; the current Azure deployment still uses App Service.
 
@@ -23,6 +23,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Lockfile:** after editing `frontend/package.json`, run `npm install` in a node:20 container, then rebuild the frontend image
 - **Lint / format:** none yet
 - **Build:** `docker compose exec frontend npm run build`
+- **Static deployment:** `deploy/deploy.sh up` now provisions the staged Static Web App and Function API as well as the existing site; `deploy/deploy.sh static` redeploys their code. `deploy/deploy.sh data` starts the private import job after building its data image.
 
 ---
 
@@ -133,11 +134,14 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `examples/` | Vanilla-JS reference renderer for all 5 question types. Port this behavior to React |
 | `exporter/` | PDF worker (no HTTP server): pandoc + LuaLaTeX. `app/worker.py` takes one request from the `export-requests` Storage Queue (`--forever` locally, `--once` as a queue-triggered job; a message is deleted only after the PDF is stored, so a crash means a retry, dropped after 3 attempts), builds it with `app/builder.py`, stores it in the `exports` blob container and updates the `exports` table; `app/nightly.py` asks the site to queue every outdated standard PDF. It reads data through the site's API with the `EXPORT_SERVICE_TOKEN` bearer (a read-only service user, see `accounts.py`). Pipeline `app/fetch.py` → `convert.py` (one pandoc run per format, Lua filter `fragments.lua`) → `model.py` → `render.py` (Jinja with `((( )))` delimiters, `templates/`) → `compile.py` |
 | `frontend/src/components/ExportDialog.jsx` | "Ready-made PDFs" (the three standard variants: download, build now, admin rebuild) plus custom options (solutions, explanations, unverified, order, case-study placement, area/kind/type) that queue a build, wait for it and download; opened from the exam landing page and runner toolbar. `pages/admin/ExportsManager.jsx`: status of every exam's standard PDFs, build outdated, rebuild |
-| `deploy/` | Azure deployment. `deploy.sh plan\|up\|data\|all\|destroy` drives it (needs `az login`, Terraform, Docker, `ENTRA_*` in `.env`; `AUTO_APPROVE=1` skips confirmations). `terraform/`: one resource group `rg-certprepper` with a storage account (6 tables, `media`/`uploads`/`exports` containers, the `export-requests` queue), Container Registry, Key Vault (Django, Entra, service-token and queue secrets via Key Vault references), the site on an App Service Linux container (plan size `app_service_sku`, default Free F1: no Always On, 60 CPU minutes a day, no SLA; `*.azurewebsites.net` with managed TLS; system-assigned identity with storage/queue/Key Vault/ACR roles), and a Container Apps environment with two scale-to-zero jobs sharing one identity: a queue-triggered PDF worker and a nightly job (02:00 UTC). The Entra callback is registered by `scripts/entra_redirect.sh` (appends only, shared registration). `up` creates the registry, builds both images with `az acr build` under a fresh tag, then applies everything. Images: `web.Dockerfile` (frontend build + gunicorn), `exporter.Dockerfile` (worker). Production = `DEBUG=0` (needs `DJANGO_SECRET_KEY`, secure cookies, `FRONTEND_DIST` via whitenoise, SPA fallback `exams/spa.py`). Data is imported once from a dev machine (`deploy.sh data`) |
+| `deploy/` | Azure deployment scripts and Terraform. The live site still uses App Service and two Container Apps PDF jobs; `deploy.sh` now also stages a Static Web App, a Flex Function API, and a private import job. The Entra callback is appended to the shared registration by `scripts/entra_redirect.sh`. |
+| `deploy/terraform/{functions,network}.tf` | Staged migration: Standard Static Web App, Flex Consumption Django Function, VNet, Blob/Table/Queue private endpoints, private Container Apps environment and manual import job; the live App Service and existing PDF jobs remain until cutover |
+| `deploy/importer.Dockerfile` | Builds an image with local question banks for importing through a private Container Apps job |
 | `backend/config/` | Django settings (env: `STORAGE_CONNECTION_STRING` for Azurite/an account or `STORAGE_ACCOUNT_NAME` for a managed identity, `STORAGE_PREFIX`, `AUTH_MODE`, `PUBLIC_URL`, `DEBUG`, `ALLOWED_HOSTS`), root URLs (`/media/`, `/uploads/` stream blobs for signed-in users) |
 | `backend/exams/store/` | The data layer: `records.py` (Provider, Exam with embedded areas and counts, Panel, Question, User dataclasses), `catalog.py` (providers, exams, panels, users), `questions.py` (one partition per exam; each question is a JSON document in chunked properties plus light columns `status/type/area_id/panel_kind/...` so counts, filters and paging scan without downloading documents), `files.py` (blobs), `clients.py`, `documents.py` |
 | `backend/exams/importer.py` | JSON → tables, images → the `media` blob container (idempotent by size), rewrites image links to `/api/media/<provider>/<exam>/images/` |
 | `backend/function_app.py`, `host.json` | Azure Functions WSGI entry point for the Django API; the function host passes `/api/*` to Django |
+| `backend/exams/asset_urls.py` | Idempotent migration of stored `/media/` and `/uploads/` links to `/api/` paths; run with `python manage.py migrate_asset_urls` |
 | `frontend/public/staticwebapp.config.json` | Static Web Apps SPA navigation fallback, excluding API and file routes |
 | `backend/exams/{views,question_views,serializers,pagination,urls}.py` | API under `/api/`: plain DRF views over the store, response builders in `serializers.py`, the DRF page envelope kept (`count/next/previous/results`) |
 | `backend/exams/accounts.py`, `permissions.py` | Users live in the `users` table; sessions are signed cookies (`UserMiddleware` loads the user on every request); passwords hashed with Django's hashers |
@@ -170,7 +174,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Uploads:** user images and provider logos live in the `uploads` blob container, exam source images in `media`; both are streamed behind login at `/uploads/` and `/media/`.
 - **API shape:** questions are served as `{number, type, stem, explanation, answer_text, payload, flags, panel}`; `payload` keeps the source field names (`choices`, `blanks`, `templateMode`, …).
 - **Dependencies:** Prefer the standard library, then existing dependencies. Add a new one only if it saves substantial code, is actively maintained, and has a compatible license. Declare it in the project's manifest (`pyproject.toml`, `package.json`, `pom.xml`/`build.gradle`, `.csproj`) with a version constraint, use the lock file of the existing package manager, and keep dev-only tools out of the runtime dependencies. Record every new dependency and why it was added in this file.
-- **Current dependencies:** exporter: fastapi, uvicorn, httpx (calls Django), jinja2 (LaTeX templates), pillow (image checks/conversion); system: TeX Live LuaLaTeX + latex-extra, pandoc, Inter + JetBrains Mono fonts, poppler (tests). Django, djangorestframework (API), azure-data-tables + azure-storage-blob (storage), azure-identity (managed identity in Azure), msal (Entra sign-in, Microsoft's own client), azure-functions (WSGI adapter for the Functions migration), gunicorn (production server), whitenoise (serves the built frontend); react, react-dom, react-router-dom (routing), marked + dompurify (safe Markdown, as in `examples/`); dev: vite, @vitejs/plugin-react, vitest.
+- **Current dependencies:** exporter: fastapi, uvicorn, httpx (calls Django), jinja2 (LaTeX templates), pillow (image checks/conversion); system: TeX Live LuaLaTeX + latex-extra, pandoc, Inter + JetBrains Mono fonts, poppler (tests). Django, djangorestframework (API), azure-data-tables + azure-storage-blob (storage), azure-identity (managed identity in Azure), msal (Entra sign-in, Microsoft's own client), azure-functions (WSGI adapter for the Functions migration), gunicorn (production server), whitenoise (serves the built frontend); react, react-dom, react-router-dom (routing), marked + dompurify (safe Markdown, as in `examples/`); dev: vite, @vitejs/plugin-react, vitest, @azure/static-web-apps-cli (deploy built frontend).
 
 ---
 
@@ -192,6 +196,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Vite proxies `/api`, `/media`, `/uploads` and `/exports` to the backend; a new backend URL prefix must be added to `frontend/vite.config.js` or the browser gets `index.html` instead.
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. In UI checks do one warm-up drag and use a tall viewport.
 - If containers fail with "network … not found" after the stack was deleted outside compose, run `docker compose down` (keeps volumes) and `up` again.
+- Private Storage blocks local data-plane commands and Terraform's Table/Queue/Container refreshes outside the VNet; complete the network migration and choose a private Terraform runner before disabling its public endpoint.
 
 ### Workarounds
 
@@ -204,4 +209,4 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Open Tasks
 
-- [ ] Azure: Terraform stack in one resource group, deploy script, live verification (reason: next milestone)
+- [ ] Complete and verify Static Web Apps/Functions cutover, move PDF jobs into the private environment, disable Storage public network access, then remove the App Service and old environment.

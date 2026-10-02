@@ -69,6 +69,14 @@ resource "azurerm_container_app_environment" "main" {
   tags                = local.tags
 }
 
+resource "azurerm_container_app_environment" "private" {
+  name                     = "cae-certprepper-private-${local.suffix}"
+  resource_group_name      = azurerm_resource_group.main.name
+  location                 = azurerm_resource_group.main.location
+  infrastructure_subnet_id = azurerm_subnet.jobs.id
+  tags                     = local.tags
+}
+
 locals {
   job_secrets = {
     "export-service-token" = "export-service-token"
@@ -211,4 +219,59 @@ resource "azurerm_container_app_job" "nightly" {
   }
 
   depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets]
+}
+
+resource "azurerm_container_app_job" "importer" {
+  name                         = "job-certprepper-import-${local.suffix}"
+  resource_group_name          = azurerm_resource_group.main.name
+  location                     = azurerm_resource_group.main.location
+  container_app_environment_id = azurerm_container_app_environment.private.id
+  replica_timeout_in_seconds   = 7200
+  replica_retry_limit          = 0
+  tags                         = local.tags
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.jobs.id]
+  }
+
+  registry {
+    server   = azurerm_container_registry.main.login_server
+    identity = azurerm_user_assigned_identity.jobs.id
+  }
+
+  secret {
+    name                = "django-secret-key"
+    identity            = azurerm_user_assigned_identity.jobs.id
+    key_vault_secret_id = azurerm_key_vault_secret.secrets["django-secret-key"].versionless_id
+  }
+
+  manual_trigger_config {
+    parallelism              = 1
+    replica_completion_count = 1
+  }
+
+  template {
+    container {
+      name   = "importer"
+      image  = "${azurerm_container_registry.main.login_server}/certprepper-importer:import"
+      cpu    = 1
+      memory = "2Gi"
+
+      env {
+        name  = "STORAGE_ACCOUNT_NAME"
+        value = azurerm_storage_account.main.name
+      }
+      env {
+        name  = "AZURE_CLIENT_ID"
+        value = azurerm_user_assigned_identity.jobs.client_id
+      }
+      env {
+        name        = "DJANGO_SECRET_KEY"
+        secret_name = "django-secret-key"
+      }
+    }
+  }
+
+  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_private_endpoint.storage]
 }

@@ -27,6 +27,12 @@ resource "azurerm_storage_queue" "export_requests" {
   storage_account_name = azurerm_storage_account.main.name
 }
 
+resource "azurerm_storage_container" "function_packages" {
+  name                  = "function-packages"
+  storage_account_id    = azurerm_storage_account.main.id
+  container_access_type = "private"
+}
+
 locals {
   # Who may do what with the data: the site reads and writes everything and queues exports; the PDF jobs store results.
   storage_roles = {
