@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Deploys CertPrepper to Azure. Usage: deploy/deploy.sh plan|up|apply|data|all|destroy
-#   up   = registry -> build both images in it -> everything else (a new image tag makes the apps roll a new revision)
-#   apply = just the Terraform step, for images that are already built: IMAGE_TAG=<tag> deploy/deploy.sh apply (e.g. to retry after a network error)
-#   data = import the question banks from ./exam_questions into the Azure storage account (idempotent)
-#   all  = up + data
-# Needs: `az login`, Terraform, Docker, and the ENTRA_* values in .env. AUTO_APPROVE=1 skips Terraform's confirmation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
