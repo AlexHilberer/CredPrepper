@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
+import { SWA_LOGIN_URL } from '../swaAuth.js';
 
 function takeAuthError() {
   const params = new URLSearchParams(window.location.search);
   const message = params.get('auth_error');
   if (message) window.history.replaceState(null, '', window.location.pathname);
   return message;
+}
+
+function SwaLogin() {
+  return (
+    <div className="login-form">
+      <a className="button button-primary" href={SWA_LOGIN_URL}>Sign in with Entra ID</a>
+    </div>
+  );
 }
 
 function EntraLogin({ error }) {
@@ -60,8 +69,9 @@ export default function Login() {
     <section className="login">
       <h1>Welcome back</h1>
       <p className="login-hint">Sign in to continue</p>
-      {authMode !== 'local' && <EntraLogin error={authError} />}
-      {authMode !== 'entra' && <PasswordLogin />}
+      {authMode === 'swa' && <SwaLogin />}
+      {(authMode === 'entra' || authMode === 'both') && <EntraLogin error={authError} />}
+      {(authMode === 'local' || authMode === 'both') && <PasswordLogin />}
     </section>
   );
 }

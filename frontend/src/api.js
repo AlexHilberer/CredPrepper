@@ -12,7 +12,7 @@ function fieldErrors(data) {
 
 async function request(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData;
-  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
+  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
   const response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
   if (response.status === 403 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
   if (!response.ok) {
@@ -31,6 +31,7 @@ export const api = {
   me: () => request('/api/auth/me/'),
   login: (username, password) => request('/api/auth/login/', { method: 'POST', body: { username, password } }),
   logout: () => request('/api/auth/logout/', { method: 'POST' }),
+  updateProfile: displayName => request('/api/auth/profile/', { method: 'PATCH', body: { display_name: displayName } }),
   updatePreferences: changes => request('/api/auth/preferences/', { method: 'PATCH', body: changes }),
   providers: () => request('/api/providers/'),
   createProvider: form => request('/api/providers/', { method: 'POST', body: form }),

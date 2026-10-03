@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -39,7 +40,7 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        if settings.AUTH_MODE == "entra":
+        if settings.AUTH_MODE in ("entra", "swa"):
             return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
         user = accounts.authenticate(request.data.get("username", ""), request.data.get("password", ""))
         if user is None:
@@ -63,6 +64,18 @@ class LogoutView(APIView):
 
 class MeView(APIView):
     def get(self, request):
+        return Response(user_data(request.user))
+
+
+class ProfileView(APIView):
+    """Lets people set their own display name (Static Web Apps does not pass the name claim to the API)."""
+
+    def patch(self, request):
+        name = request.data.get("display_name")
+        if not isinstance(name, str) or not name.strip() or len(name) > 150:
+            raise ValidationError({"display_name": "Use 1 to 150 characters."})
+        request.user.display_name = name.strip()
+        catalog.save_user(request.user)
         return Response(user_data(request.user))
 
 

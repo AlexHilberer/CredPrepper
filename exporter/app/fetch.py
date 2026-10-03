@@ -9,7 +9,7 @@ BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 PAGE_SIZE = 50
 MAX_IMAGES = 3000
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-LOCAL_IMAGE = re.compile(r"(?:\]\(|src=\")(/(?:media|uploads)/[^)\"\s]+)")
+LOCAL_IMAGE = re.compile(r"(?:\]\(|src=\")(/(?:api/)?(?:media|uploads)/[^)\"\s]+)")
 
 
 class BackendError(Exception):

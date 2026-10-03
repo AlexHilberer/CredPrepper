@@ -1,9 +1,3 @@
-variable "app_service_sku" {
-  description = "Plan for the site: F1 is free (no Always On, 60 CPU minutes a day, no SLA); B1 is about 12 EUR a month, always on, with an SLA"
-  type        = string
-  default     = "F1"
-}
-
 variable "location" {
   description = "Azure region for everything in the resource group"
   type        = string
@@ -26,7 +20,7 @@ variable "entra_client_id" {
 }
 
 variable "entra_client_secret" {
-  description = "Client secret of that registration; stored in Key Vault"
+  description = "Client secret of that registration; the Static Web App uses it to sign people in"
   type        = string
   sensitive   = true
 }

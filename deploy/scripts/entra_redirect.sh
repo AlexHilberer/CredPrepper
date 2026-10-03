@@ -7,8 +7,10 @@ mapfile -t current < <(az ad app show --id "$client_id" --query "web.redirectUri
 
 case "$action" in
   add)
-    if printf '%s\n' "${current[@]}" | grep -qxF "$uri"; then echo "Redirect URI already registered: $uri"; exit 0; fi
+    if printf '%s\n' "${current[@]}" | grep -qxF "$uri"; then echo "Redirect URI already registered: $uri"; az ad app update --id "$client_id" --enable-id-token-issuance true; exit 0; fi
     az ad app update --id "$client_id" --web-redirect-uris "${current[@]}" "$uri"
+    # Static Web Apps signs people in with a hybrid flow, which needs ID tokens (additive, harmless for other apps).
+    az ad app update --id "$client_id" --enable-id-token-issuance true
     ;;
   remove)
     keep=(); for existing in "${current[@]}"; do [ "$existing" = "$uri" ] || keep+=("$existing"); done

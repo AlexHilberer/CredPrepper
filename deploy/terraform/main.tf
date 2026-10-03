@@ -16,8 +16,7 @@ locals {
   storage_name   = "certprepper${local.suffix}"
   registry_name  = "certprepper${local.suffix}"
   key_vault_name = "kv-certprepper-${local.suffix}"
-  web_app_name   = "app-certprepper-${local.suffix}"
-  web_url        = "https://${local.web_app_name}.azurewebsites.net"
+  function_name  = "func-certprepper-${local.suffix}"
   tags           = { project = "certprepper" }
 }
 

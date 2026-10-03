@@ -16,12 +16,6 @@ resource "azurerm_role_assignment" "deployer_secrets" {
   principal_id         = data.azurerm_client_config.current.object_id
 }
 
-resource "azurerm_role_assignment" "web_secrets" {
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_linux_web_app.web.identity[0].principal_id
-}
-
 resource "azurerm_role_assignment" "jobs_secrets" {
   scope                = azurerm_key_vault.main.id
   role_definition_name = "Key Vault Secrets User"
@@ -36,7 +30,6 @@ resource "random_password" "export_service_token" {
 locals {
   secrets = {
     "django-secret-key"    = random_password.django_secret_key.result
-    "entra-client-secret"  = var.entra_client_secret
     "export-service-token" = random_password.export_service_token.result
     "queue-connection"     = azurerm_storage_account.main.primary_connection_string
   }
@@ -48,15 +41,4 @@ resource "azurerm_key_vault_secret" "secrets" {
   value        = local.secrets[each.key]
   key_vault_id = azurerm_key_vault.main.id
   depends_on   = [azurerm_role_assignment.deployer_secrets]
-}
-
-# These two were separate resources before the secrets became one set.
-moved {
-  from = azurerm_key_vault_secret.django_secret_key
-  to   = azurerm_key_vault_secret.secrets["django-secret-key"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.entra_client_secret
-  to   = azurerm_key_vault_secret.secrets["entra-client-secret"]
 }

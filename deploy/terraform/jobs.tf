@@ -1,69 +1,6 @@
-resource "azurerm_service_plan" "main" {
-  name                = "plan-certprepper-${local.suffix}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
-  os_type             = "Linux"
-  sku_name            = var.app_service_sku
-  tags                = local.tags
-}
-
-locals {
-  vault_reference = { for name, secret in azurerm_key_vault_secret.secrets : name => "@Microsoft.KeyVault(SecretUri=${secret.versionless_id})" }
-  always_on       = var.app_service_sku != "F1"
-}
-
-# The site: the built frontend and the API in one container, one origin, with App Service's URL and managed certificate.
-resource "azurerm_linux_web_app" "web" {
-  name                = local.web_app_name
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
-  service_plan_id     = azurerm_service_plan.main.id
-  https_only          = true
-  tags                = local.tags
-
-  identity {
-    type = "SystemAssigned"
-  }
-
-  site_config {
-    always_on                               = local.always_on
-    ftps_state                              = "Disabled"
-    container_registry_use_managed_identity = true
-
-    application_stack {
-      docker_registry_url = "https://${azurerm_container_registry.main.login_server}"
-      docker_image_name   = "certprepper-web:${var.image_tag}"
-    }
-  }
-
-  app_settings = {
-    WEBSITES_PORT                       = "8000"
-    WEBSITES_CONTAINER_START_TIME_LIMIT = "600"
-    WEBSITES_ENABLE_APP_SERVICE_STORAGE = "false"
-    DEBUG                               = "0"
-    ALLOWED_HOSTS                       = "${local.web_app_name}.azurewebsites.net"
-    PUBLIC_URL                          = local.web_url
-    STORAGE_ACCOUNT_NAME                = azurerm_storage_account.main.name
-    AUTH_MODE                           = "entra"
-    ENTRA_TENANT_ID                     = var.entra_tenant_id
-    ENTRA_BACKEND_CLIENT_ID             = var.entra_client_id
-    ENTRA_ADMIN_EMAILS                  = join(",", var.entra_admin_emails)
-    DJANGO_SECRET_KEY                   = local.vault_reference["django-secret-key"]
-    ENTRA_BACKEND_CLIENT_SECRET         = local.vault_reference["entra-client-secret"]
-    EXPORT_SERVICE_TOKEN                = local.vault_reference["export-service-token"]
-  }
-}
-
-# PDF jobs run on Container Apps: they scale to zero and the free monthly grant covers them.
+# Background work runs on Container Apps jobs inside the private network: they scale to zero and the free monthly grant covers them.
 resource "azurerm_user_assigned_identity" "jobs" {
   name                = "id-certprepper-jobs-${local.suffix}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
-  tags                = local.tags
-}
-
-resource "azurerm_container_app_environment" "main" {
-  name                = "cae-certprepper-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   tags                = local.tags
@@ -78,12 +15,13 @@ resource "azurerm_container_app_environment" "private" {
 }
 
 locals {
+  site_url = "https://${azurerm_static_web_app.main.default_host_name}"
   job_secrets = {
     "export-service-token" = "export-service-token"
     "queue-connection"     = "queue-connection"
   }
   job_environment = {
-    BACKEND_URL          = local.web_url
+    BACKEND_URL          = local.site_url
     STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
     AZURE_CLIENT_ID      = azurerm_user_assigned_identity.jobs.client_id
   }
@@ -94,7 +32,7 @@ resource "azurerm_container_app_job" "worker" {
   name                         = "job-certprepper-pdf-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
-  container_app_environment_id = azurerm_container_app_environment.main.id
+  container_app_environment_id = azurerm_container_app_environment.private.id
   replica_timeout_in_seconds   = 3600
   replica_retry_limit          = 0
   tags                         = local.tags
@@ -131,7 +69,7 @@ resource "azurerm_container_app_job" "worker" {
         name             = "export-queue"
         custom_rule_type = "azure-queue"
         metadata = {
-          queueName   = azurerm_storage_queue.export_requests.name
+          queueName   = azapi_resource.export_requests.name
           queueLength = "1"
         }
         authentication {
@@ -164,7 +102,7 @@ resource "azurerm_container_app_job" "worker" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
+  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_private_endpoint.storage]
 }
 
 # Every night: queue a rebuild of the standard PDFs of exams that changed.
@@ -172,7 +110,7 @@ resource "azurerm_container_app_job" "nightly" {
   name                         = "job-certprepper-nightly-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
-  container_app_environment_id = azurerm_container_app_environment.main.id
+  container_app_environment_id = azurerm_container_app_environment.private.id
   replica_timeout_in_seconds   = 900
   replica_retry_limit          = 1
   tags                         = local.tags
@@ -209,7 +147,7 @@ resource "azurerm_container_app_job" "nightly" {
 
       env {
         name  = "BACKEND_URL"
-        value = local.web_url
+        value = local.site_url
       }
       env {
         name        = "EXPORT_SERVICE_TOKEN"

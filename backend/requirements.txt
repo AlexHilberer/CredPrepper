@@ -4,7 +4,5 @@ azure-data-tables>=12.5,<13
 azure-storage-blob>=12.23,<13
 azure-identity>=1.19,<2
 msal>=1.31,<2
-gunicorn>=23,<24
-whitenoise>=6.7,<7
 azure-storage-queue>=12.11,<13
 azure-functions>=1.21,<2

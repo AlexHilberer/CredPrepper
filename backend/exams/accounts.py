@@ -1,4 +1,7 @@
+import base64
+import binascii
 import hmac
+import json
 from functools import wraps
 from uuid import uuid4
 
@@ -7,12 +10,18 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.http import HttpResponseRedirect
 from django.middleware.csrf import rotate_token
 from django.utils.functional import SimpleLazyObject
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import SAFE_METHODS
 
 from .store import catalog
 from .store.records import User
 
 SESSION_KEY = "user_id"
 LOCAL_PREFIX = "local-"
+SWA_PREFIX = "swa-"
+PRINCIPAL_HEADER = "x-ms-client-principal"
+GUARD_HEADER, GUARD_VALUE = "X-Requested-With", "CertPrepper"
 
 
 class Anonymous:
@@ -50,13 +59,42 @@ def service_user(request):
     return ServiceUser() if is_allowed else None
 
 
+def principal_of(request):
+    """The signed-in person as Static Web Apps reports it; only trustworthy because the API is reachable through the Static Web App alone."""
+    try:
+        return json.loads(base64.b64decode(request.headers.get(PRINCIPAL_HEADER, ""), validate=True))
+    except (binascii.Error, ValueError):
+        return None
+
+
+def swa_user(request):
+    """The first sign-in registers the person as a user; admin addresses are promoted at sign-in, never demoted."""
+    principal = principal_of(request)
+    if not isinstance(principal, dict) or principal.get("identityProvider") != "aad" or not principal.get("userId") or not principal.get("userDetails"):
+        return None
+    user_id, email = f"{SWA_PREFIX}{principal['userId']}", principal["userDetails"].lower()
+    user = catalog.get_user(user_id)
+    is_new = user is None
+    if is_new:
+        user = User(id=user_id, username=email if catalog.find_user(email) is None else user_id)
+    is_changed = is_new or user.email != email
+    user.email = email
+    if email in settings.ENTRA_ADMIN_EMAILS and user.role != "admin":
+        user.role, is_changed = "admin", True
+    if is_changed:
+        catalog.save_user(user)
+    return user
+
+
 def load_user(request):
+    if settings.AUTH_MODE == "swa":
+        return swa_user(request) or Anonymous()
     user_id = request.session.get(SESSION_KEY)
     return (user_id and catalog.get_user(user_id)) or Anonymous()
 
 
 class UserMiddleware:
-    """Puts the signed-in user (from the session cookie) on every request."""
+    """Puts the signed-in user (session cookie, or the Static Web Apps header in `swa` mode) on every request."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -67,6 +105,17 @@ class UserMiddleware:
             request._dont_enforce_csrf_checks = True
         request.user = service or SimpleLazyObject(lambda: load_user(request))
         return self.get_response(request)
+
+
+class UserAuthentication(SessionAuthentication):
+    """Session login with CSRF tokens locally; behind Static Web Apps, which drops cookies, a custom header that cross-site forms cannot send."""
+
+    def enforce_csrf(self, request):
+        if settings.AUTH_MODE != "swa":
+            return super().enforce_csrf(request)
+        is_service = isinstance(request._request.user, ServiceUser)
+        if request.method not in SAFE_METHODS and not is_service and request.headers.get(GUARD_HEADER) != GUARD_VALUE:
+            raise PermissionDenied(f"Missing {GUARD_HEADER} header.")
 
 
 def login(request, user):

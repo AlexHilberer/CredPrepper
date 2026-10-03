@@ -55,7 +55,7 @@ class EntraView(APIView):
     permission_classes = [AllowAny]
 
     def initial(self, request, *args, **kwargs):
-        if settings.AUTH_MODE == "local":
+        if settings.AUTH_MODE not in ("entra", "both"):
             raise Http404
         super().initial(request, *args, **kwargs)
 

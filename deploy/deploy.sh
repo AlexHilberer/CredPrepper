@@ -19,7 +19,6 @@ up() {
     $terraform apply -target=azurerm_container_registry.main $approve
   fi
   local registry; registry="$(output registry_name)"
-  az acr build --registry "$registry" --image "certprepper-web:$tag" --file deploy/web.Dockerfile .
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
@@ -36,8 +35,9 @@ static() {
   rmdir "$archive_dir"
   npm ci --prefix frontend
   npm run build --prefix frontend
+  sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
-  local url; url="$(output static_web_url)"
+  local url; url="$(output site_url)"
   for attempt in {1..20}; do
     if curl -fsS "$url/" | grep -q '<title>CertPrepper</title>' && curl -fsS "$url/api/health/" | grep -q '"status":"ok"'; then
       echo "Static Web App and Function API are ready: $url"
@@ -82,7 +82,7 @@ case "${1:-}" in
   apply) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; TF_VAR_image_tag="$tag" $terraform apply $approve ;;
   static) static ;;
   data) data ;;
-  all) up && data && echo "Open $(output static_web_url) and sign in with Entra ID" ;;
+  all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
   *) echo "usage: $0 plan|up|apply|static|data|all|destroy" >&2; exit 2 ;;
 esac

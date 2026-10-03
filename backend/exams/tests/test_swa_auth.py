@@ -1,0 +1,89 @@
+import base64
+import json
+
+from exams.store import catalog
+
+from .support import StorageTestCase
+
+TOKEN = "worker-secret-token"
+
+
+def principal(user_id="abc123", details="Ada@Example.com", provider="aad"):
+    body = {"identityProvider": provider, "userId": user_id, "userDetails": details, "userRoles": ["anonymous", "authenticated"]}
+    return {"HTTP_X_MS_CLIENT_PRINCIPAL": base64.b64encode(json.dumps(body).encode()).decode()}
+
+
+class SwaAuthTests(StorageTestCase):
+    extra_settings = {"AUTH_MODE": "swa", "ENTRA_ADMIN_EMAILS": ["boss@example.com"], "EXPORT_SERVICE_TOKEN": TOKEN}
+
+    def me(self, **headers):
+        return self.client.get("/api/auth/me/", **headers)
+
+    def test_without_a_principal_nobody_is_signed_in(self):
+        self.assertEqual(self.me().status_code, 403)
+
+    def test_the_first_sign_in_registers_the_person_as_user(self):
+        response = self.me(**principal())
+        self.assertEqual((response.status_code, response.json()["username"], response.json()["role"], response.json()["is_admin"]), (200, "ada@example.com", "user", False))
+        user = catalog.get_user("swa-abc123")
+        self.assertEqual((user.email, user.role), ("ada@example.com", "user"))
+        self.assertEqual(len(catalog.list_users()), 1)
+        self.me(**principal())
+        self.assertEqual(len(catalog.list_users()), 1)
+
+    def test_roles_set_by_an_admin_survive_later_sign_ins(self):
+        self.me(**principal())
+        user = catalog.get_user("swa-abc123")
+        user.role, user.maintained_exams = "maintainer", ["demo-100"]
+        catalog.save_user(user)
+        response = self.me(**principal())
+        self.assertEqual((response.json()["role"], response.json()["maintained_exams"]), ("maintainer", ["demo-100"]))
+
+    def test_admin_addresses_become_admin_without_ever_being_demoted(self):
+        self.assertEqual(self.me(**principal("boss1", "Boss@example.com")).json()["role"], "admin")
+        with self.settings(ENTRA_ADMIN_EMAILS=[]):
+            self.assertEqual(self.me(**principal("boss1", "Boss@example.com")).json()["role"], "admin")
+
+    def test_a_clashing_username_falls_back_to_the_user_id(self):
+        self.make_user("ada@example.com")
+        self.me(**principal())
+        self.assertEqual(catalog.get_user("swa-abc123").username, "swa-abc123")
+
+    def test_other_identity_providers_and_broken_headers_are_ignored(self):
+        self.assertEqual(self.me(**principal(provider="github")).status_code, 403)
+        self.assertEqual(self.me(HTTP_X_MS_CLIENT_PRINCIPAL="not base64!!").status_code, 403)
+        self.assertEqual(self.me(HTTP_X_MS_CLIENT_PRINCIPAL=base64.b64encode(b"[1, 2]").decode()).status_code, 403)
+        self.assertEqual(self.me(**principal(details="")).status_code, 403)
+        self.assertEqual(catalog.list_users(), [])
+
+    def test_changing_things_needs_the_guard_header_that_cross_site_forms_cannot_send(self):
+        body = {"page_size": 10}
+        self.me(**principal())
+        refused = self.client.patch("/api/auth/preferences/", body, content_type="application/json", **principal())
+        self.assertEqual(refused.status_code, 403)
+        allowed = self.client.patch("/api/auth/preferences/", body, content_type="application/json", HTTP_X_REQUESTED_WITH="CertPrepper", **principal())
+        self.assertEqual((allowed.status_code, allowed.json()["page_size"]), (200, 10))
+
+    def test_people_can_set_their_own_display_name(self):
+        headers = {"HTTP_X_REQUESTED_WITH": "CertPrepper", **principal()}
+        response = self.client.patch("/api/auth/profile/", {"display_name": "  Ada Lovelace "}, content_type="application/json", **headers)
+        self.assertEqual((response.status_code, response.json()["display_name"]), (200, "Ada Lovelace"))
+        self.assertEqual(catalog.get_user("swa-abc123").display_name, "Ada Lovelace")
+        for bad in ["", "   ", "x" * 151, 5]:
+            self.assertEqual(self.client.patch("/api/auth/profile/", {"display_name": bad}, content_type="application/json", **headers).status_code, 400)
+
+    def test_password_login_is_disabled_and_entra_flow_routes_do_not_exist(self):
+        self.assertEqual(self.client.post("/api/auth/login/", {"username": "x", "password": "y"}, content_type="application/json").status_code, 403)
+        self.assertEqual(self.client.get("/api/auth/entra/login/").status_code, 404)
+        self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "swa"})
+
+    def test_the_export_service_token_still_works_without_the_guard_header(self):
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
+        self.assertEqual(self.client.get("/api/admin/exports/", **headers).status_code, 200)
+        self.assertEqual(self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json", **headers).status_code, 202)
+        self.assertEqual(self.client.patch("/api/exams/demo-100/", {}, content_type="application/json", **headers).status_code, 403)
+
+
+class OtherModesIgnoreThePrincipalTests(StorageTestCase):
+    def test_a_principal_header_means_nothing_outside_swa_mode(self):
+        self.assertEqual(self.client.get("/api/auth/me/", **principal()).status_code, 403)

@@ -6,39 +6,39 @@ resource "azurerm_storage_account" "main" {
   account_replication_type        = "LRS"
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
+  public_network_access_enabled   = false
   tags                            = local.tags
 }
 
-resource "azurerm_storage_table" "tables" {
-  for_each             = toset(["providers", "exams", "panels", "questions", "users", "exports"])
-  name                 = each.key
-  storage_account_name = azurerm_storage_account.main.name
+# Tables and the queue go through the Azure resource API only, so they stay manageable while the account is private.
+resource "azapi_resource" "tables" {
+  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports"])
+  type      = "Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01"
+  parent_id = "${azurerm_storage_account.main.id}/tableServices/default"
+  name      = each.key
+  body      = {}
 }
 
 resource "azurerm_storage_container" "containers" {
-  for_each              = toset(["media", "uploads", "exports"])
+  for_each              = toset(["media", "uploads", "exports", "function-packages"])
   name                  = each.key
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
 }
 
-resource "azurerm_storage_queue" "export_requests" {
-  name                 = "export-requests"
-  storage_account_name = azurerm_storage_account.main.name
-}
-
-resource "azurerm_storage_container" "function_packages" {
-  name                  = "function-packages"
-  storage_account_id    = azurerm_storage_account.main.id
-  container_access_type = "private"
+resource "azapi_resource" "export_requests" {
+  type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
+  parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
+  name      = "export-requests"
+  body      = {}
 }
 
 locals {
-  # Who may do what with the data: the site reads and writes everything and queues exports; the PDF jobs store results.
+  # Who may do what with the data: the API reads and writes everything and queues exports; the PDF jobs store results.
   storage_roles = {
-    web_tables  = { role = "Storage Table Data Contributor", principal = azurerm_linux_web_app.web.identity[0].principal_id }
-    web_blobs   = { role = "Storage Blob Data Contributor", principal = azurerm_linux_web_app.web.identity[0].principal_id }
-    web_queue   = { role = "Storage Queue Data Message Sender", principal = azurerm_linux_web_app.web.identity[0].principal_id }
+    api_blobs   = { role = "Storage Blob Data Owner", principal = azurerm_user_assigned_identity.api.principal_id }
+    api_queue   = { role = "Storage Queue Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
+    api_tables  = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
     jobs_tables = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
     jobs_blobs  = { role = "Storage Blob Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
     jobs_queue  = { role = "Storage Queue Data Message Processor", principal = azurerm_user_assigned_identity.jobs.principal_id }
@@ -50,4 +50,20 @@ resource "azurerm_role_assignment" "storage" {
   scope                = azurerm_storage_account.main.id
   role_definition_name = each.value.role
   principal_id         = each.value.principal
+}
+
+# These were separate role assignments before the API's roles joined the map above.
+moved {
+  from = azurerm_role_assignment.api_storage["Storage Blob Data Owner"]
+  to   = azurerm_role_assignment.storage["api_blobs"]
+}
+
+moved {
+  from = azurerm_role_assignment.api_storage["Storage Queue Data Contributor"]
+  to   = azurerm_role_assignment.storage["api_queue"]
+}
+
+moved {
+  from = azurerm_role_assignment.api_storage["Storage Table Data Contributor"]
+  to   = azurerm_role_assignment.storage["api_tables"]
 }
