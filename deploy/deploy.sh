@@ -21,6 +21,7 @@ up() {
   local registry; registry="$(output registry_name)"
   az acr build --registry "$registry" --image "certprepper-web:$tag" --file deploy/web.Dockerfile .
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
+  build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   static
 }
@@ -48,14 +49,19 @@ static() {
   return 1
 }
 
-data() {
+build_importer() {
   test -d exam_questions || { echo "Copy exam_questions/ into the repository first" >&2; exit 2; }
-  local context group job execution state
+  local context
   context="$(mktemp -d)"
   cp -a backend exam_questions "$context/"
   cp deploy/importer.Dockerfile "$context/Dockerfile"
-  az acr build --registry "$(output registry_name)" --image certprepper-importer:import --file Dockerfile "$context"
+  az acr build --registry "$(output registry_name)" --image certprepper-importer:import --file "$context/Dockerfile" "$context"
   rm -rf "$context"
+}
+
+data() {
+  build_importer
+  local group job execution state
   group="$(output resource_group_name)"
   job="$(output importer_job_name)"
   execution="$(az containerapp job start --resource-group "$group" --name "$job" --query name -o tsv)"
