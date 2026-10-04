@@ -6,11 +6,13 @@ resource "azurerm_storage_account" "main" {
   account_replication_type        = "LRS"
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
-  public_network_access_enabled   = false
+  shared_access_key_enabled       = false # only Entra identities with a data role can use the account
+  default_to_oauth_authentication = true
   tags                            = local.tags
+
 }
 
-# Tables and the queue go through the Azure resource API only, so they stay manageable while the account is private.
+# Tables and the queue go through the Azure resource API only, so Terraform never needs data-plane access (shared keys are off).
 resource "azapi_resource" "tables" {
   for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports"])
   type      = "Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01"
@@ -41,7 +43,7 @@ locals {
     api_tables  = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
     jobs_tables = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
     jobs_blobs  = { role = "Storage Blob Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
-    jobs_queue  = { role = "Storage Queue Data Message Processor", principal = azurerm_user_assigned_identity.jobs.principal_id }
+    jobs_queue  = { role = "Storage Queue Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
   }
 }
 

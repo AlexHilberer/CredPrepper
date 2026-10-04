@@ -1,4 +1,4 @@
-# Background work runs on Container Apps jobs inside the private network: they scale to zero and the free monthly grant covers them.
+# Background work runs on Container Apps jobs: they scale to zero and the free monthly grant covers them.
 resource "azurerm_user_assigned_identity" "jobs" {
   name                = "id-certprepper-jobs-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name
@@ -6,20 +6,15 @@ resource "azurerm_user_assigned_identity" "jobs" {
   tags                = local.tags
 }
 
-resource "azurerm_container_app_environment" "private" {
-  name                     = "cae-certprepper-private-${local.suffix}"
-  resource_group_name      = azurerm_resource_group.main.name
-  location                 = azurerm_resource_group.main.location
-  infrastructure_subnet_id = azurerm_subnet.jobs.id
-  tags                     = local.tags
+resource "azurerm_container_app_environment" "jobs" {
+  name                = "cae-certprepper-jobs-${local.suffix}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  tags                = local.tags
 }
 
 locals {
   site_url = "https://${azurerm_static_web_app.main.default_host_name}"
-  job_secrets = {
-    "export-service-token" = "export-service-token"
-    "queue-connection"     = "queue-connection"
-  }
   job_environment = {
     BACKEND_URL          = local.site_url
     STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
@@ -27,82 +22,65 @@ locals {
   }
 }
 
-# Builds one requested PDF per execution; a queue message starts an execution within about half a minute.
-resource "azurerm_container_app_job" "worker" {
-  name                         = "job-certprepper-pdf-${local.suffix}"
-  resource_group_name          = azurerm_resource_group.main.name
-  location                     = azurerm_resource_group.main.location
-  container_app_environment_id = azurerm_container_app_environment.private.id
-  replica_timeout_in_seconds   = 3600
-  replica_retry_limit          = 0
-  tags                         = local.tags
+# Builds one requested PDF per execution. The queue scale rule authenticates with the jobs' identity (azurerm cannot express that), so this job is defined through azapi.
+resource "azapi_resource" "worker" {
+  type                      = "Microsoft.App/jobs@2025-01-01"
+  name                      = "job-certprepper-pdf-${local.suffix}"
+  parent_id                 = azurerm_resource_group.main.id
+  location                  = azurerm_resource_group.main.location
+  tags                      = local.tags
+  schema_validation_enabled = false
 
   identity {
     type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.jobs.id]
   }
 
-  registry {
-    server   = azurerm_container_registry.main.login_server
-    identity = azurerm_user_assigned_identity.jobs.id
-  }
-
-  dynamic "secret" {
-    for_each = local.job_secrets
-    content {
-      name                = secret.key
-      identity            = azurerm_user_assigned_identity.jobs.id
-      key_vault_secret_id = azurerm_key_vault_secret.secrets[secret.value].versionless_id
-    }
-  }
-
-  event_trigger_config {
-    parallelism              = 1
-    replica_completion_count = 1
-
-    scale {
-      min_executions              = 0
-      max_executions              = 2
-      polling_interval_in_seconds = 30
-
-      rules {
-        name             = "export-queue"
-        custom_rule_type = "azure-queue"
-        metadata = {
-          queueName   = azapi_resource.export_requests.name
-          queueLength = "1"
+  body = {
+    properties = {
+      environmentId = azurerm_container_app_environment.jobs.id
+      configuration = {
+        triggerType       = "Event"
+        replicaTimeout    = 3600
+        replicaRetryLimit = 0
+        eventTriggerConfig = {
+          parallelism            = 1
+          replicaCompletionCount = 1
+          scale = {
+            minExecutions   = 0
+            maxExecutions   = 2
+            pollingInterval = 30
+            rules = [{
+              name     = "export-queue"
+              type     = "azure-queue"
+              identity = azurerm_user_assigned_identity.jobs.id
+              metadata = {
+                accountName = azurerm_storage_account.main.name
+                queueName   = azapi_resource.export_requests.name
+                queueLength = "1"
+              }
+            }]
+          }
         }
-        authentication {
-          secret_name       = "queue-connection"
-          trigger_parameter = "connection"
-        }
+        registries = [{ server = azurerm_container_registry.main.login_server, identity = azurerm_user_assigned_identity.jobs.id }]
+        secrets    = [{ name = "export-service-token", identity = azurerm_user_assigned_identity.jobs.id, keyVaultUrl = azurerm_key_vault_secret.secrets["export-service-token"].versionless_id }]
+      }
+      template = {
+        containers = [{
+          name      = "worker"
+          image     = "${azurerm_container_registry.main.login_server}/certprepper-exporter:${var.image_tag}"
+          command   = ["python", "-m", "app.worker", "--once"]
+          resources = { cpu = 1, memory = "2Gi" }
+          env = concat(
+            [for name, value in local.job_environment : { name = name, value = value }],
+            [{ name = "EXPORT_SERVICE_TOKEN", secretRef = "export-service-token" }],
+          )
+        }]
       }
     }
   }
 
-  template {
-    container {
-      name    = "worker"
-      image   = "${azurerm_container_registry.main.login_server}/certprepper-exporter:${var.image_tag}"
-      command = ["python", "-m", "app.worker", "--once"]
-      cpu     = 1
-      memory  = "2Gi"
-
-      dynamic "env" {
-        for_each = local.job_environment
-        content {
-          name  = env.key
-          value = env.value
-        }
-      }
-      env {
-        name        = "EXPORT_SERVICE_TOKEN"
-        secret_name = "export-service-token"
-      }
-    }
-  }
-
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_private_endpoint.storage]
+  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
 }
 
 # Every night: queue a rebuild of the standard PDFs of exams that changed.
@@ -110,7 +88,7 @@ resource "azurerm_container_app_job" "nightly" {
   name                         = "job-certprepper-nightly-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
-  container_app_environment_id = azurerm_container_app_environment.private.id
+  container_app_environment_id = azurerm_container_app_environment.jobs.id
   replica_timeout_in_seconds   = 900
   replica_retry_limit          = 1
   tags                         = local.tags
@@ -163,7 +141,7 @@ resource "azurerm_container_app_job" "importer" {
   name                         = "job-certprepper-import-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
-  container_app_environment_id = azurerm_container_app_environment.private.id
+  container_app_environment_id = azurerm_container_app_environment.jobs.id
   replica_timeout_in_seconds   = 7200
   replica_retry_limit          = 0
   tags                         = local.tags
@@ -211,5 +189,5 @@ resource "azurerm_container_app_job" "importer" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_private_endpoint.storage]
+  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
 }

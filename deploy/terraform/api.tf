@@ -52,7 +52,6 @@ resource "azurerm_function_app_flex_consumption" "api" {
   runtime_name                      = "python"
   runtime_version                   = "3.11"
   maximum_instance_count            = 10
-  virtual_network_subnet_id         = azurerm_subnet.functions.id
   https_only                        = true
   tags                              = local.tags
 
@@ -63,7 +62,6 @@ resource "azurerm_function_app_flex_consumption" "api" {
 
   site_config {
     minimum_tls_version                    = "1.2"
-    vnet_route_all_enabled                 = true
     application_insights_connection_string = azurerm_application_insights.api.connection_string
   }
 
@@ -81,7 +79,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     EXPORT_SERVICE_TOKEN             = local.vault_reference["export-service-token"]
   }
 
-  depends_on = [azurerm_role_assignment.storage, azurerm_private_endpoint.storage]
+  depends_on = [azurerm_role_assignment.storage]
 
   lifecycle {
     ignore_changes = [auth_settings_v2]

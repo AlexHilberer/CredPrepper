@@ -19,7 +19,11 @@ terraform {
 
 # The subscription comes from ARM_SUBSCRIPTION_ID (deploy.sh sets it from `az account show`).
 provider "azurerm" {
+  storage_use_azuread = true # shared keys are off, so data-plane reads need Entra
   features {
+    log_analytics_workspace {
+      permanently_delete_on_destroy = true
+    }
     key_vault {
       purge_soft_delete_on_destroy = true
     }

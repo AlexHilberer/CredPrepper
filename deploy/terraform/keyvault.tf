@@ -31,7 +31,6 @@ locals {
   secrets = {
     "django-secret-key"    = random_password.django_secret_key.result
     "export-service-token" = random_password.export_service_token.result
-    "queue-connection"     = azurerm_storage_account.main.primary_connection_string
   }
 }
 

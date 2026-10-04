@@ -20,7 +20,7 @@ output "function_app_name" {
 }
 
 output "worker_job_name" {
-  value = azurerm_container_app_job.worker.name
+  value = azapi_resource.worker.name
 }
 
 output "nightly_job_name" {

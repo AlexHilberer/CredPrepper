@@ -25,20 +25,25 @@ up() {
   static
 }
 
-static() {
+api() {
   local archive_dir archive
   archive_dir="$(mktemp -d)"
   archive="$archive_dir/api.zip"
-  (cd backend && zip -qr "$archive" . -x '*.pyc' '*/__pycache__/*')
-  az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$archive" --build-remote true
+  (cd backend && zip -qr "$archive" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
+  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed; `frontend` verifies through the site.
+  az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$archive" --build-remote true \
+    || echo "The CLI could not confirm the deployment itself; checking through the site next." >&2
   rm -f "$archive"
   rmdir "$archive_dir"
+}
+
+frontend() {
   npm ci --prefix frontend
   npm run build --prefix frontend
   sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
   local url; url="$(output site_url)"
-  for attempt in {1..20}; do
+  for attempt in {1..30}; do
     if curl -fsS "$url/" | grep -q '<title>CertPrepper</title>' && curl -fsS "$url/api/health/" | grep -q '"status":"ok"'; then
       echo "Static Web App and Function API are ready: $url"
       return
@@ -48,6 +53,8 @@ static() {
   echo "Static Web App or Function API did not become ready: $url" >&2
   return 1
 }
+
+static() { api; frontend; }
 
 build_importer() {
   test -d exam_questions || { echo "Copy exam_questions/ into the repository first" >&2; exit 2; }
@@ -80,9 +87,11 @@ case "${1:-}" in
   plan) $terraform init -input=false >/dev/null && $terraform plan ;;
   up) up ;;
   apply) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; TF_VAR_image_tag="$tag" $terraform apply $approve ;;
+  api) api ;;
+  frontend) frontend ;;
   static) static ;;
   data) data ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|static|data|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|all|destroy" >&2; exit 2 ;;
 esac
