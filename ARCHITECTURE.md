@@ -351,5 +351,12 @@ The relational layer (Django models, migrations, Django auth and sessions) was r
 - **Blobs:** `media` (exam source images, written by the importer) and `uploads` (user images, provider logos), streamed to signed-in users by `blobs.py`.
 - **Auth:** `accounts.py` (signed-cookie sessions, `UserMiddleware`, password hashes for local users) and `entra.py` (Microsoft sign-in, user id = Entra object id). `AUTH_MODE` is `local`, `entra` or `both`.
 - **Local:** Azurite in `docker-compose.yml` emulates tables and blobs; tests use a fresh prefix per test.
-- **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs, managed identity access), Container Apps consumption environment with the site (public) and exporter (internal) apps that scale to zero, Container Registry, Key Vault. Data is imported once from a dev machine with `import_exams`.
+- **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs + queue, Entra-only access), Static Web App + Flex Function for the app, Container Apps jobs for PDFs and imports, Container Registry, Key Vault, Application Insights. Data is imported once from a dev machine with `import_exams`.
 - **PDF exports** are built in the background: the site queues a request on a Storage Queue, a worker job builds it and stores the PDF in the `exports` blob container, and downloads stream from there. Standard variants are rebuilt nightly for changed exams (an exam's `version` changes with its content); other option combinations are built on first request and cached; admins can refresh from the Admin page.
+
+
+---
+
+## Iteration 6: Static Web Apps hosting
+
+The frontend is a Standard Static Web App that signs people in itself (custom Entra provider, tenant-restricted) and proxies `/api` to a Flex Consumption Function running Django. Static Web Apps drops `Set-Cookie` from API responses, so the API runs in `AUTH_MODE=swa`: identity comes from the `x-ms-client-principal` header, state-changing requests need an `X-Requested-With: CertPrepper` header instead of CSRF tokens, and there are no sessions. Storage is reachable over its public endpoint only with Entra tokens (shared keys off); no virtual network. Background work (PDF builds, nightly rebuild, data import) runs as Container Apps jobs.
