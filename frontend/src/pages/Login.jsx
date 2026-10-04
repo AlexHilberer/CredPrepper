@@ -62,8 +62,18 @@ function PasswordLogin() {
 }
 
 export default function Login() {
-  const { authMode } = useAuth();
+  const { authMode, retry } = useAuth();
   const [authError] = useState(takeAuthError);
+
+  if (authMode === null) {
+    return (
+      <section className="login">
+        <h1>Can't reach the server</h1>
+        <p className="login-hint">It may still be waking up. Try again in a moment.</p>
+        <button type="button" className="button button-primary" onClick={retry}>Try again</button>
+      </section>
+    );
+  }
 
   return (
     <section className="login">
