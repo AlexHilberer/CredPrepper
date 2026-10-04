@@ -22,9 +22,9 @@ export function AuthProvider({ children }) {
       const mode = config.auth_mode;
       setAuthMode(mode);
       if (mode !== 'swa') await api.csrf();
-      const current = await api.me();
+      const current = await api.me().catch(() => null);
       setUser(current);
-      if (mode === 'swa') await syncName(current);
+      if (current && mode === 'swa') await syncName(current);
     }
 
     async function syncName(current) {
