@@ -207,4 +207,4 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Open Tasks
 
-- [ ] None.
+- [ ] Later: cut Function executions with a GET cache in `frontend/src/api.js` (in-memory `Map` by URL, ~5 min TTL, cleared on any write, allowlist: providers, exam lists/detail, question pages; never `/api/auth/*`, admin, review, users, exports). Optional: short `private` `Cache-Control` on providers and exam lists. Add a budget alert (~€5/month) in Terraform.
