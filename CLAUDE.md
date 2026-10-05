@@ -207,4 +207,4 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Open Tasks
 
-- [ ] Sign in once through the Static Web App to confirm the Entra flow end to end (needs a person and MFA); then run `deploy.sh data` if question images show broken links.
+- [ ] None.
