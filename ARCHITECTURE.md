@@ -364,4 +364,5 @@ The frontend is a Standard Static Web App that signs people in itself (custom En
 ## Iteration 7: Pre-built PDFs, progress tracking, exam mode
 
 - **PDFs.** Users only download PDFs built ahead of time: each content variant (questions, solutions, solutions + explanations) crossed with case-study and scenario placement, for the panel kinds the exam has (`exports.variants_for`). Admins build and rebuild on the Admin page; a weekly job (Sunday 02:00 UTC) rebuilds everything, one exam per request.
-- **Progress.** Table `progress` per user and exam; the runner reports each graded check, the landing page shows progress, Continue and Reset. Preference `track_progress` turns it off.
+- **Progress.** Table `progress` per user and exam; the runner reports each graded check, the landing page shows progress, Continue and Reset. Preference `track_progress` turns it off (it also stops saving exam attempts).
+- **Exam mode.** `exam_mode.build_exam` picks a random case study group first, a spread-over-areas random middle and one scenario group last; the page runs a timed exam without solutions, lets the user grade hotspot questions themselves afterwards, scores one point per solution and passes at 70% of the total. Attempts (table `attempts`) form a history the user can delete.

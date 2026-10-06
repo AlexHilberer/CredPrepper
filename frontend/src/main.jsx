@@ -10,6 +10,7 @@ import './styles/exam.css';
 import './styles/editor.css';
 import './styles/admin.css';
 import './styles/export.css';
+import './styles/examMode.css';
 import './styles/menu.css';
 import './styles/light.css';
 

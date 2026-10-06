@@ -7,6 +7,7 @@ import Admin from './pages/admin/Admin.jsx';
 import Home from './pages/Home.jsx';
 import ExamList from './pages/ExamList.jsx';
 import ExamLanding from './pages/ExamLanding.jsx';
+import ExamMode from './pages/ExamMode.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
 import Review from './pages/Review.jsx';
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="/:providerSlug" element={<ExamList />} />
             <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
             <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
+            <Route path="/:providerSlug/:examSlug/exam" element={<ExamMode />} />
             <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
             <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
             <Route path="/review" element={<Review />} />

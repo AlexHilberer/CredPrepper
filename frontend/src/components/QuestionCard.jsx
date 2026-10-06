@@ -3,21 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import ContextPanel from './ContextPanel.jsx';
 import RichText from './RichText.jsx';
-import AnswerReveal from './questions/AnswerReveal.jsx';
-import DragDrop from './questions/DragDrop.jsx';
-import Dropdown from './questions/Dropdown.jsx';
-import MultipleChoice from './questions/MultipleChoice.jsx';
-import Statements from './questions/Statements.jsx';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
+import { RENDERERS } from './questions/renderers.js';
 import { TYPE_LABELS } from '../questionTypes.js';
-
-const RENDERERS = {
-  multiple_choice: MultipleChoice,
-  dropdown: Dropdown,
-  drag_drop: DragDrop,
-  statements: Statements,
-  answer_reveal: AnswerReveal,
-};
 
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
@@ -29,9 +17,9 @@ function provenance(question) {
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked }) {
+export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked, initialResponse }) {
   const location = useLocation();
-  const [response, setResponse] = useState(() => emptyResponse(question));
+  const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
   const Renderer = RENDERERS[question.type];
   const hasAnswer = isAnswered(question, response);

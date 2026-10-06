@@ -7,7 +7,9 @@ import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
 import Status from '../components/Status.jsx';
 import ExportDialog from '../components/ExportDialog.jsx';
+import AttemptHistory from '../components/AttemptHistory.jsx';
 import ProgressPanel from '../components/ProgressPanel.jsx';
+import { loadSession } from '../examSession.js';
 import useFetch from '../hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
@@ -54,12 +56,14 @@ export default function ExamLanding() {
 
           <div className="exam-actions">
             <Link to={questionsUrl} className="button button-primary">Start practicing</Link>
+            {exam.status_counts.Verified > 0 && <Link to={`/${providerSlug}/${examSlug}/exam`} className="button button-text">{loadSession(user.id, examSlug) ? 'Resume exam' : 'Start exam'}</Link>}
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ Add a question</Link>
             <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>Export PDF</button>
             {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>Delete exam</button>}
           </div>
 
           <ProgressPanel examSlug={examSlug} questionsUrl={questionsUrl} />
+          <AttemptHistory examSlug={examSlug} />
 
           <div className="exam-columns">
             <ExamAbout exam={exam} onSaved={() => setVersion(current => current + 1)} />

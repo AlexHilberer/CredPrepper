@@ -105,6 +105,20 @@ class Progress(Record):
 
 
 @dataclass
+class Attempt(Record):
+    user: str
+    exam: str
+    id: str
+    taken_at: str
+    points: int
+    max_points: int
+    questions: int
+    time_limit: int
+    time_used: int
+    finished_by: str
+
+
+@dataclass
 class User(Record):
     id: str
     username: str
