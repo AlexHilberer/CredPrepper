@@ -5,6 +5,7 @@ CHOICES = {
     "page_size": [25, 1, 5, 10, 50],
     "verified_only": [True, False],
     "reveal_solutions": [False, True],
+    "track_progress": [True, False],
 }
 DEFAULT_PREFERENCES = {key: values[0] for key, values in CHOICES.items()}
 

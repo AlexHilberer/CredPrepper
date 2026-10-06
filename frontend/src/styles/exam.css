@@ -32,3 +32,11 @@
   .exam-columns { grid-template-columns: 1fr; }
   .exam-hero .provider-logo { width: 48px; height: 48px; padding: 9px; }
 }
+
+.progress-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px; }
+.progress-text { flex: 1 1 320px; min-width: 0; }
+.progress-text .hint { margin: 4px 0 10px; }
+.progress-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--color-surface-3, var(--color-border)); }
+.progress-bar span { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.progress-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.progress-actions .button { text-decoration: none; }

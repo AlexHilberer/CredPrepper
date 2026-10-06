@@ -1,0 +1,33 @@
+from azure.core.exceptions import ResourceNotFoundError
+
+from .clients import table
+from .documents import decode, encode
+from .records import Progress
+
+PROGRESS = "progress"
+BATCH_SIZE = 100
+
+
+def get_progress(user_id, exam_slug):
+    try:
+        return Progress.from_dict(decode(table(PROGRESS).get_entity(user_id, exam_slug)))
+    except ResourceNotFoundError:
+        return Progress(user=user_id, exam=exam_slug)
+
+
+def save_progress(progress):
+    table(PROGRESS).upsert_entity(encode(progress.user, progress.exam, progress.to_dict()), mode="replace")
+
+
+def delete_progress(user_id, exam_slug):
+    try:
+        table(PROGRESS).delete_entity(user_id, exam_slug)
+    except ResourceNotFoundError:
+        pass
+
+
+def delete_for_exam(exam_slug):
+    """Every user's progress in one exam (rows are keyed by user, then exam)."""
+    rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", "RowKey"])
+    for row in list(rows):
+        delete_progress(row["PartitionKey"], row["RowKey"])

@@ -53,6 +53,10 @@ export default function ExamRunner() {
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
   const lastShown = Math.min(page * pageSize, total);
 
+  function saveProgress(question, result) {
+    api.saveProgress(examSlug, question.number, result).catch(error => console.error('Progress was not saved', error));
+  }
+
   function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly) {
     const params = new URLSearchParams({ page: nextPage, size: nextSize });
     for (const [key, values] of Object.entries(nextFilters)) for (const value of values) params.append(key, value);
@@ -125,6 +129,7 @@ export default function ExamRunner() {
               isRevealedByDefault={isRevealedByDefault}
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
               onDeleted={() => setVersion(current => current + 1)}
+              onChecked={preferences.track_progress ? saveProgress : undefined}
             />
           ))}
           <div className="list-summary list-summary-bottom">

@@ -360,3 +360,8 @@ The relational layer (Django models, migrations, Django auth and sessions) was r
 ## Iteration 6: Static Web Apps hosting
 
 The frontend is a Standard Static Web App that signs people in itself (custom Entra provider, tenant-restricted) and proxies `/api` to a Flex Consumption Function running Django. Static Web Apps drops `Set-Cookie` from API responses, so the API runs in `AUTH_MODE=swa`: identity comes from the `x-ms-client-principal` header, state-changing requests need an `X-Requested-With: CertPrepper` header instead of CSRF tokens, and there are no sessions. Storage is reachable over its public endpoint only with Entra tokens (shared keys off); no virtual network. Background work (PDF builds, nightly rebuild, data import) runs as Container Apps jobs.
+
+## Iteration 7: Pre-built PDFs, progress tracking, exam mode
+
+- **PDFs.** Users only download PDFs built ahead of time: each content variant (questions, solutions, solutions + explanations) crossed with case-study and scenario placement, for the panel kinds the exam has (`exports.variants_for`). Admins build and rebuild on the Admin page; a weekly job (Sunday 02:00 UTC) rebuilds everything, one exam per request.
+- **Progress.** Table `progress` per user and exam; the runner reports each graded check, the landing page shows progress, Continue and Reset. Preference `track_progress` turns it off.

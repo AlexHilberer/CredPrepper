@@ -1,6 +1,6 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from . import files, questions
+from . import files, progress, questions
 from .clients import table
 from .documents import decode, encode
 from .records import Exam, Panel, Provider, User, now_iso
@@ -74,6 +74,7 @@ def delete_exam(slug):
     questions.delete_questions(slug)
     delete_partition(PANELS, slug)
     delete_partition(EXPORTS, slug)
+    progress.delete_for_exam(slug)
     delete_row(EXAMS, EXAM_PARTITION, slug)
 
 

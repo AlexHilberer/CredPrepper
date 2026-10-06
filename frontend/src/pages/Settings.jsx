@@ -49,6 +49,7 @@ export default function Settings() {
           </div>
           <Toggle checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>Show verified questions only</Toggle>
           <Toggle checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>Show solutions immediately</Toggle>
+          <Toggle checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>Remember my progress and exam history</Toggle>
         </section>
         {(user.is_admin || user.maintained_exams.length > 0) && (
           <section className="exam-panel settings-card">

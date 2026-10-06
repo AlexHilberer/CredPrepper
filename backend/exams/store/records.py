@@ -96,6 +96,15 @@ class ExportRecord(Record):
 
 
 @dataclass
+class Progress(Record):
+    user: str
+    exam: str
+    results: dict = field(default_factory=dict)
+    last_number: int = 0
+    updated_at: str = ""
+
+
+@dataclass
 class User(Record):
     id: str
     username: str

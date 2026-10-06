@@ -7,6 +7,7 @@ import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
 import Status from '../components/Status.jsx';
 import ExportDialog from '../components/ExportDialog.jsx';
+import ProgressPanel from '../components/ProgressPanel.jsx';
 import useFetch from '../hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
@@ -57,6 +58,8 @@ export default function ExamLanding() {
             <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>Export PDF</button>
             {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>Delete exam</button>}
           </div>
+
+          <ProgressPanel examSlug={examSlug} questionsUrl={questionsUrl} />
 
           <div className="exam-columns">
             <ExamAbout exam={exam} onSaved={() => setVersion(current => current + 1)} />

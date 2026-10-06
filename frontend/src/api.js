@@ -55,6 +55,9 @@ export const api = {
     form.append('image', file);
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  progress: (examSlug, { size, verifiedOnly }) => request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
+  saveProgress: (examSlug, number, result) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total } }),
+  resetProgress: examSlug => request(`/api/exams/${examSlug}/progress/`, { method: 'DELETE' }),
   exportList: examSlug => request(`/api/exams/${examSlug}/exports/`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
   rebuildExports: examSlug => request(`/api/exams/${examSlug}/exports/refresh/`, { method: 'POST' }),

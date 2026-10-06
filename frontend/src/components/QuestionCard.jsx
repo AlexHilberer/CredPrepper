@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import ContextPanel from './ContextPanel.jsx';
@@ -29,7 +29,7 @@ function provenance(question) {
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted }) {
+export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
@@ -38,6 +38,10 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
   const result = isRevealed && hasAnswer ? gradeQuestion(question, response) : null;
   const isSingleChoice = question.type === 'multiple_choice' && question.payload.answers.length === 1;
   const repair = question.flags.source_choice_repair;
+
+  useEffect(() => {
+    if (result && onChecked) onChecked(question, result);
+  }, [result?.correct, result?.total]);
 
   function handleChange(next) {
     setResponse(next);
