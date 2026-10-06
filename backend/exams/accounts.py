@@ -35,7 +35,7 @@ class Anonymous:
 
 
 class ServiceUser:
-    """The PDF workers: they read everything and may only ask for outdated exports to be queued."""
+    """The PDF workers: they read everything and may only ask for exports to be queued."""
 
     id = "service"
     username = "export-service"

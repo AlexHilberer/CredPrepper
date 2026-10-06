@@ -352,7 +352,7 @@ The relational layer (Django models, migrations, Django auth and sessions) was r
 - **Auth:** `accounts.py` (signed-cookie sessions, `UserMiddleware`, password hashes for local users) and `entra.py` (Microsoft sign-in, user id = Entra object id). `AUTH_MODE` is `local`, `entra` or `both`.
 - **Local:** Azurite in `docker-compose.yml` emulates tables and blobs; tests use a fresh prefix per test.
 - **Azure:** one resource group (`deploy/terraform`): storage account (tables + blobs + queue, Entra-only access), Static Web App + Flex Function for the app, Container Apps jobs for PDFs and imports, Container Registry, Key Vault, Application Insights. Data is imported once from a dev machine with `import_exams`.
-- **PDF exports** are built in the background: the site queues a request on a Storage Queue, a worker job builds it and stores the PDF in the `exports` blob container, and downloads stream from there. Standard variants are rebuilt nightly for changed exams (an exam's `version` changes with its content); other option combinations are built on first request and cached; admins can refresh from the Admin page.
+- **PDF exports** are built in the background: the site queues a request on a Storage Queue, a worker job builds it and stores the PDF in the `exports` blob container, and downloads stream from there. Users can only download PDFs that were built ahead of time (content variant × case-study/scenario placement, only where the exam has those kinds). An exam's `version` changes with its content, which marks its PDFs outdated on the Admin page; only admins build or rebuild, and a weekly job (Sunday 02:00 UTC) rebuilds everything.
 
 
 ---

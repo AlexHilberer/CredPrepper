@@ -23,8 +23,8 @@ output "worker_job_name" {
   value = azapi_resource.worker.name
 }
 
-output "nightly_job_name" {
-  value = azurerm_container_app_job.nightly.name
+output "weekly_job_name" {
+  value = azurerm_container_app_job.weekly.name
 }
 
 output "importer_job_name" {

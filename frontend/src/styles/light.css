@@ -35,16 +35,17 @@
 [data-theme='light'] .breadcrumbs::before,
 [data-theme='light'] .filter-group legend::before,
 [data-theme='light'] .panel-title::before,
-[data-theme='light'] .section-title::before,
 [data-theme='light'] .export-group legend::before,
+[data-theme='light'] .section-title::before,
 [data-theme='light'] .editor-intro::before,
 [data-theme='light'] .editor-section legend::before,
 [data-theme='light'] .hint::before,
 [data-theme='light'] .explanation h3::before,
 [data-theme='light'] .drop-placeholder::before,
 [data-theme='light'] .question-header::before { content: none; }
-[data-theme='light'] .export-group legend { color: var(--color-text); font: 600 0.85rem var(--font); }
 [data-theme='light'] :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+
+[data-theme='light'] .export-group legend { color: var(--color-text); font: 600 0.85rem var(--font); }
 
 /* Brand. */
 [data-theme='light'] .brand { font: 700 1.05rem var(--font); letter-spacing: -0.02em; }
@@ -96,7 +97,7 @@
 
 
 /* Small text that was mono. */
-[data-theme='light'] :is(.hint, .editor-intro, .message, .card-subtitle, .provenance, .breadcrumbs, .kpi-label, .kpi-detail, .export-count, .settings-status, .stats) { font-family: var(--font); }
+[data-theme='light'] :is(.hint, .editor-intro, .message, .card-subtitle, .provenance, .breadcrumbs, .kpi-label, .kpi-detail, .settings-status, .stats) { font-family: var(--font); }
 [data-theme='light'] .kpi strong { font: 750 2.1rem/1.15 var(--font); letter-spacing: -0.03em; }
 [data-theme='light'] .stats strong { font-weight: 700; }
 [data-theme='light'] .user-button, [data-theme='light'] .user-menu-panel { border-color: transparent; }

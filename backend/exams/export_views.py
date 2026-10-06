@@ -1,4 +1,4 @@
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,22 +22,19 @@ def status_of(exam, key, record):
 class ExamExports(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.STANDARD_VARIANTS], "can_refresh": Permissions(request.user).is_admin})
+        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.variants_for(exam)]})
 
     def post(self, request, slug):
+        """Admins build or rebuild one of the exam's PDFs, named by its key."""
+        if not Permissions(request.user).is_admin:
+            raise PermissionDenied("Only admins can build PDFs.")
         exam = load_exam(slug)
-        options = exports.normalize(request.data.get("options") if isinstance(request.data, dict) else None, [area["id"] for area in exam.areas])
-        key, _ = exports.request_export(exam, options)
+        key = request.data.get("key") if isinstance(request.data, dict) else None
+        variant = next((variant for variant in exports.variants_for(exam) if exports.key_of(exports.normalize(variant["options"])) == key), None)
+        if variant is None:
+            raise ValidationError({"key": "Not one of this exam's PDFs."})
+        exports.request_export(exam, exports.normalize(variant["options"]), force=True)
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
-
-
-class ExportStatus(APIView):
-    def get(self, request, slug, key):
-        exam = load_exam(slug)
-        record = export_store.get_export(slug, key)
-        if record is None:
-            raise NotFound("Unknown export.")
-        return Response(status_of(exam, key, record))
 
 
 class ExamExportRefresh(APIView):
@@ -47,18 +44,19 @@ class ExamExportRefresh(APIView):
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        for variant in exports.STANDARD_VARIANTS:
+        for variant in exports.variants_for(exam):
             exports.request_export(exam, exports.normalize(variant["options"]), force=True)
-        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.STANDARD_VARIANTS]}, status=202)
+        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.variants_for(exam)]}, status=202)
 
 
 class AdminExports(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def get(self, request):
+        records = export_store.all_exports()
         return Response([
             {"slug": exam.slug, "code": exam.code, "title": exam.title, "provider": exam.provider, "version": exam.version,
-             "variants": [exports.variant_status(exam, variant) for variant in exports.STANDARD_VARIANTS]}
+             "variants": [exports.variant_status(exam, variant, records) for variant in exports.variants_for(exam)]}
             for exam in catalog.list_exams()
         ])
 
@@ -73,12 +71,13 @@ class AdminExportsRefresh(APIView):
         if mode not in ("outdated", "all"):
             raise PermissionDenied("Mode must be 'outdated' or 'all'.")
         queued = 0
+        records = export_store.all_exports()
         for exam in catalog.list_exams():
             if request.data.get("exam") not in (None, exam.slug):
                 continue
-            for variant in exports.STANDARD_VARIANTS:
+            for variant in exports.variants_for(exam):
                 options = exports.normalize(variant["options"])
-                state = exports.state_of(exam, export_store.get_export(exam.slug, exports.key_of(options)))
+                state = exports.state_of(exam, records.get((exam.slug, exports.key_of(options))))
                 if mode == "all" or state in ("missing", "outdated", "failed"):
                     exports.request_export(exam, options, force=True)
                     queued += 1

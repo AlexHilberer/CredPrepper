@@ -82,7 +82,7 @@ export default function ExamLanding() {
               <p>This deletes <strong>{exam.title}</strong> with all {exam.question_count} questions, its areas, case studies and scenarios.</p>
             </ConfirmDeleteDialog>
           )}
-          {isExportOpen && <ExportDialog exam={exam} providerSlug={providerSlug} onClose={() => setIsExportOpen(false)} />}
+          {isExportOpen && <ExportDialog exam={exam} onClose={() => setIsExportOpen(false)} />}
           {exam.areas.length > 0 && (
             <section className="exam-panel">
               <h2 className="panel-title">Areas</h2>

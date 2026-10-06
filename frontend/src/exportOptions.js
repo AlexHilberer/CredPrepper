@@ -1,16 +1,31 @@
-export const DEFAULT_EXPORT = { solutions: false, explanations: true, unverified: false, area: [], context: [], type: [], order: 'area', caseStudies: 'appendix', scenarios: 'inline' };
-
-/** The dialog's options in the shape the API expects. */
-export function exportBody(options) {
-  return {
-    solutions: options.solutions, explanations: options.explanations, unverified: options.unverified,
-    area: options.area, context: options.context, type: options.type,
-    order: options.order, case_studies: options.caseStudies, scenarios: options.scenarios,
-  };
-}
-
 export const STATE_LABELS = { ready: 'Up to date', outdated: 'Outdated', building: 'Building', missing: 'Not built yet', failed: 'Failed' };
+
+const PLACEMENT_TEXT = {
+  case_studies: { appendix: 'Case studies in an appendix', inline: 'Case studies with each question' },
+  scenarios: { appendix: 'Scenarios in an appendix', inline: 'Scenarios with each question' },
+};
+
+/** The placements a PDF variant was built with; kinds the exam does not have are left out. */
+export function placementNotes(variant) {
+  return ['case_studies', 'scenarios'].filter(kind => variant[kind]).map(kind => PLACEMENT_TEXT[kind][variant[kind]]);
+}
 
 export function describeTime(isoText) {
   return isoText ? new Date(isoText).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+}
+
+export function countStates(variants) {
+  const counts = { ready: 0, outdated: 0, building: 0, missing: 0, failed: 0 };
+  for (const variant of variants) counts[variant.state] += 1;
+  return counts;
+}
+
+const CONTENT_OF = (solutions, explanations) => (solutions ? (explanations ? 'explained' : 'solutions') : 'questions');
+
+/** The pre-built PDF that matches the chosen options, if the exam offers one. */
+export function findVariant(variants, { solutions, explanations, caseStudies, scenarios }) {
+  const content = CONTENT_OF(solutions, explanations);
+  return variants.find(variant => variant.content === content
+    && (variant.case_studies ?? caseStudies) === caseStudies
+    && (variant.scenarios ?? scenarios) === scenarios);
 }

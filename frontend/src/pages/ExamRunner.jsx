@@ -113,12 +113,7 @@ export default function ExamRunner() {
         )}
       </div>
       {isExportOpen && exam.data && (
-        <ExportDialog
-          exam={exam.data}
-          providerSlug={providerSlug}
-          initial={{ area: filters.area, context: filters.context, unverified: !isVerifiedOnly }}
-          onClose={() => setIsExportOpen(false)}
-        />
+        <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />
       )}
       <Status isLoading={questions.isLoading && !questions.data} error={questions.error} />
       {questions.data && (

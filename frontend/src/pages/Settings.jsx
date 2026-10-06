@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
 const PAGE_SIZES = [1, 5, 10, 25, 50];
-const PLACEMENTS = [['appendix', 'In appendix'], ['inline', 'With each question']];
-
 function Toggle({ checked, onChange, children }) {
   return (
     <label className="switch">
@@ -12,22 +10,6 @@ function Toggle({ checked, onChange, children }) {
       <span className="switch-track" aria-hidden="true" />
       {children}
     </label>
-  );
-}
-
-function Segmented({ label, value, choices, onChange }) {
-  return (
-    <div className="setting-row">
-      <span className="setting-label">{label}</span>
-      <div className="segmented" role="radiogroup" aria-label={label}>
-        {choices.map(([choice, text]) => (
-          <label key={choice} className={value === choice ? 'is-active' : ''}>
-            <input type="radio" name={label} checked={value === choice} onChange={() => onChange(choice)} />
-            {text}
-          </label>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -67,15 +49,6 @@ export default function Settings() {
           </div>
           <Toggle checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>Show verified questions only</Toggle>
           <Toggle checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>Show solutions immediately</Toggle>
-        </section>
-        <section className="exam-panel settings-card">
-          <h2 className="panel-title">Export defaults</h2>
-          <p className="setting-hint">Preselected in the PDF export dialog.</p>
-          <Toggle checked={preferences.solutions} onChange={solutions => save({ solutions })}>Include solutions</Toggle>
-          <Toggle checked={preferences.explanations} onChange={explanations => save({ explanations })}>Include explanations</Toggle>
-          <Segmented label="Order" value={preferences.order} choices={[['area', 'By area'], ['random', 'Random']]} onChange={order => save({ order })} />
-          <Segmented label="Case studies" value={preferences.case_studies} choices={PLACEMENTS} onChange={case_studies => save({ case_studies })} />
-          <Segmented label="Scenarios" value={preferences.scenarios} choices={PLACEMENTS} onChange={scenarios => save({ scenarios })} />
         </section>
         {(user.is_admin || user.maintained_exams.length > 0) && (
           <section className="exam-panel settings-card">

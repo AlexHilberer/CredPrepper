@@ -51,10 +51,18 @@ class ExportApiTests(StorageTestCase):
     def standard_keys(self):
         return {variant["id"]: exports.key_of(exports.normalize(variant["options"])) for variant in exports.STANDARD_VARIANTS}
 
-    def test_standard_variants_start_missing_and_not_refreshable_by_users(self):
+    def test_variants_cover_each_placement_only_where_the_exam_has_that_kind(self):
         body = self.client.get("/api/exams/demo-100/exports/").json()
-        self.assertEqual([(variant["id"], variant["state"], variant["url"]) for variant in body["variants"]], [("questions", "missing", None), ("solutions", "missing", None), ("explained", "missing", None)])
-        self.assertFalse(body["can_refresh"])
+        self.assertEqual(len(body["variants"]), 6)
+        self.assertEqual({(variant["content"], variant["case_studies"], variant["scenarios"]) for variant in body["variants"]}, {(content, placement, None) for content in ("questions", "solutions", "explained") for placement in ("appendix", "inline")})
+        self.assertEqual({variant["state"] for variant in body["variants"]}, {"missing"})
+        self.add_exam("plain-1")
+        self.add_exam("both-1")
+        exam = catalog.get_exam("both-1")
+        exam.counts.update(case_study=1, scenario=1)
+        catalog.save_exam(exam)
+        self.assertEqual(len(exports.variants_for(catalog.get_exam("plain-1"))), 3)
+        self.assertEqual(len({exports.key_of(exports.normalize(variant["options"])) for variant in exports.variants_for(exam)}), 12)
 
     def test_a_ready_export_is_listed_with_its_download_url_and_served(self):
         key = self.standard_keys()["questions"]
@@ -75,41 +83,63 @@ class ExportApiTests(StorageTestCase):
         variant = self.client.get("/api/exams/demo-100/exports/").json()["variants"][0]
         self.assertEqual((variant["state"], bool(variant["url"])), ("outdated", True))
 
-    def test_a_custom_export_is_queued_once_and_reports_building(self):
-        body = {"options": {"solutions": True, "type": ["statements"], "area": [str(self.area_id("Compute"))]}}
-        first = self.client.post("/api/exams/demo-100/exports/", body, content_type="application/json")
-        self.assertEqual((first.status_code, first.json()["state"]), (202, "building"))
-        self.client.post("/api/exams/demo-100/exports/", body, content_type="application/json")
-        messages = queued_messages()
-        self.assertEqual(len(messages), 1)
-        self.assertEqual((messages[0]["exam"], messages[0]["provider"], messages[0]["options"]["type"]), ("demo-100", "microsoft", ["statements"]))
-        status = self.client.get(f"/api/exams/demo-100/exports/{first.json()['key']}/").json()
-        self.assertEqual((status["state"], status["url"]), ("building", None))
-
-    def test_invalid_custom_options_are_rejected(self):
-        response = self.client.post("/api/exams/demo-100/exports/", {"options": {"order": "chaos", "area": ["99"]}}, content_type="application/json")
-        self.assertEqual((response.status_code, set(response.json())), (400, {"order", "area"}))
+    def test_users_cannot_build_and_admins_build_one_pdf(self):
+        key = exports.key_of(exports.normalize(exports.variants_for(catalog.get_exam("demo-100"))[0]["options"]))
+        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"key": key}, content_type="application/json").status_code, 403)
+        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"options": {"solutions": True}}, content_type="application/json").status_code, 403)
         self.assertEqual(queued_messages(), [])
+        self.login(self.admin)
+        response = self.client.post("/api/exams/demo-100/exports/", {"key": key}, content_type="application/json")
+        self.assertEqual((response.status_code, response.json()["state"]), (202, "building"))
+        self.assertEqual([message["key"] for message in queued_messages()], [key])
+        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"key": "0000000000000000"}, content_type="application/json").status_code, 400)
 
-    def test_only_admins_can_refresh_and_a_refresh_queues_every_standard_variant(self):
+    def test_file_names_say_what_the_pdf_contains(self):
+        self.assertEqual(exports.file_label(exports.normalize({})), "questions")
+        self.assertEqual(exports.file_label(exports.normalize({"solutions": True, "case_studies": "inline"})), "explained-cs-inline")
+
+    def test_only_admins_can_refresh_and_a_refresh_queues_every_variant(self):
         self.assertEqual(self.client.post("/api/exams/demo-100/exports/refresh/").status_code, 403)
         self.login(self.admin)
         self.mark_ready(self.standard_keys()["questions"], exports.normalize({}))
         response = self.client.post("/api/exams/demo-100/exports/refresh/")
         self.assertEqual(response.status_code, 202)
-        self.assertEqual(len(queued_messages()), 3)
-        self.assertTrue(self.client.get("/api/exams/demo-100/exports/").json()["can_refresh"])
+        self.assertEqual(len(queued_messages()), 6)
 
     def test_admin_overview_and_outdated_refresh(self):
         self.login(self.admin)
         key = self.standard_keys()["questions"]
         self.mark_ready(key, exports.normalize({}))
         overview = self.client.get("/api/admin/exports/").json()
-        self.assertEqual([(variant["id"], variant["state"]) for variant in overview[0]["variants"]], [("questions", "ready"), ("solutions", "missing"), ("explained", "missing")])
+        self.assertEqual(sorted(variant["state"] for variant in overview[0]["variants"]), ["missing"] * 5 + ["ready"])
         queued = self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json").json()["queued"]
-        self.assertEqual(queued, 2)
+        self.assertEqual(queued, 5)
         again = self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json").json()["queued"]
         self.assertEqual(again, 0)
+
+    def test_the_weekly_job_can_rebuild_everything(self):
+        self.logout()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
+        queued = self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json", **headers).json()["queued"]
+        self.assertEqual(queued, 6)
+
+    def test_every_content_change_marks_the_pdfs_outdated(self):
+        self.login(self.admin)
+        options = exports.normalize({})
+        key = exports.key_of(options)
+
+        def state():
+            return next(variant["state"] for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if variant["key"] == key)
+
+        for action in (
+            lambda: self.client.post("/api/questions/demo-100.2/verify/"),
+            lambda: self.add_question("demo-100", 99),
+            lambda: self.client.delete("/api/questions/demo-100.99/"),
+        ):
+            self.mark_ready(key, options)
+            self.assertEqual(state(), "ready")
+            action()
+            self.assertEqual(state(), "outdated")
 
     def test_service_token_reads_everything_and_may_only_request_outdated_exports(self):
         self.logout()

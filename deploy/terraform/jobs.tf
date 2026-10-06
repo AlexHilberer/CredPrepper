@@ -83,9 +83,9 @@ resource "azapi_resource" "worker" {
   depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
 }
 
-# Every night: queue a rebuild of the standard PDFs of exams that changed.
-resource "azurerm_container_app_job" "nightly" {
-  name                         = "job-certprepper-nightly-${local.suffix}"
+# Every Sunday: queue a rebuild of every PDF.
+resource "azurerm_container_app_job" "weekly" {
+  name                         = "job-certprepper-weekly-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
   container_app_environment_id = azurerm_container_app_environment.jobs.id
@@ -110,16 +110,16 @@ resource "azurerm_container_app_job" "nightly" {
   }
 
   schedule_trigger_config {
-    cron_expression          = "0 2 * * *"
+    cron_expression          = "0 2 * * 0"
     parallelism              = 1
     replica_completion_count = 1
   }
 
   template {
     container {
-      name    = "nightly"
+      name    = "weekly"
       image   = "${azurerm_container_registry.main.login_server}/certprepper-exporter:${var.image_tag}"
-      command = ["python", "-m", "app.nightly"]
+      command = ["python", "-m", "app.weekly"]
       cpu     = 0.25
       memory  = "0.5Gi"
 

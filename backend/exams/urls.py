@@ -21,7 +21,6 @@ urlpatterns = [
     path("exams/<slug:slug>/", views.ExamDetail.as_view()),
     path("exams/<slug:slug>/exports/", export_views.ExamExports.as_view()),
     path("exams/<slug:slug>/exports/refresh/", export_views.ExamExportRefresh.as_view()),
-    path("exams/<slug:slug>/exports/<str:key>/", export_views.ExportStatus.as_view()),
     path("admin/exports/", export_views.AdminExports.as_view()),
     path("admin/exports/refresh/", export_views.AdminExportsRefresh.as_view()),
     path("exams/<slug:slug>/questions/", question_views.ExamQuestionList.as_view()),

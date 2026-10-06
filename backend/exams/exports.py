@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from rest_framework.exceptions import ValidationError
 
-from .store import exports as export_store
+from .store import exports as export_store, questions
 from .store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
 DEFAULT_OPTIONS = {
@@ -82,14 +82,45 @@ def request_export(exam, options, force=False):
     return key, "building"
 
 
-def variant_status(exam, variant):
+def kinds_of(exam):
+    """Which panel kinds the exam has questions for; exams stored before the counts carried them are scanned once."""
+    if all(kind in exam.counts for kind in PANEL_KINDS):
+        return {kind: exam.counts[kind] > 0 for kind in PANEL_KINDS}
+    found = {row["panel_kind"] for row in questions.scan(exam.slug)}
+    return {kind: kind in found for kind in PANEL_KINDS}
+
+
+def variants_for(exam):
+    """Every PDF an exam offers: each content variant, crossed with the placements of the panel kinds the exam actually has."""
+    kinds = kinds_of(exam)
+    case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
+    scenarios = ["inline", "appendix"] if kinds["scenario"] else [None]
+    variants = []
+    for base in STANDARD_VARIANTS:
+        for case_study in case_studies:
+            for scenario in scenarios:
+                options = {**base["options"], **({"case_studies": case_study} if case_study else {}), **({"scenarios": scenario} if scenario else {})}
+                variants.append({"content": base["id"], "label": base["label"], "case_studies": case_study, "scenarios": scenario, "options": options})
+    return variants
+
+
+def file_label(options):
+    """Short name of a PDF for its download filename."""
+    content = "explained" if options["explanations"] else "solutions" if options["solutions"] else "questions"
+    placements = [f"{short}-{options[name]}" for name, short in (("case_studies", "cs"), ("scenarios", "sc")) if options[name] != DEFAULT_OPTIONS[name]]
+    return "-".join([content, *placements])
+
+
+def variant_status(exam, variant, records=None):
+    """`records` (from `export_store.all_exports`) saves one lookup per variant when many exams are listed."""
     options = normalize(variant["options"])
     key = key_of(options)
-    record = export_store.get_export(exam.slug, key)
+    record = export_store.get_export(exam.slug, key) if records is None else records.get((exam.slug, key))
     state = state_of(exam, record)
     has_file = bool(record and record.generated_at)
     return {
-        "id": variant["id"], "label": variant["label"], "key": key, "state": state, "options": options,
+        "id": key, "content": variant["content"], "label": variant["label"], "case_studies": variant["case_studies"], "scenarios": variant["scenarios"],
+        "key": key, "state": state, "options": options,
         "generated_at": record.generated_at if has_file else None, "size": record.size if has_file else 0,
         "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
     }

@@ -2,7 +2,7 @@ from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 
 from .clients import table
 from .documents import decode, encode
-from .records import STATUS_UNVERIFIED, STATUS_VERIFIED, Question
+from .records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
 
 QUESTIONS = "questions"
 BATCH_SIZE = 100
@@ -102,4 +102,5 @@ def next_number(exam_slug):
 
 
 def counts_of(rows):
-    return {"questions": len(rows), STATUS_VERIFIED: sum(row["status"] == STATUS_VERIFIED for row in rows), STATUS_UNVERIFIED: sum(row["status"] == STATUS_UNVERIFIED for row in rows)}
+    kinds = {kind: sum(row["panel_kind"] == kind for row in rows) for kind in PANEL_KINDS}
+    return {"questions": len(rows), STATUS_VERIFIED: sum(row["status"] == STATUS_VERIFIED for row in rows), STATUS_UNVERIFIED: sum(row["status"] == STATUS_UNVERIFIED for row in rows), **kinds}

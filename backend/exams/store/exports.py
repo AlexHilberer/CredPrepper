@@ -4,7 +4,7 @@ from azure.core.exceptions import ResourceNotFoundError
 
 from .catalog import get_record, list_records
 from .clients import queue, table
-from .documents import encode
+from .documents import decode, encode
 from .records import ExportRecord
 
 EXPORTS = "exports"
@@ -17,6 +17,13 @@ def get_export(exam_slug, key):
 
 def list_exports(exam_slug):
     return list_records(EXPORTS, exam_slug, ExportRecord)
+
+
+def all_exports():
+    """Every export record, keyed by (exam, key), in one query."""
+    rows = table(EXPORTS).query_entities("PartitionKey ne ''")
+    records = [ExportRecord.from_dict(decode(row)) for row in rows]
+    return {(record.exam, record.key): record for record in records}
 
 
 def save_export(record):
