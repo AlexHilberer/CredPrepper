@@ -16,8 +16,14 @@
   background: transparent; color: var(--color-text-muted); font: 0.8rem var(--font-mono); cursor: pointer;
 }
 .exam-nav-item.is-done { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); }
+.exam-nav-item.is-locked { opacity: 0.45; }
+.exam-nav-item:disabled { cursor: not-allowed; opacity: 0.45; }
 .exam-nav-item.is-current { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary, #fff); }
 
 .exam-verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 24px; }
 .exam-verdict .hint { margin: 0; }
 .exam-score { font: 600 2rem/1.2 var(--font-mono); letter-spacing: -0.02em; }
+
+.scenario-warning { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; border-left: 3px solid var(--color-danger); }
+.scenario-warning p { margin: 0; }
+.scenario-warning .exam-actions { margin: 4px 0 0; }

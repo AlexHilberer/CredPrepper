@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMinutes, formatClock, groupLabel, isPassed, maxPoints, needsSelfCheck, remainingSeconds, scoreExam, scoreQuestion, weightsBody } from './examMode.js';
+import { stepBackTarget, answerState, defaultMinutes, formatClock, groupLabel, isPassed, lockAfterLeaving, maxPoints, needsSelfCheck, reachableIndexes, remainingSeconds, scoreExam, scoreQuestion, weightsBody } from './examMode.js';
 
 const dragDrop = { number: 1, type: 'drag_drop', area: 'Compute', payload: { slots: [{ id: 'a', answer: 'x' }, { id: 'b', answer: 'y' }, { id: 'c', answer: 'z' }] } };
 const choice = { number: 2, type: 'multiple_choice', area: 'Compute', payload: { answers: ['A', 'C'] } };
@@ -89,5 +89,51 @@ describe('setup helpers', () => {
   it('asks for a self check only when reveal questions are in the exam', () => {
     expect(needsSelfCheck([choice, reveal])).toBe(true);
     expect(needsSelfCheck([choice])).toBe(false);
+  });
+});
+
+describe('the scenario lock', () => {
+  const ordinary = number => ({ number, type: 'multiple_choice', payload: { answers: ['A'] } });
+  const scenario = number => ({ number, type: 'multiple_choice', panel: { kind: 'scenario' }, payload: { answers: ['A'] } });
+  const questions = [ordinary(1), ordinary(2), scenario(10), scenario(11), scenario(12)];
+
+  it('locks a scenario question once it is left, and only those', () => {
+    expect(lockAfterLeaving([], questions[2])).toEqual([10]);
+    expect(lockAfterLeaving([10], questions[2])).toEqual([10]);
+    expect(lockAfterLeaving([], questions[0])).toEqual([]);
+  });
+
+  it('lets ordinary questions be revisited and opens scenario questions one at a time', () => {
+    expect([...reachableIndexes(questions, [], 0)]).toEqual([0, 1, 2]);
+    expect([...reachableIndexes(questions, [], 1)]).toEqual([0, 1, 2]);
+  });
+
+  it('never goes back to a scenario question that was left', () => {
+    expect([...reachableIndexes(questions, [], 2)]).toEqual([0, 1, 2, 3]);
+    expect([...reachableIndexes(questions, [10], 3)]).toEqual([0, 1, 3, 4]);
+    expect([...reachableIndexes(questions, [10, 11], 4)]).toEqual([0, 1, 4]);
+    expect([...reachableIndexes(questions, [10, 11, 12], 4)]).toEqual([0, 1]);
+  });
+
+  it('cannot skip ahead past an unanswered scenario question', () => {
+    expect(reachableIndexes(questions, [], 0).has(4)).toBe(false);
+    expect(reachableIndexes(questions, [], 0).has(3)).toBe(false);
+  });
+
+  it('describes each question for the overview', () => {
+    expect(answerState(ordinary(1), [], false)).toBe('open');
+    expect(answerState(ordinary(1), ['A'], false)).toBe('answered');
+    expect(answerState({ type: 'answer_reveal' }, {}, false)).toBe('selfcheck');
+    expect(answerState(scenario(10), ['A'], true)).toBe('locked');
+  });
+
+  it('does not lock a scenario question that was only announced, never shown', () => {
+    expect(lockAfterLeaving([], questions[2], false)).toEqual([]);
+    expect([...reachableIndexes(questions, [], 2, false)]).toEqual([0, 1, 2]);
+  });
+
+  it('steps back from the scenario warning to the closest ordinary question', () => {
+    expect(stepBackTarget(questions, 2)).toBe(1);
+    expect(stepBackTarget([scenario(1), scenario(2)], 1)).toBe(-1);
   });
 });

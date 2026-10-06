@@ -5,10 +5,12 @@ import { useAuth } from '../auth.jsx';
 import ExamQuestion from '../components/exam/ExamQuestion.jsx';
 import ExamResult from '../components/exam/ExamResult.jsx';
 import ExamSetup from '../components/exam/ExamSetup.jsx';
+import Overview from '../components/exam/Overview.jsx';
+import ScenarioWarning from '../components/exam/ScenarioWarning.jsx';
 import QuestionNav from '../components/exam/QuestionNav.jsx';
 import SelfCheck from '../components/exam/SelfCheck.jsx';
 import Status from '../components/Status.jsx';
-import { formatClock, needsSelfCheck, remainingSeconds, scoreExam } from '../examMode.js';
+import { formatClock, isScenario, lockAfterLeaving, needsSelfCheck, reachableIndexes, remainingSeconds, scoreExam, stepBackTarget } from '../examMode.js';
 import { clearSession, loadSession, saveSession } from '../examSession.js';
 import { emptyResponse, isAnswered } from '../grading.js';
 import useFetch from '../hooks/useFetch.js';
@@ -19,7 +21,10 @@ export default function ExamMode() {
   const { providerSlug, examSlug } = useParams();
   const { user } = useAuth();
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
-  const [session, setSession] = useState(() => loadSession(user.id, examSlug));
+  const [session, setSession] = useState(() => {
+    const saved = loadSession(user.id, examSlug);
+    return saved ? { locked: [], ...saved } : null;
+  });
   const [now, setNow] = useState(Date.now());
   const isAttemptSaved = useRef(false);
   const phase = session?.phase;
@@ -30,15 +35,17 @@ export default function ExamMode() {
     else clearSession(user.id, examSlug);
   }, [session]);
 
+  const isShown = state => !isScenario(state.questions[state.index]) || state.scenarioAcknowledged;
+
   function finish(reason) {
     setSession(current => {
-      if (current.phase !== 'running') return current;
-      return { ...current, phase: needsSelfCheck(current.questions) ? 'selfcheck' : 'result', finishedBy: reason, usedSeconds: current.limit - remainingSeconds(current.deadline) };
+      if (current.phase !== 'running' && current.phase !== 'overview') return current;
+      return { ...current, locked: lockAfterLeaving(current.locked, current.questions[current.index], isShown(current)), phase: needsSelfCheck(current.questions) ? 'selfcheck' : 'result', finishedBy: reason, usedSeconds: current.limit - remainingSeconds(current.deadline) };
     });
   }
 
   useEffect(() => {
-    if (phase !== 'running') return undefined;
+    if (phase !== 'running' && phase !== 'overview') return undefined;
     function tick() {
       setNow(Date.now());
       if (remainingSeconds(session.deadline) === 0) finish('time_up');
@@ -65,8 +72,30 @@ export default function ExamMode() {
   function start(response, limit) {
     isAttemptSaved.current = false;
     setSession({
-      phase: 'running', questions: response.questions, responses: {}, selfGrades: {}, index: 0,
+      phase: 'running', questions: response.questions, responses: {}, selfGrades: {}, locked: [], scenarioAcknowledged: false, index: 0,
       deadline: Date.now() + limit * 1000, limit, passPercent: response.pass_percent,
+    });
+  }
+
+  function go(target) {
+    setSession(current => {
+      if (target === current.index || !reachableIndexes(current.questions, current.locked, current.index, isShown(current)).has(target)) return current;
+      return { ...current, locked: lockAfterLeaving(current.locked, current.questions[current.index], isShown(current)), index: target };
+    });
+  }
+
+  function openOverview() {
+    setSession(current => ({ ...current, locked: lockAfterLeaving(current.locked, current.questions[current.index], isShown(current)), phase: 'overview' }));
+  }
+
+  function openFromOverview(index) {
+    setSession(current => (reachableIndexes(current.questions, current.locked, current.index).has(index) ? { ...current, phase: 'running', index } : current));
+  }
+
+  function backFromOverview() {
+    setSession(current => {
+      const reachable = [...reachableIndexes(current.questions, current.locked, current.index, true)];
+      return reachable.length ? { ...current, phase: 'running', index: reachable.includes(current.index) ? current.index : reachable[0] } : current;
     });
   }
 
@@ -85,24 +114,48 @@ export default function ExamMode() {
     </nav>
   );
 
-  if (phase === 'running') {
+  if (phase === 'running' || phase === 'overview') {
     const remaining = remainingSeconds(session.deadline, now);
+    const reachable = reachableIndexes(session.questions, session.locked, session.index, isShown(session));
+    const clock = <span className={`exam-clock ${remaining <= LOW_TIME_SECONDS ? 'is-low' : ''}`} role="timer" aria-label="Time left">{formatClock(remaining)}</span>;
+    if (phase === 'overview') {
+      return (
+        <>
+          <div className="runner-controls exam-bar"><span>Overview</span>{clock}</div>
+          <Overview questions={session.questions} responses={session.responses} locked={session.locked} reachable={reachable} onOpen={openFromOverview} onBack={backFromOverview} onFinish={requestFinish} />
+        </>
+      );
+    }
     const question = session.questions[session.index];
+    const isLast = session.index === session.questions.length - 1;
     const answered = session.questions.filter(item => item.type !== 'answer_reveal' && isAnswered(item, session.responses[item.number] ?? emptyResponse(item))).length;
     return (
       <>
         <div className="runner-controls exam-bar">
           <span>Question {session.index + 1} of {session.questions.length} · {answered} answered</span>
-          <span className={`exam-clock ${remaining <= LOW_TIME_SECONDS ? 'is-low' : ''}`} role="timer" aria-label="Time left">{formatClock(remaining)}</span>
+          {clock}
           <button type="button" className="button button-text" onClick={abandon}>Abandon</button>
-          <button type="button" className="button button-primary" onClick={requestFinish}>Finish exam</button>
+          <button type="button" className="button button-text" onClick={openOverview}>Overview</button>
         </div>
-        <ExamQuestion key={question.number} question={question} response={session.responses[question.number] ?? emptyResponse(question)} onChange={next => answer(question, next)} index={session.index} total={session.questions.length} />
+        {isScenario(question) && !session.scenarioAcknowledged && (
+          <ScenarioWarning
+            onContinue={() => update({ scenarioAcknowledged: true })}
+            onStepBack={stepBackTarget(session.questions, session.index) >= 0 ? () => go(stepBackTarget(session.questions, session.index)) : undefined}
+          />
+        )}
+        {(!isScenario(question) || session.scenarioAcknowledged) && (
+          <>
+            {isScenario(question) && <p className="note" role="note">Scenario question: once you leave it you cannot come back to it.</p>}
+            <ExamQuestion key={question.number} question={question} response={session.responses[question.number] ?? emptyResponse(question)} onChange={next => answer(question, next)} index={session.index} total={session.questions.length} />
+          </>
+        )}
         <div className="exam-actions exam-steps">
-          <button type="button" className="button button-text" disabled={session.index === 0} onClick={() => update({ index: session.index - 1 })}>Previous</button>
-          <button type="button" className="button button-primary" disabled={session.index === session.questions.length - 1} onClick={() => update({ index: session.index + 1 })}>Next</button>
+          <button type="button" className="button button-text" disabled={!reachable.has(session.index - 1)} onClick={() => go(session.index - 1)}>Previous</button>
+          {isLast
+            ? <button type="button" className="button button-primary" onClick={openOverview}>Finish exam</button>
+            : <button type="button" className="button button-primary" disabled={!reachable.has(session.index + 1)} onClick={() => go(session.index + 1)}>Next</button>}
         </div>
-        <QuestionNav questions={session.questions} responses={session.responses} current={session.index} onGo={index => update({ index })} />
+        <QuestionNav questions={session.questions} responses={session.responses} locked={session.locked} reachable={reachable} current={session.index} onGo={go} />
       </>
     );
   }

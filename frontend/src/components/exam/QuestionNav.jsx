@@ -1,12 +1,20 @@
-import { isAnswered } from '../../grading.js';
+import { answerState } from '../../examMode.js';
+import { emptyResponse } from '../../grading.js';
 
-export default function QuestionNav({ questions, responses, current, onGo }) {
+export default function QuestionNav({ questions, responses, locked, reachable, current, onGo }) {
   return (
     <nav className="exam-nav" aria-label="Questions">
       {questions.map((question, index) => {
-        const isDone = question.type !== 'answer_reveal' && isAnswered(question, responses[question.number] ?? (question.type === 'multiple_choice' ? [] : {}));
+        const state = answerState(question, responses[question.number] ?? emptyResponse(question), locked.includes(question.number));
         return (
-          <button key={question.number} type="button" className={`exam-nav-item ${index === current ? 'is-current' : ''} ${isDone ? 'is-done' : ''}`} onClick={() => onGo(index)} aria-label={`Question ${index + 1}${isDone ? ', answered' : ''}`}>
+          <button
+            key={question.number}
+            type="button"
+            className={`exam-nav-item ${index === current ? 'is-current' : ''} ${state === 'answered' ? 'is-done' : ''} ${state === 'locked' ? 'is-locked' : ''}`}
+            disabled={!reachable.has(index)}
+            onClick={() => onGo(index)}
+            aria-label={`Question ${index + 1}${state === 'answered' ? ', answered' : state === 'locked' ? ', locked' : ''}`}
+          >
             {index + 1}
           </button>
         );

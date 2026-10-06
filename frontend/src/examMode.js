@@ -1,4 +1,4 @@
-import { emptyResponse, expectedAnswers, gradeQuestion } from './grading.js';
+import { emptyResponse, expectedAnswers, gradeQuestion, isAnswered } from './grading.js';
 
 export const DEFAULT_QUESTIONS = 60;
 export const MINUTES_PER_QUESTION = 1.5;
@@ -68,3 +68,29 @@ export function weightsBody(inputs) {
 }
 
 export const needsSelfCheck = questions => questions.some(question => question.type === 'answer_reveal');
+
+export const isScenario = question => question.panel?.kind === 'scenario';
+
+/** Leaving a scenario question locks it for good: the same scenario comes back with another proposed solution, so there is no review. */
+export function lockAfterLeaving(locked, question, hasSeenIt = true) {
+  return hasSeenIt && isScenario(question) && !locked.includes(question.number) ? [...locked, question.number] : locked;
+}
+
+/** Indexes the examinee may open: every ordinary question, and of the scenario questions only the next one that is not locked. */
+export function reachableIndexes(questions, locked, current, hasSeenCurrent = true) {
+  const afterLeaving = lockAfterLeaving(locked, questions[current], hasSeenCurrent);
+  const next = questions.findIndex(question => isScenario(question) && !afterLeaving.includes(question.number));
+  const isOpenNow = index => index === current && !locked.includes(questions[index].number);
+  return new Set(questions.flatMap((question, index) => (!isScenario(question) || index === next || isOpenNow(index) ? [index] : [])));
+}
+
+export function answerState(question, response, isLocked) {
+  if (isLocked) return 'locked';
+  if (question.type === 'answer_reveal') return 'selfcheck';
+  return isAnswered(question, response) ? 'answered' : 'open';
+}
+
+/** The ordinary question to step back to from the scenario warning, if there is one. */
+export function stepBackTarget(questions, current) {
+  return questions.findLastIndex((question, index) => index < current && !isScenario(question));
+}
