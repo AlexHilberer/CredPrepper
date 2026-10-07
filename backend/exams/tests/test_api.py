@@ -11,7 +11,7 @@ class ApiTests(StorageTestCase):
         self.login(self.make_user("tester"))
 
     def test_health(self):
-        self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok"})
+        self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok", "build": "dev"})
 
     def test_providers_include_exam_count(self):
         self.assertEqual(self.client.get("/api/providers/").json(), [{"slug": "microsoft", "name": "Microsoft", "website_url": "", "logo_url": None, "exam_count": 1, "question_count": 3}])

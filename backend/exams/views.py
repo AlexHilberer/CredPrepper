@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from django.conf import settings
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -10,6 +13,15 @@ from .serializers import exam_detail, exam_summary, exam_with_provider, provider
 from .store import catalog, files, questions
 
 
+def read_build_id():
+    """The id `deploy.sh api` writes into the package, so a deployment can check which build is live."""
+    path = Path(settings.BASE_DIR) / "build_id"
+    return path.read_text().strip() if path.exists() else "dev"
+
+
+BUILD_ID = read_build_id()
+
+
 def load_exam(slug):
     exam = catalog.get_exam(slug)
     if exam is None:
@@ -20,7 +32,7 @@ def load_exam(slug):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
-    return Response({"status": "ok"})
+    return Response({"status": "ok", "build": BUILD_ID})
 
 
 class ProviderList(AdminOnlyForWrites, APIView):

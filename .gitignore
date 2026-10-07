@@ -11,3 +11,4 @@ deploy/terraform/.terraform/
 deploy/terraform/*.tfstate*
 deploy/terraform/terraform.tfvars
 deploy/terraform/tfplan
+build_id

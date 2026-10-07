@@ -26,15 +26,31 @@ up() {
 }
 
 api() {
-  local archive_dir archive
+  local archive_dir archive build_id site
   archive_dir="$(mktemp -d)"
   archive="$archive_dir/api.zip"
+  build_id="$(date +%Y%m%d%H%M%S)"
+  site="$(output site_url)"
   (cd backend && zip -qr "$archive" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
-  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed; `frontend` verifies through the site.
+  echo "$build_id" > "$archive_dir/build_id"
+  (cd "$archive_dir" && zip -q "$archive" build_id)
+  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed; the live build id is the real check.
   az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$archive" --build-remote true \
-    || echo "The CLI could not confirm the deployment itself; checking through the site next." >&2
-  rm -f "$archive"
-  rmdir "$archive_dir"
+    || echo "The CLI could not confirm the deployment itself; checking the live build next." >&2
+  rm -rf "$archive_dir"
+  for attempt in {1..40}; do
+    if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
+      echo "The Function is running build $build_id."
+      return
+    fi
+    if [ "$attempt" = 20 ]; then
+      echo "Still the old build; restarting the Function app." >&2
+      az functionapp restart --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" >/dev/null
+    fi
+    sleep 15
+  done
+  echo "The Function did not switch to build $build_id." >&2
+  return 1
 }
 
 frontend() {
