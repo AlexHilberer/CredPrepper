@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const SLOW_START_MS = 4000;
+const SLOW_START_MS = 15000;
 
 export default function Status({ isLoading, error }) {
   const [isSlow, setIsSlow] = useState(false);

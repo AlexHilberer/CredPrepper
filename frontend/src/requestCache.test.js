@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { createCache, invalidates, isCacheable } from './requestCache.js';
+
+describe('isCacheable', () => {
+  it('covers the stable reads', () => {
+    for (const path of ['/api/providers/', '/api/providers/microsoft/exams/', '/api/exams/', '/api/exams/az-900/', '/api/exams/az-900/?verified_only=1', '/api/exams/az-900/questions/?page=2&page_size=10&area=3']) {
+      expect(isCacheable(path), path).toBe(true);
+    }
+  });
+
+  it('leaves user-specific, admin and fast-changing reads alone', () => {
+    for (const path of ['/api/auth/me/', '/api/auth/config/', '/api/review/?kind=problems', '/api/admin/stats/', '/api/users/', '/api/exams/az-900/exports/', '/api/exams/az-900/progress/?size=5', '/api/exams/az-900/attempts/', '/api/exams/az-900/areas/', '/api/questions/az-900.1/']) {
+      expect(isCacheable(path), path).toBe(false);
+    }
+  });
+});
+
+describe('invalidates', () => {
+  it('drops the cache for writes that change shared content', () => {
+    expect(invalidates('/api/questions/az-900.1/', 'PATCH')).toBe(true);
+    expect(invalidates('/api/questions/az-900.1/verify/', 'POST')).toBe(true);
+    expect(invalidates('/api/exams/az-900/', 'PATCH')).toBe(true);
+    expect(invalidates('/api/exams/az-900/areas/', 'PUT')).toBe(true);
+    expect(invalidates('/api/providers/', 'POST')).toBe(true);
+    expect(invalidates('/api/auth/login/', 'POST')).toBe(true);
+    expect(invalidates('/api/auth/logout/', 'POST')).toBe(true);
+  });
+
+  it('keeps it for reads and for writes that change nothing it holds', () => {
+    expect(invalidates('/api/exams/az-900/', 'GET')).toBe(false);
+    expect(invalidates('/api/exams/az-900/progress/', 'PUT')).toBe(false);
+    expect(invalidates('/api/exams/az-900/attempts/', 'POST')).toBe(false);
+    expect(invalidates('/api/exams/az-900/exam/', 'POST')).toBe(false);
+    expect(invalidates('/api/exams/az-900/exports/', 'POST')).toBe(false);
+    expect(invalidates('/api/auth/preferences/', 'PATCH')).toBe(false);
+  });
+});
+
+describe('createCache', () => {
+  it('returns what was stored, as a copy', () => {
+    const cache = createCache();
+    cache.set('/api/exams/', [{ code: 'AZ-900' }]);
+    const first = cache.get('/api/exams/');
+    first[0].code = 'changed';
+    expect(cache.get('/api/exams/')).toEqual([{ code: 'AZ-900' }]);
+    expect(cache.get('/api/exams/other/')).toBeUndefined();
+  });
+
+  it('forgets entries after the time to live and on clear', () => {
+    let time = 0;
+    const cache = createCache({ ttl: 1000, now: () => time });
+    cache.set('/a', 1);
+    time = 999;
+    expect(cache.get('/a')).toBe(1);
+    time = 1001;
+    expect(cache.get('/a')).toBeUndefined();
+    cache.set('/b', 2);
+    cache.clear();
+    expect(cache.get('/b')).toBeUndefined();
+  });
+});

@@ -1,4 +1,7 @@
+import { createCache, invalidates, isCacheable } from './requestCache.js';
+
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
+const cache = createCache();
 
 function csrfToken() {
   return document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='))?.split('=')[1] ?? '';
@@ -11,6 +14,8 @@ function fieldErrors(data) {
 }
 
 async function request(path, { method = 'GET', body } = {}) {
+  const cached = method === 'GET' && isCacheable(path) ? cache.get(path) : undefined;
+  if (cached !== undefined) return cached;
   const isForm = body instanceof FormData;
   const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
   const response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
@@ -22,7 +27,10 @@ async function request(path, { method = 'GET', body } = {}) {
     error.fields = fields;
     throw error;
   }
-  return response.status === 204 ? null : response.json();
+  if (invalidates(path, method)) cache.clear();
+  const data = response.status === 204 ? null : await response.json();
+  if (method === 'GET' && isCacheable(path)) cache.set(path, data);
+  return data;
 }
 
 export const api = {
