@@ -115,25 +115,52 @@ class QuestionVerify(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug), permissions))
 
 
+REVIEW_KINDS = ("unverified", "problems")
+PROBLEM_LABELS = {"no_area": "No area"}
+
+
+def problems_of(row):
+    """The problems a question (light row) has; add new kinds here and to `PROBLEM_LABELS`."""
+    return [problem for problem, is_present in (("no_area", row["area_id"] == 0),) if is_present]
+
+
+def problem_rows(exams):
+    """Light rows of questions with a problem in the given exams; each kind narrows the table query itself."""
+    rows = questions.scan(None, "area_id eq @area", {"area": 0})
+    return [row for row in rows if row["exam"] in exams]
+
+
 class ReviewList(APIView):
-    """Unverified questions of the exams the user maintains, oldest first."""
+    """Questions that need work in the exams the user maintains: `kind=unverified` (oldest first) or `kind=problems` (such as no area)."""
 
     def get(self, request):
         permissions = Permissions(request.user)
         if not permissions.is_admin and not permissions.maintained_slugs:
             raise PermissionDenied("Only maintainers can review questions.")
+        kind = request.query_params.get("kind", "unverified")
+        if kind not in REVIEW_KINDS:
+            raise ValidationError({"kind": f"Choose one of {list(REVIEW_KINDS)}."})
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
-        rows = [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})]
+        found = {
+            "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
+            "problems": problem_rows(exams),
+        }
+        rows = found[kind]
         counts = {}
         for row in rows:
             counts[row["exam"]] = counts.get(row["exam"], 0) + 1
         wanted = request.query_params.get("exam")
-        shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=lambda row: (row["created_at"], row["exam"], row["number"]))
+        order = (lambda row: (row["created_at"], row["exam"], row["number"])) if kind == "unverified" else (lambda row: (exams[row["exam"]].code, row["number"]))
+        shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=order)
         envelope, page_rows = paginate(request, shown)
         full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
         panels = {slug: panels_of(slug) for slug in {row["exam"] for row in page_rows}}
         results = []
         for row in page_rows:
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
-            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider})
-        return Response({**envelope, "results": results, "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug]} for slug in sorted(counts, key=lambda slug: exams[slug].code)]})
+            problems = [{"id": problem, "label": PROBLEM_LABELS[problem]} for problem in problems_of(row)]
+            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems})
+        return Response({
+            **envelope, "results": results, "kind": kind, "kinds": {name: len(items) for name, items in found.items()},
+            "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug], "areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} for slug in sorted(counts, key=lambda slug: exams[slug].code)],
+        })

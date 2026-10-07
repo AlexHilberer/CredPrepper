@@ -94,3 +94,14 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 }
 .catalog-savebar > span { margin-right: auto; font-weight: 600; }
 .user-login { display: block; color: var(--color-text-muted); font: 400 0.75rem var(--font); }
+
+.area-edit-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.area-edit-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.area-edit-list .editor-input { flex: 1 1 260px; }
+
+.review-tabs { margin: 0 0 12px; }
+.review-tabs button { padding: 5px 14px; border: none; border-radius: 999px; background: transparent; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; }
+.review-tabs button.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
+[data-theme='light'] .review-tabs button.is-active { background: var(--color-surface); color: var(--color-text); }
+.area-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.review-labels { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }

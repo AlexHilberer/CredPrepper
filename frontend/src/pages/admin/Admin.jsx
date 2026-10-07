@@ -4,6 +4,7 @@ import { api } from '../../api.js';
 import Status from '../../components/Status.jsx';
 import useFetch from '../../hooks/useFetch.js';
 import ActivityChart from './ActivityChart.jsx';
+import AreasManager from './AreasManager.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import UsersTable from './UsersTable.jsx';
@@ -83,6 +84,7 @@ export default function Admin() {
       )}
       <ExportsManager />
       <CatalogManager onChanged={() => setVersion(current => current + 1)} />
+      <AreasManager onChanged={() => setVersion(current => current + 1)} />
       <UsersTable examsVersion={version} />
     </>
   );

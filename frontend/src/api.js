@@ -48,13 +48,16 @@ export const api = {
   verifyQuestion: id => request(`/api/questions/${id}/verify/`, { method: 'POST' }),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
-  review: ({ exam, page }) => request(`/api/review/?${new URLSearchParams({ page, page_size: 10, ...(exam ? { exam } : {}) })}`),
+  review: ({ kind, exam, page }) => request(`/api/review/?${new URLSearchParams({ kind, page, page_size: 10, ...(exam ? { exam } : {}) })}`),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   uploadImage: file => {
     const form = new FormData();
     form.append('image', file);
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  examAreas: examSlug => request(`/api/exams/${examSlug}/areas/`),
+  saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),
+  setQuestionArea: (examSlug, number, areaId) => request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),
   progress: (examSlug, { size, verifiedOnly }) => request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
   saveProgress: (examSlug, number, result) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total } }),
   resetProgress: examSlug => request(`/api/exams/${examSlug}/progress/`, { method: 'DELETE' }),
