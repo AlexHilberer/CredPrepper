@@ -74,7 +74,7 @@ export const api = {
   saveAttempt: (examSlug, body) => request(`/api/exams/${examSlug}/attempts/`, { method: 'POST', body }),
   deleteAttempt: (examSlug, attemptId) => request(`/api/exams/${examSlug}/attempts/${attemptId}/`, { method: 'DELETE' }),
   clearAttempts: examSlug => request(`/api/exams/${examSlug}/attempts/`, { method: 'DELETE' }),
-  exportList: examSlug => request(`/api/exams/${examSlug}/exports/`),
+  exportList: (examSlug, { unverified = false } = {}) => request(`/api/exams/${examSlug}/exports/${unverified ? '?unverified=1' : ''}`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
   rebuildExports: examSlug => request(`/api/exams/${examSlug}/exports/refresh/`, { method: 'POST' }),
   adminExports: () => request('/api/admin/exports/'),

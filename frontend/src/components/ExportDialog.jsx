@@ -35,15 +35,26 @@ function Placement({ title, name, value, onChange }) {
 }
 
 export default function ExportDialog({ exam, onClose }) {
-  const [choice, setChoice] = useState({ solutions: false, explanations: true, caseStudies: 'appendix', scenarios: 'inline' });
+  const [choice, setChoice] = useState({ solutions: false, explanations: true, unverified: false, caseStudies: 'appendix', scenarios: 'inline' });
+  const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
-  const list = useFetch(() => api.exportList(exam.slug), [exam.slug, version]);
+  const list = useFetch(() => api.exportList(exam.slug, { unverified: choice.unverified }), [exam.slug, choice.unverified, version]);
   const variants = list.data?.variants ?? [];
   const hasCaseStudies = variants.some(variant => variant.case_studies);
   const hasScenarios = variants.some(variant => variant.scenarios);
   const selected = findVariant(variants, choice);
   const isBuilding = variants.some(variant => variant.state === 'building');
   const update = patch => setChoice(current => ({ ...current, ...patch }));
+
+  async function build() {
+    setError(null);
+    try {
+      await api.buildExport(exam.slug, selected.key);
+      setVersion(current => current + 1);
+    } catch (buildError) {
+      setError(buildError.message);
+    }
+  }
 
   useEffect(() => {
     if (!isBuilding) return undefined;
@@ -57,7 +68,9 @@ export default function ExportDialog({ exam, onClose }) {
         <div className="export-toggles">
           <Toggle checked={choice.solutions} onChange={solutions => update({ solutions })}>Include solutions</Toggle>
           <Toggle checked={choice.explanations && choice.solutions} onChange={explanations => update({ explanations })} disabled={!choice.solutions}>…with explanations</Toggle>
+          <Toggle checked={choice.unverified} onChange={unverified => update({ unverified })}>Include unverified questions</Toggle>
         </div>
+        {choice.unverified && <p className="note">PDFs with unverified questions are not built ahead of time. They are built when you ask, which can take a while (usually a few minutes), and are kept for the next time. You can close this window; the PDF will be here when it is ready.</p>}
         {(hasCaseStudies || hasScenarios) && (
           <div className="export-choices">
             {hasCaseStudies && <Placement title="Case studies" name="export-case-studies" value={choice.caseStudies} onChange={caseStudies => update({ caseStudies })} />}
@@ -68,14 +81,18 @@ export default function ExportDialog({ exam, onClose }) {
       </div>
       <footer className="dialog-footer">
         <span className="export-count" role="status">
-          {!list.data ? 'Checking the PDFs…' : !selected ? 'This combination is not offered.' : selected.url
-            ? <><span className={`chip chip-${CHIP[selected.state] ?? 'muted'}`}>{STATE_LABELS[selected.state]}</span> {describeTime(selected.generated_at)}</>
-            : 'This PDF has not been built yet. Ask an admin to build it.'}
+          {error ? <span className="field-error">{error}</span>
+            : !list.data ? 'Checking the PDFs…' : !selected ? 'This combination is not offered.'
+              : selected.state === 'building' ? 'Building this PDF… this can take a while. You can close this window.'
+                : selected.url ? <><span className={`chip chip-${CHIP[selected.state] ?? 'muted'}`}>{STATE_LABELS[selected.state]}</span> {describeTime(selected.generated_at)}</>
+                  : choice.unverified ? 'This PDF has not been built yet.' : 'This PDF has not been built yet. Ask an admin to build it.'}
         </span>
         <button type="button" className="button button-text" onClick={onClose}>Close</button>
-        {selected?.url
-          ? <a className="button button-primary" href={selected.url}>Download PDF</a>
-          : <button type="button" className="button button-primary" disabled>Download PDF</button>}
+        {selected?.url && <a className="button button-primary" href={selected.url}>Download PDF</a>}
+        {selected && choice.unverified && selected.state !== 'building' && (
+          <button type="button" className={`button ${selected.url ? 'button-text' : 'button-primary'}`} onClick={build}>{selected.url ? 'Rebuild' : 'Build this PDF'}</button>
+        )}
+        {!selected?.url && !(selected && choice.unverified && selected.state !== 'building') && <button type="button" className="button button-primary" disabled>{selected?.state === 'building' ? 'Building…' : 'Download PDF'}</button>}
       </footer>
     </Dialog>
   );

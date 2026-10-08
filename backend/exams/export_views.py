@@ -21,19 +21,22 @@ def status_of(exam, key, record):
 
 class ExamExports(APIView):
     def get(self, request, slug):
+        """The exam's PDFs; with `?unverified=1` the ones that also hold unverified questions (built on request)."""
         exam = load_exam(slug)
-        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.variants_for(exam)]})
+        return Response({"variants": [exports.variant_status(exam, variant) for variant in exports.variants_for(exam, request.query_params.get("unverified") == "1")]})
 
     def post(self, request, slug):
-        """Admins build or rebuild one of the exam's PDFs, named by its key."""
-        if not Permissions(request.user).is_admin:
-            raise PermissionDenied("Only admins can build PDFs.")
+        """Admins build or rebuild any of the exam's PDFs by key; everyone else may only ask for an unverified one."""
         exam = load_exam(slug)
+        is_admin = Permissions(request.user).is_admin
         key = request.data.get("key") if isinstance(request.data, dict) else None
-        variant = next((variant for variant in exports.variants_for(exam) if exports.key_of(exports.normalize(variant["options"])) == key), None)
+        allowed = [*exports.variants_for(exam, True), *(exports.variants_for(exam) if is_admin else [])]
+        variant = next((variant for variant in allowed if exports.key_of(exports.normalize(variant["options"])) == key), None)
         if variant is None:
+            if not is_admin and isinstance(key, str) and any(exports.key_of(exports.normalize(item["options"])) == key for item in exports.variants_for(exam)):
+                raise PermissionDenied("Only admins can build the ready-made PDFs.")
             raise ValidationError({"key": "Not one of this exam's PDFs."})
-        exports.request_export(exam, exports.normalize(variant["options"]), force=True)
+        exports.request_export(exam, exports.normalize(variant["options"]), force=is_admin)
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
 
 

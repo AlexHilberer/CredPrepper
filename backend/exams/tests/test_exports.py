@@ -83,20 +83,57 @@ class ExportApiTests(StorageTestCase):
         variant = self.client.get("/api/exams/demo-100/exports/").json()["variants"][0]
         self.assertEqual((variant["state"], bool(variant["url"])), ("outdated", True))
 
-    def test_users_cannot_build_and_admins_build_one_pdf(self):
-        key = exports.key_of(exports.normalize(exports.variants_for(catalog.get_exam("demo-100"))[0]["options"]))
-        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"key": key}, content_type="application/json").status_code, 403)
-        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"options": {"solutions": True}}, content_type="application/json").status_code, 403)
+    def post(self, body):
+        return self.client.post("/api/exams/demo-100/exports/", body, content_type="application/json")
+
+    def key_of(self, variant):
+        return exports.key_of(exports.normalize(variant["options"]))
+
+    def test_users_cannot_build_the_ready_made_pdfs_and_admins_can(self):
+        key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
+        self.assertEqual(self.post({"key": key}).status_code, 403)
+        self.assertEqual(self.post({"options": {"solutions": True}}).status_code, 400)
         self.assertEqual(queued_messages(), [])
         self.login(self.admin)
-        response = self.client.post("/api/exams/demo-100/exports/", {"key": key}, content_type="application/json")
+        response = self.post({"key": key})
         self.assertEqual((response.status_code, response.json()["state"]), (202, "building"))
         self.assertEqual([message["key"] for message in queued_messages()], [key])
-        self.assertEqual(self.client.post("/api/exams/demo-100/exports/", {"key": "0000000000000000"}, content_type="application/json").status_code, 400)
+        self.assertEqual(self.post({"key": "0000000000000000"}).status_code, 400)
+
+    def test_unverified_pdfs_are_listed_separately_and_anyone_may_ask_for_one(self):
+        exam = catalog.get_exam("demo-100")
+        listed = self.client.get("/api/exams/demo-100/exports/?unverified=1").json()["variants"]
+        self.assertEqual((len(listed), {variant["options"]["unverified"] for variant in listed}, {variant["state"] for variant in listed}), (6, {True}, {"missing"}))
+        self.assertFalse({variant["key"] for variant in listed} & {self.key_of(variant) for variant in exports.variants_for(exam)})
+        first = self.post({"key": listed[0]["key"]})
+        self.assertEqual((first.status_code, first.json()["state"]), (202, "building"))
+        self.post({"key": listed[0]["key"]})
+        messages = queued_messages()
+        self.assertEqual((len(messages), messages[0]["options"]["unverified"]), (1, True))
+        again = self.client.get("/api/exams/demo-100/exports/?unverified=1").json()["variants"]
+        self.assertEqual([variant["state"] for variant in again].count("building"), 1)
+
+    def test_an_outdated_unverified_pdf_is_rebuilt_on_request_and_a_ready_one_is_not(self):
+        exam = catalog.get_exam("demo-100")
+        variant = exports.variants_for(exam, True)[0]
+        options, key = exports.normalize(variant["options"]), self.key_of(variant)
+        self.mark_ready(key, options)
+        self.assertEqual(self.post({"key": key}).json()["state"], "ready")
+        self.assertEqual(queued_messages(), [])
+        self.change_question("demo-100", 1, stem="Reworded?")
+        self.assertEqual(self.post({"key": key}).json()["state"], "building")
+        self.assertEqual(len(queued_messages()), 1)
+
+    def test_the_ready_made_list_does_not_contain_unverified_pdfs_and_the_weekly_job_skips_them(self):
+        self.assertEqual({variant["options"]["unverified"] for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"]}, {False})
+        self.login(self.admin)
+        self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json")
+        self.assertEqual({message["options"]["unverified"] for message in queued_messages()}, {False})
 
     def test_file_names_say_what_the_pdf_contains(self):
         self.assertEqual(exports.file_label(exports.normalize({})), "questions")
         self.assertEqual(exports.file_label(exports.normalize({"solutions": True, "case_studies": "inline"})), "explained-cs-inline")
+        self.assertEqual(exports.file_label(exports.normalize({"unverified": True})), "questions-unverified")
 
     def test_only_admins_can_refresh_and_a_refresh_queues_every_variant(self):
         self.assertEqual(self.client.post("/api/exams/demo-100/exports/refresh/").status_code, 403)

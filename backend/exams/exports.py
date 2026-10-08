@@ -90,8 +90,10 @@ def kinds_of(exam):
     return {kind: kind in found for kind in PANEL_KINDS}
 
 
-def variants_for(exam):
-    """Every PDF an exam offers: each content variant, crossed with the placements of the panel kinds the exam actually has."""
+def variants_for(exam, unverified=False):
+    """Every PDF an exam offers: each content variant, crossed with the placements of the panel kinds the exam actually has.
+
+    The unverified ones (verified and unverified questions together) are not built ahead of time; users ask for them when needed."""
     kinds = kinds_of(exam)
     case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
     scenarios = ["inline", "appendix"] if kinds["scenario"] else [None]
@@ -99,7 +101,7 @@ def variants_for(exam):
     for base in STANDARD_VARIANTS:
         for case_study in case_studies:
             for scenario in scenarios:
-                options = {**base["options"], **({"case_studies": case_study} if case_study else {}), **({"scenarios": scenario} if scenario else {})}
+                options = {**base["options"], **({"case_studies": case_study} if case_study else {}), **({"scenarios": scenario} if scenario else {}), **({"unverified": True} if unverified else {})}
                 variants.append({"content": base["id"], "label": base["label"], "case_studies": case_study, "scenarios": scenario, "options": options})
     return variants
 
@@ -108,7 +110,7 @@ def file_label(options):
     """Short name of a PDF for its download filename."""
     content = "explained" if options["explanations"] else "solutions" if options["solutions"] else "questions"
     placements = [f"{short}-{options[name]}" for name, short in (("case_studies", "cs"), ("scenarios", "sc")) if options[name] != DEFAULT_OPTIONS[name]]
-    return "-".join([content, *placements])
+    return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])
 
 
 def variant_status(exam, variant, records=None):
