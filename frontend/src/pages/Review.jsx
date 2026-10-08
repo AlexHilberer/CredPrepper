@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Pagination from '../components/Pagination.jsx';
@@ -39,6 +39,12 @@ export default function Review() {
   const pageCount = Math.max(1, Math.ceil((review.data?.count ?? 0) / PAGE_SIZE));
   const current = KINDS.find(item => item.id === kind);
   const areasOf = slug => review.data.exams.find(item => item.slug === slug)?.areas ?? [];
+
+  const isFilterEmpty = Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+
+  useEffect(() => {
+    if (isFilterEmpty) setSearchParams({ kind }, { replace: true });
+  }, [isFilterEmpty, kind]);
 
   function show(next) {
     const params = { kind: next.kind ?? kind, ...(('exam' in next ? next.exam : exam) ? { exam: 'exam' in next ? next.exam : exam } : {}), page: String(next.page ?? 1) };
