@@ -1,6 +1,5 @@
-from pathlib import Path
+import os
 
-from django.conf import settings
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -13,13 +12,7 @@ from .serializers import exam_detail, exam_summary, exam_with_provider, provider
 from .store import catalog, files, questions
 
 
-def read_build_id():
-    """The id `deploy.sh api` writes into the package, so a deployment can check which build is live."""
-    path = Path(settings.BASE_DIR) / "build_id"
-    return path.read_text().strip() if path.exists() else "dev"
-
-
-BUILD_ID = read_build_id()
+BUILD_ID = os.environ.get("BUILD_ID", "dev")  # set by `deploy.sh api` so a deployment can check which build is live
 
 
 def load_exam(slug):
