@@ -35,7 +35,7 @@ function Placement({ title, name, value, onChange }) {
 }
 
 export default function ExportDialog({ exam, onClose }) {
-  const [choice, setChoice] = useState({ solutions: false, explanations: true, unverified: false, caseStudies: 'appendix', scenarios: 'inline' });
+  const [choice, setChoice] = useState({ solutions: true, explanations: false, unverified: false, caseStudies: 'appendix', scenarios: 'inline' });
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
   const list = useFetch(() => api.exportList(exam.slug, { unverified: choice.unverified }), [exam.slug, choice.unverified, version]);
