@@ -6,7 +6,7 @@ import useFetch from '../hooks/useFetch.js';
 
 const POLL_MS = 5000;
 const PLACEMENTS = [['appendix', 'In appendix'], ['inline', 'With each question']];
-const CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
+const CHIP = { ready: 'success', failed: 'danger' };
 
 function Toggle({ checked, onChange, children, disabled = false }) {
   return (
@@ -84,7 +84,7 @@ export default function ExportDialog({ exam, onClose }) {
           {error ? <span className="field-error">{error}</span>
             : !list.data ? 'Checking the PDFs…' : !selected ? 'This combination is not offered.'
               : selected.state === 'building' ? 'Building this PDF… this can take a while. You can close this window.'
-                : selected.url ? <><span className={`chip chip-${CHIP[selected.state] ?? 'muted'}`}>{STATE_LABELS[selected.state]}</span> {describeTime(selected.generated_at)}</>
+                : selected.url ? <>{selected.state !== 'outdated' && <><span className={`chip chip-${CHIP[selected.state] ?? 'muted'}`}>{STATE_LABELS[selected.state]}</span>{' '}</>}{describeTime(selected.generated_at)}</>
                   : choice.unverified ? 'This PDF has not been built yet.' : 'This PDF has not been built yet. Ask an admin to build it.'}
         </span>
         <button type="button" className="button button-text" onClick={onClose}>Close</button>
