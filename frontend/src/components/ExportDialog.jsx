@@ -77,7 +77,7 @@ export default function ExportDialog({ exam, onClose }) {
             {hasScenarios && <Placement title="Scenarios" name="export-scenarios" value={choice.scenarios} onChange={scenarios => update({ scenarios })} />}
           </div>
         )}
-        <p className="hint">PDFs are built ahead of time and refreshed every Sunday. An outdated PDF is still correct for the questions it was built from.</p>
+        <p className="hint">Pre-built for fast access.</p>
       </div>
       <footer className="dialog-footer">
         <span className="export-count" role="status">
