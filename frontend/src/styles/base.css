@@ -99,7 +99,9 @@ h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--f
 }
 .provider-logo img { width: 100%; height: 100%; object-fit: contain; }
 .provider-logo-fallback { background: var(--color-primary-soft); color: var(--color-primary); font: 600 1.1rem var(--font-mono); }
-.exam-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.exam-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.exam-card-top .exam-code { min-width: 0; overflow-wrap: anywhere; }
+.exam-card-top .chip { flex: none; }
 .exam-card.is-retired { opacity: 0.55; }
 .retired-exams { margin-top: 40px; padding-top: 28px; border-top: 1px dashed var(--color-border); }
 .retired-exams .section-title { color: var(--color-text-muted); }
