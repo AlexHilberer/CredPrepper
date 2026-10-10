@@ -1,5 +1,3 @@
-import os
-
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -12,7 +10,10 @@ from .serializers import exam_detail, exam_summary, exam_with_provider, provider
 from .store import catalog, files, questions
 
 
-BUILD_ID = os.environ.get("BUILD_ID", "dev")  # set by `deploy.sh api` so a deployment can check which build is live
+try:
+    from .build_info import BUILD_ID  # written into the package by `deploy.sh api`
+except ImportError:
+    BUILD_ID = "dev"
 
 
 def load_exam(slug):

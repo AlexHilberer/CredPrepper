@@ -26,20 +26,17 @@ up() {
 }
 
 api() {
-  local archive_dir archive build_id site group app
-  archive_dir="$(mktemp -d)"
-  archive="$archive_dir/api.zip"
+  local work build_id site
+  work="$(mktemp -d)"
   build_id="$(date +%Y%m%d%H%M%S)"
   site="$(output site_url)"
-  group="$(output resource_group_name)"
-  app="$(output function_app_name)"
-  (cd backend && zip -qr "$archive" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
-  # The build id is an app setting (set first, so the app restarts) that /api/health/ reports; it proves which build is live.
-  az functionapp config appsettings set --resource-group "$group" --name "$app" --settings "BUILD_ID=$build_id" >/dev/null
-  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed.
-  az functionapp deployment source config-zip --resource-group "$group" --name "$app" --src "$archive" --build-remote true \
+  cp -r backend "$work/backend"
+  echo "BUILD_ID = \"$build_id\"" > "$work/backend/exams/build_info.py"
+  (cd "$work/backend" && zip -qr "$work/api.zip" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
+  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed; the live build id is the real check.
+  az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$work/api.zip" --build-remote true \
     || echo "The CLI could not confirm the deployment itself; checking the live build next." >&2
-  rm -rf "$archive_dir"
+  rm -rf "$work"
   for attempt in {1..60}; do
     if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
       echo "The Function is running build $build_id."

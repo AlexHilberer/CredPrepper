@@ -12,3 +12,4 @@ deploy/terraform/*.tfstate*
 deploy/terraform/terraform.tfvars
 deploy/terraform/tfplan
 build_id
+backend/exams/build_info.py
