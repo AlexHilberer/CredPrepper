@@ -42,3 +42,11 @@ output "storage_account_name" {
 output "key_vault_name" {
   value = azurerm_key_vault.main.name
 }
+
+output "foundry_endpoint" {
+  value = azurerm_cognitive_account.foundry.endpoint
+}
+
+output "foundry_deployments" {
+  value = { embeddings = azurerm_cognitive_deployment.embeddings.name, chat = azurerm_cognitive_deployment.chat.name }
+}

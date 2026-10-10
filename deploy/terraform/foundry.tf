@@ -1,0 +1,67 @@
+# Azure AI Foundry: one resource with a default project and two pay-per-token deployments (nothing is billed while they sit unused).
+resource "azurerm_cognitive_account" "foundry" {
+  name                          = "ais-certprepper-${local.suffix}"
+  resource_group_name           = azurerm_resource_group.main.name
+  location                      = azurerm_resource_group.main.location
+  kind                          = "AIServices"
+  sku_name                      = "S0"
+  custom_subdomain_name         = "ais-certprepper-${local.suffix}"
+  project_management_enabled    = true
+  local_auth_enabled            = false # only Entra identities with a role can call it, like the storage account
+  public_network_access_enabled = true
+  tags                          = local.tags
+
+  identity {
+    type = "SystemAssigned"
+  }
+}
+
+resource "azurerm_cognitive_account_project" "main" {
+  name                 = "certprepper"
+  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  location             = azurerm_resource_group.main.location
+  display_name         = "CertPrepper"
+  description          = "Embeddings and question answering for CertPrepper"
+  tags                 = local.tags
+
+  identity {
+    type = "SystemAssigned"
+  }
+}
+
+resource "azurerm_cognitive_deployment" "embeddings" {
+  name                 = "embeddings"
+  cognitive_account_id = azurerm_cognitive_account.foundry.id
+
+  model {
+    format  = "OpenAI"
+    name    = "text-embedding-3-small"
+    version = "1"
+  }
+
+  sku {
+    name     = "GlobalStandard"
+    capacity = 100 # thousand tokens per minute
+  }
+
+  # A resource accepts only one change at a time, so the project, then the deployments, go one after another.
+  depends_on = [azurerm_cognitive_account_project.main]
+}
+
+resource "azurerm_cognitive_deployment" "chat" {
+  name                 = "chat"
+  cognitive_account_id = azurerm_cognitive_account.foundry.id
+
+  model {
+    format  = "OpenAI"
+    name    = "gpt-5.5"
+    version = "2026-04-24"
+  }
+
+  sku {
+    name     = "GlobalStandard"
+    capacity = 50 # thousand tokens per minute
+  }
+
+  depends_on = [azurerm_cognitive_deployment.embeddings]
+}
