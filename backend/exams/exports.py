@@ -122,7 +122,7 @@ def variant_status(exam, variant, records=None):
     has_file = bool(record and record.generated_at)
     return {
         "id": key, "content": variant["content"], "label": variant["label"], "case_studies": variant["case_studies"], "scenarios": variant["scenarios"],
-        "key": key, "state": state, "options": options,
+        "key": key, "state": state, "options": options, "error": record.error if state == "failed" else "",
         "generated_at": record.generated_at if has_file else None, "size": record.size if has_file else 0,
         "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
     }

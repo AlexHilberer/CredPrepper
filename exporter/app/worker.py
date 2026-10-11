@@ -7,11 +7,13 @@ import time
 
 from .builder import NoQuestions, build_pdf
 from .compile import CompileError
+from .convert import ConvertError
 from .fetch import BackendError, make_client
 from .storage import Storage, now_iso
 
 POLL_SECONDS = 5
 MAX_ATTEMPTS = 3
+ERROR_LIMIT = 2000
 log = logging.getLogger("worker")
 
 
@@ -23,11 +25,11 @@ def process(storage, client, request):
         storage.upload_pdf(provider, exam, key, pdf)
         storage.update_record(exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error="")
         log.info("Built %s/%s %s (%d bytes)", provider, exam, key, len(pdf))
-    except (BackendError, CompileError, NoQuestions) as error:
-        storage.update_record(exam, key, status="failed", error=str(error)[:500])
+    except (BackendError, CompileError, ConvertError, NoQuestions) as error:
+        storage.update_record(exam, key, status="failed", error=str(error)[:ERROR_LIMIT])
         log.warning("Export %s/%s %s failed: %s", provider, exam, key, error)
     except Exception as error:  # noqa: BLE001 - one bad request must not stop the worker
-        storage.update_record(exam, key, status="failed", error=f"Unexpected error: {error}"[:500])
+        storage.update_record(exam, key, status="failed", error=f"Unexpected error: {error}"[:ERROR_LIMIT])
         log.exception("Export %s/%s %s crashed", provider, exam, key)
 
 

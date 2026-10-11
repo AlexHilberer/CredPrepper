@@ -55,6 +55,10 @@ def tidy(latex):
     return VERBATIM.sub(lambda match: code_block(match.group(1)), latex).strip()
 
 
+class ConvertError(Exception):
+    pass
+
+
 def to_latex(fragments, source_format, images=None):
     """Convert {key: text} from markdown or html to {key: latex} in a single pandoc run."""
     if not fragments:
@@ -65,9 +69,14 @@ def to_latex(fragments, source_format, images=None):
         document = "\n\n".join(f"::: {{#{name}}}\n{text}\n:::" for name, text in texts.items())
     else:
         document = "".join(f'<div id="{name}">{text}</div>' for name, text in texts.items())
-    result = subprocess.run(
-        ["pandoc", "-f", FORMATS[source_format], "-t", "latex", "--wrap=preserve", "--no-highlight", "--lua-filter", str(LUA_FILTER)],
-        input=document, capture_output=True, text=True, check=True, timeout=300,
-    )
+    try:
+        result = subprocess.run(
+            ["pandoc", "-f", FORMATS[source_format], "-t", "latex", "--wrap=preserve", "--no-highlight", "--lua-filter", str(LUA_FILTER)],
+            input=document, capture_output=True, text=True, check=True, timeout=300,
+        )
+    except subprocess.CalledProcessError as error:
+        raise ConvertError(f"Converting the {source_format} text failed: {(error.stderr or '').strip()[-400:] or 'pandoc stopped without a message.'}") from error
+    except subprocess.TimeoutExpired as error:
+        raise ConvertError(f"Converting the {source_format} text took longer than 5 minutes.") from error
     converted = {name: tidy(body) for name, body in FRAGMENT.findall(result.stdout)}
     return {key: converted.get(name, "") for name, key in keys.items()}

@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import subprocess
 
 LOG = logging.getLogger(__name__)
@@ -14,6 +15,17 @@ class CompileError(Exception):
     pass
 
 
+def error_summary(log, limit=600):
+    """The first LaTeX error with the line it happened on, or the end of the log when there is no `!` line."""
+    lines = log.splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith("!"):
+            where = next((text for text in lines[index + 1:index + 8] if re.match(r"l\.\d+", text)), "")
+            return " ".join(part.strip() for part in (line, where) if part)[:limit]
+    tail = [line.strip() for line in lines if line.strip()][-3:]
+    return " | ".join(tail)[:limit] or "LaTeX stopped without a message."
+
+
 def compile_pdf(latex, workdir):
     """Typeset the document twice (for page references) and return the PDF bytes."""
     (workdir / "export.tex").write_text(latex, encoding="utf-8")
@@ -21,8 +33,11 @@ def compile_pdf(latex, workdir):
     for run in range(RUNS):
         # The first run only collects page references, so it can skip writing the PDF.
         flags = ["-draftmode"] if run < RUNS - 1 else []
-        result = subprocess.run(command[:1] + flags + command[1:], cwd=workdir, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=SAFE_ENVIRONMENT)
+        try:
+            result = subprocess.run(command[:1] + flags + command[1:], cwd=workdir, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=SAFE_ENVIRONMENT)
+        except subprocess.TimeoutExpired as error:
+            raise CompileError(f"Typesetting took longer than {TIMEOUT_SECONDS // 60} minutes.") from error
         if result.returncode != 0:
             LOG.error("lualatex failed:\n%s", result.stdout[-4000:])
-            raise CompileError("The PDF could not be typeset.")
+            raise CompileError(f"The PDF could not be typeset: {error_summary(result.stdout)}")
     return (workdir / "export.pdf").read_bytes()

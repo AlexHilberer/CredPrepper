@@ -130,6 +130,18 @@ class ExportApiTests(StorageTestCase):
         self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json")
         self.assertEqual({message["options"]["unverified"] for message in queued_messages()}, {False})
 
+    def test_a_failed_pdf_reports_why_and_other_states_report_nothing(self):
+        exam = catalog.get_exam("demo-100")
+        variant = exports.variants_for(exam)[0]
+        options, key = exports.normalize(variant["options"]), self.key_of(variant)
+        export_store.save_export(ExportRecord(exam="demo-100", key=key, options=options, status="failed", error="! Undefined control sequence. l.12"))
+        self.login(self.admin)
+        failed = next(item for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if item["key"] == key)
+        self.assertEqual((failed["state"], failed["error"]), ("failed", "! Undefined control sequence. l.12"))
+        self.assertEqual({item["error"] for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if item["key"] != key}, {""})
+        overview = self.client.get("/api/admin/exports/").json()[0]["variants"]
+        self.assertEqual([item["error"] for item in overview if item["key"] == key], ["! Undefined control sequence. l.12"])
+
     def test_file_names_say_what_the_pdf_contains(self):
         self.assertEqual(exports.file_label(exports.normalize({})), "questions")
         self.assertEqual(exports.file_label(exports.normalize({"solutions": True, "case_studies": "inline"})), "explained-cs-inline")

@@ -65,6 +65,20 @@ def test_a_failed_request_is_recorded_and_removed_from_the_queue(storage):
     assert worker.run_once(storage, client(FakeBackend())) is False
 
 
+def test_a_long_failure_reason_is_kept_up_to_two_thousand_characters(storage, monkeypatch):
+    from app.compile import CompileError
+
+    def fail(*args, **kwargs):
+        raise CompileError("! " + "y" * 3000)
+
+    monkeypatch.setattr(worker, "build_pdf", fail)
+    seed_record(storage)
+    storage.queue.send_message(json.dumps(REQUEST))
+    worker.run_once(storage, client(FakeBackend()))
+    record = record_of(storage)
+    assert (record["status"], len(record["error"])) == ("failed", 2000)
+
+
 def test_a_large_record_survives_the_round_trip(storage):
     seed_record(storage, error="x" * 10)
     storage.update_record("demo-100", "k1", options={"area": ["1"] * (CHUNK_CHARS // 2)})
