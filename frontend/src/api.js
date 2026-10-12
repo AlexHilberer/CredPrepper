@@ -64,6 +64,7 @@ export const api = {
     form.append('image', file);
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  adminProblems: ({ exam, problem, state, page }) => request(`/api/admin/problems/?${new URLSearchParams({ page, page_size: 10, state, ...(exam ? { exam } : {}), ...(problem ? { problem } : {}) })}`),
   examAreas: examSlug => request(`/api/exams/${examSlug}/areas/`),
   saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),
   setQuestionArea: (examSlug, number, areaId) => request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),

@@ -66,3 +66,52 @@ class AcceptProblemTests(StorageTestCase):
         self.import_fixtures()
         self.assertEqual((questions.get_question("demo-100", 2).area_id, questions.get_question("demo-100", 3).accepted), (self.area_id("Compute"), "reveal_only"))
         self.assertEqual(self.review()["kinds"]["problems"], 0)
+
+
+class AdminProblemListTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()  # demo-100: question 2 has no area, question 3 is a reveal question
+        self.add_exam("other", "OTHER", areas=("Only",))
+        self.add_question("other", 1, type="answer_reveal", area_id=0)
+        self.admin = self.make_user("boss", "admin")
+        self.login(self.admin)
+
+    def listing(self, query=""):
+        response = self.client.get(f"/api/admin/problems/{query}")
+        return response.status_code, response.json()
+
+    def numbers(self, query=""):
+        return [(q["exam_slug"], q["number"]) for q in self.listing(query)[1]["results"]]
+
+    def test_every_question_with_a_problem_is_listed_with_its_problems(self):
+        status, body = self.listing()
+        self.assertEqual(status, 200)
+        self.assertEqual(self.numbers(), [("demo-100", 2), ("demo-100", 3), ("other", 1)])
+        self.assertEqual([item["problems"][0]["id"] for item in body["results"]], ["no_area", "reveal_only", "no_area"])
+        self.assertEqual([(item["code"], item["count"]) for item in body["exams"]], [("DEMO-100", 2), ("OTHER", 1)])
+
+    def test_filters_by_exam_kind_and_state(self):
+        self.assertEqual(self.numbers("?exam=other"), [("other", 1)])
+        self.assertEqual(self.numbers("?problem=reveal_only"), [("demo-100", 3), ("other", 1)])
+        self.assertEqual(self.numbers("?problem=no_area&exam=demo-100"), [("demo-100", 2)])
+        self.client.post("/api/questions/demo-100.3/accept/", {"problem": "reveal_only", "accepted": True}, content_type="application/json")
+        self.assertEqual(self.numbers("?state=accepted"), [("demo-100", 3)])
+        self.assertEqual(self.numbers("?state=open"), [("demo-100", 2), ("other", 1)])
+        self.assertEqual(self.numbers("?state=all&problem=reveal_only"), [("demo-100", 3), ("other", 1)])
+        self.assertEqual(self.numbers("?problem=reveal_only&state=open"), [("other", 1)])
+        self.assertEqual(self.numbers("?problem=no_area&state=accepted"), [])
+
+    def test_accepted_problems_stay_findable_and_can_be_reopened(self):
+        self.client.post("/api/questions/demo-100.3/accept/", {"problem": "reveal_only", "accepted": True}, content_type="application/json")
+        item = self.listing("?state=accepted")[1]["results"][0]
+        self.assertEqual(item["problems"], [{"id": "reveal_only", "label": "Reveal only", "accepted": True}])
+        self.client.post("/api/questions/demo-100.3/accept/", {"problem": "reveal_only", "accepted": False}, content_type="application/json")
+        self.assertEqual(self.numbers("?state=accepted"), [])
+
+    def test_bad_filters_are_rejected_and_only_admins_may_look(self):
+        self.assertEqual(self.listing("?problem=nope")[0], 400)
+        self.assertEqual(self.listing("?state=maybe")[0], 400)
+        for user in (self.make_user("plain"), self.make_user("keeper", "maintainer", maintained=["demo-100"])):
+            self.login(user)
+            self.assertEqual(self.listing()[0], 403, user.username)

@@ -4,6 +4,7 @@ import { ADMIN_TABS, tabFromParams } from '../../adminTabs.js';
 import AreasManager from './AreasManager.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import ExportsManager from './ExportsManager.jsx';
+import QuestionProblems from './QuestionProblems.jsx';
 import Overview from './Overview.jsx';
 import UsersTable from './UsersTable.jsx';
 
@@ -31,6 +32,7 @@ export default function Admin() {
           <AreasManager onChanged={changed} />
         </>
       )}
+      {tab === 'questions' && <QuestionProblems />}
       {tab === 'pdfs' && <ExportsManager />}
       {tab === 'users' && <UsersTable examsVersion={version} />}
     </>
