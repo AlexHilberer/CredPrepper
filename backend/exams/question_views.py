@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 
 from .pagination import paginate
 from .permissions import Permissions
+from .problems import PROBLEM_LABELS, accepted_ids, has_open_problem, problem_rows, problems_of, question_row
 from .question_validation import validate_submission
 from .serializers import NO_AREA, NO_CONTEXT, question_data
 from .store import catalog, questions
@@ -115,19 +116,29 @@ class QuestionVerify(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug), permissions))
 
 
+class QuestionAccept(APIView):
+    """Maintainers accept (or reopen) a problem of a question, e.g. a reveal-only answer that stays as it is; its review status and the exam's PDFs are untouched."""
+
+    def post(self, request, pk):
+        question, exam = load_question(pk)
+        permissions = Permissions(request.user)
+        if not permissions.can_maintain(exam.slug):
+            raise PermissionDenied("Only maintainers of this exam can accept problems.")
+        data = request.data if isinstance(request.data, dict) else {}
+        problem, accepted = data.get("problem"), data.get("accepted")
+        present = {item["id"] for item in problems_of(question_row(question))}
+        if problem not in present:
+            raise ValidationError({"problem": f"This question has no such problem; it has {sorted(present) or 'none'}."})
+        if type(accepted) is not bool:
+            raise ValidationError({"accepted": "Must be true or false."})
+        ids = accepted_ids(question.accepted)
+        ids = ids | {problem} if accepted else ids - {problem}
+        question.accepted = ",".join(sorted(ids))
+        questions.save_question(question)
+        return Response({**question_data(question, exam, panels_of(exam.slug), permissions), "problems": problems_of(question_row(question))})
+
+
 REVIEW_KINDS = ("unverified", "problems")
-PROBLEM_LABELS = {"no_area": "No area"}
-
-
-def problems_of(row):
-    """The problems a question (light row) has; add new kinds here and to `PROBLEM_LABELS`."""
-    return [problem for problem, is_present in (("no_area", row["area_id"] == 0),) if is_present]
-
-
-def problem_rows(exams):
-    """Light rows of questions with a problem in the given exams; each kind narrows the table query itself."""
-    rows = questions.scan(None, "area_id eq @area", {"area": 0})
-    return [row for row in rows if row["exam"] in exams]
 
 
 class ReviewList(APIView):
@@ -143,7 +154,7 @@ class ReviewList(APIView):
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         found = {
             "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
-            "problems": problem_rows(exams),
+            "problems": [row for row in problem_rows(exams) if has_open_problem(row)],
         }
         rows = found[kind]
         counts = {}
@@ -158,8 +169,7 @@ class ReviewList(APIView):
         results = []
         for row in page_rows:
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
-            problems = [{"id": problem, "label": PROBLEM_LABELS[problem]} for problem in problems_of(row)]
-            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems})
+            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
         return Response({
             **envelope, "results": results, "kind": kind, "kinds": {name: len(items) for name, items in found.items()},
             "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug], "areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} for slug in sorted(counts, key=lambda slug: exams[slug].code)],

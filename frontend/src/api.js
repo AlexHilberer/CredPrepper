@@ -53,6 +53,7 @@ export const api = {
   question: id => request(`/api/questions/${id}/`),
   updateQuestion: (id, body) => request(`/api/questions/${id}/`, { method: 'PATCH', body }),
   deleteQuestion: id => request(`/api/questions/${id}/`, { method: 'DELETE' }),
+  acceptProblem: (questionId, problem, accepted) => request(`/api/questions/${questionId}/accept/`, { method: 'POST', body: { problem, accepted } }),
   verifyQuestion: id => request(`/api/questions/${id}/verify/`, { method: 'POST' }),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),

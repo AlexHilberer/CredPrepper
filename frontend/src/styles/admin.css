@@ -113,3 +113,8 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .export-error { margin-top: 6px; font-size: 0.8rem; }
 .export-error summary { cursor: pointer; color: var(--color-danger); }
 .export-error pre { margin: 6px 0 0; padding: 8px 10px; max-width: 60ch; white-space: pre-wrap; word-break: break-word; border-radius: var(--radius-sm, 8px); background: var(--color-danger-soft); font: 0.75rem var(--font-code, monospace); user-select: text; }
+
+.problem-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.problem-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.problem-list .hint { flex: 1 1 18rem; margin: 0; }
+.problem-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Pagination from '../components/Pagination.jsx';
+import ProblemList from '../components/ProblemList.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
 import Status from '../components/Status.jsx';
 import { useAuth } from '../auth.jsx';
@@ -10,21 +11,8 @@ import useFetch from '../hooks/useFetch.js';
 const PAGE_SIZE = 10;
 const KINDS = [
   { id: 'unverified', label: 'To verify', intro: 'Unverified questions of the exams you maintain, oldest first.', empty: 'Nothing left to verify.' },
-  { id: 'problems', label: 'Problems', intro: 'Questions that need fixing. Pick an area for a question without one, or edit the question.', empty: 'No problems found.' },
+  { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
 ];
-
-function AreaPicker({ question, areas, onSet }) {
-  const [areaId, setAreaId] = useState('');
-  return (
-    <span className="area-picker">
-      <select value={areaId} onChange={event => setAreaId(event.target.value)} aria-label={`Area for question ${question.number}`}>
-        <option value="">Choose an area…</option>
-        {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
-      </select>
-      <button type="button" className="button button-primary" disabled={!areaId} onClick={() => onSet(question, Number(areaId))}>Set area</button>
-    </span>
-  );
-}
 
 export default function Review() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -64,6 +52,12 @@ export default function Review() {
     setVersion(count => count + 1);
   }
 
+  async function accept(question, problem, isAccepted) {
+    await api.acceptProblem(question.id, problem, isAccepted);
+    setNotice(`${isAccepted ? 'Accepted' : 'Reopened'}: ${question.problems.find(item => item.id === problem).label.toLowerCase()} on question #${question.number} of ${question.exam_code}.`);
+    setVersion(count => count + 1);
+  }
+
   return (
     <>
       <h1 className="page-title">Review</h1>
@@ -96,11 +90,10 @@ export default function Review() {
                 <div className="review-bar">
                   <span className="review-labels">
                     <Link to={`/${question.provider_slug}/${question.exam_slug}`} className="exam-code">{question.exam_code}</Link>
-                    {question.problems.map(problem => <span key={problem.id} className="chip chip-danger">{problem.label}</span>)}
                   </span>
                   {kind === 'unverified' && <button type="button" className="button button-primary" onClick={() => verify(question)}>Verify</button>}
-                  {question.problems.some(problem => problem.id === 'no_area') && <AreaPicker question={question} areas={areasOf(question.exam_slug)} onSet={setArea} />}
                 </div>
+                {question.problems.length > 0 && <ProblemList question={question} areas={areasOf(question.exam_slug)} onSetArea={setArea} onAccept={accept} />}
                 <QuestionCard
                   question={question}
                   isRevealedByDefault

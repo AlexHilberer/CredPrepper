@@ -70,6 +70,7 @@ class Question(Record):
     panel_id: str = ""
     panel_kind: str = ""
     area_id: int = 0
+    accepted: str = ""  # comma-separated ids of problems a reviewer accepted
     created_by: str = ""
     created_at: str = field(default_factory=now_iso)
     updated_by: str = ""

@@ -96,6 +96,9 @@ def import_exam(exam_file, with_images=True):
         raise ImportConflict(f"{exam.slug}: question numbers {collisions} are already used by user submissions")
     # Keep statuses edited since the last import; the source data only knows "Verified".
     previous_statuses = {row["number"]: row["status"] for row in imported}
+    # Areas and accepted problems set by hand survive too (the source has no topic for some questions).
+    previous_areas = {row["number"]: row["area_id"] for row in imported}
+    previous_accepted = {row["number"]: row.get("accepted") or "" for row in imported}
     questions.delete_questions(exam.slug, [row["number"] for row in imported])
 
     base_url = f"{settings.MEDIA_URL}{exam_dir.parent.name}/{exam_dir.name}/"
@@ -110,7 +113,8 @@ def import_exam(exam_file, with_images=True):
         records.append(Question(
             exam=exam.slug, number=raw["number"], type=raw["type"],
             status=previous_statuses.get(raw["number"], raw["status"] or STATUS_VERIFIED),
-            area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else 0,
+            area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else previous_areas.get(raw["number"], 0),
+            accepted=previous_accepted.get(raw["number"], ""),
             stem=raw["stemRaw"] or "", explanation=raw["explanation"] or "", answer_text=raw["answerText"] or "",
             payload={field: raw[field] for field in PAYLOAD_FIELDS},
             flags={field: raw[field] for field in FLAG_FIELDS if field in raw},

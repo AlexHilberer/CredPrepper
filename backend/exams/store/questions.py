@@ -8,7 +8,7 @@ QUESTIONS = "questions"
 BATCH_SIZE = 100
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
-LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "created_by", "created_at", "verified_by", "verified_at"]
+LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "created_by", "created_at", "verified_by", "verified_at"]
 
 
 class QuestionNumberTaken(Exception):
