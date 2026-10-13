@@ -3,6 +3,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.importer import ImportConflict, find_exam_files, import_exam
+from exams.question_edits import EditError, apply_edits, load_edits
 from exams.store import catalog
 
 
@@ -33,3 +34,8 @@ class Command(BaseCommand):
             question_total += count
             self.stdout.write(f"{exam.provider}/{exam.slug}: {count} questions")
         self.stdout.write(self.style.SUCCESS(f"Imported {exam_total} exams, {question_total} questions"))
+        try:
+            counts = apply_edits(load_edits(), self.stdout.write)
+        except EditError as error:
+            raise CommandError(str(error)) from error
+        self.stdout.write(self.style.SUCCESS(f"Question edits: {counts['changed']} changed, {counts['unchanged']} already up to date, {counts['skipped']} skipped"))
