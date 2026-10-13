@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ExamUpdateSerializer, IsAppAdmin, ProviderCreateSerializer
 from .permissions import Permissions
 from .serializers import exam_detail, exam_summary, exam_with_provider, provider_data
-from .store import catalog, files, questions
+from .store import catalog, questions
 
 
 try:
@@ -48,9 +48,7 @@ class ProviderDetail(APIView):
         provider = catalog.get_provider(slug)
         if provider is None:
             raise NotFound("Provider not found.")
-        if provider.logo:
-            files.delete("uploads", provider.logo)
-        catalog.delete_provider(slug)
+        catalog.soft_delete_provider(slug)
         return Response(status=204)
 
 
@@ -100,5 +98,5 @@ class ExamDetail(APIView):
         load_exam(slug)
         if not Permissions(request.user).is_admin:
             raise PermissionDenied("Only admins can delete exams.")
-        catalog.delete_exam(slug)
+        catalog.soft_delete_exam(slug)
         return Response(status=204)

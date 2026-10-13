@@ -79,16 +79,18 @@ def area_id_for(exam, name):
 def import_exam(exam_file, with_images=True):
     exam_dir = exam_file.parent
     data = json.loads(exam_file.read_text(encoding="utf-8"))
-    provider = catalog.get_provider(exam_dir.parent.name) or Provider(slug=exam_dir.parent.name, name=data["provider"])
+    provider = catalog.get_provider(exam_dir.parent.name, include_deleted=True) or Provider(slug=exam_dir.parent.name, name=data["provider"])
     provider.name = data["provider"]
     catalog.save_provider(provider)
     title = data["exam_title"]
-    exam = catalog.get_exam(exam_dir.name) or Exam(provider=provider.slug, slug=exam_dir.name, code="", title="")
+    exam = catalog.get_exam(exam_dir.name, include_deleted=True) or Exam(provider=provider.slug, slug=exam_dir.name, code="", title="")
+    if exam.deleted_at or provider.deleted_at:
+        return exam, 0  # deleted exams stay deleted until an admin restores them
     exam.provider, exam.code, exam.title = provider.slug, data["exam_code"], title.removesuffix(RETIRED_SUFFIX)
     # Only set, never clear, so exams retired by hand on the Admin page stay retired.
     if title.endswith(RETIRED_SUFFIX):
         exam.is_retired = True
-    rows = questions.scan(exam.slug)
+    rows = questions.scan(exam.slug, include_deleted=True)
     imported = [row for row in rows if not row["created_by"]]
     taken_numbers = {row["number"] for row in rows if row["created_by"]}
     collisions = sorted(taken_numbers & {raw["number"] for raw in data["questions"]})
@@ -99,6 +101,7 @@ def import_exam(exam_file, with_images=True):
     # Areas and accepted problems set by hand survive too (the source has no topic for some questions).
     previous_areas = {row["number"]: row["area_id"] for row in imported}
     previous_accepted = {row["number"]: row.get("accepted") or "" for row in imported}
+    previous_deleted = {row["number"]: (row.get("deleted_at") or "", row.get("deleted_by") or "") for row in imported}
     questions.delete_questions(exam.slug, [row["number"] for row in imported])
 
     base_url = f"{settings.MEDIA_URL}{exam_dir.parent.name}/{exam_dir.name}/"
@@ -115,6 +118,7 @@ def import_exam(exam_file, with_images=True):
             status=previous_statuses.get(raw["number"], raw["status"] or STATUS_VERIFIED),
             area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else previous_areas.get(raw["number"], 0),
             accepted=previous_accepted.get(raw["number"], ""),
+            deleted_at=previous_deleted.get(raw["number"], ("", ""))[0], deleted_by=previous_deleted.get(raw["number"], ("", ""))[1],
             stem=raw["stemRaw"] or "", explanation=raw["explanation"] or "", answer_text=raw["answerText"] or "",
             payload={field: raw[field] for field in PAYLOAD_FIELDS},
             flags={field: raw[field] for field in FLAG_FIELDS if field in raw},

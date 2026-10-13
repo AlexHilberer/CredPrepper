@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ADMIN_TABS, tabFromParams } from '../../adminTabs.js';
 import AreasManager from './AreasManager.jsx';
 import CatalogManager from './CatalogManager.jsx';
+import DeletedItems from './DeletedItems.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import QuestionProblems from './QuestionProblems.jsx';
 import Overview from './Overview.jsx';
@@ -35,6 +36,7 @@ export default function Admin() {
       {tab === 'questions' && <QuestionProblems />}
       {tab === 'pdfs' && <ExportsManager />}
       {tab === 'users' && <UsersTable examsVersion={version} />}
+      {tab === 'deleted' && <DeletedItems onChanged={changed} />}
     </>
   );
 }

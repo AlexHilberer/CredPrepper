@@ -70,19 +70,22 @@ class AdminApiTests(StorageTestCase):
         self.assertEqual(self.client.patch("/api/exams/demo-100/", {"is_retired": True}, content_type="application/json").status_code, 403)
         self.assertFalse(catalog.get_exam("demo-100").is_retired)
 
-    def test_admin_deletes_exam_with_its_questions_and_panels(self):
+    def test_admin_deleting_an_exam_hides_it_and_keeps_its_data(self):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)
         self.assertIsNone(catalog.get_exam("demo-100"))
-        self.assertEqual((questions.scan("demo-100"), catalog.list_panels("demo-100")), ([], []))
+        self.assertTrue(catalog.get_exam("demo-100", include_deleted=True).deleted_at)
+        self.assertEqual((len(questions.scan("demo-100")), len(catalog.list_panels("demo-100"))), (3, 1))
+        self.assertEqual(self.client.get("/api/exams/demo-100/").status_code, 404)
+        self.assertNotIn("demo-100", [exam["slug"] for exam in self.client.get("/api/exams/").json()])
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)
 
-    def test_admin_deletes_provider_with_its_exams_and_logo(self):
+    def test_admin_deleting_a_provider_hides_it_with_its_exams_and_keeps_the_logo(self):
         logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/api/uploads/")
         self.client.post("/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json")
         self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 204)
         self.assertIsNone(catalog.get_provider("hashicorp"))
         self.assertIsNone(catalog.get_exam("ta-004"))
-        self.assertIsNone(files.size_of("uploads", logo))
+        self.assertIsNotNone(files.size_of("uploads", logo))
         self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 404)
 
     def test_non_admins_are_refused(self):

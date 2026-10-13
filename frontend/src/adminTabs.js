@@ -4,6 +4,7 @@ export const ADMIN_TABS = [
   { id: 'questions', label: 'Questions' },
   { id: 'pdfs', label: 'PDFs' },
   { id: 'users', label: 'Users' },
+  { id: 'deleted', label: 'Deleted' },
 ];
 
 /** The tab named in the URL, or the overview when it is missing or unknown. */

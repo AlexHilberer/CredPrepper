@@ -17,7 +17,7 @@ class Command(BaseCommand):
     def handle(self, data_dir, if_empty=False, skip_images=False, **options):
         if not Path(data_dir).is_dir():
             raise CommandError(f"Data directory not found: {data_dir}")
-        if if_empty and catalog.list_exams():
+        if if_empty and catalog.list_exams(include_deleted=True):
             self.stdout.write("Storage already contains exams, skipping import")
             return
         exam_total = question_total = 0
@@ -26,6 +26,9 @@ class Command(BaseCommand):
                 exam, count = import_exam(exam_file, with_images=not skip_images)
             except ImportConflict as conflict:
                 raise CommandError(str(conflict)) from conflict
+            if exam.deleted_at:
+                self.stdout.write(f"{exam.provider}/{exam.slug}: skipped, it is deleted")
+                continue
             exam_total += 1
             question_total += count
             self.stdout.write(f"{exam.provider}/{exam.slug}: {count} questions")

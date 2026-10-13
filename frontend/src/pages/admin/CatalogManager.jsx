@@ -106,15 +106,15 @@ export default function CatalogManager({ onChanged }) {
       {dialog?.kind === 'new-provider' && <NewProviderDialog onClose={() => setDialog(null)} onCreated={closeAndReload} />}
       {dialog?.kind === 'new-exam' && <NewExamDialog provider={dialog.provider} onClose={() => setDialog(null)} onCreated={closeAndReload} />}
       {dialog?.kind === 'delete-provider' && (
-        <ConfirmDeleteDialog title={`Delete ${dialog.provider.name}?`} confirmText={dialog.provider.name} onClose={() => setDialog(null)}
+        <ConfirmDeleteDialog title={`Delete ${dialog.provider.name}?`} confirmText={dialog.provider.name} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
           onConfirm={async () => { await api.deleteProvider(dialog.provider.slug); closeAndReload(); }}>
-          <p>This deletes <strong>{dialog.provider.name}</strong> with its {examCount(dialog.provider.slug)} exams and {formatNumber(dialog.provider.question_count)} questions.</p>
+          <p>This hides <strong>{dialog.provider.name}</strong> with its {examCount(dialog.provider.slug)} exams and {formatNumber(dialog.provider.question_count)} questions.</p>
         </ConfirmDeleteDialog>
       )}
       {dialog?.kind === 'delete-exam' && (
-        <ConfirmDeleteDialog title={`Delete ${dialog.exam.code}?`} confirmText={dialog.exam.code} onClose={() => setDialog(null)}
+        <ConfirmDeleteDialog title={`Delete ${dialog.exam.code}?`} confirmText={dialog.exam.code} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
           onConfirm={async () => { await api.deleteExam(dialog.exam.slug); closeAndReload(); }}>
-          <p>This deletes <strong>{dialog.exam.title}</strong> with all {formatNumber(dialog.exam.question_count)} questions, its areas, case studies and scenarios.</p>
+          <p>This hides <strong>{dialog.exam.title}</strong> with all {formatNumber(dialog.exam.question_count)} questions, its areas, case studies and scenarios.</p>
         </ConfirmDeleteDialog>
       )}
     </section>

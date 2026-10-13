@@ -84,9 +84,9 @@ export default function ExamLanding() {
           </div>
 
           {isDeleteOpen && (
-            <ConfirmDeleteDialog title={`Delete ${exam.code}?`} confirmText={exam.code} onClose={() => setIsDeleteOpen(false)}
+            <ConfirmDeleteDialog title={`Delete ${exam.code}?`} confirmText={exam.code} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setIsDeleteOpen(false)}
               onConfirm={async () => { await api.deleteExam(examSlug); navigate(`/${providerSlug}`, { state: { notice: `${exam.code} deleted.` } }); }}>
-              <p>This deletes <strong>{exam.title}</strong> with all {exam.question_count} questions, its areas, case studies and scenarios.</p>
+              <p>This hides <strong>{exam.title}</strong> with all {exam.question_count} questions, its areas, case studies and scenarios.</p>
             </ConfirmDeleteDialog>
           )}
           {isExportOpen && <ExportDialog exam={exam} onClose={() => setIsExportOpen(false)} />}

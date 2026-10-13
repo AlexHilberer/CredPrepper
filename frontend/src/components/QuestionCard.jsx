@@ -37,7 +37,7 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete question ${question.number}? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete question ${question.number}? It is hidden for everyone; an admin can restore it on the Admin page.`)) return;
     await api.deleteQuestion(question.id);
     onDeleted(question);
   }

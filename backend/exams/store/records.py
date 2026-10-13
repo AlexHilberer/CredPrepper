@@ -28,6 +28,7 @@ class Provider(Record):
     name: str
     website_url: str = ""
     logo: str = ""
+    deleted_at: str = ""
 
 
 @dataclass
@@ -42,6 +43,7 @@ class Exam(Record):
     areas: list = field(default_factory=list)
     counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
     version: str = ""
+    deleted_at: str = ""
 
 
 @dataclass
@@ -71,6 +73,8 @@ class Question(Record):
     panel_kind: str = ""
     area_id: int = 0
     accepted: str = ""  # comma-separated ids of problems a reviewer accepted
+    deleted_at: str = ""  # a deleted question is hidden everywhere until an admin restores or removes it
+    deleted_by: str = ""
     created_by: str = ""
     created_at: str = field(default_factory=now_iso)
     updated_by: str = ""

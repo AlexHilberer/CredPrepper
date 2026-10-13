@@ -56,9 +56,9 @@ export default function ExamList() {
         </>
       )}
       {dialog === 'delete' && (
-        <ConfirmDeleteDialog title={`Delete ${provider.name}?`} confirmText={provider.name} onClose={() => setDialog(null)}
+        <ConfirmDeleteDialog title={`Delete ${provider.name}?`} confirmText={provider.name} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
           onConfirm={async () => { await api.deleteProvider(providerSlug); navigate('/', { state: { notice: `${provider.name} deleted.` } }); }}>
-          <p>This deletes <strong>{provider.name}</strong> with its {provider.exam_count} exams and {provider.question_count} questions.</p>
+          <p>This hides <strong>{provider.name}</strong> with its {provider.exam_count} exams and {provider.question_count} questions.</p>
         </ConfirmDeleteDialog>
       )}
       {dialog === 'create' && <NewExamDialog provider={provider} onClose={() => setDialog(null)} onCreated={exam => navigate(`/${providerSlug}/${exam.slug}`)} />}

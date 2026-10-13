@@ -1,3 +1,6 @@
+import json
+import re
+
 from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 
 from .clients import table
@@ -5,10 +8,11 @@ from .documents import decode, encode
 from .records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
 
 QUESTIONS = "questions"
+UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
 BATCH_SIZE = 100
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
-LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "created_by", "created_at", "verified_by", "verified_at"]
+LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "deleted_at", "deleted_by", "created_by", "created_at", "verified_by", "verified_at"]
 
 
 class QuestionNumberTaken(Exception):
@@ -65,12 +69,13 @@ def delete_questions(exam_slug, numbers=None):
         table(QUESTIONS).submit_transaction([("delete", {"PartitionKey": exam_slug, "RowKey": key}) for key in keys[start:start + BATCH_SIZE]])
 
 
-def scan(exam_slug=None, where="", parameters=None):
-    """Light rows (status, type, area, ... but no content) of an exam, or of every exam, ordered by exam and number."""
+def scan(exam_slug=None, where="", parameters=None, include_deleted=False):
+    """Light rows (status, type, area, ... but no content) of an exam, or of every exam, ordered by exam and number; deleted questions only on request."""
     conditions = ["PartitionKey eq @exam"] if exam_slug else []
     conditions += [where] if where else []
     rows = table(QUESTIONS).query_entities(" and ".join(conditions) or "PartitionKey ne ''", parameters={"exam": exam_slug, **(parameters or {})}, select=["PartitionKey", *LIGHT_COLUMNS])
-    return sorted(({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows), key=lambda row: (row["exam"], row["number"]))
+    found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
+    return sorted((row for row in found if include_deleted or not row["deleted_at"]), key=lambda row: (row["exam"], row["number"]))
 
 
 def fetch(refs):
@@ -98,9 +103,23 @@ def get_question(exam_slug, number):
 
 
 def next_number(exam_slug):
-    return max((row["number"] for row in scan(exam_slug)), default=0) + 1
+    return max((row["number"] for row in scan(exam_slug, include_deleted=True)), default=0) + 1
 
 
 def counts_of(rows):
     kinds = {kind: sum(row["panel_kind"] == kind for row in rows) for kind in PANEL_KINDS}
     return {"questions": len(rows), STATUS_VERIFIED: sum(row["status"] == STATUS_VERIFIED for row in rows), STATUS_UNVERIFIED: sum(row["status"] == STATUS_UNVERIFIED for row in rows), **kinds}
+
+
+def uploaded_images(question):
+    """Blob names of the images users uploaded into a question's text (stem, answers, explanation, payload)."""
+    return set(UPLOAD_LINK.findall(json.dumps(question.to_dict())))
+
+
+def uploaded_images_of_exam(exam_slug, except_number=None):
+    """Uploaded images used by the exam's questions (deleted ones too), optionally leaving one question out."""
+    rows = [row for row in scan(exam_slug, include_deleted=True) if row["number"] != except_number]
+    names = set()
+    for question in fetch((exam_slug, row["number"]) for row in rows).values():
+        names |= uploaded_images(question)
+    return names

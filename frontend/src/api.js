@@ -64,6 +64,9 @@ export const api = {
     form.append('image', file);
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  deletedItems: () => request('/api/admin/deleted/'),
+  restoreDeleted: (kind, id) => request('/api/admin/deleted/restore/', { method: 'POST', body: { kind, id } }),
+  purgeDeleted: (kind, id) => request('/api/admin/deleted/purge/', { method: 'POST', body: { kind, id } }),
   adminProblems: ({ exam, problem, state, page }) => request(`/api/admin/problems/?${new URLSearchParams({ page, page_size: 10, state, ...(exam ? { exam } : {}), ...(problem ? { problem } : {}) })}`),
   examAreas: examSlug => request(`/api/exams/${examSlug}/areas/`),
   saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),

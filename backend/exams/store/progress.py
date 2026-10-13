@@ -31,3 +31,14 @@ def delete_for_exam(exam_slug):
     rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", "RowKey"])
     for row in list(rows):
         delete_progress(row["PartitionKey"], row["RowKey"])
+
+
+def forget_question(exam_slug, number):
+    """Drop one question from everybody's progress (rows are keyed by user, then exam)."""
+    rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug})
+    for row in list(rows):
+        saved = Progress.from_dict(decode(row))
+        if str(number) in saved.results or saved.last_number == number:
+            saved.results.pop(str(number), None)
+            saved.last_number = 0 if saved.last_number == number else saved.last_number
+            save_progress(saved)

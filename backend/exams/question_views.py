@@ -8,7 +8,7 @@ from .problems import PROBLEM_LABELS, accepted_ids, has_open_problem, problem_ro
 from .question_validation import validate_submission
 from .serializers import NO_AREA, NO_CONTEXT, question_data
 from .store import catalog, questions
-from .store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_UNVERIFIED, STATUS_VERIFIED
+from .store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_UNVERIFIED, STATUS_VERIFIED, now_iso
 from .submissions import create_submission, update_submission, verify_question
 from .views import load_exam
 
@@ -59,7 +59,7 @@ def load_question(question_id):
     exam_slug, number = parse_id(question_id)
     question = questions.get_question(exam_slug, number)
     exam = catalog.get_exam(exam_slug)
-    if question is None or exam is None:
+    if question is None or exam is None or question.deleted_at:
         raise NotFound("Question not found.")
     return question, exam
 
@@ -101,7 +101,8 @@ class QuestionDetail(APIView):
         question, exam = load_question(pk)
         if not Permissions(request.user).can_maintain(exam.slug):
             raise PermissionDenied("Only maintainers of this exam can delete questions.")
-        questions.delete_question(exam.slug, question.number)
+        question.deleted_at, question.deleted_by = now_iso(), request.user.username
+        questions.save_question(question)
         catalog.recount(exam.slug)
         return Response(status=204)
 

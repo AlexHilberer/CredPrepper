@@ -69,8 +69,9 @@ class PermissionTests(StorageTestCase):
             with self.subTest(user=user.username):
                 self.login(user)
                 self.assertEqual(self.client.delete(f"/api/questions/{self.own.id}/").status_code, status)
-        self.assertIsNone(questions.get_question("demo-100", 4))
+        self.assertTrue(questions.get_question("demo-100", 4).deleted_at)
         self.assertEqual(catalog.get_exam("demo-100").counts["questions"], 3)
+        self.assertEqual(self.client.get(f"/api/questions/{self.own.id}/").status_code, 404)
 
     def test_question_flags_follow_the_rules(self):
         self.login(self.creator)

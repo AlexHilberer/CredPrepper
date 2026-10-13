@@ -32,7 +32,7 @@ class ProviderCreateSerializer(serializers.Serializer):
     logo = serializers.FileField(required=False)
 
     def validate_name(self, name):
-        if not slugify(name) or catalog.get_provider(slugify(name)):
+        if not slugify(name) or catalog.get_provider(slugify(name), include_deleted=True):
             raise serializers.ValidationError("A provider with this name already exists.")
         return name
 
@@ -66,7 +66,7 @@ class ExamCreateSerializer(serializers.Serializer):
         return slug
 
     def validate_code(self, code):
-        if not slugify(code) or catalog.get_exam(slugify(code)):
+        if not slugify(code) or catalog.get_exam(slugify(code), include_deleted=True):
             raise serializers.ValidationError("An exam with this code already exists.")
         return code
 
@@ -167,8 +167,9 @@ class StatsView(APIView):
     def get(self, request):
         users, providers, exams = catalog.list_users(), catalog.list_providers(), catalog.list_exams()
         names = {user.username: user.shown_name for user in users}
-        submitted = questions.scan(where="created_by ne ''")
-        verified = questions.scan(where="verified_at ne ''")
+        live = {exam.slug for exam in exams}
+        submitted = [row for row in questions.scan(where="created_by ne ''") if row["exam"] in live]
+        verified = [row for row in questions.scan(where="verified_at ne ''") if row["exam"] in live]
         total = sum(exam.counts["questions"] for exam in exams)
         today = datetime.now(timezone.utc).date()
         this_week = today - timedelta(days=today.weekday())
