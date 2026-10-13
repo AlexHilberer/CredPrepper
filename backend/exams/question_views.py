@@ -151,12 +151,21 @@ class ReviewList(APIView):
         kind = request.query_params.get("kind", "unverified")
         if kind not in REVIEW_KINDS:
             raise ValidationError({"kind": f"Choose one of {list(REVIEW_KINDS)}."})
+        problem = request.query_params.get("problem", "")
+        if problem and problem not in PROBLEM_LABELS:
+            raise ValidationError({"problem": f"Choose one of {list(PROBLEM_LABELS)}."})
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         found = {
             "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
             "problems": [row for row in problem_rows(exams) if has_open_problem(row)],
         }
+        open_problems = {}
+        for row in found["problems"]:
+            for item in problems_of(row):
+                open_problems[item["id"]] = open_problems.get(item["id"], 0) + (not item["accepted"])
         rows = found[kind]
+        if kind == "problems" and problem:
+            rows = [row for row in rows if any(item["id"] == problem and not item["accepted"] for item in problems_of(row))]
         counts = {}
         for row in rows:
             counts[row["exam"]] = counts.get(row["exam"], 0) + 1
@@ -171,6 +180,6 @@ class ReviewList(APIView):
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
             results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
         return Response({
-            **envelope, "results": results, "kind": kind, "kinds": {name: len(items) for name, items in found.items()},
+            **envelope, "results": results, "kind": kind, "kinds": {name: len(items) for name, items in found.items()}, "problem_kinds": open_problems,
             "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug], "areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} for slug in sorted(counts, key=lambda slug: exams[slug].code)],
         })

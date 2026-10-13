@@ -36,6 +36,18 @@ class AcceptProblemTests(StorageTestCase):
         self.assertEqual(([q["number"] for q in after["results"]], after["kinds"]["problems"]), ([2], 1))
         self.assertEqual((catalog.get_exam("demo-100").version, questions.get_question("demo-100", 3).status), (version, status))
 
+    def test_the_problems_tab_can_be_narrowed_to_one_kind_and_counts_open_ones_only(self):
+        self.add_question("demo-100", 9, type="answer_reveal", area_id=0)
+        both = self.review()
+        self.assertEqual(both["problem_kinds"], {"no_area": 2, "reveal_only": 2})
+        self.assertEqual([q["number"] for q in self.review("?kind=problems&problem=reveal_only")["results"]], [3, 9])
+        self.assertEqual([q["number"] for q in self.review("?kind=problems&problem=no_area")["results"]], [2, 9])
+        self.accept(3)
+        narrowed = self.review("?kind=problems&problem=reveal_only")
+        self.assertEqual(([q["number"] for q in narrowed["results"]], narrowed["problem_kinds"]), ([9], {"no_area": 2, "reveal_only": 1}))
+        self.assertEqual([item["code"] for item in narrowed["exams"]], ["DEMO-100"])
+        self.assertEqual(self.client.get("/api/review/?kind=problems&problem=nope").status_code, 400)
+
     def test_an_accepted_problem_can_be_reopened(self):
         self.accept(3)
         self.assertEqual(self.accept(3, accepted=False).json()["problems"][0]["accepted"], False)

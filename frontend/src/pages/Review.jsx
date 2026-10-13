@@ -9,6 +9,7 @@ import { useAuth } from '../auth.jsx';
 import useFetch from '../hooks/useFetch.js';
 
 const PAGE_SIZE = 10;
+const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
 const KINDS = [
   { id: 'unverified', label: 'To verify', intro: 'Unverified questions of the exams you maintain, oldest first.', empty: 'Nothing left to verify.' },
   { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
@@ -18,24 +19,28 @@ export default function Review() {
   const [searchParams, setSearchParams] = useSearchParams();
   const kind = KINDS.find(item => item.id === searchParams.get('kind'))?.id ?? 'unverified';
   const exam = searchParams.get('exam') ?? '';
+  const problem = kind === 'problems' ? (searchParams.get('problem') ?? '') : '';
   const page = Number(searchParams.get('page')) || 1;
   const [version, setVersion] = useState(0);
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
-  const review = useFetch(() => api.review({ kind, exam, page }), [kind, exam, page, version]);
+  const review = useFetch(() => api.review({ kind, exam, problem, page }), [kind, exam, problem, page, version]);
   const total = review.data?.exams.reduce((sum, item) => sum + item.count, 0) ?? 0;
   const pageCount = Math.max(1, Math.ceil((review.data?.count ?? 0) / PAGE_SIZE));
   const current = KINDS.find(item => item.id === kind);
   const areasOf = slug => review.data.exams.find(item => item.slug === slug)?.areas ?? [];
 
-  const isFilterEmpty = Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+  const isExamEmpty = Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+  const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
 
   useEffect(() => {
-    if (isFilterEmpty) setSearchParams({ kind }, { replace: true });
-  }, [isFilterEmpty, kind]);
+    if (isProblemEmpty) setSearchParams({ kind }, { replace: true });
+    else if (isExamEmpty) setSearchParams({ kind, ...(problem ? { problem } : {}) }, { replace: true });
+  }, [isExamEmpty, isProblemEmpty, kind, problem]);
 
   function show(next) {
-    const params = { kind: next.kind ?? kind, ...(('exam' in next ? next.exam : exam) ? { exam: 'exam' in next ? next.exam : exam } : {}), page: String(next.page ?? 1) };
+    const chosen = { exam, problem, ...next };
+    const params = { kind: next.kind ?? kind, ...(chosen.exam ? { exam: chosen.exam } : {}), ...(next.kind ? {} : chosen.problem ? { problem: chosen.problem } : {}), page: String(next.page ?? 1) };
     setSearchParams(params);
   }
 
@@ -74,6 +79,15 @@ export default function Review() {
       {review.data && (
         <>
           <div className="toolbar">
+            {kind === 'problems' && (
+              <label className="field">
+                Problem
+                <select value={problem} onChange={event => show({ problem: event.target.value })}>
+                  <option value="">All problems</option>
+                  {Object.entries(PROBLEM_LABELS).map(([id, label]) => <option key={id} value={id}>{label} ({review.data.problem_kinds[id] ?? 0})</option>)}
+                </select>
+              </label>
+            )}
             <label className="field">
               Exam
               <select value={exam} onChange={event => show({ exam: event.target.value })}>
@@ -103,6 +117,12 @@ export default function Review() {
               </div>
             ))}
           </div>
+          {review.data.count > 0 && (
+            <div className="list-summary list-summary-bottom">
+              <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
+              <Pagination page={page} pageCount={pageCount} onChange={nextPage => { show({ page: nextPage }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            </div>
+          )}
         </>
       )}
     </>
