@@ -26,24 +26,29 @@ up() {
 }
 
 api() {
-  local work build_id site
+  local work build_id site attempt poll
   work="$(mktemp -d)"
   build_id="$(date +%Y%m%d%H%M%S)"
   site="$(output site_url)"
   cp -r backend "$work/backend"
   echo "BUILD_ID = \"$build_id\"" > "$work/backend/exams/build_info.py"
   (cd "$work/backend" && zip -qr "$work/api.zip" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
-  # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed; the live build id is the real check.
-  az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$work/api.zip" --build-remote true \
-    || echo "The CLI could not confirm the deployment itself; checking the live build next." >&2
-  rm -rf "$work"
-  for attempt in {1..60}; do
-    if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
-      echo "The Function is running build $build_id."
-      return
-    fi
-    sleep 15
+  # An upload sometimes never goes live; uploading the same package again fixes it, so the live build id decides.
+  for attempt in 1 2 3; do
+    # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed.
+    az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$work/api.zip" --build-remote true \
+      || echo "The CLI could not confirm the deployment itself; checking the live build next." >&2
+    for poll in {1..24}; do
+      if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
+        echo "The Function is running build $build_id."
+        rm -rf "$work"
+        return
+      fi
+      sleep 15
+    done
+    echo "Build $build_id is not live after attempt $attempt." >&2
   done
+  rm -rf "$work"
   echo "The Function did not switch to build $build_id." >&2
   return 1
 }
@@ -77,21 +82,31 @@ build_importer() {
   rm -rf "$context"
 }
 
-data() {
-  build_importer
+run_import_job() {
   local group job execution state
   group="$(output resource_group_name)"
   job="$(output importer_job_name)"
-  execution="$(az containerapp job start --resource-group "$group" --name "$job" --query name -o tsv)"
+  execution="$(az containerapp job start --resource-group "$group" --name "$job" "$@" --query name -o tsv)"
   test -n "$execution" || { echo "The import job did not return an execution name" >&2; exit 1; }
   while :; do
     state="$(az containerapp job execution show --resource-group "$group" --name "$job" --job-execution-name "$execution" --query properties.status -o tsv)"
     case "$state" in
-      Succeeded) echo "Import completed: $execution"; break ;;
-      Failed|Stopped) echo "Import $state: $execution" >&2; exit 1 ;;
+      Succeeded) echo "Job completed: $execution"; break ;;
+      Failed|Stopped) echo "Job $state: $execution" >&2; exit 1 ;;
       *) sleep 15 ;;
     esac
   done
+}
+
+data() {
+  build_importer
+  run_import_job
+}
+
+# Applies only the checked-in question edits (no re-import, so changes made in the app stay).
+edits() {
+  build_importer
+  run_import_job --container-name importer --command python --args manage.py apply_question_edits
 }
 
 case "${1:-}" in
@@ -102,7 +117,8 @@ case "${1:-}" in
   frontend) frontend ;;
   static) static ;;
   data) data ;;
+  edits) edits ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|all|destroy" >&2; exit 2 ;;
 esac
