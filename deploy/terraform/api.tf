@@ -77,6 +77,10 @@ resource "azurerm_function_app_flex_consumption" "api" {
     AzureWebJobsStorage__clientId    = azurerm_user_assigned_identity.api.client_id
     DJANGO_SECRET_KEY                = local.vault_reference["django-secret-key"]
     EXPORT_SERVICE_TOKEN             = local.vault_reference["export-service-token"]
+    FOUNDRY_ENDPOINT                 = azurerm_cognitive_account.foundry.endpoint
+    FOUNDRY_API_KEY                  = local.vault_reference["foundry-api-key"]
+    FOUNDRY_EMBEDDINGS_DEPLOYMENT    = azurerm_cognitive_deployment.embeddings.name
+    FOUNDRY_CHAT_DEPLOYMENT          = azurerm_cognitive_deployment.chat.name
   }
 
   depends_on = [azurerm_role_assignment.storage]

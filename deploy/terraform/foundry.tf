@@ -7,7 +7,7 @@ resource "azurerm_cognitive_account" "foundry" {
   sku_name                      = "S0"
   custom_subdomain_name         = "ais-certprepper-${local.suffix}"
   project_management_enabled    = true
-  local_auth_enabled            = false # only Entra identities with a role can call it, like the storage account
+  local_auth_enabled            = true # calls use an API key kept in Key Vault (no role assignments needed)
   public_network_access_enabled = true
   tags                          = local.tags
 
