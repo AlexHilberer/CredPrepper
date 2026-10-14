@@ -335,6 +335,46 @@
  },
  {
   "exam": "az-104",
+  "number": 201,
+  "set": {
+   "type": "dropdown",
+   "stem": "You need to configure Azure Backup to meet the technical requirements for cont1 and share1 (back them up as frequently as possible).\n\nTo what should you set the backup frequency for each resource?",
+   "answer_text": "",
+   "payload": {
+    "blanks": [
+     {
+      "id": "b1",
+      "label": "cont1",
+      "options": [
+       "Every hour",
+       "Every 4 hours",
+       "Every 6 hours",
+       "Every 12 hours",
+       "Daily"
+      ],
+      "answer": "Daily"
+     },
+     {
+      "id": "b2",
+      "label": "share1",
+      "options": [
+       "Every hour",
+       "Every 4 hours",
+       "Every 6 hours",
+       "Every 12 hours",
+       "Daily"
+      ],
+      "answer": "Every 4 hours"
+     }
+    ],
+    "template": "",
+    "templateMode": ""
+   }
+  },
+  "note": ""
+ },
+ {
+  "exam": "az-104",
   "number": 335,
   "set": {
    "type": "multiple_choice",
@@ -1348,6 +1388,14 @@
   "note": ""
  },
  {
+  "exam": "az-801",
+  "number": 130,
+  "accept": [
+   "reveal_only"
+  ],
+  "note": "Left as it is: the marked answer image (Diagnostic settings) and the explanation (Boot diagnostics) disagree and the exam source does not settle it."
+ },
+ {
   "exam": "az-900",
   "number": 6,
   "set": {
@@ -1716,6 +1764,14 @@
    }
   },
   "note": ""
+ },
+ {
+  "exam": "mb-230",
+  "number": 174,
+  "accept": [
+   "reveal_only"
+  ],
+  "note": "Left as it is: the answer text says 1 routing rule set, but the dropdown in the image only offers 3 to 6, and the requirements are not part of the question."
  },
  {
   "exam": "mb-280",
@@ -3150,6 +3206,14 @@
    }
   },
   "note": ""
+ },
+ {
+  "exam": "sc-300",
+  "number": 335,
+  "accept": [
+   "reveal_only"
+  ],
+  "note": "Left as it is: the marked answer image (Reviewers, If reviewers don't respond) and the explanation (Auto apply results, If reviewers don't respond) disagree."
  },
  {
   "exam": "sc-300",
