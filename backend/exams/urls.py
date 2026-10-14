@@ -16,6 +16,7 @@ urlpatterns = [
     path("admin/stats/", admin_api.StatsView.as_view()),
     path("admin/problems/", problem_views.AdminProblems.as_view()),
     path("admin/deleted/", trash_views.DeletedItems.as_view()),
+    path("admin/deleted/questions/<str:question_id>/", trash_views.DeletedQuestion.as_view()),
     path("admin/deleted/restore/", trash_views.RestoreItem.as_view()),
     path("admin/deleted/purge/", trash_views.PurgeItem.as_view()),
     path("providers/", views.ProviderList.as_view()),

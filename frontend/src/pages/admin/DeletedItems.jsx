@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import Dialog from '../../components/Dialog.jsx';
+import QuestionCard from '../../components/QuestionCard.jsx';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import Status from '../../components/Status.jsx';
 import { describeTime } from '../../exportOptions.js';
@@ -12,6 +14,7 @@ export default function DeletedItems({ onChanged }) {
   const [dialog, setDialog] = useState(null);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const deleted = useFetch(api.deletedItems, [version]);
   const data = deleted.data;
   const isEmpty = data && !data.questions.length && !data.exams.length && !data.providers.length;
@@ -23,6 +26,15 @@ export default function DeletedItems({ onChanged }) {
       setMessage(text);
       setVersion(current => current + 1);
       onChanged();
+    } catch (failure) {
+      setError(failure.message);
+    }
+  }
+
+  async function view(question) {
+    setError(null);
+    try {
+      setViewing({ ...question, full: await api.deletedQuestion(question.id) });
     } catch (failure) {
       setError(failure.message);
     }
@@ -90,6 +102,7 @@ export default function DeletedItems({ onChanged }) {
                     <div className="problem-preview">{preview(question.stem)}</div>
                   </td>
                   <td className="catalog-actions">
+                    <button type="button" className="card-action" onClick={() => view(question)}>View</button>
                     <button type="button" className="card-action" onClick={() => run('restore', 'question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)}>Restore</button>
                     <button type="button" className="card-action is-danger" onClick={() => purgeQuestion(question)}>Delete for good</button>
                   </td>
@@ -98,6 +111,17 @@ export default function DeletedItems({ onChanged }) {
             </tbody>
           </table>
         </>
+      )}
+      {viewing && (
+        <Dialog title={`${viewing.exam_code} #${viewing.number} (deleted)`} onClose={() => setViewing(null)}>
+          <div className="dialog-body">
+            <QuestionCard question={{ ...viewing.full, can_edit: false, can_delete: false }} isRevealedByDefault />
+          </div>
+          <div className="dialog-footer">
+            <button type="button" className="card-action" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('restore', 'question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
+            <button type="button" className="card-action" onClick={() => setViewing(null)}>Close</button>
+          </div>
+        </Dialog>
       )}
       {dialog && (
         <ConfirmDeleteDialog

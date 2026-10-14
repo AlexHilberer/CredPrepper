@@ -5,6 +5,9 @@ from rest_framework.views import APIView
 
 from . import trash
 from .admin_api import IsAppAdmin
+from .permissions import Permissions
+from .serializers import question_data
+from .store import catalog
 
 
 class DeletedItems(APIView):
@@ -14,6 +17,18 @@ class DeletedItems(APIView):
 
     def get(self, request):
         return Response({"questions": trash.deleted_questions(), "exams": trash.deleted_exams(), "providers": trash.deleted_providers()})
+
+
+class DeletedQuestion(APIView):
+    """One deleted question in the shape the exam pages show, so an admin can read it before restoring or purging."""
+
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def get(self, request, question_id):
+        question = trash.deleted_question(question_id)
+        exam = catalog.get_exam(question.exam, include_deleted=True)
+        panels = {panel.id: panel for panel in catalog.list_panels(question.exam)}
+        return Response(question_data(question, exam, panels, Permissions(request.user)))
 
 
 def target_of(request):

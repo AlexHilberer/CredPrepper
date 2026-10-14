@@ -24,6 +24,15 @@ class SoftDeleteTests(StorageTestCase):
     def numbers(self):
         return [q["number"] for q in self.client.get("/api/exams/demo-100/questions/?page_size=50").json()["results"]]
 
+    def test_an_admin_can_read_a_deleted_question_and_others_cannot(self):
+        self.delete(2)
+        self.assertEqual(self.client.get("/api/admin/deleted/questions/demo-100.2/").status_code, 403)
+        self.client.cookies.clear()
+        self.login(self.admin)
+        body = self.client.get("/api/admin/deleted/questions/demo-100.2/").json()
+        self.assertEqual((body["number"], body["type"]), (2, questions.get_question("demo-100", 2).type))
+        self.assertEqual(self.client.get("/api/admin/deleted/questions/demo-100.1/").status_code, 404)
+
     def test_a_deleted_question_disappears_everywhere(self):
         self.login(self.keeper)
         self.assertEqual(self.delete(2).status_code, 204)
