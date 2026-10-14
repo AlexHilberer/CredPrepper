@@ -102,11 +102,16 @@ def import_exam(exam_file, with_images=True):
     previous_areas = {row["number"]: row["area_id"] for row in imported}
     previous_accepted = {row["number"]: row.get("accepted") or "" for row in imported}
     previous_deleted = {row["number"]: (row.get("deleted_at") or "", row.get("deleted_by") or "") for row in imported}
-    questions.delete_questions(exam.slug, [row["number"] for row in imported])
+    # Questions a person verified are never touched again, and the rest is upserted so readers never see a gap.
+    protected = {row["number"] for row in imported if row["verified_by"]}
+    source_numbers = {raw["number"] for raw in data["questions"]}
+    questions.delete_questions(exam.slug, [row["number"] for row in imported if row["number"] not in source_numbers and row["number"] not in protected])
 
     base_url = f"{settings.MEDIA_URL}{exam_dir.parent.name}/{exam_dir.name}/"
     panels, records = {}, []
     for raw in data["questions"]:
+        if raw["number"] in protected:
+            continue
         raw = rewrite_images(raw, base_url)
         panel = None
         if raw["case_study_ref"]:

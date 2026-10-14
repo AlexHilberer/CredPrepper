@@ -178,6 +178,8 @@ class ReviewList(APIView):
         panels = {slug: panels_of(slug) for slug in {row["exam"] for row in page_rows}}
         results = []
         for row in page_rows:
+            if (row["exam"], row["number"]) not in full:
+                continue
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
             results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
         return Response({

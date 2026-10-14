@@ -91,6 +91,14 @@ class ImportExamsTests(StorageTestCase):
         self.assertEqual(questions.get_question("demo-100", 1).status, "Verified")
         self.assertEqual(catalog.get_exam("demo-100").counts["Unverified"], 1)
 
+    def test_reimport_leaves_a_question_verified_by_a_person_untouched(self):
+        self.import_fixtures()
+        self.change_question("demo-100", 2, stem="Rewritten by a reviewer", verified_by="reviewer", verified_at="2026-11-02T10:00:00Z")
+        self.import_fixtures()
+        question = questions.get_question("demo-100", 2)
+        self.assertEqual((question.stem, question.verified_by), ("Rewritten by a reviewer", "reviewer"))
+        self.assertNotEqual(questions.get_question("demo-100", 1).stem, "Rewritten by a reviewer")
+
     def test_if_empty_imports_into_empty_storage_only(self):
         output = StringIO()
         call_command("import_exams", str(FIXTURES), "--skip-images", "--if-empty", stdout=output)

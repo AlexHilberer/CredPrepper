@@ -35,7 +35,7 @@ class ApplyEditsTests(StorageTestCase):
         self.login(self.admin)
         self.client.post("/api/questions/demo-100.3/verify/")
         version = catalog.get_exam("demo-100").version
-        self.assertEqual(self.apply(entry), {"changed": 0, "unchanged": 1, "skipped": 0})
+        self.assertEqual(self.apply(entry), {"changed": 0, "unchanged": 0, "skipped": 1})
         self.assertEqual((questions.get_question("demo-100", 3).status, catalog.get_exam("demo-100").version), ("Verified", version))
 
     def test_a_stem_is_edited_by_replacement_once(self):
@@ -94,6 +94,15 @@ class ApplyEditsTests(StorageTestCase):
         self.import_fixtures()
         self.assertTrue(questions.get_question("demo-100", 2).deleted_at)
         self.assertEqual(catalog.get_exam("demo-100").counts["questions"], 2)
+
+    def test_a_question_verified_by_a_person_is_never_edited(self):
+        question = questions.get_question("demo-100", 3)
+        question.verified_by = "reviewer"
+        questions.save_question(question)
+        lines = []
+        counts = apply_edits([{"exam": "demo-100", "number": 3, "set": CHOICES}], lines.append)
+        self.assertEqual(counts, {"changed": 0, "unchanged": 0, "skipped": 1})
+        self.assertEqual((questions.get_question("demo-100", 3).type, lines), ("answer_reveal", ["skipped demo-100.3: verified by reviewer"]))
 
     def test_the_command_reads_a_file(self):
         import json, tempfile
