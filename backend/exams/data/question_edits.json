@@ -1390,10 +1390,49 @@
  {
   "exam": "az-801",
   "number": 130,
-  "accept": [
-   "reveal_only"
-  ],
-  "note": "Left as it is: the marked answer image (Diagnostic settings) and the explanation (Boot diagnostics) disagree and the exam source does not settle it."
+  "set": {
+   "type": "dropdown",
+   "stem": "You have an Azure virtual machine named VM1 that runs Windows Server.\n\nYou must perform the following tasks on VM1:\n\n- Configure Windows Defender Firewall to permit Remote Desktop connections.\n- Configure the storage location for the virtual machine console logs.\n\nWhich setting of VM1 should you use for each task?",
+   "answer_text": "",
+   "payload": {
+    "blanks": [
+     {
+      "id": "b1",
+      "label": "Permit Remote Desktop in Windows Defender Firewall",
+      "options": [
+       "Diagnostic settings",
+       "Boot diagnostics",
+       "Performance diagnostics",
+       "VM Inspector (Preview)",
+       "Reset password",
+       "Redeploy + reapply",
+       "Serial console",
+       "Connection troubleshoot"
+      ],
+      "answer": "Serial console"
+     },
+     {
+      "id": "b2",
+      "label": "Configure the storage location for the console logs",
+      "options": [
+       "Diagnostic settings",
+       "Boot diagnostics",
+       "Performance diagnostics",
+       "VM Inspector (Preview)",
+       "Reset password",
+       "Redeploy + reapply",
+       "Serial console",
+       "Connection troubleshoot"
+      ],
+      "answer": "Boot diagnostics"
+     }
+    ],
+    "template": "",
+    "templateMode": ""
+   },
+   "explanation": "**Serial console** opens a text-based console to the guest even when the network or Remote Desktop does not work, so you can sign in and change Windows Defender Firewall to allow Remote Desktop (for example with `netsh advfirewall` or PowerShell in a command channel). **Boot diagnostics** collects the serial log and screenshots of the VM, and its **Settings** tab is where you choose the storage account (managed or custom) that holds them. **Diagnostic settings** sends platform metrics and logs to Log Analytics, a storage account or an event hub, but it does not control the console log. Source: Microsoft Learn, *Azure boot diagnostics* and *Azure Serial Console*."
+  },
+  "note": ""
  },
  {
   "exam": "az-900",
@@ -1768,10 +1807,52 @@
  {
   "exam": "mb-230",
   "number": 174,
-  "accept": [
-   "reveal_only"
-  ],
-  "note": "Left as it is: the answer text says 1 routing rule set, but the dropdown in the image only offers 3 to 6, and the requirements are not part of the question."
+  "set": {
+   "type": "dropdown",
+   "stem": "A company handles three kinds of insurance claims in Dynamics 365 Customer Service. Each kind is worked by its own team, and customer emails to a dedicated mailbox per kind must automatically become cases that end up with that team. The original requirements were not preserved with this question; this version states the assumption used for the answer.\n\nYou need to create and configure objects to support the requirements.\n\nHow should you configure the system?",
+   "answer_text": "",
+   "payload": {
+    "blanks": [
+     {
+      "id": "b1",
+      "label": "Total number of queues",
+      "options": [
+       "3",
+       "4",
+       "5",
+       "6"
+      ],
+      "answer": "3"
+     },
+     {
+      "id": "b2",
+      "label": "Number of automatic case creation rules",
+      "options": [
+       "1",
+       "2",
+       "3",
+       "4"
+      ],
+      "answer": "3"
+     },
+     {
+      "id": "b3",
+      "label": "Number of routing rule sets",
+      "options": [
+       "3",
+       "4",
+       "5",
+       "6"
+      ],
+      "answer": "3"
+     }
+    ],
+    "template": "",
+    "templateMode": ""
+   },
+   "explanation": "Each claim type gets its own **queue**, so three queues. An email source needs a queue to be monitored, and a record creation and update rule watches a single queue (or a separate multiple-queue rule), so each mailbox queue needs its own **automatic record creation and update rule**: three. Each queue's cases are then sent to the right team by a **basic routing rule set**, one per queue, with its rule items evaluated from top to bottom until one matches: three. The answer list for routing rule sets starts at 3, which matches one set per queue. The original requirements are missing, so this answer rests on that assumption. Source: Microsoft Learn, *Automatically create or update records*, *Create and manage basic queues for cases* and *Route cases using basic routing rulesets*."
+  },
+  "note": ""
  },
  {
   "exam": "mb-280",
@@ -3210,10 +3291,53 @@
  {
   "exam": "sc-300",
   "number": 335,
-  "accept": [
-   "reveal_only"
-  ],
-  "note": "Left as it is: the marked answer image (Reviewers, If reviewers don't respond) and the explanation (Auto apply results, If reviewers don't respond) disagree."
+  "set": {
+   "type": "multiple_choice",
+   "stem": "You have a Microsoft 365 E5 subscription and create an access review for Azure Active Directory (Azure AD) roles. In the review settings, Reviewers is Members (self), Auto apply results to resource is available, and If reviewers don't respond is set to No change.\n\nYou need to make sure that users who do not respond to review requests are automatically removed from the roles, while minimizing administrative effort.\n\nWhich two settings should you modify?",
+   "answer_text": "",
+   "payload": {
+    "choices": [
+     {
+      "label": "A",
+      "text": "Reviewers"
+     },
+     {
+      "label": "B",
+      "text": "Auto apply results to resource"
+     },
+     {
+      "label": "C",
+      "text": "If reviewers don't respond"
+     },
+     {
+      "label": "D",
+      "text": "Action to apply on denied guest users"
+     },
+     {
+      "label": "E",
+      "text": "Show recommendations"
+     },
+     {
+      "label": "F",
+      "text": "Require reason on approval"
+     },
+     {
+      "label": "G",
+      "text": "Mail notifications"
+     },
+     {
+      "label": "H",
+      "text": "Reminders"
+     }
+    ],
+    "answers": [
+     "B",
+     "C"
+    ]
+   },
+   "explanation": "Set **If reviewers don't respond** to **Remove access**, so a user nobody reviewed counts as denied. Make sure **Auto apply results to resource** is **Enabled**, so the denials are applied when the review ends and nobody has to click Apply. The screenshot already shows auto apply on; the other combinations leave access unchanged or need a manual apply. **If reviewers don't respond** does not affect users who were reviewed. Source: Microsoft Learn, *Create an access review of Azure resource and Microsoft Entra roles in PIM*, section *Upon completion settings*."
+  },
+  "note": ""
  },
  {
   "exam": "sc-300",
@@ -3744,10 +3868,8 @@
  {
   "exam": "ai-901",
   "number": 150,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question text is empty (only the dropdown remains), so there is nothing to classify."
+  "delete": true,
+  "note": "The question has no text, only a dropdown."
  },
  {
   "exam": "az-802",

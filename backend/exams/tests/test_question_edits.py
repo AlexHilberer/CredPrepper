@@ -86,6 +86,15 @@ class ApplyEditsTests(StorageTestCase):
         self.apply(*entries)
         self.assertEqual(questions.get_question("demo-100", 3).type, "multiple_choice")
 
+    def test_a_delete_entry_soft_deletes_once_and_survives_a_re_import(self):
+        entry = {"exam": "demo-100", "number": 2, "delete": True}
+        self.assertEqual(self.apply(entry)["changed"], 1)
+        self.assertEqual(questions.get_question("demo-100", 2).deleted_by, "question-edits")
+        self.assertEqual(self.apply(entry), {"changed": 0, "unchanged": 1, "skipped": 0})
+        self.import_fixtures()
+        self.assertTrue(questions.get_question("demo-100", 2).deleted_at)
+        self.assertEqual(catalog.get_exam("demo-100").counts["questions"], 2)
+
     def test_the_command_reads_a_file(self):
         import json, tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
@@ -102,8 +111,8 @@ class ShippedEditsTests(SimpleTestCase):
             key = (entry["exam"], entry["number"])
             self.assertNotIn(key, seen, key)
             seen.add(key)
-            self.assertTrue(set(entry) <= {"exam", "number", "set", "area", "accept", "stem_replace", "note"}, key)
-            self.assertTrue(entry.get("set") or entry.get("area") or entry.get("accept"), key)
+            self.assertTrue(set(entry) <= {"exam", "number", "set", "area", "accept", "stem_replace", "delete", "note"}, key)
+            self.assertTrue(entry.get("set") or entry.get("area") or entry.get("accept") or entry.get("delete"), key)
             if "type" in entry.get("set", {}):
                 errors = Errors()
                 VALIDATORS[entry["set"]["type"]](entry["set"]["payload"], errors)

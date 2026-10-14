@@ -59,8 +59,11 @@ def target_values(entry, question, exam, label):
 
 
 def apply_entry(entry, exam, question):
-    """Apply one entry to a question; returns what changed ('content', 'area', 'accepted')."""
+    """Apply one entry to a question; returns what changed ('content', 'area', 'accepted', 'deleted')."""
     label = f"{exam.slug}.{question.number}"
+    if entry.get("delete"):
+        question.deleted_at, question.deleted_by = now_iso(), EDITOR
+        return ["deleted"]
     changed = []
     content = target_values(entry, question, exam, label)
     if content:
@@ -91,6 +94,9 @@ def apply_edits(entries, write=lambda text: None):
     for entry in entries:
         exam = catalog.get_exam(entry["exam"])
         question = questions.get_question(entry["exam"], entry["number"]) if exam else None
+        if question is not None and question.deleted_at and entry.get("delete"):
+            counts["unchanged"] += 1
+            continue
         if exam is None or question is None or question.deleted_at:
             counts["skipped"] += 1
             write(f"skipped {entry['exam']}.{entry['number']}: not found or deleted")
