@@ -168,7 +168,7 @@ def recount(exam_slug):
     """Refresh the question counts kept on the exam and mark its content as changed (that is what triggers a new PDF)."""
     exam = get_exam(exam_slug)
     if exam:
-        exam.counts = questions.counts_of(questions.scan(exam_slug))
+        exam.counts = {**questions.counts_of(questions.scan(exam_slug)), "retired": len(questions.scan(exam_slug, retired="only"))}
         exam.version = now_iso()
         save_exam(exam)
     return exam

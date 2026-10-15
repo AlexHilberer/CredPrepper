@@ -21,7 +21,7 @@ class ImportExamsTests(StorageTestCase):
         self.assertEqual(len(questions.scan("demo-100")), 3)
         self.assertEqual(len(catalog.list_panels("demo-100")), 1)
         self.assertEqual(sum(1 for row in questions.scan("demo-100") if row["panel_id"]), 2)
-        self.assertEqual(exam.counts, {"questions": 3, "Verified": 3, "Unverified": 0, "case_study": 2, "scenario": 0})
+        self.assertEqual(exam.counts, {"questions": 3, "Verified": 3, "Unverified": 0, "case_study": 2, "scenario": 0, "retired": 0})
 
     def test_rewrites_relative_image_links_to_media_urls(self):
         self.import_fixtures()

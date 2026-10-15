@@ -12,7 +12,7 @@ UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
 BATCH_SIZE = 100
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
-LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "deleted_at", "deleted_by", "created_by", "created_at", "verified_by", "verified_at"]
+LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "retired", "deleted_at", "deleted_by", "created_by", "created_at", "verified_by", "verified_at"]
 
 
 class QuestionNumberTaken(Exception):
@@ -69,13 +69,21 @@ def delete_questions(exam_slug, numbers=None):
         table(QUESTIONS).submit_transaction([("delete", {"PartitionKey": exam_slug, "RowKey": key}) for key in keys[start:start + BATCH_SIZE]])
 
 
-def scan(exam_slug=None, where="", parameters=None, include_deleted=False):
-    """Light rows (status, type, area, ... but no content) of an exam, or of every exam, ordered by exam and number; deleted questions only on request."""
+RETIRED_MODES = ("hide", "show", "only")
+
+
+def scan(exam_slug=None, where="", parameters=None, include_deleted=False, retired="hide"):
+    """Light rows (status, type, area, ... but no content) of an exam, or of every exam, ordered by exam and number.
+
+    Deleted questions only on request (which also shows retired ones); retired ones are hidden unless `retired` is "show" or "only"."""
     conditions = ["PartitionKey eq @exam"] if exam_slug else []
     conditions += [where] if where else []
     rows = table(QUESTIONS).query_entities(" and ".join(conditions) or "PartitionKey ne ''", parameters={"exam": exam_slug, **(parameters or {})}, select=["PartitionKey", *LIGHT_COLUMNS])
     found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
-    return sorted((row for row in found if include_deleted or not row["deleted_at"]), key=lambda row: (row["exam"], row["number"]))
+    shown = (row for row in found if include_deleted or not row["deleted_at"])
+    if not include_deleted and retired != "show":
+        shown = (row for row in shown if bool(row["retired"]) == (retired == "only"))
+    return sorted(shown, key=lambda row: (row["exam"], row["number"]))
 
 
 def fetch(refs):

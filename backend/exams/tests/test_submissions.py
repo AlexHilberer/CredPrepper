@@ -73,7 +73,7 @@ class SubmissionTests(StorageTestCase):
         results = self.client.get("/api/exams/demo-100/questions/?page_size=50").json()["results"]
         self.assertEqual(results[-1]["payload"]["columns"], ["Yes", "No"])
         self.assertEqual(self.client.get("/api/exams/demo-100/questions/?verified_only=1").json()["count"], 3)
-        self.assertEqual(catalog.get_exam("demo-100").counts, {"questions": 4, "Verified": 3, "Unverified": 1, "case_study": 2, "scenario": 0})
+        self.assertEqual(catalog.get_exam("demo-100").counts, {"questions": 4, "Verified": 3, "Unverified": 1, "case_study": 2, "scenario": 0, "retired": 0})
 
     def test_common_fields_are_required(self):
         errors = self.errors(self.submission(stem=" ", area_id=None, type="essay"))

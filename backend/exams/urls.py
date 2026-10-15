@@ -38,6 +38,7 @@ urlpatterns = [
     path("questions/<str:pk>/", question_views.QuestionDetail.as_view()),
     path("questions/<str:pk>/verify/", question_views.QuestionVerify.as_view()),
     path("questions/<str:pk>/accept/", question_views.QuestionAccept.as_view()),
+    path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
     path("review/", question_views.ReviewList.as_view()),
     path("uploads/", uploads.ImageUploadView.as_view()),
     path("users/", admin_api.UserList.as_view()),

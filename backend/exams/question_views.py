@@ -6,6 +6,7 @@ from .pagination import paginate
 from .permissions import Permissions
 from .problems import PROBLEM_LABELS, accepted_ids, has_open_problem, problem_rows, problems_of, question_row
 from .question_validation import validate_submission
+from .retirement import MAX_REASON, set_retired
 from .serializers import NO_AREA, NO_CONTEXT, question_data
 from .store import catalog, questions
 from .store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_UNVERIFIED, STATUS_VERIFIED, now_iso
@@ -35,6 +36,13 @@ def type_filter(types):
     if unknown:
         raise ValidationError({"type": f"Unknown type {unknown}; expected any of {QUESTION_TYPES}"})
     return lambda row: row["type"] in types
+
+
+def retired_mode(request):
+    mode = request.query_params.get("retired", "hide")
+    if mode not in questions.RETIRED_MODES:
+        raise ValidationError({"retired": f"Choose one of {list(questions.RETIRED_MODES)}."})
+    return mode
 
 
 def filtered(request, rows):
@@ -71,7 +79,7 @@ def panels_of(exam_slug):
 class ExamQuestionList(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        envelope, page_rows = paginate(request, filtered(request, questions.scan(slug)))
+        envelope, page_rows = paginate(request, filtered(request, questions.scan(slug, retired=retired_mode(request))))
         full = questions.fetch((slug, row["number"]) for row in page_rows)
         panels, permissions = panels_of(slug), Permissions(request.user)
         return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})
@@ -137,6 +145,23 @@ class QuestionAccept(APIView):
         question.accepted = ",".join(sorted(ids))
         questions.save_question(question)
         return Response({**question_data(question, exam, panels_of(exam.slug), permissions), "problems": problems_of(question_row(question))})
+
+
+class QuestionRetire(APIView):
+    """Maintainers retire a question (it becomes inactive, nothing is deleted) or bring it back."""
+
+    def post(self, request, pk):
+        question, exam = load_question(pk)
+        if not Permissions(request.user).can_maintain(exam.slug):
+            raise PermissionDenied("Only maintainers of this exam can retire questions.")
+        data = request.data if isinstance(request.data, dict) else {}
+        retired, reason = data.get("retired"), data.get("reason", "")
+        if type(retired) is not bool:
+            raise ValidationError({"retired": "Must be true or false."})
+        if not isinstance(reason, str) or len(reason) > MAX_REASON:
+            raise ValidationError({"reason": f"Send text of at most {MAX_REASON} characters."})
+        set_retired(question, request.user, retired, reason)
+        return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
 
 
 REVIEW_KINDS = ("unverified", "problems")

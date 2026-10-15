@@ -75,6 +75,10 @@ class Question(Record):
     accepted: str = ""  # comma-separated ids of problems a reviewer accepted
     deleted_at: str = ""  # a deleted question is hidden everywhere until an admin restores or removes it
     deleted_by: str = ""
+    retired: bool = False  # an inactive question: hidden from practice unless asked for, never deleted
+    retired_by: str = ""
+    retired_at: str = ""
+    retired_reason: str = ""
     created_by: str = ""
     created_at: str = field(default_factory=now_iso)
     updated_by: str = ""

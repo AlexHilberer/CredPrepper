@@ -37,7 +37,7 @@ def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verif
     status_counts = count_by(rows, "status")
     return {
         "slug": exam.slug, "code": exam.code, "title": exam.title, "description": exam.description, "official_url": exam.official_url,
-        "question_count": len(scoped), "is_retired": exam.is_retired, "version": exam.version, "provider": provider_data(provider, provider_exams),
+        "question_count": len(scoped), "retired_count": exam.counts.get("retired", 0), "is_retired": exam.is_retired, "version": exam.version, "provider": provider_data(provider, provider_exams),
         "areas": areas,
         "contexts": [{"kind": kind, "count": kind_counts.get("" if kind == NO_CONTEXT else kind, 0)} for kind in [*PANEL_KINDS, NO_CONTEXT]],
         "type_counts": count_by(scoped, "type"),
@@ -59,6 +59,7 @@ def question_data(question, exam, panels_by_id, permissions):
         "id": question.id, "number": question.number, "type": question.type, "status": question.status,
         "area": area["name"] if area else None, "area_id": area["id"] if area else None,
         "stem": question.stem, "explanation": question.explanation, "answer_text": question.answer_text,
+        "retired": question.retired, "retired_reason": question.retired_reason or None,
         "payload": question.payload, "flags": question.flags, "panel": panel_data(panel) if panel else None,
         "created_by": question.created_by or None, "verified_by": question.verified_by or None, "verified_at": question.verified_at or None,
         "can_edit": permissions.can_edit_question(question), "can_delete": can_maintain, "can_verify": can_maintain,

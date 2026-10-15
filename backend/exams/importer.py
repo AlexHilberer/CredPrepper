@@ -90,7 +90,7 @@ def import_exam(exam_file, with_images=True):
     # Only set, never clear, so exams retired by hand on the Admin page stay retired.
     if title.endswith(RETIRED_SUFFIX):
         exam.is_retired = True
-    rows = questions.scan(exam.slug, include_deleted=True)
+    rows = questions.scan(exam.slug, include_deleted=True)  # also the retired ones
     imported = [row for row in rows if not row["created_by"]]
     taken_numbers = {row["number"] for row in rows if row["created_by"]}
     collisions = sorted(taken_numbers & {raw["number"] for raw in data["questions"]})
@@ -102,8 +102,8 @@ def import_exam(exam_file, with_images=True):
     previous_areas = {row["number"]: row["area_id"] for row in imported}
     previous_accepted = {row["number"]: row.get("accepted") or "" for row in imported}
     previous_deleted = {row["number"]: (row.get("deleted_at") or "", row.get("deleted_by") or "") for row in imported}
-    # Questions a person verified are never touched again, and the rest is upserted so readers never see a gap.
-    protected = {row["number"] for row in imported if row["verified_by"]}
+    # Questions a person verified or retired are never touched again, and the rest is upserted so readers never see a gap.
+    protected = {row["number"] for row in imported if row["verified_by"] or row["retired"]}
     source_numbers = {raw["number"] for raw in data["questions"]}
     questions.delete_questions(exam.slug, [row["number"] for row in imported if row["number"] not in source_numbers and row["number"] not in protected])
 

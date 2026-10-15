@@ -97,9 +97,9 @@ def apply_edits(entries, write=lambda text: None):
         if question is not None and question.deleted_at and entry.get("delete"):
             counts["unchanged"] += 1
             continue
-        if question is not None and question.verified_by and not question.deleted_at:
+        if question is not None and (question.verified_by or question.retired) and not question.deleted_at:
             counts["skipped"] += 1
-            write(f"skipped {entry['exam']}.{entry['number']}: verified by {question.verified_by}")
+            write(f"skipped {entry['exam']}.{entry['number']}: " + (f"verified by {question.verified_by}" if question.verified_by else "retired"))
             continue
         if exam is None or question is None or question.deleted_at:
             counts["skipped"] += 1
