@@ -3691,54 +3691,6 @@
   "area": "Plan and configure agent solutions"
  },
  {
-  "exam": "ab-620",
-  "number": 86,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "ab-620",
-  "number": 93,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "ab-620",
-  "number": 94,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "ab-620",
-  "number": 96,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "ab-620",
-  "number": 97,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "ab-620",
-  "number": 102,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
   "exam": "ai-103",
   "number": 161,
   "area": "Implement generative AI and agentic solutions"
@@ -3814,14 +3766,6 @@
   "area": "Secure, monitor, troubleshoot Azure solutions"
  },
  {
-  "exam": "ai-200",
-  "number": 151,
-  "accept": [
-   "no_area"
-  ],
-  "note": "Azure Functions retry settings fit both consuming services and securing/monitoring equally."
- },
- {
   "exam": "ai-901",
   "number": 159,
   "area": "Identify AI concepts and capabilities"
@@ -3840,30 +3784,6 @@
   "exam": "ai-901",
   "number": 169,
   "area": "Identify AI concepts and capabilities"
- },
- {
-  "exam": "ai-901",
-  "number": 154,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits both areas about equally well."
- },
- {
-  "exam": "ai-901",
-  "number": 157,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits both areas about equally well."
- },
- {
-  "exam": "ai-901",
-  "number": 158,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits both areas about equally well."
  },
  {
   "exam": "ai-901",
@@ -3977,30 +3897,6 @@
   "area": "Demonstrate the capabilities of Power Apps"
  },
  {
-  "exam": "pl-900",
-  "number": 16,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "pl-900",
-  "number": 148,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "pl-900",
-  "number": 253,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
   "exam": "sc-500",
   "number": 122,
   "area": "Manage and monitor security posture"
@@ -4064,38 +3960,6 @@
   "exam": "sc-500",
   "number": 134,
   "area": "Manage identity, access, and governance"
- },
- {
-  "exam": "sc-500",
-  "number": 127,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "sc-500",
-  "number": 133,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "sc-500",
-  "number": 136,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
- },
- {
-  "exam": "sc-500",
-  "number": 138,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well."
  },
  {
   "exam": "ab-410",
@@ -4436,94 +4300,6 @@
   "exam": "ab-410",
   "number": 153,
   "area": "Build business application logic and automation"
- },
- {
-  "exam": "ab-410",
-  "number": 71,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 73,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 88,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 102,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 111,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 125,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 128,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 134,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 137,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 142,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
- },
- {
-  "exam": "ab-410",
-  "number": 154,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, or its text does not say enough."
  },
  {
   "exam": "az-305",
@@ -4876,139 +4652,228 @@
   "area": "Design business continuity solutions"
  },
  {
-  "exam": "az-305",
-  "number": 289,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "exam": "ab-410",
+  "number": 71,
+  "area": "Create intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 134,
+  "area": "Create intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 142,
+  "area": "Create intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 154,
+  "area": "Create intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 111,
+  "area": "Build business application logic and automation"
+ },
+ {
+  "exam": "ab-410",
+  "number": 125,
+  "area": "Build business application logic and automation"
+ },
+ {
+  "exam": "ab-410",
+  "number": 128,
+  "area": "Build business application logic and automation"
+ },
+ {
+  "exam": "ab-410",
+  "number": 137,
+  "area": "Build business application logic and automation"
+ },
+ {
+  "exam": "ab-410",
+  "number": 73,
+  "area": "Create a foundation for intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 88,
+  "area": "Create a foundation for intelligent applications"
+ },
+ {
+  "exam": "ab-410",
+  "number": 102,
+  "area": "Create a foundation for intelligent applications"
+ },
+ {
+  "exam": "ab-620",
+  "number": 86,
+  "area": "Integrate and extend agents in Copilot Studio"
+ },
+ {
+  "exam": "ab-620",
+  "number": 93,
+  "area": "Integrate and extend agents in Copilot Studio"
+ },
+ {
+  "exam": "ab-620",
+  "number": 96,
+  "area": "Integrate and extend agents in Copilot Studio"
+ },
+ {
+  "exam": "ab-620",
+  "number": 97,
+  "area": "Integrate and extend agents in Copilot Studio"
+ },
+ {
+  "exam": "ab-620",
+  "number": 102,
+  "area": "Integrate and extend agents in Copilot Studio"
+ },
+ {
+  "exam": "ab-620",
+  "number": 94,
+  "area": "Test and manage agents"
+ },
+ {
+  "exam": "ai-200",
+  "number": 151,
+  "area": "Connect to and consume Azure services"
+ },
+ {
+  "exam": "ai-901",
+  "number": 154,
+  "area": "Identify AI concepts and capabilities"
+ },
+ {
+  "exam": "ai-901",
+  "number": 157,
+  "area": "Identify AI concepts and capabilities"
+ },
+ {
+  "exam": "ai-901",
+  "number": 158,
+  "area": "Implement AI solutions by using Microsoft Foundry"
  },
  {
   "exam": "az-305",
   "number": 305,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design identity, governance, and monitoring solutions"
  },
  {
   "exam": "az-305",
   "number": 306,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 313,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 314,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 323,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 327,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 332,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 339,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 347,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
- },
- {
-  "exam": "az-305",
-  "number": 356,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design identity, governance, and monitoring solutions"
  },
  {
   "exam": "az-305",
   "number": 373,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design identity, governance, and monitoring solutions"
  },
  {
   "exam": "az-305",
   "number": 380,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design identity, governance, and monitoring solutions"
  },
  {
   "exam": "az-305",
-  "number": 394,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "number": 313,
+  "area": "Design data storage solutions"
  },
  {
   "exam": "az-305",
-  "number": 395,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "number": 314,
+  "area": "Design data storage solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 332,
+  "area": "Design data storage solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 289,
+  "area": "Design infrastructure solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 323,
+  "area": "Design infrastructure solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 339,
+  "area": "Design infrastructure solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 347,
+  "area": "Design infrastructure solutions"
  },
  {
   "exam": "az-305",
   "number": 396,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design infrastructure solutions"
  },
  {
   "exam": "az-305",
   "number": 401,
-  "accept": [
-   "no_area"
-  ],
-  "note": "The question fits two of the exam's areas about equally well, is about cost estimation, or its text does not say enough."
+  "area": "Design infrastructure solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 327,
+  "area": "Design business continuity solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 356,
+  "area": "Design business continuity solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 394,
+  "area": "Design business continuity solutions"
+ },
+ {
+  "exam": "az-305",
+  "number": 395,
+  "area": "Design business continuity solutions"
+ },
+ {
+  "exam": "pl-900",
+  "number": 16,
+  "area": "Manage the Microsoft Power Platform environment"
+ },
+ {
+  "exam": "pl-900",
+  "number": 148,
+  "area": "Demonstrate the capabilities of Power Apps"
+ },
+ {
+  "exam": "pl-900",
+  "number": 253,
+  "area": "Describe the business value of Microsoft Power Platform"
+ },
+ {
+  "exam": "sc-500",
+  "number": 127,
+  "area": "Manage and monitor security posture"
+ },
+ {
+  "exam": "sc-500",
+  "number": 136,
+  "area": "Manage and monitor security posture"
+ },
+ {
+  "exam": "sc-500",
+  "number": 133,
+  "area": "Secure storage, databases, and networking"
+ },
+ {
+  "exam": "sc-500",
+  "number": 138,
+  "area": "Manage identity, access, and governance"
  }
 ]
