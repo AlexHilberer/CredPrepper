@@ -92,6 +92,27 @@ class Question(Record):
 
 
 @dataclass
+class Flag(Record):
+    """A user's report that a question is retired (no longer valid) or has a wrong answer, answered by a maintainer."""
+
+    exam: str
+    number: int
+    id: str
+    kind: str
+    reason: str
+    user: str
+    username: str
+    link: str = ""
+    status: str = "open"
+    created_at: str = field(default_factory=now_iso)
+    resolved_by: str = ""
+    resolved_at: str = ""
+    note: str = ""
+    retired_question: bool = False
+    seen_at: str = ""
+
+
+@dataclass
 class ExportRecord(Record):
     exam: str
     key: str

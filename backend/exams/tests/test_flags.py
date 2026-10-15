@@ -1,0 +1,124 @@
+from exams.store import catalog, flags as flag_store, questions
+
+from .support import StorageTestCase
+
+GOOD = {"kind": "wrong_answer", "reason": "Option B is not correct any more.", "link": "https://learn.microsoft.com/example"}
+
+
+class FlagTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()
+        self.keeper = self.make_user("keeper", "maintainer", maintained=["demo-100"])
+        self.other = self.make_user("other", "maintainer", maintained=["other-200"])
+        self.reader = self.make_user("reader")
+        self.second = self.make_user("second")
+        self.admin = self.make_user("boss", "admin")
+
+    def as_user(self, user):
+        self.client.cookies.clear()
+        self.login(user)
+
+    def post(self, path, body):
+        return self.client.post(path, body, content_type="application/json")
+
+    def flag(self, user=None, number=2, **changes):
+        self.as_user(user or self.reader)
+        return self.post(f"/api/questions/demo-100.{number}/flags/", {**GOOD, **changes})
+
+    def resolve(self, flag_id, user=None, **body):
+        self.as_user(user or self.keeper)
+        return self.post(f"/api/flags/demo-100/{flag_id}/resolve/", body)
+
+    def test_a_user_flags_a_question_and_sees_it_open_in_my_flags(self):
+        response = self.flag()
+        self.assertEqual((response.status_code, response.json()["status"], response.json()["kind"]), (201, "open", "wrong_answer"))
+        mine = self.client.get("/api/flags/mine/").json()
+        self.assertEqual((mine["open"], mine["unseen"], [item["number"] for item in mine["results"]]), (1, 0, [2]))
+        self.assertEqual(self.client.get("/api/flags/mine/?exam=demo-100").json()["results"][0]["exam_code"], "DEMO-100")
+        self.as_user(self.second)
+        self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
+
+    def test_the_text_is_required_and_the_link_optional_but_checked(self):
+        self.assertEqual(self.flag(reason="short").json()["reason"], "Write between 10 and 2000 characters.")
+        self.assertEqual(self.flag(kind="spam").status_code, 400)
+        self.assertEqual(self.flag(link="javascript:alert(1)").status_code, 400)
+        self.assertEqual(self.flag(link="").status_code, 201)
+
+    def test_one_open_flag_per_user_question_and_kind_and_a_daily_limit(self):
+        self.flag()
+        self.assertEqual(self.flag().status_code, 400)
+        self.assertEqual(self.flag(kind="retired").status_code, 201)
+        for number in (1, 3):
+            self.flag(self.second, number)
+        from exams import flags
+        flags.DAILY_LIMIT = 2
+        self.addCleanup(setattr, flags, "DAILY_LIMIT", 20)
+        self.assertIn("a day", str(self.flag(self.second, 2).json()))
+
+    def test_a_retired_question_cannot_be_flagged_again(self):
+        self.as_user(self.keeper)
+        self.post("/api/questions/demo-100.2/retire/", {"retired": True})
+        self.assertEqual(self.flag().status_code, 400)
+
+    def test_only_maintainers_of_the_exam_see_and_answer_the_flags(self):
+        flag_id = self.flag().json()["id"]
+        self.assertEqual(self.resolve(flag_id, self.reader, decision="deny", note="Not true at all.").status_code, 403)
+        self.assertEqual(self.resolve(flag_id, self.other, decision="deny", note="Not true at all.").status_code, 403)
+        self.as_user(self.keeper)
+        review = self.client.get("/api/review/flags/").json()
+        self.assertEqual((review["count"], review["results"][0]["flags"][0]["username"], review["results"][0]["question"]["number"]), (1, "reader", 2))
+        self.as_user(self.other)
+        self.assertEqual(self.client.get("/api/review/flags/").json()["count"], 0)
+        self.as_user(self.reader)
+        self.assertEqual(self.client.get("/api/review/flags/").status_code, 403)
+        self.as_user(self.keeper)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["flag_review_count"], 1)
+
+    def test_denying_needs_an_explanation_and_the_user_sees_it(self):
+        flag_id = self.flag().json()["id"]
+        self.assertEqual(self.resolve(flag_id, decision="deny").status_code, 400)
+        response = self.resolve(flag_id, decision="deny", note="The answer matches the current documentation.")
+        self.assertEqual((response.status_code, response.json()["flag"]["status"]), (200, "denied"))
+        self.as_user(self.reader)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["unseen_flags"], 1)
+        mine = self.client.get("/api/flags/mine/").json()
+        self.assertEqual((mine["unseen"], mine["results"][0]["note"], mine["results"][0]["seen"]), (1, "The answer matches the current documentation.", False))
+        self.assertEqual(self.client.post("/api/flags/seen/").status_code, 204)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["unseen_flags"], 0)
+        self.assertEqual(self.resolve(flag_id, decision="deny", note="Again, once more.").status_code, 409)
+
+    def test_accepting_needs_no_text_and_can_retire_the_question_and_settle_related_flags(self):
+        first = self.flag(kind="retired").json()["id"]
+        self.flag(self.second, kind="retired")
+        wrong = self.flag(kind="wrong_answer").json()["id"]
+        response = self.resolve(first, decision="accept", retire=True)
+        body = response.json()
+        self.assertEqual((response.status_code, body["flag"]["retired_question"], body["question"]["retired"]), (200, True, True))
+        self.assertTrue(questions.get_question("demo-100", 2).retired)
+        statuses = sorted((flag.kind, flag.status) for flag in flag_store.list_for_user(self.second.id)) + sorted((flag.kind, flag.status) for flag in flag_store.list_for_user(self.reader.id))
+        self.assertEqual(statuses, [("retired", "accepted"), ("retired", "accepted"), ("wrong_answer", "open")])
+        self.assertEqual(self.resolve(wrong, decision="accept").json()["flag"]["retired_question"], False)
+
+    def test_accepting_without_retiring_leaves_the_question_active(self):
+        flag_id = self.flag().json()["id"]
+        self.resolve(flag_id, decision="accept")
+        self.assertFalse(questions.get_question("demo-100", 2).retired)
+
+    def test_a_flag_can_be_withdrawn_by_its_owner_while_open(self):
+        flag_id = self.flag().json()["id"]
+        self.as_user(self.second)
+        self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 403)
+        self.as_user(self.reader)
+        self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 204)
+        self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
+
+    def test_purging_a_question_or_an_exam_removes_its_flags(self):
+        self.flag()
+        self.flag(number=3)
+        self.as_user(self.admin)
+        self.client.delete("/api/questions/demo-100.2/")
+        self.post("/api/admin/deleted/purge/", {"kind": "question", "id": "demo-100.2"})
+        self.assertEqual([flag.number for flag in flag_store.list_for_user(self.reader.id)], [3])
+        catalog.delete_exam("demo-100")
+        self.assertEqual(flag_store.list_for_user(self.reader.id), [])

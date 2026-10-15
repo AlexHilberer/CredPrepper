@@ -9,7 +9,9 @@ from rest_framework.views import APIView
 from . import accounts
 from .permissions import Permissions
 from .preferences import preferences_of, validate_preferences
+from . import flags
 from .store import catalog
+from .store import flags as flag_store
 from .store.records import STATUS_UNVERIFIED
 
 
@@ -22,6 +24,8 @@ def user_data(user):
         "is_admin": permissions.is_admin,
         "maintained_exams": sorted(permissions.maintained_slugs),
         "review_count": sum(exam.counts[STATUS_UNVERIFIED] for exam in permissions.maintained_exams()),
+        "flag_review_count": len(flags.open_groups([exam.slug for exam in permissions.maintained_exams()])),
+        "unseen_flags": sum(flag.status != flag_store.STATUS_OPEN and not flag.seen_at for flag in flag_store.list_for_user(user.id)) if user.is_authenticated else 0,
         "preferences": preferences_of(user),
     }
 

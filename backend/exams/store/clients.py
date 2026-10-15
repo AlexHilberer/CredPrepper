@@ -5,7 +5,7 @@ from azure.storage.blob import BlobServiceClient
 from azure.storage.queue import QueueServiceClient
 from django.conf import settings
 
-TABLES = ["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts"]
+TABLES = ["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags"]
 CONTAINERS = ["media", "uploads", "exports"]
 QUEUES = ["export-requests"]
 

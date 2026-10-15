@@ -14,7 +14,7 @@ resource "azurerm_storage_account" "main" {
 
 # Tables and the queue go through the Azure resource API only, so Terraform never needs data-plane access (shared keys are off).
 resource "azapi_resource" "tables" {
-  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts"])
+  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags"])
   type      = "Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/tableServices/default"
   name      = each.key

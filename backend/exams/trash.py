@@ -1,6 +1,6 @@
 from rest_framework.exceptions import NotFound, ValidationError
 
-from .store import catalog, files, progress, questions
+from .store import catalog, files, flags, progress, questions
 
 KINDS = ("question", "exam", "provider")
 LISTED_QUESTIONS = 200
@@ -86,6 +86,7 @@ def purge(kind, item_id):
             files.delete("uploads", name)
         questions.delete_question(question.exam, question.number)
         progress.forget_question(question.exam, question.number)
+        flags.delete_for_question(question.exam, question.number)
         catalog.recount(question.exam)
     elif kind == "exam":
         catalog.delete_exam(deleted_exam(item_id).slug)

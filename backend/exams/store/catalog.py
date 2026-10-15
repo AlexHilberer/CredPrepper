@@ -1,6 +1,6 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from . import attempts, files, progress, questions
+from . import attempts, files, flags, progress, questions
 from .clients import table
 from .documents import decode, encode
 from .records import Exam, Panel, Provider, User, now_iso
@@ -129,6 +129,7 @@ def delete_exam(slug):
     delete_partition(EXPORTS, slug)
     progress.delete_for_exam(slug)
     delete_partition(attempts.ATTEMPTS, slug)
+    delete_partition(flags.FLAGS, slug)
     for user in list_users():
         if slug in user.maintained_exams:
             user.maintained_exams = [item for item in user.maintained_exams if item != slug]

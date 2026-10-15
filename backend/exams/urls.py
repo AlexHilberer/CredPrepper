@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin_api, area_views, auth_views, entra, export_views, practice_views, problem_views, question_views, trash_views, uploads, views
+from . import admin_api, area_views, auth_views, entra, export_views, flag_views, practice_views, problem_views, question_views, trash_views, uploads, views
 
 urlpatterns = [
     path("health/", views.health),
@@ -38,6 +38,12 @@ urlpatterns = [
     path("questions/<str:pk>/", question_views.QuestionDetail.as_view()),
     path("questions/<str:pk>/verify/", question_views.QuestionVerify.as_view()),
     path("questions/<str:pk>/accept/", question_views.QuestionAccept.as_view()),
+    path("questions/<str:pk>/flags/", flag_views.QuestionFlags.as_view()),
+    path("flags/mine/", flag_views.MyFlags.as_view()),
+    path("flags/seen/", flag_views.FlagsSeen.as_view()),
+    path("flags/<str:exam_slug>/<str:flag_id>/", flag_views.FlagDetail.as_view()),
+    path("flags/<str:exam_slug>/<str:flag_id>/resolve/", flag_views.FlagResolve.as_view()),
+    path("review/flags/", flag_views.ReviewFlags.as_view()),
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
     path("review/", question_views.ReviewList.as_view()),
     path("uploads/", uploads.ImageUploadView.as_view()),
