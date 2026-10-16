@@ -91,6 +91,11 @@ export default function QuestionEditor() {
           <fieldset className="editor-section">
             <legend>1. What kind of question?</legend>
             <TypePicker value={draft.type} onChange={type => update({ type })} />
+            {draft.type === 'answer_reveal' && (
+              <p className="note" role="note">
+                <strong>Check whether another type fits better.</strong> Hotspot questions are not graded: users only reveal the answer and mark themselves right or wrong. If the answer can be written as choices, dropdowns, yes/no statements or drag &amp; drop targets, pick one of those instead; they are checked automatically and count in progress and exams. Use Hotspot only for exhibits that cannot be turned into one of them.
+              </p>
+            )}
             <Field label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
               <select className="editor-select-large" value={draft.areaId} onChange={event => update({ areaId: event.target.value })} aria-label="Area" disabled={!areas.length}>
                 <option value="">Choose…</option>
