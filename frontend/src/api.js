@@ -86,12 +86,20 @@ export const api = {
   adminExports: () => request('/api/admin/exports/'),
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
-  questions: (examSlug, page, pageSize, filters, verifiedOnly) => {
+  questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide') => {
     const params = new URLSearchParams({ page, page_size: pageSize });
     if (verifiedOnly) params.set('verified_only', '1');
     for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
     for (const type of filters.type ?? []) params.append('type', type);
+    if (retired && retired !== 'hide') params.set('retired', retired);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },
+  flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),
+  myFlags: ({ exam } = {}) => request(`/api/flags/mine/${exam ? `?exam=${exam}` : ''}`),
+  flagsSeen: () => request('/api/flags/seen/', { method: 'POST' }),
+  withdrawFlag: (exam, id) => request(`/api/flags/${exam}/${id}/`, { method: 'DELETE' }),
+  resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
+  reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${exam ? `?exam=${exam}` : ''}`),
+  retireQuestion: (id, retired, reason = '') => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason } }),
 };

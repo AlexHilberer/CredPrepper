@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import ExportDialog from '../components/ExportDialog.jsx';
+import FlagDialog from '../components/FlagDialog.jsx';
 import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
@@ -41,13 +42,17 @@ export default function ExamRunner() {
   const { preferences } = useAuth().user;
   const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
   const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
+  const retiredParam = searchParams.get('retired');
+  const retired = ['show', 'only'].includes(retiredParam) ? retiredParam : 'hide';
   const filterKey = searchParams.toString();
+  const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [version, setVersion] = useState(0);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const notice = useLocation().state?.notice;
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
-  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly), [examSlug, filterKey, version]);
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly, version]);
+  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired), [examSlug, filterKey, version]);
+  const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug, version]);
   const total = questions.data?.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
@@ -57,10 +62,11 @@ export default function ExamRunner() {
     api.saveProgress(examSlug, question.number, result).catch(error => console.error('Progress was not saved', error));
   }
 
-  function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly) {
+  function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly, nextRetired = retired) {
     const params = new URLSearchParams({ page: nextPage, size: nextSize });
     for (const [key, values] of Object.entries(nextFilters)) for (const value of values) params.append(key, value);
     if (nextVerifiedOnly !== preferences.verified_only) params.set('verified', nextVerifiedOnly ? '1' : '0');
+    if (nextRetired !== 'hide') params.set('retired', nextRetired);
     setSearchParams(params);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -97,6 +103,16 @@ export default function ExamRunner() {
               onChange={(key, values) => goTo(1, pageSize, { ...filters, [key]: values })}
             />
           )}
+          {exam.data && (exam.data.retired_count > 0 || retired !== 'hide') && (
+            <label className="field">
+              Retired questions
+              <select value={retired} onChange={event => goTo(1, pageSize, filters, isVerifiedOnly, event.target.value)}>
+                <option value="hide">Hide</option>
+                <option value="show">Show with the rest ({exam.data.retired_count})</option>
+                <option value="only">Only retired ({exam.data.retired_count})</option>
+              </select>
+            </label>
+          )}
           <label className="switch">
             <input type="checkbox" checked={isVerifiedOnly} onChange={event => goTo(1, pageSize, filters, event.target.checked)} />
             <span className="switch-track" aria-hidden="true" />
@@ -116,6 +132,9 @@ export default function ExamRunner() {
           </div>
         )}
       </div>
+      {flagging && (
+        <FlagDialog question={flagging} onClose={() => setFlagging(null)} onFlagged={() => { setFlagging(null); setVersion(current => current + 1); }} />
+      )}
       {isExportOpen && exam.data && (
         <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />
       )}
@@ -130,6 +149,9 @@ export default function ExamRunner() {
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
               onDeleted={() => setVersion(current => current + 1)}
               onChecked={preferences.track_progress ? saveProgress : undefined}
+              myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
+              onFlag={() => setFlagging(question)}
+              onRetireChange={() => setVersion(current => current + 1)}
             />
           ))}
           <div className="list-summary list-summary-bottom">

@@ -102,7 +102,7 @@ class PermissionTests(StorageTestCase):
         review = self.client.get("/api/review/").json()
         self.assertEqual([(q["exam_slug"], q["number"]) for q in review["results"]], [("demo-100", 4)])
         self.assertEqual([(item["slug"], item["code"], item["count"]) for item in review["exams"]], [("demo-100", "DEMO-100", 1)])
-        self.assertEqual((review["kind"], review["kinds"]), ("unverified", {"unverified": 1, "problems": 2}))
+        self.assertEqual((review["kind"], review["kinds"]), ("unverified", {"unverified": 1, "problems": 2, "flags": 0}))
         self.login(self.admin)
         self.assertEqual(self.client.get("/api/review/").json()["count"], 2)
         self.assertEqual(self.client.get("/api/review/?exam=other").json()["count"], 1)

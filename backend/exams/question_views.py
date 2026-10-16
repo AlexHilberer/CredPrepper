@@ -2,6 +2,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .flags import open_groups as open_flag_groups
 from .pagination import paginate
 from .permissions import Permissions
 from .problems import PROBLEM_LABELS, accepted_ids, has_open_problem, problem_rows, problems_of, question_row
@@ -164,7 +165,7 @@ class QuestionRetire(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
 
 
-REVIEW_KINDS = ("unverified", "problems")
+REVIEW_KINDS = ("unverified", "problems", "flags")
 
 
 class ReviewList(APIView):
@@ -184,6 +185,7 @@ class ReviewList(APIView):
         found = {
             "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
             "problems": [row for row in problem_rows(exams) if has_open_problem(row)],
+            "flags": [],  # listed by /api/review/flags/; here only counted
         }
         open_problems = {}
         for row in found["problems"]:
@@ -208,6 +210,6 @@ class ReviewList(APIView):
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
             results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
         return Response({
-            **envelope, "results": results, "kind": kind, "kinds": {name: len(items) for name, items in found.items()}, "problem_kinds": open_problems,
+            **envelope, "results": results, "kind": kind, "kinds": {**{name: len(items) for name, items in found.items()}, "flags": len(open_flag_groups(exams))}, "problem_kinds": open_problems,
             "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug], "areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} for slug in sorted(counts, key=lambda slug: exams[slug].code)],
         })

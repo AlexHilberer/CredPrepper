@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import ContextPanel from './ContextPanel.jsx';
+import FlagActions from './FlagActions.jsx';
 import RichText from './RichText.jsx';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
 import { RENDERERS } from './questions/renderers.js';
@@ -17,7 +18,7 @@ function provenance(question) {
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked, initialResponse }) {
+export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
@@ -53,13 +54,16 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
         <span className="question-number">Question {question.number}</span>
         <span className="chip">{TYPE_LABELS[question.type]}</span>
         {question.area && <span className="chip chip-muted" title={question.area}>{question.area}</span>}
+        {question.retired && <span className="chip chip-warning" title={question.retired_reason ?? undefined}>Retired</span>}
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
+          <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
           {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">Edit</Link>}
           {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={handleDelete}>Delete</button>}
         </span>
       </header>
+      {question.retired && <p className="note">This question is retired and not used in practice or exams{question.retired_reason ? `: ${question.retired_reason}` : '.'}</p>}
       {question.panel && <ContextPanel panel={question.panel} />}
       {repair && (
         <p className="note">The source combined choices {repair.merged_label} and {repair.restored_label}; they are shown separately here.</p>

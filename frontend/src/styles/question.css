@@ -142,3 +142,17 @@
   .answer-row { grid-template-columns: 1fr; gap: 6px; }
   .result { margin-left: 0; }
 }
+
+.chip-warning { background: var(--color-warning-soft); color: var(--color-primary); }
+.flag-kinds { display: grid; gap: 8px; }
+.flag-kind { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; }
+.flag-kind input { grid-row: span 2; align-self: center; }
+.flag-kind span { color: var(--color-text-muted); font-size: 0.85rem; }
+.flag-kind.is-selected { border-color: var(--color-primary); }
+.flag-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.flag-item { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.flag-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.flag-reply { margin: 0; padding: 8px 12px; border-left: 3px solid var(--color-primary); background: var(--color-warning-soft); white-space: pre-wrap; }
+.flag-reason { margin: 0; white-space: pre-wrap; }
+.flag-resolve { display: grid; gap: 10px; }
+.flag-resolve-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

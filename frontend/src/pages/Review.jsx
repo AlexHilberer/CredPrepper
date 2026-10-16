@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import FlagReview from '../components/FlagReview.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ProblemList from '../components/ProblemList.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
@@ -13,6 +14,7 @@ const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
 const KINDS = [
   { id: 'unverified', label: 'To verify', intro: 'Unverified questions of the exams you maintain, oldest first.', empty: 'Nothing left to verify.' },
   { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
+  { id: 'flags', label: 'Flags', intro: 'Questions users flagged as retired or wrong. Accept or deny each flag; a denial needs an explanation the user will see.', empty: 'No open flags.' },
 ];
 
 export default function Review() {
@@ -30,7 +32,7 @@ export default function Review() {
   const current = KINDS.find(item => item.id === kind);
   const areasOf = slug => review.data.exams.find(item => item.slug === slug)?.areas ?? [];
 
-  const isExamEmpty = Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+  const isExamEmpty = kind !== 'flags' && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
   const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
 
   useEffect(() => {
@@ -76,7 +78,8 @@ export default function Review() {
       <p className="editor-intro">{current.intro}</p>
       {notice && <p className="notice" role="status">{notice}</p>}
       <Status isLoading={review.isLoading && !review.data} error={review.error} />
-      {review.data && (
+      {kind === 'flags' && <FlagReview exam={exam} onExamChange={next => show({ exam: next })} onChanged={() => setVersion(count => count + 1)} />}
+      {kind !== 'flags' && review.data && (
         <>
           <div className="toolbar">
             {kind === 'problems' && (

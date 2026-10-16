@@ -48,9 +48,12 @@ export default function UserMenu() {
             <span>{user.role}</span>
           </div>
           <Link to="/settings" role="menuitem" className="user-menu-item">Settings</Link>
+          <Link to="/flags" role="menuitem" className="user-menu-item">
+            My flags{user.unseen_flags > 0 && <span className="user-menu-badge" title="New answers">{user.unseen_flags}</span>}
+          </Link>
           {canReview && (
             <Link to="/review" role="menuitem" className="user-menu-item">
-              Review{user.review_count > 0 && <span className="user-menu-badge">{user.review_count}</span>}
+              Review{user.review_count + user.flag_review_count > 0 && <span className="user-menu-badge">{user.review_count + user.flag_review_count}</span>}
             </Link>
           )}
           {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}
