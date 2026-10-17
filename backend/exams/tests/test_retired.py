@@ -16,6 +16,10 @@ class RetiredQuestionTests(StorageTestCase):
         self.login(user)
         return self.client.post(f"/api/questions/demo-100.{number}/retire/", {"retired": True, "reason": "Service retired", **body}, content_type="application/json")
 
+    def as_user(self, user):
+        self.client.cookies.clear()
+        self.login(user)
+
     def numbers(self, query=""):
         return [q["number"] for q in self.client.get(f"/api/exams/demo-100/questions/?page_size=50{query}").json()["results"]]
 
@@ -39,6 +43,14 @@ class RetiredQuestionTests(StorageTestCase):
         self.assertEqual(self.numbers("&retired=only"), [2])
         self.assertEqual(self.client.get("/api/exams/demo-100/questions/?retired=maybe").status_code, 400)
         self.assertEqual(self.client.get("/api/questions/demo-100.2/").json()["retired"], True)
+
+    def test_the_review_menu_lists_retired_questions_for_their_maintainers(self):
+        self.retire(self.keeper)
+        self.as_user(self.keeper)
+        review = self.client.get("/api/review/?kind=retired").json()
+        self.assertEqual(([q["number"] for q in review["results"]], review["kinds"]["retired"]), ([2], 1))
+        self.as_user(self.other)
+        self.assertEqual(self.client.get("/api/review/?kind=retired").json()["results"], [])
 
     def test_a_retired_question_is_reactivated_and_the_reason_cleared(self):
         self.retire(self.keeper)

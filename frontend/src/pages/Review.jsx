@@ -15,6 +15,7 @@ const KINDS = [
   { id: 'unverified', label: 'To verify', intro: 'Unverified questions of the exams you maintain, oldest first.', empty: 'Nothing left to verify.' },
   { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
   { id: 'flags', label: 'Flags', intro: 'Questions users flagged as retired or wrong. Accept or deny each flag; a denial needs an explanation the user will see.', empty: 'No open flags.' },
+  { id: 'retired', label: 'Retired', intro: 'Questions that are retired: inactive for users, but not deleted. Reactivate one if it is valid again.', empty: 'No retired questions.' },
 ];
 
 export default function Review() {
@@ -115,6 +116,7 @@ export default function Review() {
                   question={question}
                   isRevealedByDefault
                   editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
+                  onRetireChange={() => { setNotice(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`); setVersion(count => count + 1); refreshUser(); }}
                   onDeleted={() => { setNotice(`Question #${question.number} of ${question.exam_code} deleted.`); setVersion(count => count + 1); refreshUser(); }}
                 />
               </div>

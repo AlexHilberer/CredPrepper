@@ -151,7 +151,6 @@ export default function ExamRunner() {
               onChecked={preferences.track_progress ? saveProgress : undefined}
               myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
               onFlag={() => setFlagging(question)}
-              onRetireChange={() => setVersion(current => current + 1)}
             />
           ))}
           <div className="list-summary list-summary-bottom">

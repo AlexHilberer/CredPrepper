@@ -165,7 +165,7 @@ class QuestionRetire(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
 
 
-REVIEW_KINDS = ("unverified", "problems", "flags")
+REVIEW_KINDS = ("unverified", "problems", "flags", "retired")
 
 
 class ReviewList(APIView):
@@ -186,6 +186,7 @@ class ReviewList(APIView):
             "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
             "problems": [row for row in problem_rows(exams) if has_open_problem(row)],
             "flags": [],  # listed by /api/review/flags/; here only counted
+            "retired": [row for slug, exam in exams.items() if exam.counts.get("retired") for row in questions.scan(slug, retired="only")],
         }
         open_problems = {}
         for row in found["problems"]:
