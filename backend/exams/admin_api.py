@@ -110,7 +110,7 @@ class UserUpdateSerializer(serializers.Serializer):
 
 
 def user_data(user):
-    return {"id": user.id, "username": user.username, "display_name": user.shown_name, "role": user.role, "maintained_exams": sorted(user.maintained_exams)}
+    return {"id": user.id, "username": user.username, "display_name": user.shown_name, "role": user.role, "maintained_exams": sorted(user.maintained_exams), "last_seen_at": user.last_seen_at or None}
 
 
 class UserList(APIView):

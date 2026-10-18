@@ -31,6 +31,23 @@ class SwaAuthTests(StorageTestCase):
         self.me(**principal())
         self.assertEqual(len(catalog.list_users()), 1)
 
+    def test_the_last_activity_is_recorded_but_not_on_every_request(self):
+        self.me(**principal())
+        first = catalog.get_user("swa-abc123").last_seen_at
+        self.assertTrue(first)
+        self.me(**principal())
+        self.assertEqual(catalog.get_user("swa-abc123").last_seen_at, first)
+        user = catalog.get_user("swa-abc123")
+        user.last_seen_at = "2020-01-01T00:00:00+00:00"
+        catalog.save_user(user)
+        self.me(**principal())
+        self.assertGreater(catalog.get_user("swa-abc123").last_seen_at, "2021")
+
+    def test_admins_see_when_each_user_was_last_active(self):
+        self.me(**principal())
+        listing = self.client.get("/api/users/", **principal("boss1", "boss@example.com")).json()
+        self.assertEqual({row["username"]: bool(row["last_seen_at"]) for row in listing}, {"ada@example.com": True, "boss@example.com": True})
+
     def test_roles_set_by_an_admin_survive_later_sign_ins(self):
         self.me(**principal())
         user = catalog.get_user("swa-abc123")

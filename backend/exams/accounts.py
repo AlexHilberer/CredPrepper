@@ -2,6 +2,7 @@ import base64
 import binascii
 import hmac
 import json
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from uuid import uuid4
 
@@ -67,6 +68,18 @@ def principal_of(request):
         return None
 
 
+SEEN_INTERVAL = timedelta(minutes=15)
+
+
+def mark_seen(user):
+    """Record activity; throttled so a busy session does not write on every request. Returns whether the user changed."""
+    now = datetime.now(timezone.utc)
+    if user.last_seen_at and now - datetime.fromisoformat(user.last_seen_at) < SEEN_INTERVAL:
+        return False
+    user.last_seen_at = now.isoformat()
+    return True
+
+
 def swa_user(request):
     """The first sign-in registers the person as a user; admin addresses are promoted at sign-in, never demoted."""
     principal = principal_of(request)
@@ -77,7 +90,7 @@ def swa_user(request):
     is_new = user is None
     if is_new:
         user = User(id=user_id, username=email if catalog.find_user(email) is None else user_id)
-    is_changed = is_new or user.email != email
+    is_changed = mark_seen(user) | (is_new or user.email != email)
     user.email = email
     if email in settings.ENTRA_ADMIN_EMAILS and user.role != "admin":
         user.role, is_changed = "admin", True
@@ -119,6 +132,9 @@ class UserAuthentication(SessionAuthentication):
 
 
 def login(request, user):
+    user.last_seen_at = ""
+    if mark_seen(user):
+        catalog.save_user(user)
     request.session[SESSION_KEY] = user.id
     rotate_token(request)
 

@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { FieldError } from '../../components/editor/FormBits.jsx';
 import Status from '../../components/Status.jsx';
+import { describeTime } from '../../exportOptions.js';
 import useFetch from '../../hooks/useFetch.js';
 import ExamPicker from './ExamPicker.jsx';
 
@@ -32,6 +33,7 @@ function UserRow({ user, exams, isSelf }) {
           {ROLES.map(role => <option key={role} value={role}>{role}</option>)}
         </select>
       </td>
+      <td className="user-seen">{user.last_seen_at ? describeTime(user.last_seen_at) : <span className="hint">Never</span>}</td>
       <td>
         {draft.role === 'maintainer'
           ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.display_name} maintains`} />
@@ -55,7 +57,7 @@ export default function UsersTable({ examsVersion }) {
       <Status isLoading={(users.isLoading || exams.isLoading) && !users.data} error={users.error ?? exams.error} />
       {users.data && exams.data && (
         <table className="users-table">
-          <thead><tr><th>User</th><th>Role</th><th>Maintains</th><th /></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Last active</th><th>Maintains</th><th /></tr></thead>
           <tbody>
             {users.data.map(user => <UserRow key={user.id} user={user} exams={exams.data} isSelf={user.username === currentUser.username} />)}
           </tbody>
