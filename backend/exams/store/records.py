@@ -28,6 +28,7 @@ class Provider(Record):
     name: str
     website_url: str = ""
     logo: str = ""
+    levels: list = field(default_factory=list)  # the provider's own certification levels, lowest first
     deleted_at: str = ""
 
 
@@ -40,6 +41,7 @@ class Exam(Record):
     is_retired: bool = False
     description: str = ""
     official_url: str = ""
+    level: str = ""  # one of the provider's levels, or empty
     areas: list = field(default_factory=list)
     counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
     version: str = ""

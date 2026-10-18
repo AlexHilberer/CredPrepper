@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ExamUpdateSerializer, IsAppAdmin, ProviderCreateSerializer
+from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ExamUpdateSerializer, IsAppAdmin, ProviderCreateSerializer, ProviderLevelsSerializer
 from .permissions import Permissions
 from .serializers import exam_detail, exam_summary, exam_with_provider, provider_data
 from .store import catalog, questions
@@ -43,6 +43,22 @@ class ProviderList(AdminOnlyForWrites, APIView):
 
 class ProviderDetail(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def patch(self, request, slug):
+        provider = catalog.get_provider(slug)
+        if provider is None:
+            raise NotFound("Provider not found.")
+        serializer = ProviderLevelsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        entries = serializer.validated_data["levels"]
+        renamed = {entry["was"]: entry["name"] for entry in entries}
+        for exam in catalog.list_exams(provider=slug, include_deleted=True):
+            if exam.level and renamed.get(exam.level, "") != exam.level:
+                exam.level = renamed.get(exam.level, "")
+                catalog.save_exam(exam)
+        provider.levels = [entry["name"] for entry in entries]
+        catalog.save_provider(provider)
+        return Response(provider_data(provider, catalog.list_exams(provider=slug)))
 
     def delete(self, request, slug):
         provider = catalog.get_provider(slug)
@@ -87,7 +103,7 @@ class ExamDetail(APIView):
             raise PermissionDenied("Only maintainers of this exam can edit it.")
         if "is_retired" in request.data and not permissions.is_admin:
             raise PermissionDenied("Only admins can retire exams.")
-        serializer = ExamUpdateSerializer(data=request.data, partial=True)
+        serializer = ExamUpdateSerializer(data=request.data, partial=True, context={"exam": exam})
         serializer.is_valid(raise_exception=True)
         for name, value in serializer.validated_data.items():
             setattr(exam, name, value)

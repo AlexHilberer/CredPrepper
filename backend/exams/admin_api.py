@@ -90,6 +90,30 @@ class ExamUpdateSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
     is_retired = serializers.BooleanField(required=False)
+    level = serializers.CharField(max_length=40, required=False, allow_blank=True)
+
+    def validate_level(self, level):
+        provider = catalog.get_provider(self.context["exam"].provider, include_deleted=True)
+        if level and level not in (provider.levels if provider else []):
+            raise serializers.ValidationError(f"Choose one of the provider's levels: {', '.join(provider.levels) if provider and provider.levels else 'none are set yet'}.")
+        return level
+
+
+class ProviderLevelsSerializer(serializers.Serializer):
+    """The provider's ordered levels; `was` names the old level of a renamed entry so its exams follow."""
+
+    levels = serializers.ListField(child=serializers.DictField(), max_length=8)
+
+    def validate_levels(self, entries):
+        names = []
+        for entry in entries:
+            name = str(entry.get("name", "")).strip()
+            if not name or len(name) > 40:
+                raise serializers.ValidationError("Every level needs a name of at most 40 characters.")
+            names.append(name)
+        if len({name.lower() for name in names}) != len(names):
+            raise serializers.ValidationError("Level names must be distinct.")
+        return [{"name": name, "was": str(entry.get("was") or name)} for name, entry in zip(names, entries)]
 
 
 class UserUpdateSerializer(serializers.Serializer):

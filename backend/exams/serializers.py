@@ -7,13 +7,13 @@ NO_AREA = "none"
 
 def provider_data(provider, exams):
     return {
-        "slug": provider.slug, "name": provider.name, "website_url": provider.website_url, "logo_url": upload_url(provider.logo),
+        "slug": provider.slug, "name": provider.name, "website_url": provider.website_url, "logo_url": upload_url(provider.logo), "levels": provider.levels,
         "exam_count": len(exams), "question_count": sum(exam.counts["questions"] for exam in exams),
     }
 
 
 def exam_summary(exam):
-    return {"slug": exam.slug, "code": exam.code, "title": exam.title, "question_count": exam.counts["questions"], "is_retired": exam.is_retired}
+    return {"slug": exam.slug, "code": exam.code, "title": exam.title, "question_count": exam.counts["questions"], "is_retired": exam.is_retired, "level": exam.level}
 
 
 def exam_with_provider(exam, provider_name):
@@ -37,7 +37,7 @@ def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verif
     status_counts = count_by(rows, "status")
     return {
         "slug": exam.slug, "code": exam.code, "title": exam.title, "description": exam.description, "official_url": exam.official_url,
-        "question_count": len(scoped), "retired_count": exam.counts.get("retired", 0), "is_retired": exam.is_retired, "version": exam.version, "provider": provider_data(provider, provider_exams),
+        "question_count": len(scoped), "retired_count": exam.counts.get("retired", 0), "is_retired": exam.is_retired, "level": exam.level, "version": exam.version, "provider": provider_data(provider, provider_exams),
         "areas": areas,
         "contexts": [{"kind": kind, "count": kind_counts.get("" if kind == NO_CONTEXT else kind, 0)} for kind in [*PANEL_KINDS, NO_CONTEXT]],
         "type_counts": count_by(scoped, "type"),
