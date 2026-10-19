@@ -9,6 +9,7 @@ import MarkdownField from '../components/editor/MarkdownField.jsx';
 import PanelPicker from '../components/editor/PanelPicker.jsx';
 import PreviewDrawer from '../components/editor/PreviewDrawer.jsx';
 import StatementsEditor from '../components/editor/StatementsEditor.jsx';
+import TypeExample from '../components/editor/TypeExample.jsx';
 import TypePicker from '../components/editor/TypePicker.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
@@ -103,6 +104,7 @@ export default function QuestionEditor() {
               </select>
             </Field>
           </fieldset>
+          <TypeExample type={draft.type} />
           <fieldset className="editor-section">
             <legend>2. The question</legend>
             <MarkdownField label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={8} isRequired

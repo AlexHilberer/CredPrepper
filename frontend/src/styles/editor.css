@@ -108,3 +108,7 @@
 .editor-example { border: 1px dashed var(--color-border); border-radius: var(--radius-sm); padding: 8px 12px; }
 .editor-example summary { cursor: pointer; font-weight: 600; }
 .example-code { margin: 8px 0; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-2); font: 0.82rem/1.6 var(--font-code); }
+
+.type-example { padding: 12px 14px; border: 1px dashed var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); }
+.type-example summary { cursor: pointer; font-weight: 600; }
+.type-example .question-card { margin-top: 10px; }
