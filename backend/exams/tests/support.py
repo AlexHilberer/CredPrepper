@@ -28,7 +28,7 @@ class StorageTestCase(SimpleTestCase):
         self.addCleanup(delete_storage)
 
     def import_fixtures(self):
-        call_command("import_exams", str(FIXTURES), "--skip-images", stdout=StringIO())
+        call_command("import_exams", str(FIXTURES), "--skip-images", "--skip-info", stdout=StringIO())
 
     def make_user(self, username, role="user", maintained=(), **fields):
         user = User(id=f"local-{username}", username=username, role=role, maintained_exams=list(maintained), **fields)

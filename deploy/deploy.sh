@@ -103,10 +103,10 @@ data() {
   run_import_job
 }
 
-# Applies only the checked-in question edits (no re-import, so changes made in the app stay).
+# Applies the checked-in question edits and exam info (no re-import, so changes made in the app stay).
 edits() {
   build_importer
-  run_import_job --container-name importer --command python --args manage.py apply_question_edits
+  run_import_job --container-name importer --command python --args manage.py apply_data_files
 }
 
 case "${1:-}" in

@@ -14,11 +14,11 @@ class ApiTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok", "build": "dev"})
 
     def test_providers_include_exam_count(self):
-        self.assertEqual(self.client.get("/api/providers/").json(), [{"slug": "microsoft", "name": "Microsoft", "website_url": "", "logo_url": None, "exam_count": 1, "question_count": 3}])
+        self.assertEqual(self.client.get("/api/providers/").json(), [{"slug": "microsoft", "name": "Microsoft", "website_url": "", "logo_url": None, "exam_count": 1, "question_count": 3, "levels": []}])
 
     def test_provider_exams(self):
         exams = self.client.get("/api/providers/microsoft/exams/").json()
-        self.assertEqual(exams, [{"slug": "demo-100", "code": "DEMO-100", "title": "Demo Exam", "question_count": 3, "is_retired": False}])
+        self.assertEqual(exams, [{"slug": "demo-100", "code": "DEMO-100", "title": "Demo Exam", "question_count": 3, "is_retired": False, "level": ""}])
 
     def test_unknown_provider_returns_404(self):
         self.assertEqual(self.client.get("/api/providers/nope/exams/").status_code, 404)

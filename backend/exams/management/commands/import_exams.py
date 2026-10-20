@@ -15,8 +15,9 @@ class Command(BaseCommand):
         parser.add_argument("data_dir")
         parser.add_argument("--if-empty", action="store_true", help="Only import when storage has no exams yet")
         parser.add_argument("--skip-images", action="store_true", help="Do not copy images to blob storage")
+        parser.add_argument("--skip-info", action="store_true", help="Do not fill levels, descriptions and official pages from the checked-in file")
 
-    def handle(self, data_dir, if_empty=False, skip_images=False, **options):
+    def handle(self, data_dir, if_empty=False, skip_images=False, skip_info=False, **options):
         if not Path(data_dir).is_dir():
             raise CommandError(f"Data directory not found: {data_dir}")
         if if_empty and catalog.list_exams(include_deleted=True):
@@ -40,6 +41,8 @@ class Command(BaseCommand):
         except EditError as error:
             raise CommandError(str(error)) from error
         self.stdout.write(self.style.SUCCESS(f"Question edits: {counts['changed']} changed, {counts['unchanged']} already up to date, {counts['skipped']} skipped"))
+        if skip_info:
+            return
         try:
             info = apply_info(load_info())
         except InfoError as error:
