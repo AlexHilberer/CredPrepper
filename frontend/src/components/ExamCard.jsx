@@ -10,7 +10,7 @@ export default function ExamCard({ exam, providerSlug, showProvider = false }) {
       </span>
       <span className="card-title">{exam.title}</span>
       <span className="card-subtitle">
-        {showProvider && `${exam.provider_name} · `}{exam.question_count} questions
+        {showProvider && `${exam.provider_name} · ${exam.level ? `${exam.level} · ` : ''}`}{exam.question_count} questions
       </span>
     </Link>
   );

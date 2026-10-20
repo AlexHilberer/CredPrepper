@@ -4,8 +4,9 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import ConfirmDeleteDialog from '../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../components/admin/NewExamDialog.jsx';
-import ExamCard from '../components/ExamCard.jsx';
+import LevelAccordions from '../components/LevelAccordions.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
+import { groupByLevel } from '../levels.js';
 import { searchExams } from '../search.js';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
@@ -22,8 +23,7 @@ export default function ExamList() {
   const { data: exams, error, isLoading } = useFetch(() => api.exams(providerSlug), [providerSlug]);
   const [search, setSearch] = useState('');
   const matchingExams = exams && searchExams(exams, search);
-  const activeExams = matchingExams?.filter(exam => !exam.is_retired);
-  const retiredExams = matchingExams?.filter(exam => exam.is_retired);
+  const groups = matchingExams && groupByLevel(matchingExams, knownProvider?.levels);
 
   return (
     <>
@@ -41,17 +41,7 @@ export default function ExamList() {
       <Status isLoading={isLoading && !exams} error={error} />
       {matchingExams && (
         <>
-          <div className="card-grid">
-            {activeExams.map(exam => <ExamCard key={exam.slug} exam={exam} providerSlug={providerSlug} />)}
-          </div>
-          {retiredExams.length > 0 && (
-            <section className="retired-exams">
-              <h2 className="section-title">Retired ({retiredExams.length})</h2>
-              <div className="card-grid">
-                {retiredExams.map(exam => <ExamCard key={exam.slug} exam={exam} providerSlug={providerSlug} />)}
-              </div>
-            </section>
-          )}
+          {groups.length > 0 && <LevelAccordions key={`${providerSlug}-${Boolean(knownProvider)}`} groups={groups} providerSlug={providerSlug} isSearching={Boolean(search.trim())} />}
           {matchingExams.length === 0 && <p className="message">{search ? `No exams match “${search}”.` : 'No exams yet.'}</p>}
         </>
       )}

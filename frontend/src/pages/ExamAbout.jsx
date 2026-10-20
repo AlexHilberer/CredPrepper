@@ -26,7 +26,7 @@ export default function ExamAbout({ exam, onSaved }) {
   return (
     <section className="exam-panel exam-about">
       <div className="panel-heading">
-        <h2 className="panel-title">About</h2>
+        <h2 className="panel-title">About{exam.level && <span className="chip chip-muted about-level">{exam.level}</span>}</h2>
         {exam.can_maintain && !form && (
           <button type="button" className="card-action" onClick={() => setForm({ description: exam.description, official_url: exam.official_url })}>Edit</button>
         )}

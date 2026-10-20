@@ -43,6 +43,7 @@ export const api = {
   updatePreferences: changes => request('/api/auth/preferences/', { method: 'PATCH', body: changes }),
   providers: () => request('/api/providers/'),
   createProvider: form => request('/api/providers/', { method: 'POST', body: form }),
+  updateProviderLevels: (slug, levels) => request(`/api/providers/${slug}/`, { method: 'PATCH', body: { levels } }),
   deleteProvider: slug => request(`/api/providers/${slug}/`, { method: 'DELETE' }),
   createExam: body => request('/api/exams/', { method: 'POST', body }),
   users: () => request('/api/users/'),

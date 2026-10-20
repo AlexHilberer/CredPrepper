@@ -4,21 +4,30 @@ import { api } from '../../api.js';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../../components/admin/NewExamDialog.jsx';
 import NewProviderDialog from '../../components/admin/NewProviderDialog.jsx';
+import LevelsEditor from './LevelsEditor.jsx';
 import Status from '../../components/Status.jsx';
 import useFetch from '../../hooks/useFetch.js';
 import { searchExams } from '../../search.js';
 
 const formatNumber = value => value.toLocaleString('en-US');
 
-function ExamRow({ exam, isRetired, onToggle, onDelete }) {
-  const isChanged = isRetired !== exam.is_retired;
+function ExamRow({ exam, change, levels, onChange, onDelete }) {
+  const isRetired = change.is_retired ?? exam.is_retired;
+  const level = change.level ?? exam.level;
+  const isChanged = Object.keys(change).length > 0;
   return (
     <tr className={isChanged ? 'is-changed' : ''}>
       <td><Link to={`/${exam.provider}/${exam.slug}`} className="exam-code">{exam.code}</Link> <span className="catalog-title">{exam.title}</span></td>
       <td className="number">{formatNumber(exam.question_count)}</td>
       <td>
+        <select value={level} onChange={event => onChange({ level: event.target.value })} aria-label={`${exam.code} level`} disabled={levels.length === 0}>
+          <option value="">{levels.length ? 'Other' : 'No levels yet'}</option>
+          {levels.map(name => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </td>
+      <td>
         <label className="switch">
-          <input type="checkbox" checked={!isRetired} onChange={event => onToggle(!event.target.checked)} aria-label={`${exam.code} active`} />
+          <input type="checkbox" checked={!isRetired} onChange={event => onChange({ is_retired: !event.target.checked })} aria-label={`${exam.code} active`} />
           <span className="switch-track" aria-hidden="true" />
           {isRetired ? 'Retired' : 'Active'}{isChanged && <span className="unsaved-mark"> · unsaved</span>}
         </label>
@@ -41,18 +50,19 @@ export default function CatalogManager({ onChanged }) {
   const pendingCount = Object.keys(pending).length;
   const examCount = slug => exams.data?.filter(exam => exam.provider === slug).length ?? 0;
 
-  function toggle(exam, isRetired) {
+  function changeExam(exam, patch) {
     setPending(current => {
-      const { [exam.slug]: _, ...rest } = current;
-      return isRetired === exam.is_retired ? rest : { ...rest, [exam.slug]: isRetired };
+      const { [exam.slug]: previous = {}, ...rest } = current;
+      const merged = Object.fromEntries(Object.entries({ ...previous, ...patch }).filter(([key, value]) => value !== exam[key]));
+      return Object.keys(merged).length ? { ...rest, [exam.slug]: merged } : rest;
     });
   }
 
   async function saveChanges() {
     setSaveState({ isSaving: true, error: null });
     try {
-      for (const [slug, isRetired] of Object.entries(pending)) {
-        await api.updateExam(slug, { is_retired: isRetired });
+      for (const [slug, patch] of Object.entries(pending)) {
+        await api.updateExam(slug, patch);
         setPending(({ [slug]: _, ...rest }) => rest);
       }
       setSaveState({ isSaving: false, error: null });
@@ -85,11 +95,12 @@ export default function CatalogManager({ onChanged }) {
                 <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'delete-provider', provider })}>Delete</button>
               </span>
             </summary>
+            <LevelsEditor key={(provider.levels ?? []).join('|')} provider={provider} onSaved={reload} />
             {providerExams.length === 0 ? <p className="hint">No exams yet.</p> : (
               <table className="data-table">
-                <thead><tr><th>Exam</th><th className="number">Questions</th><th>Status</th><th /></tr></thead>
+                <thead><tr><th>Exam</th><th className="number">Questions</th><th>Level</th><th>Status</th><th /></tr></thead>
                 <tbody>
-                  {providerExams.map(exam => <ExamRow key={exam.slug} exam={exam} isRetired={pending[exam.slug] ?? exam.is_retired} onToggle={isRetired => toggle(exam, isRetired)} onDelete={() => setDialog({ kind: 'delete-exam', exam })} />)}
+                  {providerExams.map(exam => <ExamRow key={exam.slug} exam={exam} change={pending[exam.slug] ?? {}} levels={provider.levels ?? []} onChange={patch => changeExam(exam, patch)} onDelete={() => setDialog({ kind: 'delete-exam', exam })} />)}
                 </tbody>
               </table>
             )}
