@@ -14,22 +14,27 @@ def account_url(service):
     return f"https://{settings.STORAGE_ACCOUNT_NAME}.{service}.core.windows.net"
 
 
+_clients = {}
+
+
+def cached_client(kind, from_connection_string, from_account):
+    """One client per service and account for the whole process, so connections and credentials are reused."""
+    key = (kind, settings.STORAGE_CONNECTION_STRING, settings.STORAGE_ACCOUNT_NAME)
+    if key not in _clients:
+        _clients[key] = from_connection_string(settings.STORAGE_CONNECTION_STRING) if settings.STORAGE_CONNECTION_STRING else from_account()
+    return _clients[key]
+
+
 def table_service():
-    if settings.STORAGE_CONNECTION_STRING:
-        return TableServiceClient.from_connection_string(settings.STORAGE_CONNECTION_STRING)
-    return TableServiceClient(account_url("table"), credential=DefaultAzureCredential())
+    return cached_client("table", TableServiceClient.from_connection_string, lambda: TableServiceClient(account_url("table"), credential=DefaultAzureCredential()))
 
 
 def blob_service():
-    if settings.STORAGE_CONNECTION_STRING:
-        return BlobServiceClient.from_connection_string(settings.STORAGE_CONNECTION_STRING)
-    return BlobServiceClient(account_url("blob"), credential=DefaultAzureCredential())
+    return cached_client("blob", BlobServiceClient.from_connection_string, lambda: BlobServiceClient(account_url("blob"), credential=DefaultAzureCredential()))
 
 
 def queue_service():
-    if settings.STORAGE_CONNECTION_STRING:
-        return QueueServiceClient.from_connection_string(settings.STORAGE_CONNECTION_STRING)
-    return QueueServiceClient(account_url("queue"), credential=DefaultAzureCredential())
+    return cached_client("queue", QueueServiceClient.from_connection_string, lambda: QueueServiceClient(account_url("queue"), credential=DefaultAzureCredential()))
 
 
 def table_name(name):
