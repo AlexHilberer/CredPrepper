@@ -45,16 +45,14 @@ class FlagTests(StorageTestCase):
         self.assertEqual(self.flag(link="javascript:alert(1)").status_code, 400)
         self.assertEqual(self.flag(link="").status_code, 201)
 
-    def test_one_open_flag_per_user_question_and_kind_and_a_daily_limit(self):
+    def test_one_open_flag_per_user_question_and_kind_but_no_daily_cap(self):
         self.flag()
         self.assertEqual(self.flag().status_code, 400)
         self.assertEqual(self.flag(kind="retired").status_code, 201)
-        for number in (1, 3):
-            self.flag(self.second, number)
-        from exams import flags
-        flags.DAILY_LIMIT = 2
-        self.addCleanup(setattr, flags, "DAILY_LIMIT", 20)
-        self.assertIn("a day", str(self.flag(self.second, 2).json()))
+        for number in (1, 2, 3):
+            for kind in ("retired", "wrong_answer"):
+                self.flag(self.second, number, kind=kind)
+        self.assertEqual(len(flag_store.list_for_user(self.second.id)), 6)
 
     def test_a_retired_question_cannot_be_flagged_again(self):
         self.as_user(self.keeper)

@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -10,7 +9,6 @@ from .store.records import Flag, now_iso
 
 KINDS = {"retired": "The question is retired and no longer valid", "wrong_answer": "The answer is wrong"}
 MIN_TEXT, MAX_TEXT, MAX_LINK = 10, 2000, 500
-DAILY_LIMIT = 20
 ACCEPTED, DENIED = "accepted", "denied"
 
 
@@ -53,9 +51,6 @@ def create_flag(question, user, data):
     mine = flag_store.list_for_user(user.id)
     if any(flag.status == flag_store.STATUS_OPEN and flag.kind == kind and (flag.exam, flag.number) == (question.exam, question.number) for flag in mine):
         raise ValidationError({"kind": "You already have an open flag of this kind on this question."})
-    since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
-    if sum(flag.created_at >= since for flag in mine) >= DAILY_LIMIT:
-        raise ValidationError({"detail": f"You can send {DAILY_LIMIT} flags a day. Try again tomorrow."})
     flag = Flag(exam=question.exam, number=question.number, id=uuid4().hex[:12], kind=kind, reason=reason, link=link, user=user.id, username=user.username)
     flag_store.save_flag(flag)
     return flag
