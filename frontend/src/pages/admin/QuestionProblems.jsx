@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import Pagination from '../../components/Pagination.jsx';
 import ProblemList from '../../components/ProblemList.jsx';
+import QuestionPreviewDialog from '../../components/QuestionPreviewDialog.jsx';
 import Status from '../../components/Status.jsx';
 import useFetch from '../../hooks/useFetch.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
@@ -20,6 +21,7 @@ export default function QuestionProblems() {
   const page = Number(searchParams.get('page')) || 1;
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState(null);
+  const [previewing, setPreviewing] = useState(null);
   const list = useFetch(() => api.adminProblems({ exam, problem, state, page }), [exam, problem, state, page, version]);
   const pageCount = Math.max(1, Math.ceil((list.data?.count ?? 0) / PAGE_SIZE));
   const areasOf = slug => list.data.exams.find(item => item.slug === slug)?.areas ?? [];
@@ -85,6 +87,7 @@ export default function QuestionProblems() {
                   </td>
                   <td><ProblemList question={question} areas={areasOf(question.exam_slug)} onSetArea={setArea} onAccept={accept} /></td>
                   <td className="catalog-actions">
+                    <button type="button" className="card-action" onClick={() => setPreviewing(question)}>Preview</button>
                     <Link to={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`} className="card-action">Edit</Link>
                   </td>
                 </tr>
@@ -92,6 +95,11 @@ export default function QuestionProblems() {
             </tbody>
           </table>
         )
+      )}
+      {previewing && (
+        <QuestionPreviewDialog question={previewing} title={`${previewing.exam_code} #${previewing.number}`} onClose={() => setPreviewing(null)}>
+          <Link to={`/${previewing.provider_slug}/${previewing.exam_slug}/questions/${previewing.id}/edit?review=1`} className="button button-primary">Edit this question</Link>
+        </QuestionPreviewDialog>
       )}
     </section>
   );
