@@ -21,11 +21,10 @@ describe('groupByLevel', () => {
 });
 
 describe('initialOpenKeys', () => {
-  const groups = [{ key: 'level:A' }, { key: 'other' }];
-  it('opens every group while searching', () => expect(initialOpenKeys(groups, null, true)).toEqual(['level:A', 'other']));
-  it('opens the first group when nothing is remembered', () => expect(initialOpenKeys(groups, null, false)).toEqual(['level:A']));
-  it('keeps a remembered choice, including all closed', () => {
-    expect(initialOpenKeys(groups, ['other', 'gone'], false)).toEqual(['other']);
-    expect(initialOpenKeys(groups, [], false)).toEqual([]);
+  const groups = [{ key: 'level:A' }, { key: 'other' }, { key: 'retired' }];
+  it('opens every group by default', () => expect(initialOpenKeys(groups, null, false)).toEqual(['level:A', 'other', 'retired']));
+  it('keeps closed only what the user closed before, ignoring groups that are gone', () => {
+    expect(initialOpenKeys(groups, ['other', 'gone'], false)).toEqual(['level:A', 'retired']);
   });
+  it('opens every group while searching', () => expect(initialOpenKeys(groups, ['other'], true)).toEqual(['level:A', 'other', 'retired']));
 });

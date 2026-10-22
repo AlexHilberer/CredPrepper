@@ -10,20 +10,20 @@ function readRemembered(storageKey) {
   }
 }
 
-/** One accordion per level group; the open ones are remembered per provider and all open while searching. */
+/** One accordion per level group, all open at first; groups the user closes stay closed next time, and all open while searching. */
 export default function LevelAccordions({ groups, providerSlug, isSearching }) {
-  const storageKey = `levels-open:${providerSlug}`;
+  const storageKey = `levels-closed:${providerSlug}`;
   const [open, setOpen] = useState(() => initialOpenKeys(groups, readRemembered(storageKey), isSearching));
   const openKeys = isSearching ? groups.map(group => group.key) : open;
 
   useEffect(() => {
     if (isSearching) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(open));
+      localStorage.setItem(storageKey, JSON.stringify(groups.map(group => group.key).filter(key => !open.includes(key))));
     } catch {
       // The choice is only a convenience; without storage it simply is not remembered.
     }
-  }, [open, isSearching, storageKey]);
+  }, [open, isSearching, storageKey, groups]);
 
   const toggle = key => setOpen(current => (current.includes(key) ? current.filter(item => item !== key) : [...current, key]));
 

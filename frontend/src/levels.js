@@ -10,9 +10,8 @@ export function groupByLevel(exams, levels = []) {
   return groups.filter(group => group.exams.length > 0);
 }
 
-/** The groups that start open: all while searching, otherwise the remembered ones, otherwise the first. */
-export function initialOpenKeys(groups, remembered, isSearching) {
-  if (isSearching) return groups.map(group => group.key);
-  const known = (remembered ?? []).filter(key => groups.some(group => group.key === key));
-  return known.length || remembered ? known : groups.slice(0, 1).map(group => group.key);
+/** Every group starts open; only groups the user closed earlier stay closed, and all open while searching. */
+export function initialOpenKeys(groups, closedKeys, isSearching) {
+  const closed = isSearching ? [] : (closedKeys ?? []);
+  return groups.map(group => group.key).filter(key => !closed.includes(key));
 }
