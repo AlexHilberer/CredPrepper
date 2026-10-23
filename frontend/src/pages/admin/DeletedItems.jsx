@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
-import Dialog from '../../components/Dialog.jsx';
-import QuestionCard from '../../components/QuestionCard.jsx';
+import QuestionPreviewDialog from '../../components/QuestionPreviewDialog.jsx';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import Status from '../../components/Status.jsx';
 import { describeTime } from '../../exportOptions.js';
@@ -113,15 +112,9 @@ export default function DeletedItems({ onChanged }) {
         </>
       )}
       {viewing && (
-        <Dialog title={`${viewing.exam_code} #${viewing.number} (deleted)`} onClose={() => setViewing(null)}>
-          <div className="dialog-body">
-            <QuestionCard question={{ ...viewing.full, can_edit: false, can_delete: false }} isRevealedByDefault />
-          </div>
-          <div className="dialog-footer">
-            <button type="button" className="card-action" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('restore', 'question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
-            <button type="button" className="card-action" onClick={() => setViewing(null)}>Close</button>
-          </div>
-        </Dialog>
+        <QuestionPreviewDialog question={viewing.full} title={`${viewing.exam_code} #${viewing.number} (deleted)`} onClose={() => setViewing(null)}>
+          <button type="button" className="button button-primary" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('restore', 'question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
+        </QuestionPreviewDialog>
       )}
       {dialog && (
         <ConfirmDeleteDialog
