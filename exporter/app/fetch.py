@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import re
 
@@ -9,6 +10,7 @@ BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 PAGE_SIZE = 50
 MAX_IMAGES = 3000
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+log = logging.getLogger("fetch")
 LOCAL_IMAGE = re.compile(r"(?:\]\(|src=\")(/(?:api/)?(?:media|uploads)/[^)\"\s]+)")
 
 
@@ -22,6 +24,15 @@ def make_client(token, transport=None):
     return httpx.Client(base_url=BACKEND_URL, headers={"Authorization": f"Bearer {token}"}, timeout=60, transport=transport)
 
 
+def bad_request_message(response):
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text[:400]
+    values = body.values() if isinstance(body, dict) else body if isinstance(body, list) else [body]
+    return " ".join(str(value) for value in values)[:400]
+
+
 def get_json(client, path, params=None):
     response = client.get(path, params=params)
     if response.status_code in (401, 403):
@@ -29,8 +40,7 @@ def get_json(client, path, params=None):
     if response.status_code == 404:
         raise BackendError(404, "Exam not found.")
     if response.status_code == 400:
-        messages = [str(value) for value in response.json().values()]
-        raise BackendError(400, " ".join(messages) or "Invalid filter.")
+        raise BackendError(400, bad_request_message(response) or "Invalid filter.")
     response.raise_for_status()
     return response.json()
 
@@ -75,8 +85,14 @@ def download_images(client, urls, workdir):
     folder = workdir / "img"
     folder.mkdir(exist_ok=True)
     images = {}
+    if len(urls) > MAX_IMAGES:
+        log.warning("Only the first %d of %d images are included", MAX_IMAGES, len(urls))
     for index, url in enumerate(urls[:MAX_IMAGES]):
-        response = client.get(url)
+        try:
+            response = client.get(url)
+        except httpx.TransportError as error:
+            log.warning("Skipping image %s: %s", url, error)
+            continue
         if response.status_code != 200 or len(response.content) > MAX_IMAGE_BYTES:
             continue
         try:

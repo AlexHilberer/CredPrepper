@@ -9,7 +9,7 @@ from .builder import NoQuestions, build_pdf
 from .compile import CompileError
 from .convert import ConvertError
 from .fetch import BackendError, make_client
-from .storage import Storage, now_iso
+from .storage import RecordMissing, Storage, now_iso
 
 POLL_SECONDS = 5
 MAX_ATTEMPTS = 3
@@ -37,12 +37,21 @@ def run_once(storage, client):
     message = storage.receive()
     if message is None:
         return False
-    request = json.loads(message.content)
-    if message.dequeue_count > MAX_ATTEMPTS:
-        storage.update_record(request["exam"], request["key"], status="failed", error=f"Gave up after {MAX_ATTEMPTS} attempts; the worker stopped each time.")
-        log.error("Dropping %s/%s %s after %d attempts", request["provider"], request["exam"], request["key"], MAX_ATTEMPTS)
-    else:
-        process(storage, client, request)
+    try:
+        request = json.loads(message.content)
+        request["exam"], request["provider"], request["key"], request["options"]
+    except (ValueError, TypeError, KeyError) as error:
+        log.error("Dropping a malformed queue message (%s: %s)", type(error).__name__, error)
+        storage.delete_message(message)
+        return True
+    try:
+        if message.dequeue_count > MAX_ATTEMPTS:
+            storage.update_record(request["exam"], request["key"], status="failed", error=f"Gave up after {MAX_ATTEMPTS} attempts; the worker stopped each time.")
+            log.error("Dropping %s/%s %s after %d attempts", request["provider"], request["exam"], request["key"], MAX_ATTEMPTS)
+        else:
+            process(storage, client, request)
+    except RecordMissing as error:
+        log.error("Dropping the request: %s", error)
     storage.delete_message(message)
     return True
 

@@ -2,6 +2,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from .compile import tool_environment
 from .latex import code_block
 
 LUA_FILTER = Path(__file__).with_name("fragments.lua")
@@ -72,7 +73,7 @@ def to_latex(fragments, source_format, images=None):
     try:
         result = subprocess.run(
             ["pandoc", "-f", FORMATS[source_format], "-t", "latex", "--wrap=preserve", "--no-highlight", "--lua-filter", str(LUA_FILTER)],
-            input=document, capture_output=True, text=True, check=True, timeout=300,
+            input=document, capture_output=True, text=True, check=True, timeout=300, env=tool_environment(),
         )
     except subprocess.CalledProcessError as error:
         raise ConvertError(f"Converting the {source_format} text failed: {(error.stderr or '').strip()[-400:] or 'pandoc stopped without a message.'}") from error

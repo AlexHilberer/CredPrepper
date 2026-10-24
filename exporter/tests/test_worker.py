@@ -10,7 +10,7 @@ from azure.data.tables import TableServiceClient
 from azure.storage.queue import QueueServiceClient
 
 from app import worker
-from app.storage import CHUNK_CHARS, Storage
+from app.storage import CHUNK_CHARS, RecordMissing, Storage
 
 from .conftest import FakeBackend
 
@@ -94,3 +94,38 @@ def test_a_request_that_keeps_killing_the_worker_is_dropped_after_three_attempts
     assert worker.run_once(storage, client(FakeBackend())) is True
     assert record_of(storage)["status"] == "failed" and "Gave up" in record_of(storage)["error"]
     assert worker.run_once(storage, client(FakeBackend())) is False
+
+
+@pytest.mark.parametrize("content", ["not json", "[1]", json.dumps({"exam": "demo-100"})])
+def test_a_malformed_message_is_dropped_and_the_worker_continues(storage, content):
+    storage.queue.send_message(content)
+    assert worker.run_once(storage, client(FakeBackend())) is True
+    assert worker.run_once(storage, client(FakeBackend())) is False
+
+
+def test_a_request_without_a_record_is_dropped(storage):
+    storage.queue.send_message(json.dumps(REQUEST))
+    assert worker.run_once(storage, client(FakeBackend())) is True
+    assert worker.run_once(storage, client(FakeBackend())) is False
+
+
+def test_updating_a_missing_record_names_it(storage):
+    with pytest.raises(RecordMissing, match="demo-100/k1"):
+        storage.update_record("demo-100", "k1", status="ready")
+
+
+def test_an_update_retries_when_the_record_changed_in_between(storage, monkeypatch):
+    seed_record(storage)
+    real = storage.table.get_entity
+
+    def get_then_interfere(*args, **kwargs):
+        entity = real(*args, **kwargs)
+        if not interfered:
+            interfered.append(1)
+            seed_record(storage, size=99)
+        return entity
+
+    interfered = []
+    monkeypatch.setattr(storage.table, "get_entity", get_then_interfere)
+    storage.update_record("demo-100", "k1", status="building")
+    assert (record_of(storage)["status"], record_of(storage)["size"]) == ("building", 99)

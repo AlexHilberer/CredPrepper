@@ -51,3 +51,13 @@ def test_a_pandoc_failure_carries_its_message(monkeypatch):
     monkeypatch.setattr(subprocess, "run", broken)
     with pytest.raises(convert.ConvertError, match="markdown text failed: Lua filter error: boom"):
         convert.to_latex({"stem": "text"}, "markdown")
+
+
+def test_subprocesses_do_not_receive_secrets(monkeypatch):
+    from app.compile import tool_environment
+
+    monkeypatch.setenv("EXPORT_SERVICE_TOKEN", "secret")
+    monkeypatch.setenv("AZURE_CLIENT_ID", "identity")
+    environment = tool_environment(openout_any="p")
+    assert "EXPORT_SERVICE_TOKEN" not in environment and "AZURE_CLIENT_ID" not in environment
+    assert environment["openout_any"] == "p" and "PATH" in environment
