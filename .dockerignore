@@ -5,3 +5,5 @@ exam_questions
 **/__pycache__
 frontend/dist
 deploy/terraform
+**/.pytest_cache
+**/*.pyc

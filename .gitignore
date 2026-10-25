@@ -5,6 +5,10 @@ node_modules/
 frontend/dist/
 exam_questions/
 .pytest_cache/
+.venv/
+*.zip
+.DS_Store
+frontend/.vite/
 
 # Terraform
 deploy/terraform/.terraform/
