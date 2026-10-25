@@ -53,19 +53,3 @@ resource "azurerm_role_assignment" "storage" {
   role_definition_name = each.value.role
   principal_id         = each.value.principal
 }
-
-# These were separate role assignments before the API's roles joined the map above.
-moved {
-  from = azurerm_role_assignment.api_storage["Storage Blob Data Owner"]
-  to   = azurerm_role_assignment.storage["api_blobs"]
-}
-
-moved {
-  from = azurerm_role_assignment.api_storage["Storage Queue Data Contributor"]
-  to   = azurerm_role_assignment.storage["api_queue"]
-}
-
-moved {
-  from = azurerm_role_assignment.api_storage["Storage Table Data Contributor"]
-  to   = azurerm_role_assignment.storage["api_tables"]
-}

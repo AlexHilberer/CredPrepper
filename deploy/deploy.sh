@@ -2,15 +2,22 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+test -f .env || { echo "Copy .env.example to .env and fill in the ENTRA_* values first" >&2; exit 2; }
 set -a; source .env; set +a
+for name in ENTRA_TENANT_ID ENTRA_BACKEND_CLIENT_ID ENTRA_BACKEND_CLIENT_SECRET; do
+  test -n "${!name:-}" || { echo "$name is not set in .env" >&2; exit 2; }
+done
 export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
-export TF_VAR_entra_tenant_id="$ENTRA_TENANT_ID"
 export TF_VAR_entra_client_id="$ENTRA_BACKEND_CLIENT_ID"
 export TF_VAR_entra_client_secret="$ENTRA_BACKEND_CLIENT_SECRET"
 terraform="terraform -chdir=deploy/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
 output() { $terraform output -raw "$1"; }
+
+tmp_dirs=()
+trap 'rm -rf "${tmp_dirs[@]}"' EXIT
+make_tmp() { TMP="$(mktemp -d)"; tmp_dirs+=("$TMP"); }
 
 up() {
   $terraform init -input=false >/dev/null
@@ -22,12 +29,20 @@ up() {
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
+  prune_images "$registry"
   static
+}
+
+# A Basic registry has no retention policy, so keep only the three newest exporter tags.
+prune_images() {
+  local old tag_name
+  old="$(az acr repository show-tags --name "$1" --repository certprepper-exporter --orderby time_desc --query '[3:]' -o tsv)"
+  for tag_name in $old; do az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes; done
 }
 
 api() {
   local work build_id site attempt poll
-  work="$(mktemp -d)"
+  make_tmp; work="$TMP"
   build_id="$(date +%Y%m%d%H%M%S)"
   site="$(output site_url)"
   cp -r backend "$work/backend"
@@ -41,14 +56,12 @@ api() {
     for poll in {1..24}; do
       if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
         echo "The Function is running build $build_id."
-        rm -rf "$work"
         return
       fi
       sleep 15
     done
     echo "Build $build_id is not live after attempt $attempt." >&2
   done
-  rm -rf "$work"
   echo "The Function did not switch to build $build_id." >&2
   return 1
 }
@@ -75,15 +88,14 @@ static() { api; frontend; }
 build_importer() {
   test -d exam_questions || { echo "Copy exam_questions/ into the repository first" >&2; exit 2; }
   local context
-  context="$(mktemp -d)"
+  make_tmp; context="$TMP"
   cp -a backend exam_questions "$context/"
   cp deploy/importer.Dockerfile "$context/Dockerfile"
   az acr build --registry "$(output registry_name)" --image certprepper-importer:import --file "$context/Dockerfile" "$context"
-  rm -rf "$context"
 }
 
 run_import_job() {
-  local group job execution state
+  local group job execution state waited=0
   group="$(output resource_group_name)"
   job="$(output importer_job_name)"
   execution="$(az containerapp job start --resource-group "$group" --name "$job" "$@" --query name -o tsv)"
@@ -92,9 +104,10 @@ run_import_job() {
     state="$(az containerapp job execution show --resource-group "$group" --name "$job" --job-execution-name "$execution" --query properties.status -o tsv)"
     case "$state" in
       Succeeded) echo "Job completed: $execution"; break ;;
-      Failed|Stopped) echo "Job $state: $execution" >&2; exit 1 ;;
-      *) sleep 15 ;;
+      Failed|Stopped|Degraded) echo "Job $state: $execution" >&2; exit 1 ;;
+      *) sleep 15; waited=$((waited + 15)) ;;
     esac
+    if [ "$waited" -ge 7200 ]; then echo "Job $execution did not finish within two hours" >&2; exit 1; fi
   done
 }
 
@@ -110,7 +123,7 @@ edits() {
 }
 
 case "${1:-}" in
-  plan) $terraform init -input=false >/dev/null && $terraform plan ;;
+  plan) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; $terraform init -input=false >/dev/null && TF_VAR_image_tag="$tag" $terraform plan ;;
   up) up ;;
   apply) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; TF_VAR_image_tag="$tag" $terraform apply $approve ;;
   api) api ;;

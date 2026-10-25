@@ -89,8 +89,8 @@ resource "azurerm_container_app_job" "weekly" {
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
   container_app_environment_id = azurerm_container_app_environment.jobs.id
-  replica_timeout_in_seconds   = 900
-  replica_retry_limit          = 1
+  replica_timeout_in_seconds   = 3600
+  replica_retry_limit          = 0
   tags                         = local.tags
 
   identity {

@@ -10,10 +10,6 @@ variable "resource_group_name" {
   default     = "rg-certprepper"
 }
 
-variable "entra_tenant_id" {
-  type = string
-}
-
 variable "entra_client_id" {
   description = "Application (client) id of the Entra app registration used for sign-in"
   type        = string
@@ -32,6 +28,19 @@ variable "entra_admin_emails" {
 }
 
 variable "image_tag" {
-  type    = string
-  default = "latest"
+  description = "Tag of the exporter image the Container Apps jobs run"
+  type        = string
+  default     = "latest"
+}
+
+variable "function_max_instances" {
+  description = "Upper limit of Function instances, a cost brake for a personal site"
+  type        = number
+  default     = 3
+}
+
+variable "monthly_budget" {
+  description = "Monthly budget of the resource group in the billing currency; the admin addresses get an alert at 80 and 100 percent"
+  type        = number
+  default     = 5
 }

@@ -51,7 +51,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
   storage_user_assigned_identity_id = azurerm_user_assigned_identity.api.id
   runtime_name                      = "python"
   runtime_version                   = "3.11"
-  maximum_instance_count            = 10
+  maximum_instance_count            = var.function_max_instances
   https_only                        = true
   tags                              = local.tags
 
