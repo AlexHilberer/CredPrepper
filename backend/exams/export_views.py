@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from . import exports
 from .admin_api import IsAppAdmin
+from .inputs import body
 from .permissions import Permissions
 from .store import catalog, exports as export_store
 from .views import load_exam
@@ -70,13 +71,14 @@ class AdminExportsRefresh(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def post(self, request):
-        mode = request.data.get("mode", "outdated")
+        data = body(request)
+        mode = data.get("mode", "outdated")
         if mode not in ("outdated", "all"):
-            raise PermissionDenied("Mode must be 'outdated' or 'all'.")
+            raise ValidationError({"mode": "Mode must be 'outdated' or 'all'."})
         queued = 0
         records = export_store.all_exports()
         for exam in catalog.list_exams():
-            if request.data.get("exam") not in (None, exam.slug):
+            if data.get("exam") not in (None, exam.slug):
                 continue
             for variant in exports.variants_for(exam):
                 options = exports.normalize(variant["options"])

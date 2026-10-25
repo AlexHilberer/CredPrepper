@@ -43,9 +43,19 @@ class Exam(Record):
     official_url: str = ""
     level: str = ""  # one of the provider's levels, or empty
     areas: list = field(default_factory=list)
+    last_area_id: int = 0  # the highest area id ever given out, so a removed area's id is never reused
     counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
     version: str = ""
+    source_hash: str = ""  # of the source files at the last full import, to skip importing the same files again
     deleted_at: str = ""
+
+    def take_area_id(self):
+        self.last_area_id = max(self.last_area_id, *(area["id"] for area in self.areas), 0) + 1
+        return self.last_area_id
+
+    def replace_areas(self, areas):
+        self.last_area_id = max(self.last_area_id, *(area["id"] for area in self.areas), 0)
+        self.areas = areas
 
 
 @dataclass

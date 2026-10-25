@@ -5,10 +5,10 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = os.environ.get("DEBUG", "1") == "1"
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG else "")
+DEBUG = os.environ.get("DEBUG", "0") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DEBUG is off")
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY is required")
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",")
 
 INSTALLED_APPS = [
@@ -72,6 +72,7 @@ if AUTH_MODE in ("entra", "both") and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID a
     raise ImproperlyConfigured("AUTH_MODE=entra or both needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET")
 
 REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "exams.exceptions.handle_exception",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["exams.accounts.UserAuthentication"],
     "UNAUTHENTICATED_USER": "exams.accounts.Anonymous",

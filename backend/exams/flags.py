@@ -4,7 +4,7 @@ from uuid import uuid4
 from rest_framework.exceptions import APIException, ValidationError
 
 from .retirement import set_retired
-from .store import flags as flag_store
+from .store import flags as flag_store, questions
 from .store.records import Flag, now_iso
 
 KINDS = {"retired": "The question is retired and no longer valid", "wrong_answer": "The answer is wrong"}
@@ -29,21 +29,28 @@ def clean_text(data, name, required=True, minimum=MIN_TEXT):
     return value
 
 
+def is_web_address(link):
+    try:
+        parsed = urlparse(link)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
 def clean_link(data):
     link = data.get("link", "")
     if not isinstance(link, str):
         raise ValidationError({"link": "Send a web address."})
     link = link.strip()
     if link:
-        parsed = urlparse(link)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc or len(link) > MAX_LINK:
+        if not is_web_address(link) or len(link) > MAX_LINK:
             raise ValidationError({"link": f"Send a http(s) address of at most {MAX_LINK} characters."})
     return link
 
 
 def create_flag(question, user, data):
     kind = data.get("kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise ValidationError({"kind": f"Choose one of {list(KINDS)}."})
     reason, link = clean_text(data, "reason"), clean_link(data)
     if question.retired:
@@ -68,22 +75,38 @@ def resolve(flag, question, user, data):
     if type(retire) is not bool:
         raise ValidationError({"retire": "Must be true or false."})
     retire = retire and decision == "accept"
+
+    def settle(item):
+        def change(stored):
+            if stored.status != flag_store.STATUS_OPEN:
+                raise Conflict()
+            stored.status = ACCEPTED if decision == "accept" else DENIED
+            stored.resolved_by, stored.resolved_at, stored.note, stored.retired_question = user.username, now_iso(), note, retire
+
+        return flag_store.update_flag(item, change)
+
+    resolved = settle(flag)
     if retire and not question.retired:
         set_retired(question, user, True, note or flag.reason)
-    siblings = [item for item in flag_store.list_open(flag.exam, flag.number) if item.kind == flag.kind]
-    if retire:
-        siblings += [item for item in flag_store.list_open(flag.exam, flag.number) if item.kind == "retired" and item.kind != flag.kind]
-    for item in siblings:
-        item.status = ACCEPTED if decision == "accept" else DENIED
-        item.resolved_by, item.resolved_at, item.note, item.retired_question = user.username, now_iso(), note, retire
-        flag_store.save_flag(item)
-    return flag_store.get_flag(flag.exam, flag_store.public_id(flag))
+    for item in flag_store.list_open(flag.exam, flag.number):
+        if item.id != flag.id and (item.kind == flag.kind or (retire and item.kind == "retired")):
+            try:
+                settle(item)
+            except Conflict:
+                pass  # someone else answered it first
+    return resolved
 
 
-def open_groups(exam_slugs):
-    """Open flags of the given exams grouped by (exam, question number, kind), oldest first."""
+def live(flags, exams):
+    """The flags whose exam (a dict by slug) and question are not deleted."""
+    present = {slug: {row["number"] for row in questions.scan(slug, include_deleted=True) if not row["deleted_at"]} for slug in {flag.exam for flag in flags} if slug in exams}
+    return [flag for flag in flags if flag.number in present.get(flag.exam, ())]
+
+
+def open_groups(exams):
+    """Open flags on the questions of the given exams (a dict by slug) grouped by (exam, question number, kind), oldest first."""
     groups = {}
-    for slug in exam_slugs:
-        for flag in sorted(flag_store.list_open(slug), key=lambda item: item.created_at):
+    for slug in exams:
+        for flag in sorted(live(flag_store.list_open(slug), exams), key=lambda item: item.created_at):
             groups.setdefault((slug, flag.number, flag.kind), []).append(flag)
     return groups

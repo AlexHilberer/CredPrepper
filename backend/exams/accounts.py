@@ -80,6 +80,12 @@ def mark_seen(user):
     return True
 
 
+def record_activity(user):
+    """Store only the activity time, so a role changed meanwhile is kept."""
+    last_seen_at = user.last_seen_at
+    catalog.update_user(user.id, lambda stored: setattr(stored, "last_seen_at", last_seen_at))
+
+
 def swa_user(request):
     """The first sign-in registers the person as a user; admin addresses are promoted at sign-in, never demoted."""
     principal = principal_of(request)
@@ -90,12 +96,16 @@ def swa_user(request):
     is_new = user is None
     if is_new:
         user = User(id=user_id, username=email if catalog.find_user(email) is None else user_id)
-    is_changed = mark_seen(user) | (is_new or user.email != email)
-    user.email = email
-    if email in settings.ENTRA_ADMIN_EMAILS and user.role != "admin":
-        user.role, is_changed = "admin", True
-    if is_changed:
-        catalog.save_user(user)
+    is_promoted = email in settings.ENTRA_ADMIN_EMAILS and user.role != "admin"
+    if mark_seen(user) | (is_new or user.email != email) | is_promoted:
+        last_seen_at = user.last_seen_at
+
+        def sign_in(stored):
+            stored.last_seen_at, stored.email = last_seen_at, email
+            if is_promoted:
+                stored.role = "admin"
+
+        return catalog.update_user(user_id, sign_in, create=lambda: user)
     return user
 
 
@@ -134,7 +144,7 @@ class UserAuthentication(SessionAuthentication):
 def login(request, user):
     user.last_seen_at = ""
     if mark_seen(user):
-        catalog.save_user(user)
+        record_activity(user)
     request.session[SESSION_KEY] = user.id
     rotate_token(request)
 
@@ -157,5 +167,7 @@ def create_local_user(username, password, role="user"):
 
 
 def authenticate(username, password):
+    if not isinstance(username, str) or not isinstance(password, str):
+        return None
     user = catalog.find_user(username)
     return user if user and user.password_hash and check_password(password, user.password_hash) else None

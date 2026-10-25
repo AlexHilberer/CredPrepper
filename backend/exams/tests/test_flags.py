@@ -71,7 +71,7 @@ class FlagTests(StorageTestCase):
         self.as_user(self.reader)
         self.assertEqual(self.client.get("/api/review/flags/").status_code, 403)
         self.as_user(self.keeper)
-        self.assertEqual(self.client.get("/api/auth/me/").json()["flag_review_count"], 1)
+        self.assertEqual(self.client.get("/api/auth/badges/").json()["flag_review_count"], 1)
 
     def test_denying_needs_an_explanation_and_the_user_sees_it(self):
         flag_id = self.flag().json()["id"]
@@ -79,11 +79,11 @@ class FlagTests(StorageTestCase):
         response = self.resolve(flag_id, decision="deny", note="The answer matches the current documentation.")
         self.assertEqual((response.status_code, response.json()["flag"]["status"]), (200, "denied"))
         self.as_user(self.reader)
-        self.assertEqual(self.client.get("/api/auth/me/").json()["unseen_flags"], 1)
+        self.assertEqual(self.client.get("/api/auth/badges/").json()["unseen_flags"], 1)
         mine = self.client.get("/api/flags/mine/").json()
         self.assertEqual((mine["unseen"], mine["results"][0]["note"], mine["results"][0]["seen"]), (1, "The answer matches the current documentation.", False))
         self.assertEqual(self.client.post("/api/flags/seen/").status_code, 204)
-        self.assertEqual(self.client.get("/api/auth/me/").json()["unseen_flags"], 0)
+        self.assertEqual(self.client.get("/api/auth/badges/").json()["unseen_flags"], 0)
         self.assertEqual(self.resolve(flag_id, decision="deny", note="Again, once more.").status_code, 409)
 
     def test_accepting_needs_no_text_and_can_retire_the_question_and_settle_related_flags(self):

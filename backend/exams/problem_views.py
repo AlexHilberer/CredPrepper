@@ -7,7 +7,7 @@ from .admin_api import IsAppAdmin
 from .pagination import paginate
 from .permissions import Permissions
 from .problems import PROBLEM_LABELS, problem_rows, problems_of
-from .question_views import panels_of
+from .question_views import panels_for
 from .serializers import question_data
 from .store import catalog, questions
 
@@ -37,9 +37,9 @@ class AdminProblems(APIView):
         shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=lambda row: (exams[row["exam"]].code, row["number"]))
         envelope, page_rows = paginate(request, shown)
         full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
-        panels, permissions = {slug: panels_of(slug) for slug in {row["exam"] for row in page_rows}}, Permissions(request.user)
+        panels, permissions = panels_for(full.values()), Permissions(request.user)
         results = [
-            {**question_data(full[(row["exam"], row["number"])], exams[row["exam"]], panels[row["exam"]], permissions),
+            {**question_data(full[(row["exam"], row["number"])], exams[row["exam"]], panels.get(row["exam"], {}), permissions),
              "exam_slug": row["exam"], "exam_code": exams[row["exam"]].code, "provider_slug": exams[row["exam"]].provider, "problems": problems_of(row)}
             for row in page_rows if (row["exam"], row["number"]) in full
         ]

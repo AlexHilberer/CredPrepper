@@ -11,6 +11,8 @@ from .store import catalog, questions
 from .store.records import ROLES, STATUS_UNVERIFIED, STATUS_VERIFIED, Exam, Provider
 from .uploads import store_image, validated_image_extension
 
+MAX_DESCRIPTION = 10_000
+
 
 class IsAppAdmin(BasePermission):
     message = "Only admins can do this."
@@ -56,7 +58,7 @@ class ExamCreateSerializer(serializers.Serializer):
     provider = serializers.CharField(error_messages={"blank": "Choose a provider.", "required": "Choose a provider.", "null": "Choose a provider."})
     code = serializers.CharField(max_length=120)
     title = serializers.CharField(max_length=255)
-    description = serializers.CharField(required=False, allow_blank=True)
+    description = serializers.CharField(max_length=MAX_DESCRIPTION, required=False, allow_blank=True)
     official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
     areas = serializers.ListField(child=serializers.CharField(max_length=255), allow_empty=False)
 
@@ -87,7 +89,7 @@ class ExamCreateSerializer(serializers.Serializer):
 
 
 class ExamUpdateSerializer(serializers.Serializer):
-    description = serializers.CharField(required=False, allow_blank=True)
+    description = serializers.CharField(max_length=MAX_DESCRIPTION, required=False, allow_blank=True)
     official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
     is_retired = serializers.BooleanField(required=False)
     level = serializers.CharField(max_length=40, required=False, allow_blank=True)
@@ -153,10 +155,13 @@ class UserUpdate(APIView):
             raise NotFound("User not found.")
         serializer = UserUpdateSerializer(data=request.data, partial=True, context={"request": request, "user": user})
         serializer.is_valid(raise_exception=True)
-        user.role = serializer.validated_data.get("role", user.role)
-        user.maintained_exams = serializer.validated_data.get("maintained_exams", user.maintained_exams)
-        catalog.save_user(user)
-        return Response(user_data(user))
+        changes = serializer.validated_data
+
+        def apply(stored):
+            stored.role = changes.get("role", stored.role)
+            stored.maintained_exams = changes.get("maintained_exams", stored.maintained_exams)
+
+        return Response(user_data(catalog.update_user(pk, apply)))
 
 
 WEEKS_OF_ACTIVITY = 12

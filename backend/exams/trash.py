@@ -1,5 +1,6 @@
 from rest_framework.exceptions import NotFound, ValidationError
 
+from .inputs import parse_int
 from .store import catalog, files, flags, progress, questions
 
 KINDS = ("question", "exam", "provider")
@@ -38,8 +39,9 @@ def deleted_providers():
 
 
 def deleted_question(question_id):
-    exam_slug, _, number = question_id.rpartition(".")
-    question = questions.get_question(exam_slug, int(number)) if exam_slug and number.isdigit() else None
+    exam_slug, _, text = question_id.rpartition(".")
+    number = parse_int(text)
+    question = questions.get_question(exam_slug, number) if exam_slug and number is not None else None
     if question is None or not question.deleted_at:
         raise NotFound("No such deleted question.")
     return question

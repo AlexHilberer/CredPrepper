@@ -1,8 +1,9 @@
 from azure.core.exceptions import ResourceNotFoundError
 
 from .clients import table
+from .concurrency import modify_record
 from .documents import decode, encode
-from .records import Progress
+from .records import Progress, now_iso
 
 PROGRESS = "progress"
 BATCH_SIZE = 100
@@ -17,6 +18,15 @@ def get_progress(user_id, exam_slug):
 
 def save_progress(progress):
     table(PROGRESS).upsert_entity(encode(progress.user, progress.exam, progress.to_dict()), mode="replace")
+
+
+def record_result(user_id, exam_slug, number, correct, total):
+    """Store one checked question; concurrent saves of other questions are kept."""
+    def change(saved):
+        saved.results[str(number)] = [correct, total]
+        saved.last_number, saved.updated_at = number, now_iso()
+
+    modify_record(table(PROGRESS), user_id, exam_slug, Progress, change, create=lambda: Progress(user=user_id, exam=exam_slug))
 
 
 def delete_progress(user_id, exam_slug):

@@ -29,7 +29,7 @@ def allocate(slots, weights, capacity):
         total = sum(weights[key] for key in active)
         shares = {key: remaining * weights[key] / total for key in active}
         for key in active:
-            counts[key] += min(int(shares[key]), capacity[key] - counts[key])
+            counts[key] += min(int(shares[key]), capacity[key] - counts[key], slots - sum(counts.values()))
         remaining = slots - sum(counts.values())
         for key in sorted(active, key=lambda key: shares[key] - int(shares[key]), reverse=True):
             if remaining and counts[key] < capacity[key]:

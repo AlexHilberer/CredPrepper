@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import accounts
+from .inputs import body
 from .permissions import Permissions
 from .preferences import preferences_of, validate_preferences
 from . import flags
@@ -24,8 +25,6 @@ def user_data(user):
         "is_admin": permissions.is_admin,
         "maintained_exams": sorted(permissions.maintained_slugs),
         "review_count": sum(exam.counts[STATUS_UNVERIFIED] for exam in permissions.maintained_exams()),
-        "flag_review_count": len(flags.open_groups([exam.slug for exam in permissions.maintained_exams()])),
-        "unseen_flags": sum(flag.status != flag_store.STATUS_OPEN and not flag.seen_at for flag in flag_store.list_for_user(user.id)) if user.is_authenticated else 0,
         "preferences": preferences_of(user),
     }
 
@@ -46,11 +45,23 @@ class LoginView(APIView):
     def post(self, request):
         if settings.AUTH_MODE in ("entra", "swa"):
             return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
-        user = accounts.authenticate(request.data.get("username", ""), request.data.get("password", ""))
+        data = body(request)
+        user = accounts.authenticate(data.get("username", ""), data.get("password", ""))
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=400)
         accounts.login(request, user)
         return Response(user_data(user))
+
+
+class BadgesView(APIView):
+    """The counts behind the menu badges, fetched apart from /me/ because they scan flags."""
+
+    def get(self, request):
+        permissions = Permissions(request.user)
+        maintained = {exam.slug: exam for exam in permissions.maintained_exams()}
+        unseen = [flag for flag in flag_store.list_for_user(request.user.id) if flag.status != flag_store.STATUS_OPEN and not flag.seen_at]
+        exams = {exam.slug: exam for exam in catalog.list_exams()} if unseen else {}
+        return Response({"flag_review_count": len(flags.open_groups(maintained)), "unseen_flags": len(flags.live(unseen, exams))})
 
 
 class ConfigView(APIView):
@@ -75,17 +86,15 @@ class ProfileView(APIView):
     """Lets people set their own display name (Static Web Apps does not pass the name claim to the API)."""
 
     def patch(self, request):
-        name = request.data.get("display_name")
+        name = body(request).get("display_name")
         if not isinstance(name, str) or not name.strip() or len(name) > 150:
             raise ValidationError({"display_name": "Use 1 to 150 characters."})
-        request.user.display_name = name.strip()
-        catalog.save_user(request.user)
-        return Response(user_data(request.user))
+        user = catalog.update_user(request.user.id, lambda stored: setattr(stored, "display_name", name.strip()))
+        return Response(user_data(user))
 
 
 class PreferencesView(APIView):
     def patch(self, request):
-        user = request.user
-        user.preferences = {**user.preferences, **validate_preferences(request.data)}
-        catalog.save_user(user)
+        changes = validate_preferences(request.data)
+        user = catalog.update_user(request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes}))
         return Response(preferences_of(user))

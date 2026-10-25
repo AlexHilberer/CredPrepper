@@ -1,4 +1,4 @@
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -27,7 +27,9 @@ class DeletedQuestion(APIView):
     def get(self, request, question_id):
         question = trash.deleted_question(question_id)
         exam = catalog.get_exam(question.exam, include_deleted=True)
-        panels = {panel.id: panel for panel in catalog.list_panels(question.exam)}
+        if exam is None:
+            raise NotFound("No such exam.")
+        panels = catalog.get_panels(question.exam, [question.panel_id] if question.panel_id else [])
         return Response(question_data(question, exam, panels, Permissions(request.user)))
 
 

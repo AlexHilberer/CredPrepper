@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ExamUpdateSerializer, IsAppAdmin, ProviderCreateSerializer, ProviderLevelsSerializer
+from .inputs import body
 from .permissions import Permissions
 from .serializers import exam_detail, exam_summary, exam_with_provider, provider_data
 from .store import catalog, questions
@@ -91,8 +92,10 @@ class ExamDetail(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
         provider = catalog.get_provider(exam.provider)
+        if provider is None:
+            raise NotFound("Provider not found.")
         return Response(exam_detail(
-            exam, provider, catalog.list_exams(provider=provider.slug), questions.scan(slug), catalog.list_panels(slug),
+            exam, provider, catalog.list_exams(provider=provider.slug), questions.scan(slug), catalog.list_panel_summaries(slug),
             Permissions(request.user), request.query_params.get("verified_only") == "1",
         ))
 
@@ -101,7 +104,7 @@ class ExamDetail(APIView):
         permissions = Permissions(request.user)
         if not permissions.can_maintain(slug):
             raise PermissionDenied("Only maintainers of this exam can edit it.")
-        if "is_retired" in request.data and not permissions.is_admin:
+        if "is_retired" in body(request) and not permissions.is_admin:
             raise PermissionDenied("Only admins can retire exams.")
         serializer = ExamUpdateSerializer(data=request.data, partial=True, context={"exam": exam})
         serializer.is_valid(raise_exception=True)

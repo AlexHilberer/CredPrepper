@@ -71,9 +71,17 @@ def area_id_for(exam, name):
     for area in exam.areas:
         if area["name"] == name:
             return area["id"]
-    area = {"id": max((area["id"] for area in exam.areas), default=0) + 1, "name": name, "position": len(exam.areas)}
+    area = {"id": exam.take_area_id(), "name": name, "position": len(exam.areas)}
     exam.areas.append(area)
     return area["id"]
+
+
+def hash_source(exam_dir):
+    """Fingerprint of the exam's JSON files (questions, case studies, scenarios)."""
+    digest = hashlib.sha256()
+    for path in sorted(exam_dir.rglob("*.json")):
+        digest.update(path.relative_to(exam_dir).as_posix().encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
 
 
 def import_exam(exam_file, with_images=True):
@@ -96,6 +104,12 @@ def import_exam(exam_file, with_images=True):
     collisions = sorted(taken_numbers & {raw["number"] for raw in data["questions"]})
     if collisions:
         raise ImportConflict(f"{exam.slug}: question numbers {collisions} are already used by user submissions")
+    # Only a run that also copied the images records the fingerprint, so a skipped image upload is never forgotten.
+    fingerprint = hash_source(exam_dir) if with_images else ""
+    if rows and fingerprint and fingerprint == exam.source_hash:
+        catalog.save_exam(exam)
+        catalog.recount(exam.slug, content_changed=False)
+        return exam, len(data["questions"])
     # Keep statuses edited since the last import; the source data only knows "Verified".
     previous_statuses = {row["number"]: row["status"] for row in imported}
     # Areas and accepted problems set by hand survive too (the source has no topic for some questions).
@@ -130,8 +144,9 @@ def import_exam(exam_file, with_images=True):
             panel_id=panel.id if panel else "", panel_kind=panel.kind if panel else "",
         ))
     questions.save_questions(records)
-    catalog.save_exam(exam)
-    catalog.recount(exam.slug)
     if with_images:
         upload_images(exam_dir)
+    exam.source_hash = fingerprint
+    catalog.save_exam(exam)
+    catalog.recount(exam.slug)
     return exam, len(records)

@@ -8,7 +8,11 @@ ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
 PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
 MAX_LONG_TEXT = 20_000
 MAX_SHORT_TEXT = 2_000
+MAX_OPTION_TEXT = 500
 MAX_CHOICES = 26
+MAX_ENTRIES = 30
+MAX_OPTIONS = 12
+MAX_ID = 50
 DEFAULT_COLUMNS = ["Yes", "No"]
 TEMPLATE_MODES = ["code", "prose"]
 EMPTY_PAYLOAD = {
@@ -44,18 +48,22 @@ class Errors:
             self.add(path, f"Use at most {limit} characters.")
         return value
 
-    def items(self, value, path, minimum):
+    def items(self, value, path, minimum, maximum=MAX_ENTRIES):
         if not isinstance(value, list):
             self.add(path, "Must be a list.")
             return []
         if len(value) < minimum:
             self.add(path, f"Add at least {minimum}.")
+        if len(value) > maximum:
+            self.add(path, f"Use at most {maximum}.")
+            return value[:maximum]
         return value
 
     def unique_id(self, value, path, seen):
-        if not isinstance(value, str) or not ID_PATTERN.match(value) or value in seen:
-            self.add(path, "Use a unique id made of letters, digits, _, . or -.")
-        seen.append(value)
+        if not isinstance(value, str) or not ID_PATTERN.match(value) or len(value) > MAX_ID or value in seen:
+            self.add(path, f"Use a unique id of at most {MAX_ID} letters, digits, _, . or -.")
+        if isinstance(value, str):
+            seen.append(value)
         return value
 
 
@@ -74,18 +82,17 @@ def template_placeholders(errors, payload, ids):
 
 
 def validate_multiple_choice(payload, errors):
-    choices = errors.items(payload.get("choices"), "payload.choices", 2)
-    if len(choices) > MAX_CHOICES:
-        errors.add("payload.choices", f"Use at most {MAX_CHOICES} choices.")
-    labels = [chr(ord("A") + index) for index in range(min(len(choices), MAX_CHOICES))]
+    choices = errors.items(payload.get("choices"), "payload.choices", 2, MAX_CHOICES)
+    labels = [chr(ord("A") + index) for index in range(len(choices))]
     normalized = [
         {"label": label, "text": errors.text(field(choice, "text"), f"payload.choices.{index}.text")}
         for index, (label, choice) in enumerate(zip(labels, choices))
     ]
     answers = errors.items(payload.get("answers"), "payload.answers", 1)
-    if len(set(answers)) != len(answers) or not set(answers) <= set(labels):
+    texts = {answer for answer in answers if isinstance(answer, str)}
+    if len(texts) != len(answers) or not texts <= set(labels):
         errors.add("payload.answers", "Answers must be distinct choice labels.")
-    return {"choices": normalized, "answers": sorted(set(answers) & set(labels))}
+    return {"choices": normalized, "answers": sorted(texts & set(labels))}
 
 
 def validate_dropdown(payload, errors):
@@ -93,7 +100,7 @@ def validate_dropdown(payload, errors):
     for index, blank in enumerate(errors.items(payload.get("blanks"), "payload.blanks", 1)):
         path = f"payload.blanks.{index}"
         blank_id = errors.unique_id(field(blank, "id"), f"{path}.id", ids)
-        options = [errors.text(option, f"{path}.options.{position}") for position, option in enumerate(errors.items(field(blank, "options"), f"{path}.options", 2))]
+        options = [errors.text(option, f"{path}.options.{position}", limit=MAX_OPTION_TEXT) for position, option in enumerate(errors.items(field(blank, "options"), f"{path}.options", 2, MAX_OPTIONS))]
         if len(set(options)) != len(options):
             errors.add(f"{path}.options", "Options must be distinct.")
         if field(blank, "answer") not in options:
@@ -107,7 +114,7 @@ def validate_dropdown(payload, errors):
 
 
 def validate_drag_drop(payload, errors):
-    items = [errors.text(item, f"payload.items.{index}") for index, item in enumerate(errors.items(payload.get("items"), "payload.items", 2))]
+    items = [errors.text(item, f"payload.items.{index}", limit=MAX_OPTION_TEXT) for index, item in enumerate(errors.items(payload.get("items"), "payload.items", 2))]
     if len(set(items)) != len(items):
         errors.add("payload.items", "Items must be distinct.")
     reuse = bool(payload.get("reuse"))
@@ -120,7 +127,7 @@ def validate_drag_drop(payload, errors):
         label = errors.text(field(slot, "label") or "", f"{path}.label", required=False)
         normalized.append({"id": slot_id, "label": label, "answer": field(slot, "answer"), "group": "", "index": index})
     answers = [slot["answer"] for slot in normalized]
-    if not reuse and len(set(answers)) != len(answers):
+    if not reuse and len({answer for answer in answers if isinstance(answer, str)}) != len(answers):
         errors.add("payload.slots", "Each item can be used only once unless reuse is allowed.")
     template, mode, _ = template_placeholders(errors, payload, ids)
     return {"items": items, "slots": normalized, "reuse": reuse, "template": template, "templateMode": mode}
@@ -128,7 +135,7 @@ def validate_drag_drop(payload, errors):
 
 def validate_statements(payload, errors):
     columns = payload.get("columns") or DEFAULT_COLUMNS
-    columns = [errors.text(column, f"payload.columns.{index}") for index, column in enumerate(errors.items(columns, "payload.columns", 2))]
+    columns = [errors.text(column, f"payload.columns.{index}", limit=MAX_OPTION_TEXT) for index, column in enumerate(errors.items(columns, "payload.columns", 2, MAX_OPTIONS))]
     if len(set(columns)) != len(columns):
         errors.add("payload.columns", "Columns must be distinct.")
     statements = []

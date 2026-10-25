@@ -2,12 +2,15 @@ from azure.core.exceptions import ResourceNotFoundError
 
 from . import attempts, files, flags, progress, questions
 from .clients import table
+from .concurrency import modify_record
 from .documents import decode, encode
 from .records import Exam, Panel, Provider, User, now_iso
 
 PROVIDERS, EXAMS, PANELS, USERS, EXPORTS = "providers", "exams", "panels", "users", "exports"
 PROVIDER_PARTITION, EXAM_PARTITION, USER_PARTITION = "p", "e", "u"
 BATCH_SIZE = 100
+FETCH_SIZE = 40
+PANEL_COLUMNS = ("kind", "title", "ref")
 
 
 def get_record(table_key, partition, row, record_class):
@@ -132,8 +135,7 @@ def delete_exam(slug):
     delete_partition(flags.FLAGS, slug)
     for user in list_users():
         if slug in user.maintained_exams:
-            user.maintained_exams = [item for item in user.maintained_exams if item != slug]
-            save_user(user)
+            update_user(user.id, lambda stored: setattr(stored, "maintained_exams", [item for item in stored.maintained_exams if item != slug]))
     delete_row(EXAMS, EXAM_PARTITION, slug)
 
 
@@ -141,12 +143,39 @@ def list_panels(exam_slug):
     return list_records(PANELS, exam_slug, Panel)
 
 
+def list_panel_summaries(exam_slug):
+    """Panels without their texts (id, kind, title, ref); rows stored before the light columns existed are read in full."""
+    rows = table(PANELS).query_entities("PartitionKey eq @partition", parameters={"partition": exam_slug}, select=["RowKey", *PANEL_COLUMNS])
+    return [
+        Panel(exam=exam_slug, id=row["RowKey"], kind=row["kind"], ref=row["ref"], title=row["title"]) if "title" in row else get_panel(exam_slug, row["RowKey"])
+        for row in rows
+    ]
+
+
+def get_panels(exam_slug, panel_ids):
+    """The full panels with these ids, keyed by id."""
+    found, ids = {}, sorted(panel_ids)
+    for start in range(0, len(ids), FETCH_SIZE):
+        group = ids[start:start + FETCH_SIZE]
+        parameters = {"partition": exam_slug, **{f"r{index}": panel_id for index, panel_id in enumerate(group)}}
+        wanted = " or ".join(f"RowKey eq @r{index}" for index in range(len(group)))
+        for row in table(PANELS).query_entities(f"PartitionKey eq @partition and ( {wanted} )", parameters=parameters):
+            panel = Panel.from_dict(decode(row))
+            found[panel.id] = panel
+    return found
+
+
 def get_panel(exam_slug, panel_id):
     return get_record(PANELS, exam_slug, panel_id, Panel)
 
 
+def delete_panel(exam_slug, panel_id):
+    delete_row(PANELS, exam_slug, panel_id)
+
+
 def save_panel(panel):
-    table(PANELS).upsert_entity(encode(panel.exam, panel.id, panel.to_dict()), mode="replace")
+    columns = {name: getattr(panel, name) for name in PANEL_COLUMNS}
+    table(PANELS).upsert_entity(encode(panel.exam, panel.id, panel.to_dict(), columns), mode="replace")
 
 
 def list_users():
@@ -161,15 +190,21 @@ def find_user(username):
     return next((user for user in list_users() if user.username.lower() == username.lower()), None)
 
 
+def update_user(user_id, change, create=None):
+    """Change a stored user in place (`change(user)`), safe against concurrent saves; `create()` makes the user if missing. Returns the stored user."""
+    return modify_record(table(USERS), USER_PARTITION, user_id, User, change, create)
+
+
 def save_user(user):
     table(USERS).upsert_entity(encode(USER_PARTITION, user.id, user.to_dict()), mode="replace")
 
 
-def recount(exam_slug):
+def recount(exam_slug, content_changed=True):
     """Refresh the question counts kept on the exam and mark its content as changed (that is what triggers a new PDF)."""
     exam = get_exam(exam_slug)
     if exam:
         exam.counts = {**questions.counts_of(questions.scan(exam_slug)), "retired": len(questions.scan(exam_slug, retired="only"))}
-        exam.version = now_iso()
+        if content_changed:
+            exam.version = now_iso()
         save_exam(exam)
     return exam

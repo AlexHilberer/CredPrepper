@@ -77,8 +77,14 @@ def request_export(exam, options, force=False):
     state = state_of(exam, record)
     if state in ("ready", "building") and not force:
         return key, state
-    export_store.save_export(ExportRecord(exam=exam.slug, key=key, options=options, source_version=record.source_version if record else "", generated_at=record.generated_at if record else "", size=record.size if record else 0))
-    export_store.enqueue({"exam": exam.slug, "provider": exam.provider, "key": key, "options": options, "requested_at": now_iso()})
+    queued = ExportRecord(exam=exam.slug, key=key, options=options, source_version=record.source_version if record else "", generated_at=record.generated_at if record else "", size=record.size if record else 0)
+    export_store.save_export(queued)
+    try:
+        export_store.enqueue({"exam": exam.slug, "provider": exam.provider, "key": key, "options": options, "requested_at": now_iso()})
+    except Exception as error:
+        queued.status, queued.error = "failed", f"Could not queue the build: {error}"[:2000]
+        export_store.save_export(queued)
+        raise
     return key, "building"
 
 

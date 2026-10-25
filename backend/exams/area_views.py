@@ -35,11 +35,10 @@ def clean_areas(data, exam):
         errors.append("Area names must be distinct.")
     if errors:
         raise ValidationError({"areas": errors})
-    next_id = max(known | {area_id for area_id in ids if area_id}, default=0) + 1
     areas = []
     for position, (name, area_id) in enumerate(zip(names, ids)):
         if area_id is None:
-            area_id, next_id = next_id, next_id + 1
+            area_id = exam.take_area_id()
         areas.append({"id": area_id, "name": name, "position": position})
     return areas
 
@@ -63,13 +62,13 @@ class ExamAreas(APIView):
         exam = load_exam(slug)
         areas = clean_areas(request.data, exam)
         removed = {area["id"] for area in exam.areas} - {area["id"] for area in areas}
-        orphaned = [row["number"] for row in questions.scan(slug) if row["area_id"] in removed]
+        orphaned = [row["number"] for row in questions.scan(slug, include_deleted=True) if row["area_id"] in removed]
         if orphaned:
             full = questions.fetch((slug, number) for number in orphaned)
             for question in full.values():
                 question.area_id = 0
             questions.save_questions(list(full.values()))
-        exam.areas = areas
+        exam.replace_areas(areas)
         catalog.save_exam(exam)
         return Response(area_summary(catalog.recount(slug)))
 
@@ -84,7 +83,7 @@ class AssignArea(APIView):
         data = request.data if isinstance(request.data, dict) else {}
         if not is_whole(data.get("number")):
             raise ValidationError({"number": "Send a question number."})
-        if data.get("area_id") not in {area["id"] for area in exam.areas}:
+        if not is_whole(data.get("area_id")) or data["area_id"] not in {area["id"] for area in exam.areas}:
             raise ValidationError({"area_id": "Choose one of this exam's areas."})
         question = questions.get_question(slug, data["number"])
         if question is None:

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from math import ceil
+from math import ceil, isfinite
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -12,10 +12,11 @@ from .preferences import preferences_of
 from .question_views import panels_of
 from .serializers import NO_AREA, question_data
 from .store import attempts as attempt_store, progress as progress_store, questions
-from .store.records import STATUS_VERIFIED, Attempt, now_iso
+from .store.records import STATUS_VERIFIED, Attempt
 from .views import load_exam
 
 FINISHED_BY = ["submitted", "time_up"]
+MAX_WEIGHT = 1000
 
 
 def is_tracking(user):
@@ -67,10 +68,7 @@ class ProgressView(APIView):
         if questions.get_question(slug, number) is None:
             raise ValidationError({"number": "No such question."})
         if is_tracking(request.user):
-            saved = progress_store.get_progress(request.user.id, slug)
-            saved.results[str(number)] = [correct, total]
-            saved.last_number, saved.updated_at = number, now_iso()
-            progress_store.save_progress(saved)
+            progress_store.record_result(request.user.id, slug, number, correct, total)
         return Response(status=204)
 
     def delete(self, request, slug):
@@ -86,8 +84,8 @@ def parse_weights(raw, exam):
     allowed = {str(area["id"]): area["id"] for area in exam.areas} | {NO_AREA: 0}
     if not isinstance(raw, dict) or any(key not in allowed for key in raw):
         raise ValidationError({"weights": f"Use an object keyed by area ids {sorted(allowed)}."})
-    if any(type(value) not in (int, float) or value < 0 for value in raw.values()) or not any(raw.values()):
-        raise ValidationError({"weights": "Weights must be numbers of at least 0, and at least one above 0."})
+    if any(type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= MAX_WEIGHT for value in raw.values()) or not any(raw.values()):
+        raise ValidationError({"weights": f"Weights must be numbers from 0 to {MAX_WEIGHT}, and at least one above 0."})
     return {allowed[key]: value for key, value in raw.items()}
 
 
@@ -104,7 +102,7 @@ class ExamStartView(APIView):
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
         numbers, groups = exam_mode.build_exam(rows, count, parse_weights(data.get("weights"), exam))
         full = questions.fetch((slug, number) for number in numbers)
-        panels, permissions = panels_of(slug), Permissions(request.user)
+        panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
         return Response({
             "questions": [question_data(full[(slug, number)], exam, panels, permissions) for number in numbers],
             "groups": groups, "pass_percent": exam_mode.PASS_PERCENT,

@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .flags import open_groups as open_flag_groups
+from .inputs import parse_int
 from .pagination import paginate
 from .permissions import Permissions
 from .problems import PROBLEM_LABELS, accepted_ids, has_open_problem, problem_rows, problems_of, question_row
@@ -16,10 +17,10 @@ from .views import load_exam
 
 
 def area_filter(areas):
-    unknown = [area for area in areas if area != NO_AREA and not area.isdigit()]
+    unknown = [area for area in areas if area != NO_AREA and parse_int(area) is None]
     if unknown:
         raise ValidationError({"area": f"Unknown area {unknown}; expected area ids or {NO_AREA!r}"})
-    wanted = {int(area) for area in areas if area != NO_AREA} | ({0} if NO_AREA in areas else set())
+    wanted = {parse_int(area) for area in areas if area != NO_AREA} | ({0} if NO_AREA in areas else set())
     return lambda row: row["area_id"] in wanted
 
 
@@ -58,10 +59,11 @@ def filtered(request, rows):
 
 
 def parse_id(question_id):
-    exam_slug, _, number = question_id.rpartition(".")
-    if not exam_slug or not number.isdigit():
+    exam_slug, _, text = question_id.rpartition(".")
+    number = parse_int(text)
+    if not exam_slug or number is None:
         raise NotFound("Question not found.")
-    return exam_slug, int(number)
+    return exam_slug, number
 
 
 def load_question(question_id):
@@ -73,8 +75,17 @@ def load_question(question_id):
     return question, exam
 
 
-def panels_of(exam_slug):
-    return {panel.id: panel for panel in catalog.list_panels(exam_slug)}
+def panels_for(listed):
+    """{exam slug: {panel id: Panel}} for the panels these questions use (only those are read)."""
+    wanted = {}
+    for question in listed:
+        if question.panel_id:
+            wanted.setdefault(question.exam, set()).add(question.panel_id)
+    return {slug: catalog.get_panels(slug, ids) for slug, ids in wanted.items()}
+
+
+def panels_of(exam_slug, listed):
+    return panels_for(listed).get(exam_slug, {})
 
 
 class ExamQuestionList(APIView):
@@ -82,29 +93,29 @@ class ExamQuestionList(APIView):
         exam = load_exam(slug)
         envelope, page_rows = paginate(request, filtered(request, questions.scan(slug, retired=retired_mode(request))))
         full = questions.fetch((slug, row["number"]) for row in page_rows)
-        panels, permissions = panels_of(slug), Permissions(request.user)
+        panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
         return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        cleaned = validate_submission(exam, catalog.list_panels(slug), request.data)
+        cleaned = validate_submission(exam, catalog.list_panel_summaries(slug), request.data)
         question = create_submission(exam, cleaned, request.user)
-        return Response(question_data(question, exam, panels_of(slug), Permissions(request.user)), status=201)
+        return Response(question_data(question, exam, panels_of(slug, [question]), Permissions(request.user)), status=201)
 
 
 class QuestionDetail(APIView):
     def get(self, request, pk):
         question, exam = load_question(pk)
-        return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
+        return Response(question_data(question, exam, panels_of(exam.slug, [question]), Permissions(request.user)))
 
     def patch(self, request, pk):
         question, exam = load_question(pk)
         permissions = Permissions(request.user)
         if not permissions.can_edit_question(question):
             raise PermissionDenied("You can edit your own unverified questions, or any question of an exam you maintain.")
-        cleaned = validate_submission(exam, catalog.list_panels(exam.slug), request.data)
+        cleaned = validate_submission(exam, catalog.list_panel_summaries(exam.slug), request.data)
         update_submission(question, exam, cleaned, request.user)
-        return Response(question_data(question, exam, panels_of(exam.slug), permissions))
+        return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 
     def delete(self, request, pk):
         question, exam = load_question(pk)
@@ -123,7 +134,7 @@ class QuestionVerify(APIView):
         if not permissions.can_maintain(exam.slug):
             raise PermissionDenied("Only maintainers of this exam can verify questions.")
         verify_question(question, request.user)
-        return Response(question_data(question, exam, panels_of(exam.slug), permissions))
+        return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 
 
 class QuestionAccept(APIView):
@@ -137,7 +148,7 @@ class QuestionAccept(APIView):
         data = request.data if isinstance(request.data, dict) else {}
         problem, accepted = data.get("problem"), data.get("accepted")
         present = {item["id"] for item in problems_of(question_row(question))}
-        if problem not in present:
+        if not isinstance(problem, str) or problem not in present:
             raise ValidationError({"problem": f"This question has no such problem; it has {sorted(present) or 'none'}."})
         if type(accepted) is not bool:
             raise ValidationError({"accepted": "Must be true or false."})
@@ -145,7 +156,7 @@ class QuestionAccept(APIView):
         ids = ids | {problem} if accepted else ids - {problem}
         question.accepted = ",".join(sorted(ids))
         questions.save_question(question)
-        return Response({**question_data(question, exam, panels_of(exam.slug), permissions), "problems": problems_of(question_row(question))})
+        return Response({**question_data(question, exam, panels_of(exam.slug, [question]), permissions), "problems": problems_of(question_row(question))})
 
 
 class QuestionRetire(APIView):
@@ -162,7 +173,7 @@ class QuestionRetire(APIView):
         if not isinstance(reason, str) or len(reason) > MAX_REASON:
             raise ValidationError({"reason": f"Send text of at most {MAX_REASON} characters."})
         set_retired(question, request.user, retired, reason)
-        return Response(question_data(question, exam, panels_of(exam.slug), Permissions(request.user)))
+        return Response(question_data(question, exam, panels_of(exam.slug, [question]), Permissions(request.user)))
 
 
 REVIEW_KINDS = ("unverified", "problems", "flags", "retired")
@@ -203,13 +214,13 @@ class ReviewList(APIView):
         shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=order)
         envelope, page_rows = paginate(request, shown)
         full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
-        panels = {slug: panels_of(slug) for slug in {row["exam"] for row in page_rows}}
+        panels = panels_for(full.values())
         results = []
         for row in page_rows:
             if (row["exam"], row["number"]) not in full:
                 continue
             question, exam = full[(row["exam"], row["number"])], exams[row["exam"]]
-            results.append({**question_data(question, exam, panels[exam.slug], permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
+            results.append({**question_data(question, exam, panels.get(exam.slug, {}), permissions), "exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider, "problems": problems_of(row)})
         return Response({
             **envelope, "results": results, "kind": kind, "kinds": {**{name: len(items) for name, items in found.items()}, "flags": len(open_flag_groups(exams))}, "problem_kinds": open_problems,
             "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug], "areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} for slug in sorted(counts, key=lambda slug: exams[slug].code)],

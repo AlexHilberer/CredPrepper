@@ -7,7 +7,14 @@ from .accounts import login_required
 from .store import catalog, exports as export_store, files
 
 
+def is_safe_path(path):
+    segments = path.split("/")
+    return all(segment not in ("", "..") for segment in segments) and not any(char == "\\" or ord(char) < 32 or ord(char) == 127 for char in path)
+
+
 def stream(container_key, path):
+    if not is_safe_path(path):
+        raise Http404
     opened = files.open_stream(container_key, path)
     if opened is None:
         raise Http404

@@ -1,6 +1,8 @@
 from azure.core.exceptions import ResourceNotFoundError
 
+from ..inputs import parse_int
 from .clients import table
+from .concurrency import modify_record
 from .documents import decode, encode
 from .records import Flag
 
@@ -18,12 +20,21 @@ def public_id(flag):
 
 def split_id(public):
     number, _, flag_id = public.partition(".")
-    return (int(number), flag_id) if number.isdigit() and flag_id else None
+    number = parse_int(number)
+    return (number, flag_id) if number is not None and flag_id else None
+
+
+def columns_of(flag):
+    return {"user": flag.user, "status": flag.status, "kind": flag.kind, "number": flag.number, "created_at": flag.created_at}
 
 
 def save_flag(flag):
-    columns = {"user": flag.user, "status": flag.status, "kind": flag.kind, "number": flag.number, "created_at": flag.created_at}
-    table(FLAGS).upsert_entity(encode(flag.exam, row_key(flag.number, flag.id), flag.to_dict(), columns), mode="replace")
+    table(FLAGS).upsert_entity(encode(flag.exam, row_key(flag.number, flag.id), flag.to_dict(), columns_of(flag)), mode="replace")
+
+
+def update_flag(flag, change):
+    """Change the stored flag in place (`change(flag)`, which may raise to refuse); safe against concurrent changes. Returns the stored flag."""
+    return modify_record(table(FLAGS), flag.exam, row_key(flag.number, flag.id), Flag, change, columns=columns_of)
 
 
 def get_flag(exam_slug, public):

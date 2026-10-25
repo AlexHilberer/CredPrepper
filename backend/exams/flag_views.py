@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 
 from . import flags
 from .permissions import Permissions
-from .question_views import load_question, panels_of
+from .question_views import load_question, panels_for, panels_of
 from .serializers import question_data
 from .store import catalog, questions
 from .store import flags as flag_store
@@ -39,16 +39,15 @@ class MyFlags(APIView):
     """The user's own flags with the maintainers' answers; `?summary=1` returns only the counts for the menu."""
 
     def get(self, request):
-        mine = flag_store.list_for_user(request.user.id, request.query_params.get("exam") or None)
+        exams = {exam.slug: exam for exam in catalog.list_exams()}
+        mine = flags.live(flag_store.list_for_user(request.user.id, request.query_params.get("exam") or None), exams)
         if request.query_params.get("summary") == "1":
             return Response(summary_of(mine))
-        exams = {exam.slug: exam for exam in catalog.list_exams()}
-        mine = [flag for flag in mine if flag.exam in exams]
         full = questions.fetch((flag.exam, flag.number) for flag in mine)
         results = []
         for flag in mine:
             question = full.get((flag.exam, flag.number))
-            if question is None or question.deleted_at:
+            if question is None:
                 continue
             exam = exams[flag.exam]
             results.append({**flag_data(flag), "seen": bool(flag.seen_at) or flag.status == flag_store.STATUS_OPEN, "exam_code": exam.code, "exam_slug": exam.slug, "provider_slug": exam.provider, "stem": question.stem[:400], "question_retired": question.retired})
@@ -63,8 +62,7 @@ class FlagsSeen(APIView):
     def post(self, request):
         for flag in flag_store.list_for_user(request.user.id):
             if flag.status != flag_store.STATUS_OPEN and not flag.seen_at:
-                flag.seen_at = now_iso()
-                flag_store.save_flag(flag)
+                flag_store.update_flag(flag, lambda stored: setattr(stored, "seen_at", stored.seen_at or now_iso()))
         return Response(status=204)
 
 
@@ -85,7 +83,7 @@ class FlagResolve(APIView):
         question, exam = load_question(f"{exam_slug}.{flag.number}")
         data = request.data if isinstance(request.data, dict) else {}
         resolved = flags.resolve(flag, question, request.user, data)
-        return Response({"flag": flag_data(resolved, show_user=True), "question": question_data(question, exam, panels_of(exam_slug), Permissions(request.user))})
+        return Response({"flag": flag_data(resolved, show_user=True), "question": question_data(question, exam, panels_of(exam_slug, [question]), Permissions(request.user))})
 
 
 class ReviewFlags(APIView):
@@ -97,18 +95,17 @@ class ReviewFlags(APIView):
             raise PermissionDenied("Only maintainers can review flags.")
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         wanted = request.query_params.get("exam")
-        groups = flags.open_groups([slug for slug in sorted(exams, key=lambda slug: exams[slug].code) if not wanted or slug == wanted])
+        groups = flags.open_groups({slug: exams[slug] for slug in sorted(exams, key=lambda slug: exams[slug].code) if not wanted or slug == wanted})
         full = questions.fetch((slug, number) for slug, number, _ in groups)
-        panels, results, counts = {}, [], {}
+        panels, results, counts = panels_for(full.values()), [], {}
         for (slug, number, kind), items in groups.items():
             question = full.get((slug, number))
             if question is None or question.deleted_at:
                 continue
             exam = exams[slug]
-            panels.setdefault(slug, panels_of(slug))
             counts[slug] = counts.get(slug, 0) + 1
             results.append({
-                "question": question_data(question, exam, panels[slug], permissions), "exam_slug": slug, "exam_code": exam.code, "provider_slug": exam.provider,
+                "question": question_data(question, exam, panels.get(slug, {}), permissions), "exam_slug": slug, "exam_code": exam.code, "provider_slug": exam.provider,
                 "kind": kind, "flag_id": flag_store.public_id(items[0]), "flags": [flag_data(item, show_user=True) for item in items],
             })
         return Response({"count": len(results), "results": results, "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug]} for slug in sorted(counts, key=lambda slug: exams[slug].code)]})

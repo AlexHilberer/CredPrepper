@@ -1,11 +1,14 @@
 import json
 import shutil
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.core.management import CommandError, call_command
 
+from exams.importer import hash_source, import_exam
 from exams.store import catalog, files, questions
 
 from .support import FIXTURES, StorageTestCase
@@ -123,3 +126,59 @@ class ImportExamsTests(StorageTestCase):
         response = self.client.get(url)
         self.assertEqual((b"".join(response.streaming_content), response["Content-Type"]), (PNG, "image/png"))
         self.assertEqual(self.client.get("/api/media/microsoft/demo-100/images/missing.png").status_code, 404)
+
+
+class UnchangedSourceTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.data = Path(directory.name)
+        shutil.copytree(FIXTURES, self.data, dirs_exist_ok=True)
+        self.exam_file = self.data / "microsoft" / "demo-100" / "demo-100.json"
+
+    def import_with_images(self):
+        return import_exam(self.exam_file)
+
+    def test_the_same_files_are_not_imported_twice_and_the_version_stays(self):
+        self.import_with_images()
+        version = catalog.get_exam("demo-100").version
+        questions.save_question(replace(questions.get_question("demo-100", 1), stem="Kept as it is"))
+        with patch("exams.importer.questions.save_questions") as save:
+            exam, count = self.import_with_images()
+        save.assert_not_called()
+        self.assertEqual((catalog.get_exam("demo-100").version, count), (version, 3))
+        self.assertEqual(questions.get_question("demo-100", 1).stem, "Kept as it is")
+
+    def test_exam_details_are_still_updated_when_the_questions_are_skipped(self):
+        self.import_with_images()
+        data = json.loads(self.exam_file.read_text())
+        self.exam_file.write_text(json.dumps({**data, "exam_title": "Demo Exam Retired"}))
+        self.import_with_images()
+        exam = catalog.get_exam("demo-100")
+        self.assertEqual((exam.title, exam.is_retired), ("Demo Exam", True))
+        self.assertEqual(exam.source_hash, hash_source(self.exam_file.parent))
+
+    def test_a_changed_question_file_or_case_study_is_imported_again(self):
+        self.import_with_images()
+        first = catalog.get_exam("demo-100").version
+        data = json.loads(self.exam_file.read_text())
+        data["questions"][0]["explanation"] = "New explanation."
+        self.exam_file.write_text(json.dumps(data))
+        self.import_with_images()
+        self.assertEqual(questions.get_question("demo-100", 1).explanation, "New explanation.")
+        second = catalog.get_exam("demo-100").version
+        self.assertNotEqual(first, second)
+        panel_file = self.exam_file.parent / "case_studies" / "q1.json"
+        panel = json.loads(panel_file.read_text())
+        panel_file.write_text(json.dumps({**panel, "title": "A new title"}))
+        self.import_with_images()
+        self.assertNotEqual(catalog.get_exam("demo-100").version, second)
+        self.assertEqual([item.title for item in catalog.list_panels("demo-100")], ["A new title"])
+
+    def test_an_import_without_images_is_never_skipped_later(self):
+        call_command("import_exams", str(self.data), "--skip-images", "--skip-info", stdout=StringIO())
+        self.assertEqual(catalog.get_exam("demo-100").source_hash, "")
+        self.change_question("demo-100", 1, stem="Edited in the app")
+        self.import_with_images()
+        self.assertNotEqual(questions.get_question("demo-100", 1).stem, "Edited in the app")
