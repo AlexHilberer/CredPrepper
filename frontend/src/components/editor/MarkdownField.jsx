@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { api } from '../../api.js';
-import { insertAt } from '../../questionDraft.js';
+import { insertAt } from '../../listOps.js';
 import RichText from '../RichText.jsx';
 import { Field } from './FormBits.jsx';
 
@@ -12,14 +12,17 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
   const [isUploading, setIsUploading] = useState(false);
 
   const [isDropTarget, setIsDropTarget] = useState(false);
+  const latest = useRef({ value, onChange });
+  latest.current = { value, onChange };
 
   async function upload(file) {
+    const position = textarea.current?.selectionStart ?? value.length;
     setIsUploading(true);
     setUploadError(null);
     try {
       const { url } = await api.uploadImage(file);
-      const position = textarea.current?.selectionStart ?? value.length;
-      onChange(insertAt(value, position, `\n![image](${url})\n`));
+      const current = latest.current.value ?? '';
+      latest.current.onChange(insertAt(current, Math.min(position, current.length), `\n![image](${url})\n`));
     } catch (uploadFailure) {
       setUploadError(uploadFailure.message);
     } finally {
@@ -54,7 +57,7 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
 
   return (
     <Field label={label} hint={hint} error={error ?? uploadError} isRequired={isRequired}>
-      <div
+      {control => <div
         className={`markdown-field ${isDropTarget ? 'is-drop-target' : ''}`}
         onDragOver={event => { if ([...event.dataTransfer.types].includes('Files')) { event.preventDefault(); setIsDropTarget(true); } }}
         onDragLeave={() => setIsDropTarget(false)}
@@ -70,9 +73,9 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
           <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={handleFile} />
         </div>
         {mode === 'write'
-          ? <textarea ref={textarea} className="editor-textarea" rows={rows} value={value} placeholder={placeholder} aria-label={label} onChange={event => onChange(event.target.value)} onPaste={handlePaste} />
+          ? <textarea {...control} ref={textarea} className="editor-textarea" rows={rows} value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} onPaste={handlePaste} />
           : <div className="markdown-preview">{value.trim() ? <RichText markdown={value} /> : <p className="hint">Nothing to preview.</p>}</div>}
-      </div>
+      </div>}
     </Field>
   );
 }

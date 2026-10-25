@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { niceMax } from '../../chartScale.js';
+import { formatShortDay } from '../../format.js';
 
 const SERIES = [
   { key: 'submitted', label: 'Submitted' },
@@ -10,8 +11,6 @@ const HEIGHT = 240;
 const PAD = { top: 16, right: 12, bottom: 28, left: 36 };
 const PLOT_WIDTH = WIDTH - PAD.left - PAD.right;
 const PLOT_HEIGHT = HEIGHT - PAD.top - PAD.bottom;
-
-const formatWeek = iso => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export default function ActivityChart({ weeks }) {
   const [hovered, setHovered] = useState(null);
@@ -34,7 +33,7 @@ export default function ActivityChart({ weeks }) {
         <table className="data-table">
           <thead><tr><th>Week of</th>{SERIES.map(series => <th key={series.key} className="number">{series.label}</th>)}</tr></thead>
           <tbody>
-            {weeks.map(week => <tr key={week.week}><td>{formatWeek(week.week)}</td>{SERIES.map(series => <td key={series.key} className="number">{week[series.key]}</td>)}</tr>)}
+            {weeks.map(week => <tr key={week.week}><td>{formatShortDay(week.week)}</td>{SERIES.map(series => <td key={series.key} className="number">{week[series.key]}</td>)}</tr>)}
           </tbody>
         </table>
       ) : (
@@ -47,7 +46,7 @@ export default function ActivityChart({ weeks }) {
               </g>
             ))}
             {weeks.map((week, index) => (weeks.length - 1 - index) % 2 === 0 && (
-              <text key={week.week} className="chart-axis" x={x(index)} y={HEIGHT - 8} textAnchor="middle">{formatWeek(week.week)}</text>
+              <text key={week.week} className="chart-axis" x={x(index)} y={HEIGHT - 8} textAnchor="middle">{formatShortDay(week.week)}</text>
             ))}
             {hovered !== null && <line className="chart-crosshair" x1={x(hovered)} x2={x(hovered)} y1={PAD.top} y2={PAD.top + PLOT_HEIGHT} />}
             {SERIES.map(series => (
@@ -62,7 +61,7 @@ export default function ActivityChart({ weeks }) {
           </svg>
           {hovered !== null && (
             <div className="chart-tooltip" style={{ left: `${(x(hovered) / WIDTH) * 100}%` }}>
-              <strong>Week of {formatWeek(weeks[hovered].week)}</strong>
+              <strong>Week of {formatShortDay(weeks[hovered].week)}</strong>
               {SERIES.map(series => (
                 <span key={series.key}><span className={`legend-swatch series-${series.key}`} />{series.label}<b>{weeks[hovered][series.key]}</b></span>
               ))}

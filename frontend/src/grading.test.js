@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyResponse, gradeQuestion, isAnswered } from './grading.js';
+import { emptyResponse, expectedAnswers, gradeQuestion, isAnswered } from './grading.js';
 
 const multipleChoice = answers => ({ type: 'multiple_choice', payload: { answers } });
 
@@ -37,5 +37,18 @@ describe('isAnswered', () => {
     expect(isAnswered(question, ['A'])).toBe(true);
     expect(isAnswered({ type: 'dropdown' }, { one: '' })).toBe(false);
     expect(isAnswered({ type: 'dropdown' }, { one: 'x' })).toBe(true);
+  });
+});
+
+describe('expectedAnswers', () => {
+  it('lists the key and answer of every blank, slot and statement', () => {
+    expect(expectedAnswers({ type: 'dropdown', payload: { blanks: [{ id: 'b1', answer: 'x' }] } })).toEqual([['b1', 'x']]);
+    expect(expectedAnswers({ type: 'drag_drop', payload: { slots: [{ id: 's1', answer: 'y' }] } })).toEqual([['s1', 'y']]);
+    expect(expectedAnswers({ type: 'statements', payload: { statements: [{ answer: 'Yes' }, { answer: 'No' }] } })).toEqual([[0, 'Yes'], [1, 'No']]);
+  });
+
+  it('has none for choices and reveal questions', () => {
+    expect(expectedAnswers(multipleChoice(['A']))).toEqual([]);
+    expect(expectedAnswers({ type: 'answer_reveal', payload: {} })).toEqual([]);
   });
 });

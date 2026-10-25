@@ -1,0 +1,20 @@
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
+import { parseRetired, runnerQuery, runnerSettings } from '../preferences.js';
+
+/** The runner's page, size, filters and flags as read from the URL (validated), with `goTo` to change them. */
+export default function useRunnerParams() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { preferences } = useAuth().user;
+  const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
+  const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
+  const retired = parseRetired(searchParams.get('retired'));
+  const current = { page, size: pageSize, filters, verifiedOnly: isVerifiedOnly, retired };
+
+  function goTo(changes, { replace = false, scroll = true } = {}) {
+    setSearchParams(runnerQuery({ ...current, ...changes }, preferences), { replace });
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  return { page, pageSize, filters, isVerifiedOnly, retired, goTo, preferences };
+}

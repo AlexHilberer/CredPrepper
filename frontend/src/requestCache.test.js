@@ -58,4 +58,14 @@ describe('createCache', () => {
     cache.clear();
     expect(cache.get('/b')).toBeUndefined();
   });
+
+  it('ignores a set from a read that started before a clear', () => {
+    const cache = createCache();
+    const generation = cache.generation();
+    cache.clear();
+    cache.set('/a', 'stale', generation);
+    expect(cache.get('/a')).toBeUndefined();
+    cache.set('/a', 'fresh', cache.generation());
+    expect(cache.get('/a')).toBe('fresh');
+  });
 });

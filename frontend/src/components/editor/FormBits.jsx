@@ -1,13 +1,19 @@
+import { useId } from 'react';
+
 export function FieldError({ message }) {
   return message ? <p className="field-error" role="alert">{message}</p> : null;
 }
 
+/** A labelled form row. Children as a function `(controlProps) => control` (spread `controlProps` onto it) tie the label to the control; plain children are a group that labels itself. */
 export function Field({ label, hint, error, isRequired = false, children }) {
+  const id = useId();
+  const labelContent = <>{label}{isRequired && <span className="required"> *</span>}</>;
+  const isControl = typeof children === 'function';
   return (
     <div className="editor-field">
-      <span className="editor-label">{label}{isRequired && <span className="required"> *</span>}</span>
-      {hint && <p className="hint">{hint}</p>}
-      {children}
+      {isControl ? <label className="editor-label" htmlFor={id}>{labelContent}</label> : <span className="editor-label">{labelContent}</span>}
+      {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
+      {isControl ? children({ id, 'aria-describedby': hint ? `${id}-hint` : undefined }) : children}
       <FieldError message={error} />
     </div>
   );

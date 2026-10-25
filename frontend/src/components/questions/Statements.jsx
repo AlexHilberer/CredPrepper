@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import RichText from '../RichText.jsx';
 
 export default function Statements({ question, response, onChange, isRevealed }) {
   const { statements, columns } = question.payload;
+  const groupName = useId();
   return (
     <table className="statements">
       <thead>
@@ -22,7 +24,7 @@ export default function Statements({ question, response, onChange, isRevealed })
                 <td key={column} className={`statement-cell ${state}`}>
                   <input
                     type="radio"
-                    name={`question-${question.number}-statement-${index}`}
+                    name={`${groupName}-${index}`}
                     checked={isSelected}
                     disabled={isRevealed}
                     onChange={() => onChange({ ...response, [index]: column })}

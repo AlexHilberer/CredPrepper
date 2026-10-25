@@ -11,9 +11,11 @@ import PreviewDrawer from '../components/editor/PreviewDrawer.jsx';
 import StatementsEditor from '../components/editor/StatementsEditor.jsx';
 import TypeExample from '../components/editor/TypeExample.jsx';
 import TypePicker from '../components/editor/TypePicker.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
-import { draftToQuestion, draftToSubmission, emptyDraft, questionToDraft, validateDraft } from '../questionDraft.js';
+import { draftToQuestion, draftToSubmission, emptyDraft, questionToDraft } from '../draftConvert.js';
+import { validateDraft } from '../draftValidate.js';
 
 const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor, drag_drop: DragDropEditor, statements: StatementsEditor };
 
@@ -78,10 +80,8 @@ export default function QuestionEditor() {
 
   return (
     <div className={`editor-page ${isPreviewOpen ? 'has-preview' : ''}`}>
-      <nav className="breadcrumbs">
-        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={landingUrl}>{exam.data?.code ?? examSlug}</Link> / {isEditing ? 'edit' : 'new'}
-      </nav>
-      <h1 className="page-title">{isEditing ? `Edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'Add a question'}</h1>
+      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current={isEditing ? 'edit' : 'new'} />
+      <h1>{isEditing ? `Edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'Add a question'}</h1>
       <p className="editor-intro">
         {isEditing ? 'Saving sends this question back to review until a maintainer verifies it.' : 'New questions are marked unverified until a maintainer reviews them.'}
       </p>

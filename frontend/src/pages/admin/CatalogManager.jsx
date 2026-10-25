@@ -1,61 +1,30 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../../components/admin/NewExamDialog.jsx';
 import NewProviderDialog from '../../components/admin/NewProviderDialog.jsx';
+import { mergeChange } from '../../catalogPending.js';
+import ExamRow from './ExamRow.jsx';
 import LevelsEditor from './LevelsEditor.jsx';
 import Status from '../../components/Status.jsx';
+import { formatNumber } from '../../format.js';
 import useFetch from '../../hooks/useFetch.js';
 import { searchExams } from '../../search.js';
 
-const formatNumber = value => value.toLocaleString('en-US');
-
-function ExamRow({ exam, change, levels, onChange, onDelete }) {
-  const isRetired = change.is_retired ?? exam.is_retired;
-  const level = change.level ?? exam.level;
-  const isChanged = Object.keys(change).length > 0;
-  return (
-    <tr className={isChanged ? 'is-changed' : ''}>
-      <td><Link to={`/${exam.provider}/${exam.slug}`} className="exam-code">{exam.code}</Link> <span className="catalog-title">{exam.title}</span></td>
-      <td className="number">{formatNumber(exam.question_count)}</td>
-      <td>
-        <select value={level} onChange={event => onChange({ level: event.target.value })} aria-label={`${exam.code} level`} disabled={levels.length === 0}>
-          <option value="">{levels.length ? 'Other' : 'No levels yet'}</option>
-          {levels.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </td>
-      <td>
-        <label className="switch">
-          <input type="checkbox" checked={!isRetired} onChange={event => onChange({ is_retired: !event.target.checked })} aria-label={`${exam.code} active`} />
-          <span className="switch-track" aria-hidden="true" />
-          {isRetired ? 'Retired' : 'Active'}{isChanged && <span className="unsaved-mark"> · unsaved</span>}
-        </label>
-      </td>
-      <td className="catalog-actions"><button type="button" className="card-action is-danger" onClick={onDelete}>Delete</button></td>
-    </tr>
-  );
-}
-
 export default function CatalogManager({ onChanged }) {
-  const [version, setVersion] = useState(0);
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const [pending, setPending] = useState({});
   const [saveState, setSaveState] = useState({ isSaving: false, error: null });
-  const providers = useFetch(api.providers, [version]);
-  const exams = useFetch(api.allExams, [version]);
-  const reload = () => { setVersion(current => current + 1); onChanged(); };
+  const providers = useFetch(api.providers, []);
+  const exams = useFetch(api.allExams, []);
+  const reload = () => { providers.reload(); exams.reload(); onChanged(); };
   const closeAndReload = () => { setDialog(null); reload(); };
   const pendingCount = Object.keys(pending).length;
   const examCount = slug => exams.data?.filter(exam => exam.provider === slug).length ?? 0;
 
   function changeExam(exam, patch) {
-    setPending(current => {
-      const { [exam.slug]: previous = {}, ...rest } = current;
-      const merged = Object.fromEntries(Object.entries({ ...previous, ...patch }).filter(([key, value]) => value !== exam[key]));
-      return Object.keys(merged).length ? { ...rest, [exam.slug]: merged } : rest;
-    });
+    setPending(current => mergeChange(current, exam, patch));
   }
 
   async function saveChanges() {

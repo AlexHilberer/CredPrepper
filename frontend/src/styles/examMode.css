@@ -12,13 +12,13 @@
 .exam-steps { margin: 16px 0; }
 .exam-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 32px; }
 .exam-nav-item {
-  min-width: 36px; height: 34px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm, 8px);
+  min-width: 36px; height: 34px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
   background: transparent; color: var(--color-text-muted); font: 0.8rem var(--font-mono); cursor: pointer;
 }
 .exam-nav-item.is-done { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); }
 .exam-nav-item.is-locked { opacity: 0.45; }
 .exam-nav-item:disabled { cursor: not-allowed; opacity: 0.45; }
-.exam-nav-item.is-current { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary, #fff); }
+.exam-nav-item.is-current { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 
 .exam-verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 24px; }
 .exam-verdict .hint { margin: 0; }

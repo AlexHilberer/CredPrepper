@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stepBackTarget, answerState, defaultMinutes, formatClock, groupLabel, isPassed, lockAfterLeaving, maxPoints, needsSelfCheck, reachableIndexes, remainingSeconds, scoreExam, scoreQuestion, weightsBody } from './examMode.js';
+import { isScenario, percentOf, stepBackTarget, answerState, defaultMinutes, formatClock, groupLabel, isPassed, lockAfterLeaving, maxPoints, needsSelfCheck, reachableIndexes, remainingSeconds, scoreExam, scoreQuestion, weightsBody } from './examMode.js';
 
 const dragDrop = { number: 1, type: 'drag_drop', area: 'Compute', payload: { slots: [{ id: 'a', answer: 'x' }, { id: 'b', answer: 'y' }, { id: 'c', answer: 'z' }] } };
 const choice = { number: 2, type: 'multiple_choice', area: 'Compute', payload: { answers: ['A', 'C'] } };
@@ -135,5 +135,19 @@ describe('the scenario lock', () => {
   it('steps back from the scenario warning to the closest ordinary question', () => {
     expect(stepBackTarget(questions, 2)).toBe(1);
     expect(stepBackTarget([scenario(1), scenario(2)], 1)).toBe(-1);
+  });
+});
+
+describe('percentOf and isScenario', () => {
+  it('rounds the share and treats an empty total as zero', () => {
+    expect(percentOf(1, 3)).toBe(33);
+    expect(percentOf(2, 3)).toBe(67);
+    expect(percentOf(0, 0)).toBe(0);
+  });
+
+  it('recognises scenario questions only', () => {
+    expect(isScenario({ panel: { kind: 'scenario' } })).toBe(true);
+    expect(isScenario({ panel: { kind: 'case_study' } })).toBe(false);
+    expect(isScenario({})).toBe(false);
   });
 });

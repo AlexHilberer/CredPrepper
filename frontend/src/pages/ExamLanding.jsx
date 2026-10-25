@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import ConfirmDeleteDialog from '../components/admin/ConfirmDeleteDialog.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import RetiredChip from '../components/RetiredChip.jsx';
@@ -20,22 +21,20 @@ function ExternalLink({ href, children }) {
 
 export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
-  const [version, setVersion] = useState(0);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: exam, error, isLoading } = useFetch(() => api.exam(examSlug), [examSlug, version]);
+  const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
+  const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
   const notice = useLocation().state?.notice;
 
   return (
     <>
-      <nav className="breadcrumbs">
-        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / {exam?.code ?? examSlug}
-      </nav>
+      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam?.code} />
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Status isLoading={isLoading && !exam} error={error} />
+      <Status fetch={examFetch} />
       {exam && (
         <>
           <section className="exam-hero">
@@ -66,7 +65,7 @@ export default function ExamLanding() {
           <AttemptHistory examSlug={examSlug} />
 
           <div className="exam-columns">
-            <ExamAbout exam={exam} onSaved={() => setVersion(current => current + 1)} />
+            <ExamAbout exam={exam} onSaved={examFetch.reload} />
 
             <section className="exam-panel">
               <h2 className="panel-title">Questions</h2>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import usePopover from '../../hooks/usePopover.js';
 import { searchExams } from '../../search.js';
 
 const MAX_CODE_LENGTH = 12;
@@ -19,27 +20,14 @@ function groupByProvider(exams) {
 }
 
 export default function ExamPicker({ exams, selected, onChange, label }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, toggle: togglePanel, container } = usePopover();
   const [search, setSearch] = useState('');
-  const container = useRef(null);
   const visible = search.trim() ? searchExams(exams, search) : exams;
   const toggle = slug => onChange(selected.includes(slug) ? selected.filter(item => item !== slug) : [...selected, slug]);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const closeOnOutsideClick = event => !container.current.contains(event.target) && setIsOpen(false);
-    const closeOnEscape = event => event.key === 'Escape' && setIsOpen(false);
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [isOpen]);
-
   return (
     <div className="filter-menu exam-picker" ref={container}>
-      <button type="button" className={`filter-button ${selected.length ? 'is-active' : ''}`} onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} aria-label={label}>
+      <button type="button" className={`filter-button ${selected.length ? 'is-active' : ''}`} onClick={togglePanel} aria-expanded={isOpen} aria-haspopup="true" aria-label={label}>
         {summarize(exams, selected)}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z" /></svg>
       </button>

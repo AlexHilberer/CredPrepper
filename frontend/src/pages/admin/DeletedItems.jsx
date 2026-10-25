@@ -1,57 +1,40 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import ErrorNote from '../../components/ErrorNote.jsx';
 import QuestionPreviewDialog from '../../components/QuestionPreviewDialog.jsx';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import Status from '../../components/Status.jsx';
-import { describeTime } from '../../exportOptions.js';
+import { formatDateTime } from '../../format.js';
+import useAction from '../../hooks/useAction.js';
 import useFetch from '../../hooks/useFetch.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { preview } from '../../textPreview.js';
 
 export default function DeletedItems({ onChanged }) {
-  const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState(null);
   const [message, setMessage] = useState(null);
-  const [error, setError] = useState(null);
   const [viewing, setViewing] = useState(null);
-  const deleted = useFetch(api.deletedItems, [version]);
+  const deleted = useFetch(api.deletedItems, []);
   const data = deleted.data;
   const isEmpty = data && !data.questions.length && !data.exams.length && !data.providers.length;
 
-  async function run(action, kind, id, text) {
-    setError(null);
-    try {
-      await (action === 'restore' ? api.restoreDeleted(kind, id) : api.purgeDeleted(kind, id));
-      setMessage(text);
-      setVersion(current => current + 1);
-      onChanged();
-    } catch (failure) {
-      setError(failure.message);
-    }
-  }
-
-  async function view(question) {
-    setError(null);
-    try {
-      setViewing({ ...question, full: await api.deletedQuestion(question.id) });
-    } catch (failure) {
-      setError(failure.message);
-    }
-  }
-
-  function purgeQuestion(question) {
-    if (window.confirm(`Delete question ${question.number} of ${question.exam_code} for good? Its progress entries and uploaded images go too. This cannot be undone.`)) {
-      run('purge', 'question', question.id, `Question ${question.number} of ${question.exam_code} deleted for good.`);
-    }
-  }
+  const action = useAction();
+  const run = (kind, id, text) => action.run(async () => {
+    await api.restoreDeleted(kind, id);
+    setMessage(text);
+    deleted.reload();
+    onChanged();
+  });
+  const view = question => action.run(async () => setViewing({ ...question, full: await api.deletedQuestion(question.id) }));
 
   return (
     <section className="exam-panel admin-card">
       <h2 className="panel-title">Deleted items</h2>
       <p className="hint">Deleted questions, exams and providers are hidden from everyone. Restore them here, or delete them for good, which also removes everything that points at them.</p>
       {message && <p className="notice" role="status">{message}</p>}
-      {error && <p className="field-error" role="alert">{error}</p>}
-      <Status isLoading={deleted.isLoading && !data} error={deleted.error} />
+      <ErrorNote error={action.error} />
+      <Status fetch={deleted} />
       {isEmpty && <p className="message">Nothing is deleted.</p>}
       {data?.providers.length > 0 && (
         <>
@@ -60,9 +43,9 @@ export default function DeletedItems({ onChanged }) {
             <tbody>
               {data.providers.map(provider => (
                 <tr key={provider.slug}>
-                  <td><strong>{provider.name}</strong> <span className="hint">{provider.exam_count} exams · deleted {describeTime(provider.deleted_at)}</span></td>
+                  <td><strong>{provider.name}</strong> <span className="hint">{provider.exam_count} exams · deleted {formatDateTime(provider.deleted_at)}</span></td>
                   <td className="catalog-actions">
-                    <button type="button" className="card-action" onClick={() => run('restore', 'provider', provider.slug, `${provider.name} restored with its exams.`)}>Restore</button>
+                    <button type="button" className="card-action" onClick={() => run('provider', provider.slug, `${provider.name} restored with its exams.`)}>Restore</button>
                     <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'provider', id: provider.slug, name: provider.name, text: `${provider.name} and its ${provider.exam_count} exams` })}>Delete for good</button>
                   </td>
                 </tr>
@@ -78,9 +61,9 @@ export default function DeletedItems({ onChanged }) {
             <tbody>
               {data.exams.map(exam => (
                 <tr key={exam.slug}>
-                  <td><span className="exam-code">{exam.code}</span> {exam.title} <span className="hint">{exam.question_count} questions · deleted {describeTime(exam.deleted_at)}</span></td>
+                  <td><span className="exam-code">{exam.code}</span> {exam.title} <span className="hint">{exam.question_count} questions · deleted {formatDateTime(exam.deleted_at)}</span></td>
                   <td className="catalog-actions">
-                    <button type="button" className="card-action" onClick={() => run('restore', 'exam', exam.slug, `${exam.code} restored.`)}>Restore</button>
+                    <button type="button" className="card-action" onClick={() => run('exam', exam.slug, `${exam.code} restored.`)}>Restore</button>
                     <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'exam', id: exam.slug, name: exam.code, text: `${exam.title} with all its questions` })}>Delete for good</button>
                   </td>
                 </tr>
@@ -97,13 +80,13 @@ export default function DeletedItems({ onChanged }) {
               {data.questions.map(question => (
                 <tr key={question.id}>
                   <td>
-                    <span className="exam-code">{question.exam_code}</span> #{question.number} <span className="hint">· {TYPE_LABELS[question.type]} · deleted {describeTime(question.deleted_at)}{question.deleted_by ? ` by ${question.deleted_by}` : ''}</span>
+                    <span className="exam-code">{question.exam_code}</span> #{question.number} <span className="hint">· {TYPE_LABELS[question.type]} · deleted {formatDateTime(question.deleted_at)}{question.deleted_by ? ` by ${question.deleted_by}` : ''}</span>
                     <div className="problem-preview">{preview(question.stem)}</div>
                   </td>
                   <td className="catalog-actions">
                     <button type="button" className="card-action" onClick={() => view(question)}>View</button>
-                    <button type="button" className="card-action" onClick={() => run('restore', 'question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)}>Restore</button>
-                    <button type="button" className="card-action is-danger" onClick={() => purgeQuestion(question)}>Delete for good</button>
+                    <button type="button" className="card-action" onClick={() => run('question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)}>Restore</button>
+                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'question', id: question.id, name: `question ${question.number} of ${question.exam_code}`, text: `question ${question.number} of ${question.exam_code}`, isLight: true })}>Delete for good</button>
                   </td>
                 </tr>
               ))}
@@ -113,15 +96,24 @@ export default function DeletedItems({ onChanged }) {
       )}
       {viewing && (
         <QuestionPreviewDialog question={viewing.full} title={`${viewing.exam_code} #${viewing.number} (deleted)`} onClose={() => setViewing(null)}>
-          <button type="button" className="button button-primary" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('restore', 'question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
+          <button type="button" className="button button-primary" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
         </QuestionPreviewDialog>
       )}
-      {dialog && (
+      {dialog?.isLight && (
+        <ConfirmDialog
+          title={`Delete ${dialog.name} for good?`}
+          message="Its progress entries and uploaded images go too. This cannot be undone."
+          confirmLabel="Delete for good"
+          onConfirm={async () => { await api.purgeDeleted(dialog.kind, dialog.id); setMessage(`Deleted ${dialog.name} for good.`); deleted.reload(); onChanged(); }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog && !dialog.isLight && (
         <ConfirmDeleteDialog
           title={`Delete ${dialog.name} for good?`} confirmText={dialog.name} actionLabel="Delete for good"
           warning="This removes the questions, panels, PDFs, progress, exam history, images and maintainer assignments that belong to it. It cannot be undone."
           onClose={() => setDialog(null)}
-          onConfirm={async () => { await api.purgeDeleted(dialog.kind, dialog.id); setDialog(null); setMessage(`${dialog.name} deleted for good.`); setVersion(current => current + 1); onChanged(); }}
+          onConfirm={async () => { await api.purgeDeleted(dialog.kind, dialog.id); setDialog(null); setMessage(`${dialog.name} deleted for good.`); deleted.reload(); onChanged(); }}
         >
           <p>This permanently deletes <strong>{dialog.text}</strong>.</p>
         </ConfirmDeleteDialog>

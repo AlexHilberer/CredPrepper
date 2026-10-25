@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import ConfirmDeleteDialog from '../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../components/admin/NewExamDialog.jsx';
 import LevelAccordions from '../components/LevelAccordions.jsx';
@@ -20,14 +21,15 @@ export default function ExamList() {
   const providers = useFetch(api.providers, []);
   const knownProvider = providers.data?.find(item => item.slug === providerSlug);
   const provider = knownProvider ?? { slug: providerSlug, name: providerSlug };
-  const { data: exams, error, isLoading } = useFetch(() => api.exams(providerSlug), [providerSlug]);
+  const examsFetch = useFetch(() => api.exams(providerSlug), [providerSlug]);
+  const exams = examsFetch.data;
   const [search, setSearch] = useState('');
   const matchingExams = exams && searchExams(exams, search);
   const groups = matchingExams && groupByLevel(matchingExams, knownProvider?.levels);
 
   return (
     <>
-      <nav className="breadcrumbs"><Link to="/">Providers</Link> / <span className="capitalize">{providerSlug}</span></nav>
+      <Breadcrumbs providerSlug={providerSlug} />
       <div className="page-heading">
         <div className="provider-heading">
           <ProviderLogo provider={provider} />
@@ -38,7 +40,7 @@ export default function ExamList() {
         <input className="search" type="search" placeholder="Search exams" value={search} onChange={event => setSearch(event.target.value)} aria-label="Search exams" />
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Status isLoading={isLoading && !exams} error={error} />
+      <Status fetch={examsFetch} />
       {matchingExams && (
         <>
           {groups.length > 0 && <LevelAccordions key={`${providerSlug}-${Boolean(knownProvider)}`} groups={groups} providerSlug={providerSlug} isSearching={Boolean(search.trim())} />}

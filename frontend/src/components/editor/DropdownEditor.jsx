@@ -1,5 +1,6 @@
 import { applyPythonExample, PYTHON_DROPDOWN_EXAMPLE } from '../../questionExamples.js';
-import { insertAt, newBlank, nextId, removeAt, removePlaceholder, replaceAt } from '../../questionDraft.js';
+import { newBlank } from '../../draftConvert.js';
+import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../listOps.js';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
 

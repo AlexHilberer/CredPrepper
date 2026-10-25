@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addRow, isChanged, moveRow, problemWith, questionsLeftWithoutArea, rowsFrom, toBody } from './areaDraft.js';
+import { move } from './listOps.js';
+import { addRow, isChanged, problemWith, questionsLeftWithoutArea, rowsFrom, toBody } from './areaDraft.js';
 
 const saved = [{ id: 1, name: 'Compute', count: 4 }, { id: 2, name: 'Network', count: 3 }];
 
@@ -14,7 +15,7 @@ describe('area editor rows', () => {
     const rows = rowsFrom(saved);
     expect(isChanged(saved, rows.map(row => (row.id === 1 ? { ...row, name: 'Compute ' } : row)))).toBe(false);
     expect(isChanged(saved, rows.map(row => (row.id === 1 ? { ...row, name: 'VMs' } : row)))).toBe(true);
-    expect(isChanged(saved, moveRow(rows, 0, 1))).toBe(true);
+    expect(isChanged(saved, move(rows, 0, 1))).toBe(true);
     expect(isChanged(saved, addRow(rows, 1))).toBe(true);
     expect(isChanged(saved, rows.slice(1))).toBe(true);
   });
@@ -22,12 +23,6 @@ describe('area editor rows', () => {
   it('sends new areas without an id', () => {
     const rows = addRow(rowsFrom(saved), 1).map(row => ({ ...row, name: row.id === null ? ' Security ' : row.name }));
     expect(toBody(rows).areas.at(-1)).toEqual({ name: 'Security' });
-  });
-
-  it('keeps rows in place at the edges', () => {
-    const rows = rowsFrom(saved);
-    expect(moveRow(rows, 0, -1)).toBe(rows);
-    expect(moveRow(rows, 1, 1)).toBe(rows);
   });
 });
 

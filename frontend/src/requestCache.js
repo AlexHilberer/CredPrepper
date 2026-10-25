@@ -1,4 +1,4 @@
-export const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 // Reads that change rarely and are the same for every request of a session; everything else always goes to the server.
 const CACHEABLE = /^\/api\/(providers\/?|providers\/[^/?]+\/exams\/?|exams\/?|exams\/[^/?]+\/?|exams\/[^/?]+\/questions\/?)(\?.*)?$/;
@@ -12,7 +12,9 @@ export const invalidates = (path, method) => method !== 'GET' && !HARMLESS_WRITE
 /** Answers to recent reads, kept in memory for a few minutes and dropped by any write that could change them. */
 export function createCache({ ttl = CACHE_TTL_MS, now = Date.now } = {}) {
   const entries = new Map();
+  let generation = 0;
   return {
+    generation: () => generation,
     get(path) {
       const entry = entries.get(path);
       if (!entry) return undefined;
@@ -22,10 +24,13 @@ export function createCache({ ttl = CACHE_TTL_MS, now = Date.now } = {}) {
       }
       return structuredClone(entry.data);
     },
-    set(path, data) {
+    // A read that started before a clear may carry stale data, so its generation no longer matches.
+    set(path, data, readGeneration = generation) {
+      if (readGeneration !== generation) return;
       entries.set(path, { at: now(), data: structuredClone(data) });
     },
     clear() {
+      generation += 1;
       entries.clear();
     },
   };

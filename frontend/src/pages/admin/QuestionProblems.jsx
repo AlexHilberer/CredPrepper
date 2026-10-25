@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
+import ErrorNote from '../../components/ErrorNote.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import ProblemList from '../../components/ProblemList.jsx';
 import QuestionPreviewDialog from '../../components/QuestionPreviewDialog.jsx';
 import Status from '../../components/Status.jsx';
+import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
+import useProblemActions from '../../hooks/useProblemActions.js';
+import { parsePage } from '../../pagination.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { preview } from '../../textPreview.js';
 
@@ -18,11 +22,10 @@ export default function QuestionProblems() {
   const exam = searchParams.get('exam') ?? '';
   const problem = searchParams.get('problem') ?? '';
   const state = searchParams.get('state') ?? 'all';
-  const page = Number(searchParams.get('page')) || 1;
-  const [version, setVersion] = useState(0);
+  const page = parsePage(searchParams.get('page'));
   const [notice, setNotice] = useState(null);
   const [previewing, setPreviewing] = useState(null);
-  const list = useFetch(() => api.adminProblems({ exam, problem, state, page }), [exam, problem, state, page, version]);
+  const list = useFetch(() => api.adminProblems({ exam, problem, state, page }), [exam, problem, state, page]);
   const pageCount = Math.max(1, Math.ceil((list.data?.count ?? 0) / PAGE_SIZE));
   const areasOf = slug => list.data.exams.find(item => item.slug === slug)?.areas ?? [];
 
@@ -32,17 +35,11 @@ export default function QuestionProblems() {
     setSearchParams(params);
   }
 
-  async function setArea(question, areaId) {
-    await api.setQuestionArea(question.exam_slug, question.number, areaId);
-    setNotice(`Question #${question.number} of ${question.exam_code} now has an area.`);
-    setVersion(count => count + 1);
-  }
-
-  async function accept(question, problemId, isAccepted) {
-    await api.acceptProblem(question.id, problemId, isAccepted);
-    setNotice(`${isAccepted ? 'Accepted' : 'Reopened'} on question #${question.number} of ${question.exam_code}.`);
-    setVersion(count => count + 1);
-  }
+  const actions = useProblemActions(text => {
+    setNotice(text);
+    list.reload();
+  });
+  useClampedPage({ page, pageCount, isLoaded: Boolean(list.data), goTo: next => show({ page: next }) });
 
   return (
     <section className="exam-panel admin-card">
@@ -72,7 +69,8 @@ export default function QuestionProblems() {
         {list.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={nextPage => show({ page: nextPage })} />}
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Status isLoading={list.isLoading && !list.data} error={list.error} />
+      <ErrorNote error={actions.error} />
+      <Status fetch={list} />
       {list.data && (
         list.data.count === 0 ? <p className="message">No questions match.</p> : (
           <table className="data-table problem-table">
@@ -85,7 +83,7 @@ export default function QuestionProblems() {
                     <span className="hint"> · {TYPE_LABELS[question.type]}</span>
                     <div className="problem-preview">{preview(question.stem)}</div>
                   </td>
-                  <td><ProblemList question={question} areas={areasOf(question.exam_slug)} onSetArea={setArea} onAccept={accept} /></td>
+                  <td><ProblemList question={question} areas={areasOf(question.exam_slug)} isBusy={actions.isBusy} onSetArea={actions.setArea} onAccept={actions.accept} /></td>
                   <td className="catalog-actions">
                     <button type="button" className="card-action" onClick={() => setPreviewing(question)}>Preview</button>
                     <Link to={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`} className="card-action">Edit</Link>

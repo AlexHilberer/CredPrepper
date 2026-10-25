@@ -1,85 +1,57 @@
-import { useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import ExportDialog from '../components/ExportDialog.jsx';
 import FlagDialog from '../components/FlagDialog.jsx';
 import FilterMenu from '../components/FilterMenu.jsx';
 import Pagination from '../components/Pagination.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
 import Status from '../components/Status.jsx';
-import { useAuth } from '../auth.jsx';
+import Switch from '../components/Switch.jsx';
+import { filterGroups, knownSelection } from '../filterGroups.js';
+import useClampedPage from '../hooks/useClampedPage.js';
 import useFetch from '../hooks/useFetch.js';
-import { runnerSettings } from '../preferences.js';
-import { CONTEXT_LABELS } from '../questionTypes.js';
-
-const PAGE_SIZES = [1, 5, 10, 25, 50];
-
-function filterGroups(exam) {
-  const groups = [];
-  if (exam.areas.length > 1) {
-    groups.push({
-      key: 'area',
-      title: 'Areas',
-      unit: 'areas',
-      options: exam.areas.map(area => ({ value: String(area.id), label: area.name || 'No area', count: area.count })),
-    });
-  }
-  const contexts = exam.contexts.filter(context => context.count > 0);
-  if (contexts.length > 1) {
-    groups.push({
-      key: 'context',
-      title: 'Question type',
-      unit: 'types',
-      options: contexts.map(context => ({ value: context.kind, label: CONTEXT_LABELS[context.kind], count: context.count })),
-    });
-  }
-  return groups;
-}
+import useRunnerParams from '../hooks/useRunnerParams.js';
+import { PAGE_SIZES } from '../pagination.js';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { preferences } = useAuth().user;
-  const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
-  const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
-  const retiredParam = searchParams.get('retired');
-  const retired = ['show', 'only'].includes(retiredParam) ? retiredParam : 'hide';
-  const filterKey = searchParams.toString();
+  const { page, pageSize, filters: urlFilters, isVerifiedOnly, retired, goTo, preferences } = useRunnerParams();
   const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
-  const [version, setVersion] = useState(0);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const notice = useLocation().state?.notice;
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly, version]);
-  const questions = useFetch(() => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired), [examSlug, filterKey, version]);
-  const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug, version]);
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
+  const groups = exam.data ? filterGroups(exam.data) : null;
+  const filters = groups ? { area: [], context: [], ...knownSelection(groups, urlFilters) } : urlFilters;
+  const questions = useFetch(
+    () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired),
+    [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired],
+  );
+  const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
   const total = questions.data?.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
   const lastShown = Math.min(page * pageSize, total);
 
+  useEffect(() => {
+    if (groups && JSON.stringify(filters) !== JSON.stringify(urlFilters)) goTo({ filters }, { replace: true, scroll: false });
+  }, [exam.data, JSON.stringify(urlFilters)]);
+
+  useClampedPage({ page, pageCount, isLoaded: Boolean(questions.data), goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }) });
+
   function saveProgress(question, result) {
-    api.saveProgress(examSlug, question.number, result).catch(error => console.error('Progress was not saved', error));
+    api.saveProgress(examSlug, question.number, result).catch(error => console.warn('Progress was not saved', error));
   }
 
-  function goTo(nextPage, nextSize = pageSize, nextFilters = filters, nextVerifiedOnly = isVerifiedOnly, nextRetired = retired) {
-    const params = new URLSearchParams({ page: nextPage, size: nextSize });
-    for (const [key, values] of Object.entries(nextFilters)) for (const value of values) params.append(key, value);
-    if (nextVerifiedOnly !== preferences.verified_only) params.set('verified', nextVerifiedOnly ? '1' : '0');
-    if (nextRetired !== 'hide') params.set('retired', nextRetired);
-    setSearchParams(params);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  const pagination = <Pagination page={page} pageCount={pageCount} onChange={goTo} />;
+  const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;
 
   return (
     <>
-      <nav className="breadcrumbs">
-        <Link to="/">Providers</Link> / <Link to={`/${providerSlug}`} className="capitalize">{providerSlug}</Link> / <Link to={`/${providerSlug}/${examSlug}`}>{exam.data?.code ?? examSlug}</Link> / questions
-      </nav>
+      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="questions" />
       {notice && <p className="notice" role="status">{notice}</p>}
-      <Status isLoading={exam.isLoading && !exam.data} error={exam.error} />
+      <Status fetch={exam} />
       {exam.data && (
         <section className="exam-header">
           <div>
@@ -92,37 +64,25 @@ export default function ExamRunner() {
         <div className="toolbar">
           <label className="field">
             Questions per page
-            <select value={pageSize} onChange={event => goTo(1, Number(event.target.value))}>
+            <select value={pageSize} onChange={event => goTo({ page: 1, size: Number(event.target.value) })}>
               {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>
-          {exam.data && filterGroups(exam.data).length > 0 && (
-            <FilterMenu
-              groups={filterGroups(exam.data)}
-              selected={filters}
-              onChange={(key, values) => goTo(1, pageSize, { ...filters, [key]: values })}
-            />
+          {groups?.length > 0 && (
+            <FilterMenu groups={groups} selected={filters} onChange={(key, values) => goTo({ page: 1, filters: { ...filters, [key]: values } })} />
           )}
           {exam.data && (exam.data.retired_count > 0 || retired !== 'hide') && (
             <label className="field">
               Retired questions
-              <select value={retired} onChange={event => goTo(1, pageSize, filters, isVerifiedOnly, event.target.value)}>
+              <select value={retired} onChange={event => goTo({ page: 1, retired: event.target.value })}>
                 <option value="hide">Hide</option>
                 <option value="show">Show with the rest ({exam.data.retired_count})</option>
                 <option value="only">Only retired ({exam.data.retired_count})</option>
               </select>
             </label>
           )}
-          <label className="switch">
-            <input type="checkbox" checked={isVerifiedOnly} onChange={event => goTo(1, pageSize, filters, event.target.checked)} />
-            <span className="switch-track" aria-hidden="true" />
-            Verified only
-          </label>
-          <label className="switch">
-            <input type="checkbox" checked={isRevealedByDefault} onChange={event => setIsRevealedByDefault(event.target.checked)} />
-            <span className="switch-track" aria-hidden="true" />
-            Show solutions immediately
-          </label>
+          <Switch checked={isVerifiedOnly} onChange={verifiedOnly => goTo({ page: 1, verifiedOnly })}>Verified only</Switch>
+          <Switch checked={isRevealedByDefault} onChange={setIsRevealedByDefault}>Show solutions immediately</Switch>
           <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>Export PDF</button>
         </div>
         {questions.data && (
@@ -132,22 +92,23 @@ export default function ExamRunner() {
           </div>
         )}
       </div>
+      <Status fetch={myFlags} />
       {flagging && (
-        <FlagDialog question={flagging} onClose={() => setFlagging(null)} onFlagged={() => { setFlagging(null); setVersion(current => current + 1); }} />
+        <FlagDialog question={flagging} onClose={() => setFlagging(null)} onFlagged={() => { setFlagging(null); myFlags.reload(); }} />
       )}
       {isExportOpen && exam.data && (
         <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />
       )}
-      <Status isLoading={questions.isLoading && !questions.data} error={questions.error} />
+      <Status fetch={questions} />
       {questions.data && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
           {questions.data.results.map(question => (
             <QuestionCard
-              key={`${question.id}-${isRevealedByDefault}`}
+              key={question.id}
               question={question}
               isRevealedByDefault={isRevealedByDefault}
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
-              onDeleted={() => setVersion(current => current + 1)}
+              onDeleted={() => { exam.reload(); questions.reload(); }}
               onChecked={preferences.track_progress ? saveProgress : undefined}
               myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
               onFlag={() => setFlagging(question)}

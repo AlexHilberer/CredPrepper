@@ -1,41 +1,30 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import useAction from '../hooks/useAction.js';
+import { PAGE_SIZES } from '../pagination.js';
+import Switch from '../components/Switch.jsx';
 
-const PAGE_SIZES = [1, 5, 10, 25, 50];
-function Toggle({ checked, onChange, children }) {
-  return (
-    <label className="switch">
-      <input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />
-      <span className="switch-track" aria-hidden="true" />
-      {children}
-    </label>
-  );
-}
 
 export default function Settings() {
   const { user, authMode, savePreferences } = useAuth();
   const preferences = user.preferences;
-  const [status, setStatus] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const saving = useAction(savePreferences);
 
   async function save(changes) {
-    setStatus('Saving…');
-    try {
-      await savePreferences(changes);
-      setStatus('Saved');
-    } catch (saveError) {
-      setStatus(saveError.message);
-    }
+    setIsSaved(false);
+    setIsSaved(await saving.run(changes));
   }
 
   return (
     <>
       <div className="page-heading">
         <div>
-          <h1 className="page-title">Settings</h1>
+          <h1>Settings</h1>
           <p className="editor-intro">Your defaults are saved to your account and used everywhere.</p>
         </div>
-        {status && <span className="settings-status" role="status">{status}</span>}
+        <span className="settings-status" role="status">{saving.isBusy ? 'Saving…' : saving.error ? saving.error.message : isSaved ? 'Saved' : ''}</span>
       </div>
       <div className="settings-grid">
         <section className="exam-panel settings-card">
@@ -47,9 +36,9 @@ export default function Settings() {
               {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
             </select>
           </div>
-          <Toggle checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>Show verified questions only</Toggle>
-          <Toggle checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>Show solutions immediately</Toggle>
-          <Toggle checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>Remember my progress and exam history</Toggle>
+          <Switch checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>Show verified questions only</Switch>
+          <Switch checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>Show solutions immediately</Switch>
+          <Switch checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>Remember my progress and exam history</Switch>
         </section>
         {(user.is_admin || user.maintained_exams.length > 0) && (
           <section className="exam-panel settings-card">

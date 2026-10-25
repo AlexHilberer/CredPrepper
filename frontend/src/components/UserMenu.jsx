@@ -1,41 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import useAction from '../hooks/useAction.js';
+import useBadges from '../hooks/useBadges.js';
+import usePopover from '../hooks/usePopover.js';
+import ErrorNote from './ErrorNote.jsx';
 
 function initials(username) {
   return username.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
 }
 
+function moveFocus(event, container) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  const items = [...container.querySelectorAll('[role="menuitem"]')];
+  const index = items.indexOf(document.activeElement);
+  items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+}
+
 export default function UserMenu() {
   const { user, logout } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
-  const container = useRef(null);
+  const { flagReviewCount, unseenFlags } = useBadges();
+  const { isOpen, toggle, close, container } = usePopover({ onKeyDown: moveFocus });
+  const signOut = useAction(logout);
   const location = useLocation();
   const canReview = user.is_admin || user.maintained_exams.length > 0;
+  const reviewTotal = (user.review_count ?? 0) + flagReviewCount;
 
-  useEffect(() => setIsOpen(false), [location.pathname]);
+  useEffect(close, [location.pathname]);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-    container.current.querySelector('[role="menuitem"]')?.focus();
-    const closeOnOutsideClick = event => !container.current.contains(event.target) && setIsOpen(false);
-    function handleKey(event) {
-      const items = [...container.current.querySelectorAll('[role="menuitem"]')];
-      const index = items.indexOf(document.activeElement);
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        container.current.querySelector('.user-button').focus();
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-      }
-    }
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('keydown', handleKey);
-    };
+    if (isOpen) container.current.querySelector('[role="menuitem"]')?.focus();
   }, [isOpen]);
 
   return (
@@ -49,18 +44,19 @@ export default function UserMenu() {
           </div>
           <Link to="/settings" role="menuitem" className="user-menu-item">Settings</Link>
           <Link to="/flags" role="menuitem" className="user-menu-item">
-            My flags{user.unseen_flags > 0 && <span className="user-menu-badge" title="New answers">{user.unseen_flags}</span>}
+            My flags{unseenFlags > 0 && <span className="user-menu-badge" title="New answers">{unseenFlags}</span>}
           </Link>
           {canReview && (
             <Link to="/review" role="menuitem" className="user-menu-item">
-              Review{user.review_count + user.flag_review_count > 0 && <span className="user-menu-badge">{user.review_count + user.flag_review_count}</span>}
+              Review{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
             </Link>
           )}
           {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}
-          <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={logout}>Log out</button>
+          <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={signOut.run} disabled={signOut.isBusy}>Log out</button>
+          <ErrorNote error={signOut.error} />
         </div>
       )}
-      <button type="button" className="user-button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} aria-haspopup="menu">
+      <button type="button" className="user-button" onClick={toggle} aria-expanded={isOpen} aria-haspopup="menu">
         <span className="avatar-initials" aria-hidden="true">{initials(user.display_name)}</span>
         <span className="user-button-text">
           <span className="user-button-name">{user.display_name}</span>

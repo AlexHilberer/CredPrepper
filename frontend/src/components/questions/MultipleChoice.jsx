@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import RichText from '../RichText.jsx';
 
 export default function MultipleChoice({ question, response, onChange, isRevealed }) {
   const { choices, answers } = question.payload;
+  const groupName = useId();
   const isMultiple = answers.length > 1;
 
   function toggle(label) {
@@ -20,7 +22,7 @@ export default function MultipleChoice({ question, response, onChange, isReveale
           <label key={choice.label} className={`choice ${isSelected ? 'is-selected' : ''} ${state}`}>
             <input
               type={isMultiple ? 'checkbox' : 'radio'}
-              name={`question-${question.number}`}
+              name={groupName}
               checked={isSelected}
               disabled={isRevealed}
               onChange={() => toggle(choice.label)}

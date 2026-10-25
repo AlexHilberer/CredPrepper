@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
-import { api } from '../../api.js';
+import { useState } from 'react';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import ErrorNote from '../../components/ErrorNote.jsx';
 import Status from '../../components/Status.jsx';
-import { countStates, describeTime, placementNotes, STATE_LABELS } from '../../exportOptions.js';
-import useFetch from '../../hooks/useFetch.js';
-import { examsToQueue, rebuildProgress } from '../../rebuildProgress.js';
+import { countStates, placementNotes, STATE_LABELS } from '../../exportOptions.js';
+import { formatDateTime } from '../../format.js';
+import useRebuildQueue from '../../hooks/useRebuildQueue.js';
+import { finishedMessage } from '../../rebuildProgress.js';
 import { searchExams } from '../../search.js';
 
 const CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
-const POLL_MS = 8000;
 const CONTENT_LABELS = { questions: 'Questions only', solutions: 'With solutions', explained: 'With explanations' };
 
 function Summary({ variants }) {
@@ -41,7 +42,7 @@ function ExamExports({ exam, isBusy, onRebuild, onBuildOne }) {
                   <details className="export-error"><summary>Why it failed</summary><pre>{variant.error}</pre></details>
                 )}
               </td>
-              <td>{describeTime(variant.generated_at)}</td>
+              <td>{formatDateTime(variant.generated_at)}</td>
               <td className="catalog-actions">
                 {variant.state !== 'building' && <button type="button" className="card-action" onClick={() => onBuildOne(exam.slug, variant.key)}>{variant.url ? 'Rebuild' : 'Build'}</button>}
               </td>
@@ -58,7 +59,7 @@ function ProgressBanner({ queue, progress }) {
     return (
       <div className="rebuild-banner" role="status">
         <strong>Queuing exams {queue.done} of {queue.total}…</strong>
-        <div className="progress-bar"><span style={{ width: `${Math.round((queue.done / queue.total) * 100)}%` }} /></div>
+        <div className="progress-bar" role="progressbar" aria-label="Queuing exams" aria-valuenow={queue.done} aria-valuemin="0" aria-valuemax={queue.total}><span style={{ width: `${Math.round((queue.done / queue.total) * 100)}%` }} /></div>
       </div>
     );
   }
@@ -66,7 +67,7 @@ function ProgressBanner({ queue, progress }) {
     return (
       <div className="rebuild-banner" role="status">
         <strong>Building {progress.done} of {progress.total} PDFs…</strong>
-        <div className="progress-bar" role="progressbar" aria-valuenow={progress.percent} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress.percent}%` }} /></div>
+        <div className="progress-bar" role="progressbar" aria-label="Building PDFs" aria-valuenow={progress.percent} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress.percent}%` }} /></div>
         <span className="hint">You can leave this page; the worker keeps going.</span>
       </div>
     );
@@ -75,64 +76,13 @@ function ProgressBanner({ queue, progress }) {
 }
 
 export default function ExportsManager() {
-  const [version, setVersion] = useState(0);
   const [search, setSearch] = useState('');
-  const [queue, setQueue] = useState(null);
-  const [queued, setQueued] = useState(0);
-  const [message, setMessage] = useState(null);
-  const [error, setError] = useState(null);
-  const exams = useFetch(api.adminExports, [version]);
-  const rows = exams.data ?? [];
-  const counts = countStates(rows.flatMap(exam => exam.variants));
+  const [isConfirmingAll, setIsConfirmingAll] = useState(false);
+  const { exams, rows, counts, queue, finished, progress, error, rebuild, buildOne } = useRebuildQueue();
   const toBuild = counts.outdated + counts.missing + counts.failed;
-  const progress = rebuildProgress(queued, counts.building);
   const visible = search.trim() ? searchExams(rows.map(exam => ({ ...exam, provider_name: exam.provider })), search) : rows;
   const isBusy = queue !== null;
-
-  useEffect(() => {
-    if (!counts.building) return undefined;
-    const timer = setTimeout(() => setVersion(current => current + 1), POLL_MS);
-    return () => clearTimeout(timer);
-  }, [counts.building, version]);
-
-  useEffect(() => {
-    if (queued && !counts.building && exams.data && !isBusy) {
-      setMessage(counts.failed ? `Finished. ${counts.failed} PDF${counts.failed === 1 ? ' is' : 's are'} in a failed state; open its exam to see why.` : 'Finished. Every PDF is up to date.');
-      setQueued(0);
-    }
-  }, [queued, counts.building, counts.failed, exams.data, isBusy]);
-
-  async function rebuild(mode, onlySlug = null) {
-    const targets = examsToQueue(rows, mode, onlySlug);
-    if (!onlySlug && mode === 'all' && !window.confirm(`Rebuild all ${rows.reduce((total, exam) => total + exam.variants.length, 0)} PDFs? This keeps the worker busy for hours.`)) return;
-    if (targets.length === 0) return;
-    setError(null);
-    setMessage(null);
-    let total = 0;
-    try {
-      for (const [index, slug] of targets.entries()) {
-        setQueue({ done: index, total: targets.length });
-        total += (await api.refreshExports({ mode, exam: slug })).queued;
-      }
-      setQueued(current => current + total);
-    } catch (queueError) {
-      setError(`Queuing stopped after ${total} PDFs: ${queueError.message}`);
-      setQueued(current => current + total);
-    }
-    setQueue(null);
-    setVersion(current => current + 1);
-  }
-
-  async function buildOne(slug, key) {
-    setError(null);
-    try {
-      await api.buildExport(slug, key);
-      setQueued(current => current + 1);
-      setVersion(current => current + 1);
-    } catch (buildError) {
-      setError(buildError.message);
-    }
-  }
+  const variantTotal = rows.reduce((total, exam) => total + exam.variants.length, 0);
 
   return (
     <section className="exam-panel admin-card">
@@ -140,17 +90,26 @@ export default function ExportsManager() {
         <h2 className="panel-title">PDF exports</h2>
         <input className="search" type="search" placeholder="Search exams" value={search} onChange={event => setSearch(event.target.value)} aria-label="Search exports" />
         <button type="button" className="button button-primary" onClick={() => rebuild('outdated')} disabled={isBusy || !toBuild}>{isBusy ? 'Queuing…' : `Build ${toBuild || 'nothing'} outdated`}</button>
-        <button type="button" className="button button-text" onClick={() => rebuild('all')} disabled={isBusy}>Rebuild everything</button>
+        <button type="button" className="button button-text" onClick={() => setIsConfirmingAll(true)} disabled={isBusy}>Rebuild everything</button>
       </div>
       <p className="hint">
         Everything is rebuilt every Sunday. A PDF turns outdated when a question of its exam is added, edited, verified or deleted.
         {' '}{counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building} building.
       </p>
       <ProgressBanner queue={queue} progress={progress} />
-      {message && <p className="notice" role="status">{message}</p>}
-      {error && <p className="field-error" role="alert">{error}</p>}
-      <Status isLoading={exams.isLoading && !exams.data} error={exams.error} />
+      {finished && <p className="notice" role="status">{finishedMessage(finished)}</p>}
+      <ErrorNote error={error} />
+      <Status fetch={exams} />
       {exams.data && visible.map(exam => <ExamExports key={exam.slug} exam={exam} isBusy={isBusy} onRebuild={rebuild} onBuildOne={buildOne} />)}
+      {isConfirmingAll && (
+        <ConfirmDialog
+          title="Rebuild everything?"
+          message={`Rebuild all ${variantTotal} PDFs? This keeps the worker busy for hours.`}
+          confirmLabel="Rebuild everything"
+          onConfirm={() => { rebuild('all'); }}
+          onClose={() => setIsConfirmingAll(false)}
+        />
+      )}
     </section>
   );
 }

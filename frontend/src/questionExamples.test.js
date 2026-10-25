@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyDraft, validateDraft } from './questionDraft.js';
+import { emptyDraft } from './draftConvert.js';
+import { validateDraft } from './draftValidate.js';
 import { applyPythonExample } from './questionExamples.js';
 
 describe('applyPythonExample', () => {

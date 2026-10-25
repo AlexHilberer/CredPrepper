@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import ContextPanel from './ContextPanel.jsx';
 import FlagActions from './FlagActions.jsx';
 import RichText from './RichText.jsx';
+import { formatDate } from '../format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
 import { RENDERERS } from './questions/renderers.js';
 import { TYPE_LABELS } from '../questionTypes.js';
@@ -12,7 +14,7 @@ function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
   if (question.status === 'Verified') {
     parts.push(question.verified_by
-      ? `verified by ${question.verified_by} on ${new Date(question.verified_at).toLocaleDateString()}`
+      ? `verified by ${question.verified_by} on ${formatDate(question.verified_at)}`
       : 'verified at import');
   }
   return parts.join(' · ');
@@ -22,6 +24,8 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const previousDefault = useRef(isRevealedByDefault);
   const Renderer = RENDERERS[question.type];
   const hasAnswer = isAnswered(question, response);
   const result = isRevealed && hasAnswer ? gradeQuestion(question, response) : null;
@@ -32,13 +36,18 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
     if (result && onChecked) onChecked(question, result);
   }, [result?.correct, result?.total]);
 
+  useEffect(() => {
+    if (previousDefault.current === isRevealedByDefault) return;
+    previousDefault.current = isRevealedByDefault;
+    setIsRevealed(isRevealedByDefault);
+  }, [isRevealedByDefault]);
+
   function handleChange(next) {
     setResponse(next);
     if (isSingleChoice) setIsRevealed(true);
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete question ${question.number}? It is hidden for everyone; an admin can restore it on the Admin page.`)) return;
     await api.deleteQuestion(question.id);
     onDeleted(question);
   }
@@ -53,14 +62,14 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
       <header className="question-header">
         <span className="question-number">Question {question.number}</span>
         <span className="chip">{TYPE_LABELS[question.type]}</span>
-        {question.area && <span className="chip chip-muted" title={question.area}>{question.area}</span>}
+        {question.area && <span className="chip" title={question.area}>{question.area}</span>}
         {question.retired && <span className="chip chip-warning" title={question.retired_reason ?? undefined}>Retired</span>}
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
           {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">Edit</Link>}
-          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={handleDelete}>Delete</button>}
+          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>Delete</button>}
         </span>
       </header>
       {question.retired && <p className="note">This question is retired and not used in practice or exams{question.retired_reason ? `: ${question.retired_reason}` : '.'}</p>}
@@ -94,6 +103,14 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
             ? <p>No explanation was provided for this question.</p>
             : <RichText markdown={question.explanation} />}
         </section>
+      )}
+      {isConfirmingDelete && (
+        <ConfirmDialog
+          title={`Delete question ${question.number}?`}
+          message="It is hidden for everyone; an admin can restore it on the Admin page."
+          onConfirm={handleDelete}
+          onClose={() => setIsConfirmingDelete(false)}
+        />
       )}
     </article>
   );

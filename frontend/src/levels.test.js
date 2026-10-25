@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByLevel, initialOpenKeys } from './levels.js';
+import { closedKeysOf, groupByLevel, initialOpenKeys } from './levels.js';
 
 const exam = (code, level, is_retired = false) => ({ code, level, is_retired });
 const LEVELS = ['Fundamentals', 'Associate', 'Expert'];
@@ -27,4 +27,12 @@ describe('initialOpenKeys', () => {
     expect(initialOpenKeys(groups, ['other', 'gone'], false)).toEqual(['level:A', 'retired']);
   });
   it('opens every group while searching', () => expect(initialOpenKeys(groups, ['other'], true)).toEqual(['level:A', 'other', 'retired']));
+});
+
+describe('closedKeysOf', () => {
+  it('lists the groups that are not open', () => {
+    const groups = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+    expect(closedKeysOf(groups, ['b'])).toEqual(['a', 'c']);
+    expect(closedKeysOf(groups, ['a', 'b', 'c'])).toEqual([]);
+  });
 });

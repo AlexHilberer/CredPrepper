@@ -1,4 +1,5 @@
-import { LETTERS, removeAt, replaceAt } from '../../questionDraft.js';
+import { LETTERS } from '../../draftConvert.js';
+import { removeAt, replaceAt } from '../../listOps.js';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
 
 export default function ChoicesEditor({ draft, update, errors }) {

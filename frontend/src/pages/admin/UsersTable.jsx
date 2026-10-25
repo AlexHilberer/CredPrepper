@@ -3,22 +3,24 @@ import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { FieldError } from '../../components/editor/FormBits.jsx';
 import Status from '../../components/Status.jsx';
-import { describeTime } from '../../exportOptions.js';
+import { formatDateTime } from '../../format.js';
 import useFetch from '../../hooks/useFetch.js';
+import { isUserChanged } from '../../userDraft.js';
 import ExamPicker from './ExamPicker.jsx';
 
 const ROLES = ['user', 'maintainer', 'admin'];
 
-function UserRow({ user, exams, isSelf }) {
+function UserRow({ user: initialUser, exams, isSelf }) {
+  const [user, setUser] = useState(initialUser);
   const [draft, setDraft] = useState({ role: user.role, maintained_exams: user.maintained_exams });
   const [state, setState] = useState({ error: null, isSaved: false, isSaving: false });
-  const isChanged = draft.role !== user.role || draft.maintained_exams.join() !== user.maintained_exams.join();
+  const isChanged = isUserChanged(user, draft);
   useEffect(() => setState(current => ({ ...current, isSaved: false })), [draft]);
 
   async function save() {
     setState({ error: null, isSaved: false, isSaving: true });
     try {
-      Object.assign(user, await api.updateUser(user.id, draft));
+      setUser(await api.updateUser(user.id, draft));
       setState({ error: null, isSaved: true, isSaving: false });
     } catch (saveError) {
       setState({ error: saveError.message, isSaved: false, isSaving: false });
@@ -33,7 +35,7 @@ function UserRow({ user, exams, isSelf }) {
           {ROLES.map(role => <option key={role} value={role}>{role}</option>)}
         </select>
       </td>
-      <td className="user-seen">{user.last_seen_at ? describeTime(user.last_seen_at) : <span className="hint">Never</span>}</td>
+      <td>{user.last_seen_at ? formatDateTime(user.last_seen_at) : <span className="hint">Never</span>}</td>
       <td>
         {draft.role === 'maintainer'
           ? <ExamPicker exams={exams} selected={draft.maintained_exams} onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })} label={`Exams ${user.display_name} maintains`} />

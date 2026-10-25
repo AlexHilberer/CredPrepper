@@ -2,7 +2,10 @@ export const FLAG_KINDS = {
   retired: { label: 'Retired', hint: 'The question is no longer valid, for example because a service or feature was retired.' },
   wrong_answer: { label: 'Wrong answer', hint: 'The marked answer or the explanation is not correct.' },
 };
-export const MIN_TEXT = 10;
+/** The label of a flag kind; an unknown kind (newer server) shows as it is. */
+export const flagKindLabel = kind => FLAG_KINDS[kind]?.label ?? kind;
+
+const MIN_TEXT = 10;
 export const MAX_TEXT = 2000;
 const OUTCOMES = { open: 'Open', accepted: 'Accepted', denied: 'Denied' };
 

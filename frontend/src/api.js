@@ -1,3 +1,4 @@
+import { isSessionExpired, failureOf, readJson } from './apiErrors.js';
 import { createCache, invalidates, isCacheable } from './requestCache.js';
 
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
@@ -7,29 +8,29 @@ function csrfToken() {
   return document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='))?.split('=')[1] ?? '';
 }
 
-/** Flatten DRF errors ({field: [message]}) into {field: message}. */
-function fieldErrors(data) {
-  if (!data || typeof data !== 'object' || data.detail) return null;
-  return Object.fromEntries(Object.entries(data).map(([field, messages]) => [field, [messages].flat()[0]]));
-}
-
 async function request(path, { method = 'GET', body } = {}) {
-  const cached = method === 'GET' && isCacheable(path) ? cache.get(path) : undefined;
+  const isCached = method === 'GET' && isCacheable(path);
+  const cached = isCached ? cache.get(path) : undefined;
   if (cached !== undefined) return cached;
+  const generation = cache.generation();
   const isForm = body instanceof FormData;
   const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
-  const response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
-  if (response.status === 403 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
-  if (!response.ok) {
-    const data = response.headers.get('Content-Type')?.includes('json') ? await response.json() : null;
-    const fields = fieldErrors(data);
-    const error = new Error(data?.detail ?? (fields ? Object.values(fields)[0] : null) ?? `Request failed (${response.status}): ${path}`);
-    error.fields = fields;
-    throw error;
+  const isWrite = invalidates(path, method);
+  let response;
+  try {
+    response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
+  } catch (networkError) {
+    if (isWrite) cache.clear();
+    throw new Error('The server could not be reached. Check your connection and try again.', { cause: networkError });
   }
-  if (invalidates(path, method)) cache.clear();
-  const data = response.status === 204 ? null : await response.json();
-  if (method === 'GET' && isCacheable(path)) cache.set(path, data);
+  const data = response.status === 204 ? null : await readJson(response);
+  if (isWrite) cache.clear();
+  if (!response.ok) {
+    if (!path.startsWith('/api/auth/') && isSessionExpired(response.status, data?.detail)) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    throw failureOf(response, data, path);
+  }
+  if (data === null && response.status !== 204) throw new Error(`The server sent an unreadable answer: ${path}`);
+  if (isCached) cache.set(path, data, generation);
   return data;
 }
 
@@ -37,6 +38,7 @@ export const api = {
   authConfig: () => request('/api/auth/config/'),
   csrf: () => request('/api/auth/csrf/'),
   me: () => request('/api/auth/me/'),
+  badges: () => request('/api/auth/badges/'),
   login: (username, password) => request('/api/auth/login/', { method: 'POST', body: { username, password } }),
   logout: () => request('/api/auth/logout/', { method: 'POST' }),
   updateProfile: displayName => request('/api/auth/profile/', { method: 'PATCH', body: { display_name: displayName } }),
@@ -83,7 +85,6 @@ export const api = {
   clearAttempts: examSlug => request(`/api/exams/${examSlug}/attempts/`, { method: 'DELETE' }),
   exportList: (examSlug, { unverified = false } = {}) => request(`/api/exams/${examSlug}/exports/${unverified ? '?unverified=1' : ''}`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
-  rebuildExports: examSlug => request(`/api/exams/${examSlug}/exports/refresh/`, { method: 'POST' }),
   adminExports: () => request('/api/admin/exports/'),
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
@@ -92,7 +93,6 @@ export const api = {
     if (verifiedOnly) params.set('verified_only', '1');
     for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
-    for (const type of filters.type ?? []) params.append('type', type);
     if (retired && retired !== 'hide') params.set('retired', retired);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },

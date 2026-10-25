@@ -1,7 +1,7 @@
 import { emptyResponse, expectedAnswers, gradeQuestion, isAnswered } from './grading.js';
 
 export const DEFAULT_QUESTIONS = 60;
-export const MINUTES_PER_QUESTION = 1.5;
+const MINUTES_PER_QUESTION = 1.5;
 const SCOPE_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
 export const defaultMinutes = count => Math.max(1, Math.round(count * MINUTES_PER_QUESTION));

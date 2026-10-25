@@ -14,7 +14,7 @@ export default function Overview({ questions, responses, locked, reachable, onOp
   const open = states.filter(state => state === 'open').length;
   return (
     <>
-      <h1 className="page-title">Review your answers</h1>
+      <h1>Review your answers</h1>
       <p className="editor-intro">
         {open === 0 ? 'Every question has an answer.' : `${open} question${open === 1 ? ' has' : 's have'} no answer yet and will count as zero.`}
         {' '}The clock is still running. Open a question to change your answer; scenario questions you already left stay locked.

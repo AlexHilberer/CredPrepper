@@ -25,8 +25,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .user-name { font: 600 0.85rem var(--font-mono); }
 .you-tag { color: var(--color-text-muted); font-weight: 400; }
 
-.activity { --series-submitted: #2a78d6; --series-verified: #eb6834; display: flex; flex-direction: column; gap: 10px; }
-:root:not([data-theme='light']) .activity { --series-submitted: #3987e5; --series-verified: #d95926; }
+.activity { display: flex; flex-direction: column; gap: 10px; }
 .activity-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .chart-legend { display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; color: var(--color-text-muted); font-size: 0.85rem; }
 .chart-legend li, .chart-tooltip span { display: inline-flex; align-items: center; gap: 6px; }
@@ -62,7 +61,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
   .users-table tr { padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
 }
 
-.button-danger { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
+.button-danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-on-danger); }
 .button-danger:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); cursor: default; }
 .button-text.is-danger { color: var(--color-danger); }
 .button-text.is-danger:hover { border-color: var(--color-danger); color: var(--color-danger); }
@@ -112,7 +111,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .rebuild-banner .progress-bar { height: 8px; }
 .export-error { margin-top: 6px; font-size: 0.8rem; }
 .export-error summary { cursor: pointer; color: var(--color-danger); }
-.export-error pre { margin: 6px 0 0; padding: 8px 10px; max-width: 60ch; white-space: pre-wrap; word-break: break-word; border-radius: var(--radius-sm, 8px); background: var(--color-danger-soft); font: 0.75rem var(--font-code, monospace); user-select: text; }
+.export-error pre { margin: 6px 0 0; padding: 8px 10px; max-width: 60ch; white-space: pre-wrap; word-break: break-word; border-radius: var(--radius-sm); background: var(--color-danger-soft); font: 0.75rem var(--font-code); user-select: text; }
 
 .problem-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
 .problem-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }

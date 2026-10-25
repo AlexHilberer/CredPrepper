@@ -6,9 +6,8 @@ import NewProviderDialog from '../components/admin/NewProviderDialog.jsx';
 import ExamSearch from '../components/ExamSearch.jsx';
 import ProviderLogo from '../components/ProviderLogo.jsx';
 import Status from '../components/Status.jsx';
+import { formatNumber } from '../format.js';
 import useFetch from '../hooks/useFetch.js';
-
-const formatNumber = value => value.toLocaleString('en-US');
 
 export default function Home() {
   const { user } = useAuth();
@@ -28,9 +27,10 @@ export default function Home() {
         <ExamSearch exams={exams.data} />
       </section>
 
+      <Status isLoading={false} error={exams.error} />
       {providers.data && (
         <section className="stats" aria-label="Statistics">
-          <div><strong>{formatNumber(exams.data?.length ?? 0)}</strong><span>exams</span></div>
+          <div><strong>{exams.data ? formatNumber(exams.data.length) : '…'}</strong><span>exams</span></div>
           <div><strong>{formatNumber(questionTotal)}</strong><span>questions</span></div>
           <div><strong>{providers.data.length}</strong><span>providers</span></div>
         </section>
@@ -41,7 +41,7 @@ export default function Home() {
           <h2 className="section-title">Exam providers</h2>
           {user.is_admin && <button type="button" className="icon-button" onClick={() => setIsCreating(true)} aria-label="New provider" title="New provider">+</button>}
         </div>
-        <Status isLoading={providers.isLoading && !providers.data} error={providers.error} />
+        <Status fetch={providers} />
         {providers.data && (
           <div className="card-grid">
             {providers.data.map(provider => (

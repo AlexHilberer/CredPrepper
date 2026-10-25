@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function AreaPicker({ question, areas, onSet }) {
+export default function AreaPicker({ question, areas, onSet, isBusy = false }) {
   const [areaId, setAreaId] = useState('');
   return (
     <span className="area-picker">
@@ -8,7 +8,7 @@ export default function AreaPicker({ question, areas, onSet }) {
         <option value="">Choose an area…</option>
         {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
       </select>
-      <button type="button" className="button button-primary" disabled={!areaId} onClick={() => onSet(question, Number(areaId))}>Set area</button>
+      <button type="button" className="button button-primary" disabled={!areaId || isBusy} onClick={() => onSet(question, Number(areaId))}>Set area</button>
     </span>
   );
 }

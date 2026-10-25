@@ -45,11 +45,15 @@ export default function FlagDialog({ question, onClose, onFlagged }) {
             </div>
           </Field>
           <Field label="Why do you think so?" isRequired error={errors.reason} hint="Say what is outdated or incorrect and what the right answer would be.">
-            <textarea className="editor-textarea" rows={5} maxLength={MAX_TEXT} value={form.reason} onChange={event => change({ reason: event.target.value })} />
-            <span className="hint">{form.reason.trim().length} / {MAX_TEXT}</span>
+            {control => (
+              <>
+                <textarea {...control} className="editor-textarea" rows={5} maxLength={MAX_TEXT} value={form.reason} onChange={event => change({ reason: event.target.value })} />
+                <span className="hint">{form.reason.trim().length} / {MAX_TEXT}</span>
+              </>
+            )}
           </Field>
           <Field label="Link with proof" error={errors.link} hint="Optional, but a link to Microsoft Learn or a release note makes it much easier to decide.">
-            <input className="editor-input" type="url" inputMode="url" placeholder="https://learn.microsoft.com/..." value={form.link} onChange={event => change({ link: event.target.value })} />
+            {control => <input {...control} className="editor-input" type="url" inputMode="url" placeholder="https://learn.microsoft.com/..." value={form.link} onChange={event => change({ link: event.target.value })} />}
           </Field>
           <FieldError message={errors.form ?? errors.detail} />
         </div>

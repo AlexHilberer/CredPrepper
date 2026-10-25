@@ -12,7 +12,7 @@ export default function ExamQuestion({ question, response, onChange, index, tota
       <header className="question-header">
         <span className="question-number">Question {index + 1} of {total}</span>
         <span className="chip">{TYPE_LABELS[question.type]}</span>
-        <span className="chip chip-muted">{points} {points === 1 ? 'point' : 'points'}</span>
+        <span className="chip">{points} {points === 1 ? 'point' : 'points'}</span>
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}
       <RichText markdown={question.stem} className="question-stem" />

@@ -3,17 +3,9 @@ import { api } from '../../api.js';
 import Dialog from '../Dialog.jsx';
 import { AddButton, Field, FieldError, RemoveButton } from '../editor/FormBits.jsx';
 import MarkdownField from '../editor/MarkdownField.jsx';
-import { removeAt, replaceAt } from '../../questionDraft.js';
+import { move, removeAt, replaceAt } from '../../listOps.js';
 
 const EMPTY_EXAM = { code: '', title: '', official_url: '', description: '', areas: [''] };
-
-function move(list, index, offset) {
-  const target = index + offset;
-  if (target < 0 || target >= list.length) return list;
-  const next = [...list];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
 
 export default function NewExamDialog({ provider, onClose, onCreated }) {
   const [exam, setExam] = useState(EMPTY_EXAM);
@@ -38,14 +30,14 @@ export default function NewExamDialog({ provider, onClose, onCreated }) {
         <div className="dialog-body">
           <div className="form-row">
             <Field label="Code" error={errors.code} isRequired>
-              <input className="editor-input" value={exam.code} onChange={event => update({ code: event.target.value })} aria-label="Exam code" placeholder="TA-004" autoFocus />
+              {control => <input {...control} className="editor-input" value={exam.code} onChange={event => update({ code: event.target.value })} placeholder="TA-004" autoFocus />}
             </Field>
             <Field label="Title" error={errors.title} isRequired>
-              <input className="editor-input" value={exam.title} onChange={event => update({ title: event.target.value })} aria-label="Exam title" placeholder="Terraform Associate" />
+              {control => <input {...control} className="editor-input" value={exam.title} onChange={event => update({ title: event.target.value })} placeholder="Terraform Associate" />}
             </Field>
           </div>
           <Field label="Official exam page" error={errors.official_url}>
-            <input className="editor-input" value={exam.official_url} onChange={event => update({ official_url: event.target.value })} aria-label="Official exam page" placeholder="https://…" />
+            {control => <input {...control} className="editor-input" value={exam.official_url} onChange={event => update({ official_url: event.target.value })} placeholder="https://…" />}
           </Field>
           <MarkdownField label="Description" value={exam.description} onChange={description => update({ description })} error={errors.description} rows={4} />
           <Field label="Areas" hint="The sections of the exam. Every question belongs to one." error={errors.areas} isRequired>

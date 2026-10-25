@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countStates, describeTime, findVariant, placementNotes } from './exportOptions.js';
+import { countStates, findVariant, placementNotes } from './exportOptions.js';
 
 describe('placementNotes', () => {
   it('names the placement of each kind the exam has', () => {
@@ -15,13 +15,6 @@ describe('placementNotes', () => {
 describe('countStates', () => {
   it('counts the variants per state', () => {
     expect(countStates([{ state: 'ready' }, { state: 'outdated' }, { state: 'ready' }])).toEqual({ ready: 2, outdated: 1, building: 0, missing: 0, failed: 0 });
-  });
-});
-
-describe('describeTime', () => {
-  it('is empty without a time', () => {
-    expect(describeTime('')).toBe('');
-    expect(describeTime(null)).toBe('');
   });
 });
 

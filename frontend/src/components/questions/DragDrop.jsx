@@ -65,7 +65,7 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
   };
 
   return (
-    <div className="drag-drop">
+    <div>
       <div className={`drag-pool ${hoveredTarget === POOL ? 'is-hovered' : ''}`} {...dropProps(null)}>
         {items.map((item, index) => {
           const isUsed = !reuse && usedItems.has(item);

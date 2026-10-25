@@ -1,21 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { draftToQuestion, draftToSubmission, emptyDraft, insertAt, nextId, questionToDraft, removePlaceholder, validateDraft } from './questionDraft.js';
+import { draftToQuestion, draftToSubmission, emptyDraft, questionToDraft } from './draftConvert.js';
 
 function draft(overrides) {
   return { ...emptyDraft(), areaId: '7', stem: 'What?', ...overrides };
 }
-
-describe('helpers', () => {
-  it('picks the next free id', () => {
-    expect(nextId('blank', [{ id: 'blank_1' }, { id: 'blank_2' }])).toBe('blank_3');
-    expect(nextId('blank', [{ id: 'blank_2' }])).toBe('blank_3');
-  });
-
-  it('inserts and removes placeholders', () => {
-    expect(insertAt('az  --name', 3, '{{verb}}')).toBe('az {{verb}} --name');
-    expect(removePlaceholder('az {{verb}} x', 'verb')).toBe('az  x');
-  });
-});
 
 describe('draftToSubmission', () => {
   it('turns ticked choices into answer labels', () => {
@@ -64,35 +52,6 @@ describe('draftToQuestion', () => {
   });
 });
 
-describe('validateDraft', () => {
-  it('requires area, stem and a correct choice', () => {
-    const errors = validateDraft({ ...emptyDraft() });
-    expect(errors.area_id && errors.stem && errors['payload.answers'] && errors['payload.choices.0.text']).toBeTruthy();
-  });
-
-  it('accepts a complete multiple choice question', () => {
-    const choices = [{ text: 'Yes', isCorrect: true }, { text: 'No', isCorrect: false }];
-    expect(validateDraft(draft({ choices }))).toEqual({});
-  });
-
-  it('checks dropdown templates against their blanks', () => {
-    const dropdown = { layout: 'code', template: 'az {{blank_2}}', blanks: [{ id: 'blank_1', label: '', options: ['a', 'b'], answerIndex: 0 }] };
-    expect(Object.keys(validateDraft(draft({ type: 'dropdown', dropdown })))).toEqual(['payload.template']);
-  });
-
-  it('flags reused drag and drop items unless reuse is allowed', () => {
-    const slots = [{ id: 'target_1', label: 'A', answerIndex: 0 }, { id: 'target_2', label: 'B', answerIndex: 0 }];
-    const dragDrop = { layout: 'rows', template: '', items: ['x', 'y'], slots, reuse: false };
-    expect(Object.keys(validateDraft(draft({ type: 'drag_drop', dragDrop })))).toEqual(['payload.slots']);
-    expect(validateDraft(draft({ type: 'drag_drop', dragDrop: { ...dragDrop, reuse: true } }))).toEqual({});
-  });
-
-  it('requires the new panel content and the hotspot answer', () => {
-    const errors = validateDraft(draft({ type: 'answer_reveal', panelMode: 'new' }));
-    expect(Object.keys(errors).sort()).toEqual(['answer_text', 'new_panel.markdown', 'new_panel.title']);
-  });
-});
-
 describe('questionToDraft', () => {
   const base = { area_id: 7, stem: 'Q?', explanation: 'Because.', answer_text: '', panel: null };
   const empty = { choices: [], answers: [], blanks: [], statements: [], columns: [], slots: [], items: [], template: '', templateMode: '', reuse: false };
@@ -127,5 +86,11 @@ describe('questionToDraft', () => {
 
   it('round-trips the hotspot answer', () => {
     expect(roundTrip({ type: 'answer_reveal', answer_text: '![x](/media/a.png)' }).answer_text).toBe('![x](/media/a.png)');
+  });
+
+  it('tolerates null text fields and a null template', () => {
+    const question = { type: 'dropdown', area_id: null, stem: null, explanation: null, answer_text: null, panel: null, payload: { template: null, blanks: [{ id: 'b', label: '', options: ['x', 'y'], answer: 'x' }] } };
+    const result = questionToDraft(question);
+    expect([result.stem, result.explanation, result.answerText, result.dropdown.template, result.dropdown.layout]).toEqual(['', '', '', '', 'rows']);
   });
 });

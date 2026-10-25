@@ -1,4 +1,6 @@
-import { insertAt, newSlot, nextId, removeAt, removePlaceholder, replaceAt } from '../../questionDraft.js';
+import { newSlot } from '../../draftConvert.js';
+import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../listOps.js';
+import Switch from '../Switch.jsx';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
 
@@ -42,11 +44,7 @@ export default function DragDropEditor({ draft, update, errors }) {
         <AddButton onClick={() => setDragDrop({ items: [...items, ''] })}>Item</AddButton>
         <FieldError message={errors['payload.items']} />
       </div>
-      <label className="switch">
-        <input type="checkbox" checked={reuse} onChange={event => setDragDrop({ reuse: event.target.checked })} />
-        <span className="switch-track" aria-hidden="true" />
-        Items can be used more than once
-      </label>
+      <Switch checked={reuse} onChange={isReusable => setDragDrop({ reuse: isReusable })}>Items can be used more than once</Switch>
       <LayoutPicker value={layout} onChange={changeLayout} />
       {layout !== 'rows' && (
         <TemplateField layout={layout} value={template} onChange={value => setDragDrop({ template: value })} onInsert={addSlot} insertLabel="target" error={errors['payload.template']} />

@@ -1,4 +1,4 @@
-import { draftToQuestion, emptyDraft } from './questionDraft.js';
+import { draftToQuestion, emptyDraft } from './draftConvert.js';
 import { PYTHON_DROPDOWN_EXAMPLE } from './questionExamples.js';
 
 const EXAMPLE_DRAFTS = {

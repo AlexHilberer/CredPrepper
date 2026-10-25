@@ -4,7 +4,8 @@ const keyOf = (userId, examSlug) => `certprepper.exam.${userId}.${examSlug}`;
 export function loadSession(userId, examSlug) {
   try {
     const text = localStorage.getItem(keyOf(userId, examSlug));
-    return text ? JSON.parse(text) : null;
+    const saved = text ? JSON.parse(text) : null;
+    return Array.isArray(saved?.questions) && saved.phase ? saved : null;
   } catch (error) {
     console.warn('The exam in progress could not be read', error);
     return null;

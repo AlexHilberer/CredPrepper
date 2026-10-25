@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import Status from '../../components/Status.jsx';
+import { formatNumber } from '../../format.js';
 import useFetch from '../../hooks/useFetch.js';
 import ActivityChart from './ActivityChart.jsx';
-
-const formatNumber = value => value.toLocaleString('en-US');
 
 function Leaders({ title, rows, unit }) {
   return (

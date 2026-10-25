@@ -24,18 +24,18 @@ export default function ExamAbout({ exam, onSaved }) {
   }
 
   return (
-    <section className="exam-panel exam-about">
+    <section className="exam-panel">
       <div className="panel-heading">
-        <h2 className="panel-title">About{exam.level && <span className="chip chip-muted about-level">{exam.level}</span>}</h2>
+        <h2 className="panel-title">About{exam.level && <span className="chip about-level">{exam.level}</span>}</h2>
         {exam.can_maintain && !form && (
-          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description, official_url: exam.official_url })}>Edit</button>
+          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description ?? '', official_url: exam.official_url ?? '' })}>Edit</button>
         )}
       </div>
       {form ? (
         <div className="editor-form">
           <MarkdownField label="Description" value={form.description} onChange={description => setForm({ ...form, description })} error={errors.description} rows={8} />
           <Field label="Official exam page" error={errors.official_url}>
-            <input className="editor-input" value={form.official_url} onChange={event => setForm({ ...form, official_url: event.target.value })} aria-label="Official exam page" placeholder="https://…" />
+            {control => <input {...control} className="editor-input" value={form.official_url ?? ''} onChange={event => setForm({ ...form, official_url: event.target.value })} placeholder="https://…" />}
           </Field>
           <div className="editor-submit">
             <button type="button" className="button button-primary" onClick={save} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>

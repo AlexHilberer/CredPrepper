@@ -14,10 +14,15 @@
   --color-success: #16803c;
   --color-success-soft: rgba(22, 128, 60, 0.1);
   --color-danger: #d02c2c;
+  --color-on-danger: #ffffff;
   --color-danger-soft: rgba(208, 44, 44, 0.08);
   --color-warning-soft: rgba(234, 160, 20, 0.12);
   --color-app-bar: rgba(255, 255, 255, 0.82);
   --shadow: 0 18px 44px rgba(32, 36, 90, 0.14), 0 3px 8px rgba(32, 36, 90, 0.06);
+  --overlay: rgba(25, 27, 42, 0.45);
+  --glow: 0 6px 16px rgba(91, 78, 230, 0.28);
+  --series-submitted: #2a78d6;
+  --series-verified: #eb6834;
   --shadow-soft: 0 1px 2px rgba(32, 36, 90, 0.05), 0 4px 14px rgba(32, 36, 90, 0.05);
   --logo-tile: #f2f3f9;
   --radius: 16px;
@@ -74,14 +79,13 @@
 [data-theme='light'] .exam-search input { height: 54px; border-radius: 999px; padding-left: 48px; font-size: 1rem; }
 [data-theme='light'] .exam-search-icon { left: 18px; }
 [data-theme='light'] :is(.stat-list div:not(:last-child), .area-list li:not(:last-child), .data-table td, .users-table td) { border-bottom-style: solid; border-bottom-color: var(--color-surface-3); }
-[data-theme='light'] .retired-exams { border-top-style: solid; }
 [data-theme='light'] .context-panel { border-style: solid; border-color: var(--color-surface-3); }
 [data-theme='light'] .filter-group + .filter-group { border-top-style: solid; }
 
 /* Controls. */
 [data-theme='light'] .button { min-height: 40px; padding: 0 18px; font: 600 0.88rem var(--font); }
 [data-theme='light'] .button-text { background: var(--color-surface); border-color: var(--color-border); }
-[data-theme='light'] .button-primary { box-shadow: 0 6px 16px rgba(91, 78, 230, 0.28); }
+[data-theme='light'] .button-primary { box-shadow: var(--glow); }
 [data-theme='light'] .button-primary:disabled { box-shadow: none; }
 [data-theme='light'] :is(select, .search, .filter-button, .editor-input, .editor-textarea) { border-radius: var(--radius-sm); background: var(--color-surface); font-family: var(--font); }
 [data-theme='light'] :is(select, .search, .filter-button) { height: 38px; font-size: 0.88rem; }
@@ -104,4 +108,3 @@
 [data-theme='light'] .user-menu-panel { border-radius: 16px; padding: 8px; }
 [data-theme='light'] .user-menu-item { border-radius: 10px; }
 [data-theme='light'] .spinner { width: 28px; height: 28px; border: 3px solid var(--color-surface-3); border-top-color: var(--color-primary); border-radius: 50%; background: none; animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }

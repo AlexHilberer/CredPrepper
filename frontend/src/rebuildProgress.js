@@ -10,3 +10,31 @@ export function rebuildProgress(queued, building) {
   const done = total - building;
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0, isRunning: building > 0 };
 }
+
+export const initialRebuild = { queued: 0, queue: null, finished: null };
+
+/**
+ * Rebuild bookkeeping: `queued` PDFs were handed to the worker this session and stay counted until a fresh
+ * list shows nothing building; only then does `finished` (with the number of failed PDFs) appear.
+ */
+export function rebuildReducer(state, action) {
+  switch (action.type) {
+    case 'queue-started':
+      return { ...state, queue: { done: 0, total: action.total }, finished: null };
+    case 'queue-step':
+      return { ...state, queue: { ...state.queue, done: action.done }, queued: state.queued + action.queued };
+    case 'queue-ended':
+      return { ...state, queue: null };
+    case 'one-queued':
+      return { ...state, queued: state.queued + 1, finished: null };
+    case 'refetched':
+      if (state.queued === 0 || state.queue || action.building > 0) return state;
+      return { queued: 0, queue: null, finished: { failed: action.failed } };
+    default:
+      return state;
+  }
+}
+
+export function finishedMessage({ failed }) {
+  return failed ? `Finished. ${failed} PDF${failed === 1 ? ' is' : 's are'} in a failed state; open its exam to see why.` : 'Finished. Every PDF is up to date.';
+}

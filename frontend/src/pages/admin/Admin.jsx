@@ -1,6 +1,7 @@
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ADMIN_TABS, tabFromParams } from '../../adminTabs.js';
+import Tabs, { tabPanelProps } from '../../components/Tabs.jsx';
+import useCounter from '../../hooks/useCounter.js';
 import AreasManager from './AreasManager.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import DeletedItems from './DeletedItems.jsx';
@@ -11,21 +12,15 @@ import UsersTable from './UsersTable.jsx';
 
 export default function Admin() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [version, setVersion] = useState(0);
+  const [version, changed] = useCounter();
   const tab = tabFromParams(searchParams);
-  const changed = () => setVersion(current => current + 1);
 
   return (
     <>
-      <h1 className="page-title">Admin</h1>
+      <h1>Admin</h1>
       <p className="editor-intro">How the question banks are growing, and who can do what.</p>
-      <div className="segmented review-tabs" role="tablist" aria-label="Admin sections">
-        {ADMIN_TABS.map(item => (
-          <button key={item.id} type="button" role="tab" aria-selected={item.id === tab} className={item.id === tab ? 'is-active' : ''} onClick={() => setSearchParams(item.id === ADMIN_TABS[0].id ? {} : { tab: item.id })}>
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Tabs idPrefix="admin" label="Admin sections" tabs={ADMIN_TABS} activeId={tab} onChange={id => setSearchParams(id === ADMIN_TABS[0].id ? {} : { tab: id })} />
+      <div {...tabPanelProps('admin', tab)}>
       {tab === 'overview' && <Overview version={version} />}
       {tab === 'catalog' && (
         <>
@@ -37,6 +32,7 @@ export default function Admin() {
       {tab === 'pdfs' && <ExportsManager />}
       {tab === 'users' && <UsersTable examsVersion={version} />}
       {tab === 'deleted' && <DeletedItems onChanged={changed} />}
+      </div>
     </>
   );
 }

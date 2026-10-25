@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TYPE_LABELS } from './questionTypes.js';
-import { validateDraft } from './questionDraft.js';
+import { validateDraft } from './draftValidate.js';
 import { exampleDraft, exampleQuestion } from './typeExamples.js';
 
 const QUESTION_TYPES = Object.keys(TYPE_LABELS);

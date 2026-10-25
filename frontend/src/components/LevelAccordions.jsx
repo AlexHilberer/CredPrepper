@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { initialOpenKeys } from '../levels.js';
+import { useState } from 'react';
+import { closedKeysOf, initialOpenKeys } from '../levels.js';
 import ExamCard from './ExamCard.jsx';
 
 function readRemembered(storageKey) {
@@ -16,19 +16,18 @@ export default function LevelAccordions({ groups, providerSlug, isSearching }) {
   const [open, setOpen] = useState(() => initialOpenKeys(groups, readRemembered(storageKey), isSearching));
   const openKeys = isSearching ? groups.map(group => group.key) : open;
 
-  useEffect(() => {
-    if (isSearching) return;
+  function toggle(key) {
+    const next = open.includes(key) ? open.filter(item => item !== key) : [...open, key];
+    setOpen(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(groups.map(group => group.key).filter(key => !open.includes(key))));
+      localStorage.setItem(storageKey, JSON.stringify(closedKeysOf(groups, next)));
     } catch {
       // The choice is only a convenience; without storage it simply is not remembered.
     }
-  }, [open, isSearching, storageKey, groups]);
-
-  const toggle = key => setOpen(current => (current.includes(key) ? current.filter(item => item !== key) : [...current, key]));
+  }
 
   return (
-    <div className="level-accordions">
+    <div>
       {groups.map(group => {
         const isOpen = openKeys.includes(group.key);
         const panelId = `level-${providerSlug}-${group.key.replace(/\W+/g, '-')}`;

@@ -48,11 +48,11 @@ function PasswordLogin() {
   return (
     <form className="login-form" onSubmit={handleSubmit}>
       <label>
-        username
+        Username
         <input value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" autoFocus required />
       </label>
       <label>
-        password
+        Password
         <input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required />
       </label>
       {error && <p className="message-error" role="alert">{error}</p>}

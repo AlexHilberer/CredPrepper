@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { formatClock, isPassed, scoreExam } from '../../examMode.js';
+import ErrorNote from '../ErrorNote.jsx';
 import QuestionCard from '../QuestionCard.jsx';
 
-export default function ExamResult({ session, backUrl, onRetry }) {
+export default function ExamResult({ session, backUrl, onRetry, attempt }) {
   const score = scoreExam(session.questions, session.responses, session.selfGrades);
   const passed = isPassed(score.points, score.max, session.passPercent);
   return (
@@ -15,6 +16,13 @@ export default function ExamResult({ session, backUrl, onRetry }) {
           {' '}Time used: {formatClock(session.usedSeconds)} of {formatClock(session.limit)}{session.finishedBy === 'time_up' ? ' (time ran out, unanswered questions count as zero)' : ''}.
         </p>
       </section>
+      {attempt.error && (
+        <div className="exam-panel">
+          <ErrorNote error={attempt.error} />
+          <p className="hint">This result is not saved in your exam history yet.</p>
+          <button type="button" className="button button-primary" onClick={attempt.retry} disabled={attempt.isSaving}>{attempt.isSaving ? 'Saving…' : 'Retry saving'}</button>
+        </div>
+      )}
       <section className="exam-panel admin-card">
         <h2 className="panel-title">Score by area</h2>
         <table className="data-table">

@@ -7,14 +7,6 @@ export function addRow(rows, serial) {
   return [...rows, { key: `new${serial}`, id: null, name: '', count: 0 }];
 }
 
-export function moveRow(rows, index, step) {
-  const target = index + step;
-  if (target < 0 || target >= rows.length) return rows;
-  const next = [...rows];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
-
 export const toBody = rows => ({ areas: rows.map(row => ({ ...(row.id === null ? {} : { id: row.id }), name: row.name.trim() })) });
 
 export function isChanged(saved, rows) {

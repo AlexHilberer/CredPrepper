@@ -1,37 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
 import { isSelected, toggleOption } from '../filters.js';
-
-function summarize(groups, selected) {
-  const parts = groups
-    .filter(group => selected[group.key].length > 0)
-    .map(group => {
-      const values = selected[group.key];
-      return values.length === 1 ? group.options.find(option => option.value === values[0]).label : `${values.length} ${group.unit}`;
-    });
-  return parts.length ? parts.join(' · ') : 'All questions';
-}
+import { knownSelection, summarize } from '../filterGroups.js';
+import usePopover from '../hooks/usePopover.js';
 
 export default function FilterMenu({ groups, selected, onChange }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const menu = useRef(null);
-  const activeCount = groups.filter(group => selected[group.key].length > 0).length;
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const closeOnOutsideClick = event => !menu.current.contains(event.target) && setIsOpen(false);
-    const closeOnEscape = event => event.key === 'Escape' && setIsOpen(false);
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [isOpen]);
+  const { isOpen, toggle, container } = usePopover();
+  const known = knownSelection(groups, selected);
+  const activeCount = groups.filter(group => known[group.key].length > 0).length;
 
   return (
-    <div className="field filter-menu" ref={menu}>
+    <div className="field filter-menu" ref={container}>
       Filter
-      <button type="button" className={`filter-button ${activeCount ? 'is-active' : ''}`} onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen}>
+      <button type="button" className={`filter-button ${activeCount ? 'is-active' : ''}`} onClick={toggle} aria-expanded={isOpen} aria-haspopup="true">
         {summarize(groups, selected)}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z" /></svg>
       </button>
@@ -39,7 +18,7 @@ export default function FilterMenu({ groups, selected, onChange }) {
         <div className="filter-panel">
           {groups.map(group => {
             const allValues = group.options.map(option => option.value);
-            const groupSelection = selected[group.key];
+            const groupSelection = known[group.key];
             return (
               <fieldset key={group.key} className="filter-group">
                 <legend>

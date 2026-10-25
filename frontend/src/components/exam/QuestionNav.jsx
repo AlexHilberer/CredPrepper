@@ -11,6 +11,7 @@ export default function QuestionNav({ questions, responses, locked, reachable, c
             key={question.number}
             type="button"
             className={`exam-nav-item ${index === current ? 'is-current' : ''} ${state === 'answered' ? 'is-done' : ''} ${state === 'locked' ? 'is-locked' : ''}`}
+            aria-current={index === current ? 'step' : undefined}
             disabled={!reachable.has(index)}
             onClick={() => onGo(index)}
             aria-label={`Question ${index + 1}${state === 'answered' ? ', answered' : state === 'locked' ? ', locked' : ''}`}

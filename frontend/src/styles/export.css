@@ -1,4 +1,4 @@
-.dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: 16px; background: var(--overlay); }
 .dialog {
   display: flex; flex-direction: column; width: min(720px, 100%); max-height: calc(100vh - 32px);
   border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
@@ -9,14 +9,10 @@
 .dialog-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--color-border); }
 .switch:has(input:disabled) { opacity: 0.45; cursor: default; }
 
-.export-ready { display: flex; flex-direction: column; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
-.export-ready li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.export-ready-label { display: flex; flex: 1 1 14rem; flex-direction: column; font-weight: 600; }
-.export-ready-note { color: var(--color-text-muted); font-size: 0.8rem; font-weight: 400; }
-.export-ready-when { color: var(--color-text-muted); font-size: 0.8rem; }
 .export-count { margin-right: auto; color: var(--color-text-muted); font: 0.78rem var(--font-mono); }
 .export-toggles { display: flex; flex-direction: column; gap: 10px; color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
 .export-choices { display: flex; flex-wrap: wrap; gap: 16px 32px; }
 .export-group { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: none; min-width: 0; }
 .export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 .export-group legend::before { content: '# '; color: var(--color-primary); }
+.dialog:focus { outline: none; }

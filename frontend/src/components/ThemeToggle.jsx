@@ -19,7 +19,7 @@ export default function ThemeToggle() {
     <div className="theme-toggle" role="group" aria-label="Color theme">
       {THEMES.map(name => (
         <button key={name} type="button" className={theme === name ? 'is-active' : ''} aria-pressed={theme === name} onClick={() => select(name)}>
-          {name}
+          {name === 'dark' ? 'Dark' : 'Light'}
         </button>
       ))}
     </div>

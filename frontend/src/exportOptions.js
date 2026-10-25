@@ -10,10 +10,6 @@ export function placementNotes(variant) {
   return ['case_studies', 'scenarios'].filter(kind => variant[kind]).map(kind => PLACEMENT_TEXT[kind][variant[kind]]);
 }
 
-export function describeTime(isoText) {
-  return isoText ? new Date(isoText).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-}
-
 export function countStates(variants) {
   const counts = { ready: 0, outdated: 0, building: 0, missing: 0, failed: 0 };
   for (const variant of variants) counts[variant.state] += 1;

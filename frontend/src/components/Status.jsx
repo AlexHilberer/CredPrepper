@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 
 const SLOW_START_MS = 15000;
 
-export default function Status({ isLoading, error }) {
+/** Spinner and error line for a request: pass `fetch` (a useFetch result) or `isLoading` and `error`. */
+export default function Status({ fetch, isLoading = fetch ? fetch.isLoading && !fetch.data : false, error = fetch?.error }) {
   const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function Status({ isLoading, error }) {
   return (
     <>
       <div className="spinner" role="status" aria-label="Loading" />
-      {isSlow && <p className="message slow-note">Waking up the server after a quiet spell. This takes a few seconds.</p>}
+      {isSlow && <p className="message">Waking up the server after a quiet spell. This takes a few seconds.</p>}
     </>
   );
 }

@@ -1,5 +1,6 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Status from './components/Status.jsx';
 import UserMenu from './components/UserMenu.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
@@ -17,6 +18,7 @@ import Settings from './pages/Settings.jsx';
 
 export default function App() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   return (
     <>
       <header className="app-bar">
@@ -29,21 +31,23 @@ export default function App() {
         {user === undefined && <Status isLoading />}
         {user === null && <Login />}
         {user && (
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/:providerSlug" element={<ExamList />} />
-            <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
-            <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
-            <Route path="/:providerSlug/:examSlug/exam" element={<ExamMode />} />
-            <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
-            <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
-            <Route path="/review" element={<Review />} />
-            <Route path="/flags" element={<MyFlags />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />
-            <Route path="/panel" element={<Navigate to="/admin" replace />} />
-            <Route path="*" element={<p className="message">Page not found.</p>} />
-          </Routes>
+          <ErrorBoundary resetKey={pathname}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/:providerSlug" element={<ExamList />} />
+              <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
+              <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
+              <Route path="/:providerSlug/:examSlug/exam" element={<ExamMode />} />
+              <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
+              <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
+              <Route path="/review" element={<Review />} />
+              <Route path="/flags" element={<MyFlags />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />
+              <Route path="/panel" element={<Navigate to="/admin" replace />} />
+              <Route path="*" element={<p className="message">Page not found.</p>} />
+            </Routes>
+          </ErrorBoundary>
         )}
       </main>
       {user && <UserMenu />}

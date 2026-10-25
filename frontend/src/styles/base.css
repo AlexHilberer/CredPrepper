@@ -13,11 +13,23 @@
   --color-success: #5fd38d;
   --color-success-soft: rgba(95, 211, 141, 0.12);
   --color-danger: #ff6b6b;
+  --color-on-danger: #1a0505;
   --color-danger-soft: rgba(255, 107, 107, 0.12);
   --color-warning-soft: rgba(242, 184, 75, 0.1);
   --color-app-bar: rgba(16, 17, 19, 0.92);
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --overlay: rgba(0, 0, 0, 0.45);
+  --switch-thumb: #ffffff;
+  --glow: none;
+  --series-submitted: #3987e5;
+  --series-verified: #d95926;
+  --app-bar-height: 56px;
+  --z-sticky: 5;
+  --z-bar: 10;
+  --z-menu: 20;
+  --z-user-menu: 25;
+  --z-dialog: 30;
   --logo-tile: #ebe8e2;
   --radius: 12px;
   --radius-sm: 8px;
@@ -27,8 +39,6 @@
   --page-width: 1240px;
 }
 
-
-
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
 a { color: var(--color-primary); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
@@ -36,21 +46,19 @@ a:hover { text-decoration-color: currentColor; }
 h1 { margin: 0 0 6px; font: 600 1.8rem/1.25 var(--font); letter-spacing: -0.02em; }
 h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); }
 ::selection { background: var(--color-primary); color: var(--color-on-primary); }
-:focus-visible { outline: 1px dashed var(--color-primary); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .capitalize { text-transform: capitalize; }
 
 .app-bar {
-  position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 max(24px, calc((100vw - var(--page-width)) / 2));
+  position: sticky; top: 0; z-index: var(--z-bar);
+  display: flex; align-items: center; justify-content: space-between; height: var(--app-bar-height); padding: 0 max(24px, calc((100vw - var(--page-width)) / 2));
   background: var(--color-app-bar); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-border);
 }
 .brand { color: var(--color-text); font: 600 0.88rem var(--font-mono); text-decoration: none; }
 .brand::after { content: ':~$'; margin-left: 1px; color: var(--color-primary); }
 .brand:hover { color: var(--color-primary); }
 @keyframes blink { 50% { opacity: 0; } }
-.app-bar-actions { display: flex; align-items: center; gap: 20px; }
-.session { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); font: 0.78rem var(--font-mono); }
-.session .link-button { margin-left: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .login { max-width: 400px; margin: 64px auto 0; }
 .login h1 { font: 600 2.4rem var(--font-mono); letter-spacing: -0.04em; }
@@ -103,8 +111,6 @@ h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--f
 .exam-card-top .exam-code { min-width: 0; overflow-wrap: anywhere; }
 .exam-card-top .chip { flex: none; }
 .exam-card.is-retired { opacity: 0.55; }
-.retired-exams { margin-top: 40px; padding-top: 28px; border-top: 1px dashed var(--color-border); }
-.retired-exams .section-title { color: var(--color-text-muted); }
 .exam-code { color: var(--color-primary); font: 600 0.8rem var(--font-mono); word-break: break-word; }
 
 .chip {
@@ -142,7 +148,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .search { width: min(320px, 100%); padding: 0 10px; }
 
 .exam-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.exam-meta { display: flex; gap: 12px; }
 .toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 14px 32px; padding: 14px 18px; margin-bottom: 20px;
   border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface);
@@ -157,7 +162,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 }
 .list-summary-bottom { margin: 12px 0 0; }
 .runner-controls {
-  position: sticky; top: 56px; z-index: 5; margin: 0 -8px 16px; padding: 12px 8px 0;
+  position: sticky; top: var(--app-bar-height); z-index: var(--z-sticky); margin: 0 -8px 16px; padding: 12px 8px 0;
   background: var(--color-bg); border-bottom: 1px solid var(--color-border);
 }
 .runner-controls .list-summary { margin-bottom: 10px; }
@@ -176,7 +181,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .switch-track { position: relative; flex: none; width: 38px; height: 22px; border-radius: 999px; background: var(--color-surface-3); transition: background 0.2s; }
 .switch-track::before {
   content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s;
+  background: var(--switch-thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s;
 }
 .switch input:checked + .switch-track { background: var(--color-primary); }
 .switch input:checked + .switch-track::before { transform: translateX(16px); }
@@ -197,7 +202,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .filter-button:hover { border-color: var(--color-primary); }
 .filter-button.is-active { border-color: var(--color-primary); color: var(--color-primary); }
 .filter-panel {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: min(440px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto;
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-menu); width: min(440px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto;
   padding: 6px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
 }
 .filter-group { margin: 0; padding: 6px 0; border: none; }
@@ -219,8 +224,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .link-button:hover { background: var(--color-primary-soft); }
 
 @media (max-width: 640px) {
-  .app-bar { flex-wrap: wrap; gap: 4px 12px; height: auto; min-height: 56px; padding: 8px 16px; }
-  .app-bar-actions { flex-wrap: wrap; gap: 6px 14px; }
+  .app-bar { flex-wrap: wrap; gap: 4px 12px; height: auto; min-height: var(--app-bar-height); padding: 8px 16px; }
   .page { padding: 28px 16px 96px; }
   .runner-controls { position: static; }
   .field { flex-wrap: wrap; width: 100%; }
