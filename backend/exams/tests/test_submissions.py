@@ -1,4 +1,4 @@
-from exams.store import catalog, questions
+from exams.store import catalog, panels as panel_store, questions
 from exams.store.records import Panel
 
 from .support import StorageTestCase
@@ -32,7 +32,7 @@ class SubmissionTests(StorageTestCase):
         self.area_id_value = self.area_id("Compute")
         other = self.add_exam("other", "OTHER", areas=["One", "Two", "Elsewhere"])
         self.other_area_id = other.areas[2]["id"]
-        catalog.save_panel(Panel(exam="other", id="otherpanel", kind="scenario", ref="x", title="Elsewhere"))
+        panel_store.save_panel(Panel(exam="other", id="otherpanel", kind="scenario", ref="x", title="Elsewhere"))
 
     def mine(self):
         return next(question for question in (questions.get_question("demo-100", row["number"]) for row in questions.scan("demo-100")) if question.created_by == "tester")
@@ -84,14 +84,14 @@ class SubmissionTests(StorageTestCase):
         self.assertEqual(set(errors), {"area_id", "panel_id"})
 
     def test_existing_panel_can_be_attached(self):
-        panel = catalog.list_panels("demo-100")[0]
+        panel = panel_store.list_panels("demo-100")[0]
         self.post(self.submission(panel_id=panel.id))
         self.assertEqual((self.mine().panel_id, self.mine().panel_kind), (panel.id, panel.kind))
 
     def test_new_case_study_is_created_with_the_question(self):
         response = self.post(self.submission(new_panel={"kind": "case_study", "title": "Contoso", "markdown": "Contoso has **two** offices."}))
         self.assertEqual(response.json()["panel"]["markdown"], "Contoso has **two** offices.")
-        panel = catalog.get_panel("demo-100", self.mine().panel_id)
+        panel = panel_store.get_panel("demo-100", self.mine().panel_id)
         self.assertEqual((panel.kind, panel.title, panel.created_by), ("case_study", "Contoso", "tester"))
 
     def test_new_panel_needs_kind_title_and_text(self):

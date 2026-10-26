@@ -8,7 +8,7 @@ def accepted_ids(accepted):
 
 
 def problems_of(row):
-    """The problems of a question (a light row with `area_id`, `type` and `accepted`), each marked accepted or open. New kinds go here and into `PROBLEM_LABELS`."""
+    """The problems of a question (a light row with `area_id`, `type` and `accepted`), each marked accepted or open."""
     present = [problem for problem, is_present in (("no_area", row["area_id"] == 0), ("reveal_only", row["type"] == "answer_reveal")) if is_present]
     accepted = accepted_ids(row.get("accepted"))
     return [{"id": problem, "label": PROBLEM_LABELS[problem], "accepted": problem in accepted} for problem in present]

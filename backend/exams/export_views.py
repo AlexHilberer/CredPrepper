@@ -4,11 +4,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import exports
-from .admin_api import IsAppAdmin
 from .inputs import body
-from .permissions import Permissions
+from .permissions import IsAppAdmin, Permissions
 from .store import catalog, exports as export_store
-from .views import load_exam
+from .lookups import load_exam
 
 
 def status_of(exam, key, record):
@@ -42,7 +41,6 @@ class ExamExports(APIView):
 
 
 class ExamExportRefresh(APIView):
-    """Rebuild all standard PDFs of one exam now."""
 
     permission_classes = [IsAuthenticated, IsAppAdmin]
 

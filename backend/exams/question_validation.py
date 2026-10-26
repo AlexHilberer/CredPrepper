@@ -2,6 +2,7 @@ import re
 
 from rest_framework.exceptions import ValidationError
 
+from .inputs import is_whole
 from .store.records import PANEL_KINDS, QUESTION_TYPES
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -23,10 +24,6 @@ EMPTY_PAYLOAD = {
 
 def field(item, key):
     return item.get(key) if isinstance(item, dict) else None
-
-
-def is_id(value):
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 class Errors:
@@ -68,7 +65,6 @@ class Errors:
 
 
 def template_placeholders(errors, payload, ids):
-    """Validate an optional template; returns its text, mode and the ids it uses."""
     template = errors.text(payload.get("template") or "", "payload.template", required=False, limit=MAX_LONG_TEXT)
     if not template.strip():
         return "", "", set()
@@ -177,7 +173,6 @@ def validate_panel(panels, data, errors):
 
 
 def validate_submission(exam, panels, data):
-    """Check a submitted question against the rules of its type and return clean values."""
     if not isinstance(data, dict):
         raise ValidationError({"non_field_errors": "Send a JSON object."})
     errors = Errors()
@@ -185,7 +180,7 @@ def validate_submission(exam, panels, data):
     if question_type not in QUESTION_TYPES:
         errors.add("type", f"Choose one of {QUESTION_TYPES}.")
     area_id = data.get("area_id")
-    area = next((candidate for candidate in exam.areas if candidate["id"] == area_id), None) if is_id(area_id) else None
+    area = next((candidate for candidate in exam.areas if candidate["id"] == area_id), None) if is_whole(area_id) else None
     if area is None:
         errors.add("area_id", "Choose one of this exam's areas.")
     panel, new_panel = validate_panel(panels, data, errors)

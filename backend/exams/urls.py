@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin_api, area_views, auth_views, entra, export_views, flag_views, practice_views, problem_views, question_views, trash_views, uploads, views
+from . import area_views, auth_views, entra, export_views, flag_views, practice_views, problem_views, question_views, review_views, stats, trash_views, uploads, user_admin, views
 
 urlpatterns = [
     path("health/", views.health),
@@ -14,7 +14,7 @@ urlpatterns = [
     path("auth/badges/", auth_views.BadgesView.as_view()),
     path("auth/profile/", auth_views.ProfileView.as_view()),
     path("auth/preferences/", auth_views.PreferencesView.as_view()),
-    path("admin/stats/", admin_api.StatsView.as_view()),
+    path("admin/stats/", stats.StatsView.as_view()),
     path("admin/problems/", problem_views.AdminProblems.as_view()),
     path("admin/deleted/", trash_views.DeletedItems.as_view()),
     path("admin/deleted/questions/<str:question_id>/", trash_views.DeletedQuestion.as_view()),
@@ -46,8 +46,8 @@ urlpatterns = [
     path("flags/<str:exam_slug>/<str:flag_id>/resolve/", flag_views.FlagResolve.as_view()),
     path("review/flags/", flag_views.ReviewFlags.as_view()),
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
-    path("review/", question_views.ReviewList.as_view()),
+    path("review/", review_views.ReviewList.as_view()),
     path("uploads/", uploads.ImageUploadView.as_view()),
-    path("users/", admin_api.UserList.as_view()),
-    path("users/<str:pk>/", admin_api.UserUpdate.as_view()),
+    path("users/", user_admin.UserList.as_view()),
+    path("users/<str:pk>/", user_admin.UserUpdate.as_view()),
 ]

@@ -1,6 +1,6 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from exams.store import catalog, files, questions
+from exams.store import catalog, files, panels as panel_store, questions, users as user_store
 
 from .support import StorageTestCase
 
@@ -54,7 +54,7 @@ class AdminApiTests(StorageTestCase):
         self.assertEqual(users["keeper"]["role"], "maintainer")
         response = self.patch_user(self.maintainer, {"role": "maintainer", "maintained_exams": ["demo-100"]})
         self.assertEqual(response.json()["maintained_exams"], ["demo-100"])
-        self.assertEqual(catalog.get_user(self.maintainer.id).maintained_exams, ["demo-100"])
+        self.assertEqual(user_store.get_user(self.maintainer.id).maintained_exams, ["demo-100"])
 
     def test_user_update_rules(self):
         self.assertIn("maintained_exams", self.patch_user(self.maintainer, {"maintained_exams": ["nope"]}).json())
@@ -74,7 +74,7 @@ class AdminApiTests(StorageTestCase):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)
         self.assertIsNone(catalog.get_exam("demo-100"))
         self.assertTrue(catalog.get_exam("demo-100", include_deleted=True).deleted_at)
-        self.assertEqual((len(questions.scan("demo-100")), len(catalog.list_panels("demo-100"))), (3, 1))
+        self.assertEqual((len(questions.scan("demo-100")), len(panel_store.list_panels("demo-100"))), (3, 1))
         self.assertEqual(self.client.get("/api/exams/demo-100/").status_code, 404)
         self.assertNotIn("demo-100", [exam["slug"] for exam in self.client.get("/api/exams/").json()])
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)

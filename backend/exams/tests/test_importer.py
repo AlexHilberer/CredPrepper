@@ -9,7 +9,7 @@ from unittest.mock import patch
 from django.core.management import CommandError, call_command
 
 from exams.importer import hash_source, import_exam
-from exams.store import catalog, files, questions
+from exams.store import catalog, files, panels as panel_store, questions
 
 from .support import FIXTURES, StorageTestCase
 
@@ -22,7 +22,7 @@ class ImportExamsTests(StorageTestCase):
         exam = catalog.get_exam("demo-100")
         self.assertEqual((exam.code, exam.provider), ("DEMO-100", "microsoft"))
         self.assertEqual(len(questions.scan("demo-100")), 3)
-        self.assertEqual(len(catalog.list_panels("demo-100")), 1)
+        self.assertEqual(len(panel_store.list_panels("demo-100")), 1)
         self.assertEqual(sum(1 for row in questions.scan("demo-100") if row["panel_id"]), 2)
         self.assertEqual(exam.counts, {"questions": 3, "Verified": 3, "Unverified": 0, "case_study": 2, "scenario": 0, "retired": 0})
 
@@ -30,7 +30,7 @@ class ImportExamsTests(StorageTestCase):
         self.import_fixtures()
         question = questions.get_question("demo-100", 1)
         self.assertIn("](/api/media/microsoft/demo-100/images/demo-100-q1.png)", question.stem)
-        panel = catalog.get_panel("demo-100", question.panel_id)
+        panel = panel_store.get_panel("demo-100", question.panel_id)
         self.assertIn('src="/api/media/microsoft/demo-100/images/demo-100-cs.png"', panel.html)
         self.assertIn("/api/media/microsoft/demo-100/images/", questions.get_question("demo-100", 3).answer_text)
 
@@ -41,7 +41,7 @@ class ImportExamsTests(StorageTestCase):
         catalog.save_exam(exam)
         self.import_fixtures()
         self.assertEqual(len(questions.scan("demo-100")), 3)
-        self.assertEqual(len(catalog.list_panels("demo-100")), 1)
+        self.assertEqual(len(panel_store.list_panels("demo-100")), 1)
         self.assertTrue(catalog.get_exam("demo-100").is_retired)
 
     def test_topics_become_ordered_areas_and_missing_topic_has_no_area(self):
@@ -61,7 +61,7 @@ class ImportExamsTests(StorageTestCase):
 
     def test_reimport_keeps_user_questions_and_their_case_study(self):
         self.import_fixtures()
-        panel = catalog.list_panels("demo-100")[0]
+        panel = panel_store.list_panels("demo-100")[0]
         self.add_question("demo-100", 4, stem="Mine", answer_text="Yes", created_by="tester", panel_id=panel.id, panel_kind=panel.kind)
         self.import_fixtures()
         mine = questions.get_question("demo-100", 4)
@@ -174,7 +174,7 @@ class UnchangedSourceTests(StorageTestCase):
         panel_file.write_text(json.dumps({**panel, "title": "A new title"}))
         self.import_with_images()
         self.assertNotEqual(catalog.get_exam("demo-100").version, second)
-        self.assertEqual([item.title for item in catalog.list_panels("demo-100")], ["A new title"])
+        self.assertEqual([item.title for item in panel_store.list_panels("demo-100")], ["A new title"])
 
     def test_an_import_without_images_is_never_skipped_later(self):
         call_command("import_exams", str(self.data), "--skip-images", "--skip-info", stdout=StringIO())

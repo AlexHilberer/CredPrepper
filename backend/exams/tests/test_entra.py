@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock, patch
 
-from exams.accounts import create_local_user
-from exams.store import catalog
+from exams.local_auth import create_local_user
+from exams.store import users as user_store
 
 from .support import StorageTestCase
 
@@ -37,7 +37,7 @@ class EntraLoginTests(StorageTestCase):
     def test_first_sign_in_registers_the_person_as_user(self):
         response, _ = self.sign_in()
         self.assertEqual((response.status_code, response["Location"]), (302, "https://certprepper.example/"))
-        user = catalog.get_user("oid-1")
+        user = user_store.get_user("oid-1")
         self.assertEqual((user.role, user.username, user.email, user.display_name, user.entra_oid), ("user", "ada@example.com", "ada@example.com", "Ada Lovelace", "oid-1"))
         self.assertEqual(user.password_hash, "")
         me = self.client.get("/api/auth/me/").json()
@@ -45,13 +45,13 @@ class EntraLoginTests(StorageTestCase):
 
     def test_later_sign_ins_reuse_the_account_and_keep_the_role(self):
         self.sign_in()
-        user = catalog.get_user("oid-1")
+        user = user_store.get_user("oid-1")
         user.role = "maintainer"
-        catalog.save_user(user)
+        user_store.save_user(user)
         self.client.post("/api/auth/logout/", content_type="application/json")
         self.sign_in({**CLAIMS, "name": "Ada King"})
-        self.assertEqual(len(catalog.list_users()), 1)
-        user = catalog.get_user("oid-1")
+        self.assertEqual(len(user_store.list_users()), 1)
+        user = user_store.get_user("oid-1")
         self.assertEqual((user.role, user.display_name), ("maintainer", "Ada King"))
 
     def test_admin_email_list_grants_admin_but_never_removes_it(self):
@@ -59,12 +59,12 @@ class EntraLoginTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/auth/me/").json()["role"], "admin")
         with self.settings(ENTRA_ADMIN_EMAILS=[]):
             self.sign_in({"oid": "oid-2", "preferred_username": "boss@example.com"})
-        self.assertEqual(catalog.get_user("oid-2").role, "admin")
+        self.assertEqual(user_store.get_user("oid-2").role, "admin")
 
     def test_username_clash_falls_back_to_the_object_id(self):
         create_local_user("Ada@Example.com", "x")
         self.sign_in()
-        self.assertEqual(catalog.get_user("oid-1").username, "oid-1")
+        self.assertEqual(user_store.get_user("oid-1").username, "oid-1")
 
     def test_failed_or_unmatched_sign_ins_do_not_log_in(self):
         response, _ = self.sign_in(None, error="access_denied", error_description="User declined.\r\nTrace ID: 1")
@@ -78,7 +78,7 @@ class EntraLoginTests(StorageTestCase):
             self.client.get("/api/auth/entra/login/")
             mismatch = self.client.get("/api/auth/entra/callback/?code=x&state=evil")
         self.assertIn("auth_error=", mismatch["Location"])
-        self.assertEqual(catalog.list_users(), [])
+        self.assertEqual(user_store.list_users(), [])
 
     def test_password_login_is_disabled(self):
         create_local_user("tester", "secret-password")

@@ -1,4 +1,4 @@
-from exams.store import catalog, flags as flag_store, questions
+from exams.store import flags as flag_store, lifecycle, questions
 
 from .support import StorageTestCase
 
@@ -118,5 +118,5 @@ class FlagTests(StorageTestCase):
         self.client.delete("/api/questions/demo-100.2/")
         self.post("/api/admin/deleted/purge/", {"kind": "question", "id": "demo-100.2"})
         self.assertEqual([flag.number for flag in flag_store.list_for_user(self.reader.id)], [3])
-        catalog.delete_exam("demo-100")
+        lifecycle.delete_exam("demo-100")
         self.assertEqual(flag_store.list_for_user(self.reader.id), [])

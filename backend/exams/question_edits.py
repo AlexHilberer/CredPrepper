@@ -3,7 +3,7 @@ from pathlib import Path
 
 from .problems import accepted_ids, problems_of, question_row
 from .question_validation import VALIDATORS, Errors
-from .store import catalog, questions
+from .store import catalog, lifecycle, questions
 from .store.records import STATUS_UNVERIFIED, now_iso
 
 EDITS_FILE = Path(__file__).parent / "data" / "question_edits.json"
@@ -59,7 +59,6 @@ def target_values(entry, question, exam, label):
 
 
 def apply_entry(entry, exam, question):
-    """Apply one entry to a question; returns what changed ('content', 'area', 'accepted', 'deleted')."""
     label = f"{exam.slug}.{question.number}"
     if entry.get("delete"):
         question.deleted_at, question.deleted_by = now_iso(), EDITOR
@@ -88,7 +87,7 @@ def apply_entry(entry, exam, question):
 
 
 def apply_edits(entries, write=lambda text: None):
-    """Apply the edits (safe to repeat: a question that already has the wanted values is left alone). Returns counts."""
+    """Safe to repeat: a question that already has the wanted values is left alone."""
     counts = {"changed": 0, "unchanged": 0, "skipped": 0}
     touched = set()
     for entry in entries:
@@ -112,5 +111,5 @@ def apply_edits(entries, write=lambda text: None):
         else:
             counts["unchanged"] += 1
     for slug in touched:
-        catalog.recount(slug)
+        lifecycle.recount(slug)
     return counts

@@ -1,7 +1,7 @@
 from django.test import Client
 
-from exams.accounts import create_local_user
-from exams.store import catalog
+from exams.local_auth import create_local_user
+from exams.store import tables, users as user_store
 
 from .support import StorageTestCase
 
@@ -61,5 +61,5 @@ class AuthTests(StorageTestCase):
     def test_a_deleted_user_loses_access_immediately(self):
         client, token = self.csrf_client()
         self.sign_in(client, token)
-        catalog.delete_row(catalog.USERS, catalog.USER_PARTITION, catalog.find_user("tester").id)
+        tables.delete_row(user_store.USERS, user_store.USER_PARTITION, user_store.find_user("tester").id)
         self.assertEqual(client.get("/api/auth/me/").status_code, 403)

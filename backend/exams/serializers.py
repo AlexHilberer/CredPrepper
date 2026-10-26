@@ -27,6 +27,15 @@ def count_by(rows, key):
     return counts
 
 
+def exam_filter_list(exams, counts, with_areas=True):
+    """The exams that have results, as `{slug, code, count[, areas]}`, ordered by code."""
+    return [
+        {"slug": slug, "code": exams[slug].code, "count": counts[slug],
+         **({"areas": [{"id": area["id"], "name": area["name"]} for area in exams[slug].areas]} if with_areas else {})}
+        for slug in sorted(counts, key=lambda slug: exams[slug].code)
+    ]
+
+
 def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verified_only):
     scoped = [row for row in rows if not verified_only or row["status"] == STATUS_VERIFIED]
     area_counts = count_by(scoped, "area_id")

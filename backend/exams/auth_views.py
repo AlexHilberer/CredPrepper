@@ -6,17 +6,16 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import accounts
+from . import flags, local_auth
 from .inputs import body
 from .permissions import Permissions
 from .preferences import preferences_of, validate_preferences
-from . import flags
-from .store import catalog
+from .store import catalog, users as user_store
 from .store import flags as flag_store
 from .store.records import STATUS_UNVERIFIED
 
 
-def user_data(user):
+def session_data(user):
     permissions = Permissions(user)
     return {
         "username": user.username,
@@ -46,11 +45,11 @@ class LoginView(APIView):
         if settings.AUTH_MODE in ("entra", "swa"):
             return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
         data = body(request)
-        user = accounts.authenticate(data.get("username", ""), data.get("password", ""))
+        user = local_auth.authenticate(data.get("username", ""), data.get("password", ""))
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=400)
-        accounts.login(request, user)
-        return Response(user_data(user))
+        local_auth.login(request, user)
+        return Response(session_data(user))
 
 
 class BadgesView(APIView):
@@ -73,13 +72,13 @@ class ConfigView(APIView):
 
 class LogoutView(APIView):
     def post(self, request):
-        accounts.logout(request)
+        local_auth.logout(request)
         return Response(status=204)
 
 
 class MeView(APIView):
     def get(self, request):
-        return Response(user_data(request.user))
+        return Response(session_data(request.user))
 
 
 class ProfileView(APIView):
@@ -89,12 +88,12 @@ class ProfileView(APIView):
         name = body(request).get("display_name")
         if not isinstance(name, str) or not name.strip() or len(name) > 150:
             raise ValidationError({"display_name": "Use 1 to 150 characters."})
-        user = catalog.update_user(request.user.id, lambda stored: setattr(stored, "display_name", name.strip()))
-        return Response(user_data(user))
+        user = user_store.update_user(request.user.id, lambda stored: setattr(stored, "display_name", name.strip()))
+        return Response(session_data(user))
 
 
 class PreferencesView(APIView):
     def patch(self, request):
         changes = validate_preferences(request.data)
-        user = catalog.update_user(request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes}))
+        user = user_store.update_user(request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes}))
         return Response(preferences_of(user))

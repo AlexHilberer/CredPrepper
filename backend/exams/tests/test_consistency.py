@@ -1,7 +1,6 @@
-import json
 from unittest.mock import patch
 
-from exams.store import catalog, flags as flag_store, questions
+from exams.store import catalog, lifecycle, panels as panel_store, questions, tables
 from exams.store import exports as export_store
 from exams.store.clients import table
 from exams.store.documents import encode
@@ -37,7 +36,7 @@ class SubmissionPanelTests(StorageTestCase):
         super().setUp()
         self.import_fixtures()
         self.login(self.make_user("tester"))
-        self.panels = {panel.id for panel in catalog.list_panels("demo-100")}
+        self.panels = {panel.id for panel in panel_store.list_panels("demo-100")}
 
     def body(self):
         return {"type": "multiple_choice", "area_id": self.area_id("Compute"), "stem": "What?", "payload": PAYLOADS["multiple_choice"], "new_panel": {"kind": "scenario", "title": "Fresh", "markdown": "Text"}}
@@ -45,18 +44,18 @@ class SubmissionPanelTests(StorageTestCase):
     def test_a_panel_is_not_left_behind_when_no_question_number_can_be_reserved(self):
         with patch("exams.submissions.questions.create_question", side_effect=questions.QuestionNumberTaken("taken")):
             self.assertEqual(self.client.post("/api/exams/demo-100/questions/", self.body(), content_type="application/json").status_code, 503)
-        self.assertEqual({panel.id for panel in catalog.list_panels("demo-100")}, self.panels)
+        self.assertEqual({panel.id for panel in panel_store.list_panels("demo-100")}, self.panels)
 
     def test_a_panel_is_not_left_behind_when_saving_an_edit_fails(self):
         created = self.client.post("/api/exams/demo-100/questions/", {**self.body(), "new_panel": None}, content_type="application/json").json()
         with patch("exams.submissions.questions.save_question", side_effect=RuntimeError("down")):
             with self.assertRaises(RuntimeError):
                 self.client.patch(f"/api/questions/{created['id']}/", self.body(), content_type="application/json")
-        self.assertEqual({panel.id for panel in catalog.list_panels("demo-100")}, self.panels)
+        self.assertEqual({panel.id for panel in panel_store.list_panels("demo-100")}, self.panels)
 
     def test_a_successful_submission_keeps_its_one_new_panel(self):
         self.assertEqual(self.client.post("/api/exams/demo-100/questions/", self.body(), content_type="application/json").status_code, 201)
-        self.assertEqual(len(catalog.list_panels("demo-100")), len(self.panels) + 1)
+        self.assertEqual(len(panel_store.list_panels("demo-100")), len(self.panels) + 1)
 
 
 class DeletedQuestionFlagTests(StorageTestCase):
@@ -88,7 +87,7 @@ class DeletedQuestionFlagTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/flags/mine/?summary=1").json(), {"unseen": 0, "open": 1})
 
     def test_flags_of_a_deleted_exam_are_not_counted(self):
-        catalog.soft_delete_exam("demo-100")
+        lifecycle.soft_delete_exam("demo-100")
         self.logout()
         self.login(self.reader)
         self.assertEqual(self.client.get("/api/flags/mine/?summary=1").json()["open"], 0)
@@ -108,7 +107,7 @@ class MissingParentTests(StorageTestCase):
 
     def test_a_deleted_question_whose_exam_row_is_gone_is_a_404(self):
         self.client.delete("/api/questions/demo-100.2/")
-        catalog.delete_row(catalog.EXAMS, catalog.EXAM_PARTITION, "demo-100")
+        tables.delete_row(catalog.EXAMS, catalog.EXAM_PARTITION, "demo-100")
         self.assertEqual(self.client.get("/api/admin/deleted/questions/demo-100.2/").status_code, 404)
 
 
@@ -160,20 +159,20 @@ class PanelSummaryTests(StorageTestCase):
     def test_summaries_come_from_light_columns_without_the_texts(self):
         rows = list(table("panels").query_entities("PartitionKey eq 'demo-100'", select=["RowKey", "kind", "title", "ref"]))
         self.assertEqual([(row["kind"], bool(row["title"])) for row in rows], [("case_study", True)])
-        summary = catalog.list_panel_summaries("demo-100")[0]
+        summary = panel_store.list_panel_summaries("demo-100")[0]
         self.assertEqual((summary.kind, summary.html), ("case_study", ""))
-        self.assertEqual(summary.title, catalog.list_panels("demo-100")[0].title)
+        self.assertEqual(summary.title, panel_store.list_panels("demo-100")[0].title)
 
     def test_a_panel_stored_without_the_columns_is_still_listed(self):
-        panel = catalog.list_panels("demo-100")[0]
+        panel = panel_store.list_panels("demo-100")[0]
         table("panels").upsert_entity(encode("demo-100", panel.id, panel.to_dict()), mode="replace")
-        summary = catalog.list_panel_summaries("demo-100")[0]
+        summary = panel_store.list_panel_summaries("demo-100")[0]
         self.assertEqual((summary.id, summary.title, summary.kind), (panel.id, panel.title, panel.kind))
 
     def test_only_the_panels_of_the_listed_questions_are_read(self):
         self.login(self.make_user("reader"))
-        title = catalog.list_panels("demo-100")[0].title
-        with patch("exams.store.catalog.list_panels") as everything:
+        title = panel_store.list_panels("demo-100")[0].title
+        with patch("exams.store.panels.list_panels") as everything:
             plain = self.client.get("/api/exams/demo-100/questions/?context=none").json()
             panelled = self.client.get("/api/exams/demo-100/questions/?context=case_study").json()
         everything.assert_not_called()

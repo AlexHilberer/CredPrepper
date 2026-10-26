@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from exams.exam_info import InfoError, apply_info, load_info
 from exams.importer import ImportConflict, find_exam_files, import_exam
+from exams.management.reports import report_counts
 from exams.question_edits import EditError, apply_edits, load_edits
 from exams.store import catalog
 
@@ -40,11 +41,11 @@ class Command(BaseCommand):
             counts = apply_edits(load_edits(), self.stdout.write)
         except EditError as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(self.style.SUCCESS(f"Question edits: {counts['changed']} changed, {counts['unchanged']} already up to date, {counts['skipped']} skipped"))
+        report_counts(self, "Question edits", counts)
         if skip_info:
             return
         try:
             info = apply_info(load_info())
         except InfoError as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(self.style.SUCCESS(f"Exam info: {info['changed']} changed, {info['unchanged']} already up to date, {info['skipped']} skipped"))
+        report_counts(self, "Exam info", info)

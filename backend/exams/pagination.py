@@ -15,7 +15,6 @@ def number_param(request, name, default):
 
 
 def paginate(request, items):
-    """One page of `items` and the paginator envelope (count, next, previous) of the original API."""
     size = number_param(request, "page_size", DEFAULT_SIZE)
     size = min(size, MAX_SIZE) if size and size > 0 else DEFAULT_SIZE
     page = number_param(request, "page", 1)

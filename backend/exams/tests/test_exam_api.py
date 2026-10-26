@@ -1,6 +1,6 @@
 import json
 
-from exams.store import catalog
+from exams.store import lifecycle
 
 from .support import StorageTestCase
 
@@ -72,6 +72,6 @@ class ExamModeApiTests(StorageTestCase):
 
     def test_deleting_an_exam_removes_its_attempts(self):
         self.attempt()
-        catalog.delete_exam("quiz-1")
+        lifecycle.delete_exam("quiz-1")
         self.add_exam("quiz-1")
         self.assertEqual(self.client.get("/api/exams/quiz-1/attempts/").json(), [])

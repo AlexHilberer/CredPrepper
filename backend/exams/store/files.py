@@ -3,8 +3,6 @@ from azure.storage.blob import ContentSettings
 
 from .clients import container
 
-CHUNK_BYTES = 64 * 1024
-
 
 def put(container_key, name, data, content_type):
     container(container_key).upload_blob(name, data, overwrite=True, content_settings=ContentSettings(content_type=content_type))

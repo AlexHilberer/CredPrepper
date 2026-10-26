@@ -3,8 +3,8 @@ import os
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 
-from exams.accounts import create_local_user
-from exams.store import catalog
+from exams.local_auth import create_local_user
+from exams.store import users as user_store
 
 USERS = [
     ("DJANGO_SUPERUSER_USERNAME", "DJANGO_SUPERUSER_PASSWORD", "admin"),
@@ -23,10 +23,10 @@ class Command(BaseCommand):
                 self.stdout.write(f"{username_variable} or {password_variable} not set, skipping")
                 continue
             role = fixed_role or os.environ.get("TEST_USER_ROLE", "user")
-            user = catalog.find_user(username)
+            user = user_store.find_user(username)
             if user is None:
                 create_local_user(username, password, role)
             else:
                 user.password_hash, user.role = make_password(password), role
-                catalog.save_user(user)
+                user_store.save_user(user)
             self.stdout.write(f"{'Created' if user is None else 'Updated'} {role} {username!r}")

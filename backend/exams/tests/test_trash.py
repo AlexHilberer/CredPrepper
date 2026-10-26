@@ -1,8 +1,6 @@
-import json
-
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from exams.store import attempts as attempt_store, catalog, files, progress as progress_store, questions
+from exams.store import attempts as attempt_store, catalog, files, panels as panel_store, progress as progress_store, questions, users as user_store
 from exams.store.records import Attempt
 
 from .support import StorageTestCase
@@ -138,11 +136,11 @@ class TrashTests(StorageTestCase):
         self.client.delete("/api/exams/demo-100/")
         self.assertEqual(self.post("purge", "exam", "demo-100").status_code, 204)
         self.assertIsNone(catalog.get_exam("demo-100", include_deleted=True))
-        self.assertEqual((questions.scan("demo-100", include_deleted=True), catalog.list_panels("demo-100")), ([], []))
+        self.assertEqual((questions.scan("demo-100", include_deleted=True), panel_store.list_panels("demo-100")), ([], []))
         self.assertEqual(progress_store.get_progress("u1", "demo-100").results, {})
         self.assertEqual(attempt_store.list_attempts("u1", "demo-100"), [])
         self.assertEqual((files.size_of("media", "microsoft/demo-100/images/a.png"), files.size_of("exports", "microsoft/demo-100/key.pdf")), (None, None))
-        self.assertNotIn("demo-100", catalog.get_user(self.keeper.id).maintained_exams)
+        self.assertNotIn("demo-100", user_store.get_user(self.keeper.id).maintained_exams)
 
     def test_a_provider_comes_back_with_the_exams_deleted_with_it_and_not_with_earlier_ones(self):
         self.add_exam("early-1")

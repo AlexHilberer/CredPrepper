@@ -1,18 +1,14 @@
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .admin_api import IsAppAdmin
-from .permissions import Permissions
-from .store import catalog, questions
-from .views import load_exam
+from .inputs import body, is_whole
+from .lookups import load_exam
+from .permissions import IsAppAdmin, Permissions, require_maintainer
+from .store import catalog, lifecycle, questions
 
 MAX_NAME = 255
-
-
-def is_whole(value):
-    return type(value) is int
 
 
 def clean_areas(data, exam):
@@ -70,7 +66,7 @@ class ExamAreas(APIView):
             questions.save_questions(list(full.values()))
         exam.replace_areas(areas)
         catalog.save_exam(exam)
-        return Response(area_summary(catalog.recount(slug)))
+        return Response(area_summary(lifecycle.recount(slug)))
 
 
 class AssignArea(APIView):
@@ -78,9 +74,8 @@ class AssignArea(APIView):
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        if not Permissions(request.user).can_maintain(slug):
-            raise PermissionDenied("Only maintainers of this exam can set the area of a question.")
-        data = request.data if isinstance(request.data, dict) else {}
+        require_maintainer(Permissions(request.user), slug, "Only maintainers of this exam can set the area of a question.")
+        data = body(request)
         if not is_whole(data.get("number")):
             raise ValidationError({"number": "Send a question number."})
         if not is_whole(data.get("area_id")) or data["area_id"] not in {area["id"] for area in exam.areas}:
@@ -90,5 +85,5 @@ class AssignArea(APIView):
             raise ValidationError({"number": "No such question."})
         question.area_id = data["area_id"]
         questions.save_question(question)
-        catalog.recount(slug)
+        lifecycle.recount(slug)
         return Response({"number": question.number, "area_id": question.area_id})

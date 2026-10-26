@@ -7,7 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from .store import catalog, files, questions
+from .store import catalog, files, lifecycle, panels as panel_store, questions
 from .store.records import STATUS_VERIFIED, Exam, Panel, Provider, Question
 
 PAYLOAD_FIELDS = ["choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse"]
@@ -18,7 +18,6 @@ UPLOAD_THREADS = 16
 
 
 def rewrite_images(value, base_url):
-    """Point relative image links in Markdown/HTML at the media URL of their exam folder."""
     if isinstance(value, str):
         return IMAGE_LINK.sub(lambda match: f"{match.group(1)}{base_url}images/", value)
     if isinstance(value, list):
@@ -29,7 +28,6 @@ def rewrite_images(value, base_url):
 
 
 def find_exam_files(data_dir):
-    """Yield every <provider>/<exam>/<exam>.json, skipping scenario and case study files."""
     for exam_file in sorted(Path(data_dir).glob("*/*/*.json")):
         if exam_file.stem == exam_file.parent.name:
             yield exam_file
@@ -58,11 +56,11 @@ def load_panel(exam, exam_dir, ref, kind, base_url, cache):
     """Update panels in place so user questions linked to them keep their link."""
     if ref not in cache:
         data = json.loads((exam_dir / ref).read_text(encoding="utf-8"))
-        existing = {panel.id: panel for panel in catalog.list_panels(exam.slug)}
+        existing = {panel.id: panel for panel in panel_store.list_panels(exam.slug)}
         panel_id = hashlib.sha1(ref.encode()).hexdigest()[:16]
         panel = existing.get(panel_id) or Panel(exam=exam.slug, id=panel_id, kind=kind, ref=ref, title="")
         panel.kind, panel.title, panel.html = kind, data["title"], rewrite_images(data["html"], base_url)
-        catalog.save_panel(panel)
+        panel_store.save_panel(panel)
         cache[ref] = panel
     return cache[ref]
 
@@ -77,7 +75,6 @@ def area_id_for(exam, name):
 
 
 def hash_source(exam_dir):
-    """Fingerprint of the exam's JSON files (questions, case studies, scenarios)."""
     digest = hashlib.sha256()
     for path in sorted(exam_dir.rglob("*.json")):
         digest.update(path.relative_to(exam_dir).as_posix().encode() + b"\0" + path.read_bytes())
@@ -108,7 +105,7 @@ def import_exam(exam_file, with_images=True):
     fingerprint = hash_source(exam_dir) if with_images else ""
     if rows and fingerprint and fingerprint == exam.source_hash:
         catalog.save_exam(exam)
-        catalog.recount(exam.slug, content_changed=False)
+        lifecycle.recount(exam.slug, content_changed=False)
         return exam, len(data["questions"])
     # Keep statuses edited since the last import; the source data only knows "Verified".
     previous_statuses = {row["number"]: row["status"] for row in imported}
@@ -148,5 +145,5 @@ def import_exam(exam_file, with_images=True):
         upload_images(exam_dir)
     exam.source_hash = fingerprint
     catalog.save_exam(exam)
-    catalog.recount(exam.slug)
+    lifecycle.recount(exam.slug)
     return exam, len(records)

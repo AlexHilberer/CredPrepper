@@ -3,9 +3,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import flags
-from .permissions import Permissions
-from .question_views import load_question, panels_for, panels_of
-from .serializers import question_data
+from .inputs import body
+from .permissions import Permissions, require_maintainer
+from .lookups import load_question, panels_for, panels_of
+from .serializers import count_by, exam_filter_list, question_data
 from .store import catalog, questions
 from .store import flags as flag_store
 from .store.records import now_iso
@@ -27,11 +28,10 @@ def load_flag(exam_slug, public):
 
 
 class QuestionFlags(APIView):
-    """Any signed-in user flags a question as retired or as having a wrong answer."""
 
     def post(self, request, pk):
         question, _ = load_question(pk)
-        data = request.data if isinstance(request.data, dict) else {}
+        data = body(request)
         return Response(flag_data(flags.create_flag(question, request.user, data)), status=201)
 
 
@@ -78,10 +78,9 @@ class FlagDetail(APIView):
 class FlagResolve(APIView):
     def post(self, request, exam_slug, flag_id):
         flag = load_flag(exam_slug, flag_id)
-        if not Permissions(request.user).can_maintain(exam_slug):
-            raise PermissionDenied("Only maintainers of this exam can answer flags.")
+        require_maintainer(Permissions(request.user), exam_slug, "Only maintainers of this exam can answer flags.")
         question, exam = load_question(f"{exam_slug}.{flag.number}")
-        data = request.data if isinstance(request.data, dict) else {}
+        data = body(request)
         resolved = flags.resolve(flag, question, request.user, data)
         return Response({"flag": flag_data(resolved, show_user=True), "question": question_data(question, exam, panels_of(exam_slug, [question]), Permissions(request.user))})
 
@@ -97,15 +96,15 @@ class ReviewFlags(APIView):
         wanted = request.query_params.get("exam")
         groups = flags.open_groups({slug: exams[slug] for slug in sorted(exams, key=lambda slug: exams[slug].code) if not wanted or slug == wanted})
         full = questions.fetch((slug, number) for slug, number, _ in groups)
-        panels, results, counts = panels_for(full.values()), [], {}
+        panels, results = panels_for(full.values()), []
         for (slug, number, kind), items in groups.items():
             question = full.get((slug, number))
             if question is None or question.deleted_at:
                 continue
             exam = exams[slug]
-            counts[slug] = counts.get(slug, 0) + 1
             results.append({
                 "question": question_data(question, exam, panels.get(slug, {}), permissions), "exam_slug": slug, "exam_code": exam.code, "provider_slug": exam.provider,
                 "kind": kind, "flag_id": flag_store.public_id(items[0]), "flags": [flag_data(item, show_user=True) for item in items],
             })
-        return Response({"count": len(results), "results": results, "exams": [{"slug": slug, "code": exams[slug].code, "count": counts[slug]} for slug in sorted(counts, key=lambda slug: exams[slug].code)]})
+        counts = count_by(({"exam": result["exam_slug"]} for result in results), "exam")
+        return Response({"count": len(results), "results": results, "exams": exam_filter_list(exams, counts, with_areas=False)})

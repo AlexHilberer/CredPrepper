@@ -4,14 +4,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import trash
-from .admin_api import IsAppAdmin
-from .permissions import Permissions
+from .inputs import body
+from .permissions import IsAppAdmin, Permissions
 from .serializers import question_data
-from .store import catalog
+from .store import catalog, panels as panel_store
 
 
 class DeletedItems(APIView):
-    """Everything that was deleted and can still be restored."""
 
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
@@ -29,12 +28,12 @@ class DeletedQuestion(APIView):
         exam = catalog.get_exam(question.exam, include_deleted=True)
         if exam is None:
             raise NotFound("No such exam.")
-        panels = catalog.get_panels(question.exam, [question.panel_id] if question.panel_id else [])
+        panels = panel_store.get_panels(question.exam, [question.panel_id] if question.panel_id else [])
         return Response(question_data(question, exam, panels, Permissions(request.user)))
 
 
 def target_of(request):
-    data = request.data if isinstance(request.data, dict) else {}
+    data = body(request)
     kind, item_id = data.get("kind"), data.get("id")
     if kind not in trash.KINDS or not isinstance(item_id, str) or not item_id:
         raise ValidationError({"kind": f"Send a kind ({list(trash.KINDS)}) and the id of a deleted item."})
@@ -50,7 +49,6 @@ class RestoreItem(APIView):
 
 
 class PurgeItem(APIView):
-    """Admins delete a deleted item for good; the item must have been deleted first."""
 
     permission_classes = [IsAuthenticated, IsAppAdmin]
 

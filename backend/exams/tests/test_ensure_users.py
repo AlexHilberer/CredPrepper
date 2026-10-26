@@ -4,7 +4,7 @@ from unittest import mock
 from django.contrib.auth.hashers import check_password
 from django.core.management import call_command
 
-from exams.store import catalog
+from exams.store import users as user_store
 
 from .support import StorageTestCase
 
@@ -24,20 +24,20 @@ class EnsureUsersTests(StorageTestCase):
 
     def test_creates_admin_and_test_user_from_environment(self):
         self.run_command(CREDENTIALS)
-        admin, tester = catalog.find_user("admin"), catalog.find_user("tester")
+        admin, tester = user_store.find_user("admin"), user_store.find_user("tester")
         self.assertEqual((admin.role, tester.role), ("admin", "admin"))
         self.assertTrue(check_password("admin-password", admin.password_hash) and check_password("tester-password", tester.password_hash))
 
     def test_test_user_gets_the_configured_role(self):
         self.run_command({**CREDENTIALS, "TEST_USER_ROLE": "maintainer"})
-        self.assertEqual(catalog.find_user("tester").role, "maintainer")
+        self.assertEqual(user_store.find_user("tester").role, "maintainer")
 
     def test_updates_passwords_when_environment_changes(self):
         self.run_command(CREDENTIALS)
         self.run_command({**CREDENTIALS, "TEST_USER_PASSWORD": "new-password"})
-        self.assertEqual(len(catalog.list_users()), 2)
-        self.assertTrue(check_password("new-password", catalog.find_user("tester").password_hash))
+        self.assertEqual(len(user_store.list_users()), 2)
+        self.assertTrue(check_password("new-password", user_store.find_user("tester").password_hash))
 
     def test_skips_users_without_credentials(self):
         self.run_command({"DJANGO_SUPERUSER_USERNAME": "admin", "TEST_USER_USERNAME": "tester", "TEST_USER_PASSWORD": "tester-password"})
-        self.assertEqual([user.username for user in catalog.list_users()], ["tester"])
+        self.assertEqual([user.username for user in user_store.list_users()], ["tester"])

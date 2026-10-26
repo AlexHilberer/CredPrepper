@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from rest_framework.exceptions import ValidationError
 
-from .store import exports as export_store, questions
+from .store import exports as export_store
 from .store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
 DEFAULT_OPTIONS = {
@@ -71,7 +71,7 @@ def state_of(exam, record):
 
 
 def request_export(exam, options, force=False):
-    """Queue a build unless a current one exists or is already under way. Returns the resulting state."""
+    """Queue a build unless a current one exists or is already under way."""
     key = key_of(options)
     record = export_store.get_export(exam.slug, key)
     state = state_of(exam, record)
@@ -88,19 +88,9 @@ def request_export(exam, options, force=False):
     return key, "building"
 
 
-def kinds_of(exam):
-    """Which panel kinds the exam has questions for; exams stored before the counts carried them are scanned once."""
-    if all(kind in exam.counts for kind in PANEL_KINDS):
-        return {kind: exam.counts[kind] > 0 for kind in PANEL_KINDS}
-    found = {row["panel_kind"] for row in questions.scan(exam.slug)}
-    return {kind: kind in found for kind in PANEL_KINDS}
-
-
 def variants_for(exam, unverified=False):
-    """Every PDF an exam offers: each content variant, crossed with the placements of the panel kinds the exam actually has.
-
-    The unverified ones (verified and unverified questions together) are not built ahead of time; users ask for them when needed."""
-    kinds = kinds_of(exam)
+    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; unverified ones are built on request, not ahead of time."""
+    kinds = {kind: exam.counts.get(kind, 0) > 0 for kind in PANEL_KINDS}
     case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
     scenarios = ["inline", "appendix"] if kinds["scenario"] else [None]
     variants = []
@@ -113,7 +103,6 @@ def variants_for(exam, unverified=False):
 
 
 def file_label(options):
-    """Short name of a PDF for its download filename."""
     content = "explained" if options["explanations"] else "solutions" if options["solutions"] else "questions"
     placements = [f"{short}-{options[name]}" for name, short in (("case_studies", "cs"), ("scenarios", "sc")) if options[name] != DEFAULT_OPTIONS[name]]
     return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])

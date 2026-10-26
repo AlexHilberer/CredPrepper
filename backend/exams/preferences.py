@@ -15,7 +15,6 @@ def preferences_of(user):
 
 
 def validate_preferences(changes):
-    """Return the valid changes or raise with one message per bad key."""
     if not isinstance(changes, dict):
         raise ValidationError({"non_field_errors": "Send a JSON object."})
     errors = {}

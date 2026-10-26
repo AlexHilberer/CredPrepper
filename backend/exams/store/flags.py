@@ -33,7 +33,7 @@ def save_flag(flag):
 
 
 def update_flag(flag, change):
-    """Change the stored flag in place (`change(flag)`, which may raise to refuse); safe against concurrent changes. Returns the stored flag."""
+    """Change the stored flag in place (`change(flag)`, which may raise to refuse); safe against concurrent changes."""
     return modify_record(table(FLAGS), flag.exam, row_key(flag.number, flag.id), Flag, change, columns=columns_of)
 
 

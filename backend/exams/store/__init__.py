@@ -1,1 +1,1 @@
-"""Data access over Azure Table and Blob Storage. Everything the app persists goes through here."""
+"""Everything the app persists goes through here: Azure Table and Blob Storage."""

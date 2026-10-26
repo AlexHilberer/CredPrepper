@@ -8,11 +8,20 @@ from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.test import SimpleTestCase, override_settings
 
 from exams.accounts import SESSION_KEY
-from exams.store import catalog, questions
-from exams.store.clients import create_storage, delete_storage
-from exams.store.records import Exam, Panel, Provider, Question, User
+from exams.store import catalog, lifecycle, questions, users as user_store
+from exams.store.clients import CONTAINERS, QUEUES, TABLES, blob_service, container_name, create_storage, queue_service, table_name, table_service
+from exams.store.records import Exam, Question, User
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def delete_storage():
+    for name in TABLES:
+        table_service().delete_table(table_name(name))
+    for name in CONTAINERS:
+        blob_service().delete_container(container_name(name))
+    for name in QUEUES:
+        queue_service().delete_queue(container_name(name))
 
 
 class StorageTestCase(SimpleTestCase):
@@ -32,7 +41,7 @@ class StorageTestCase(SimpleTestCase):
 
     def make_user(self, username, role="user", maintained=(), **fields):
         user = User(id=f"local-{username}", username=username, role=role, maintained_exams=list(maintained), **fields)
-        catalog.save_user(user)
+        user_store.save_user(user)
         return user
 
     def login(self, user):
@@ -55,7 +64,7 @@ class StorageTestCase(SimpleTestCase):
     def add_question(self, exam, number, **fields):
         question = Question(exam=exam, number=number, **{"type": "answer_reveal", "stem": "Q?", "answer_text": "a", **fields})
         questions.save_question(question)
-        catalog.recount(exam)
+        lifecycle.recount(exam)
         return question
 
     def change_question(self, exam, number, **changes):
@@ -63,5 +72,5 @@ class StorageTestCase(SimpleTestCase):
         for name, value in changes.items():
             setattr(question, name, value)
         questions.save_question(question)
-        catalog.recount(exam)
+        lifecycle.recount(exam)
         return question

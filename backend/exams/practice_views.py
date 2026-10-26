@@ -6,14 +6,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import exam_mode
+from .inputs import body, is_whole
+from .lookups import load_exam, panels_of
 from .pagination import DEFAULT_SIZE, MAX_SIZE
 from .permissions import Permissions
 from .preferences import preferences_of
-from .question_views import panels_of
 from .serializers import NO_AREA, question_data
 from .store import attempts as attempt_store, progress as progress_store, questions
 from .store.records import STATUS_VERIFIED, Attempt
-from .views import load_exam
 
 FINISHED_BY = ["submitted", "time_up"]
 MAX_WEIGHT = 1000
@@ -25,7 +25,7 @@ def is_tracking(user):
 
 def whole_number(data, name, minimum=0):
     value = data.get(name)
-    if type(value) is not int or value < minimum:
+    if not is_whole(value) or value < minimum:
         raise ValidationError({name: f"Send a whole number of at least {minimum}."})
     return value
 
@@ -38,7 +38,6 @@ def resume_page(numbers, last_number, size):
 
 
 class ProgressView(APIView):
-    """The signed-in user's own progress in one exam."""
 
     def get(self, request, slug):
         load_exam(slug)
@@ -60,7 +59,7 @@ class ProgressView(APIView):
 
     def put(self, request, slug):
         load_exam(slug)
-        data = request.data if isinstance(request.data, dict) else {}
+        data = body(request)
         number, total = whole_number(data, "number", 1), whole_number(data, "total", 1)
         correct = whole_number(data, "correct")
         if correct > total:
@@ -90,15 +89,14 @@ def parse_weights(raw, exam):
 
 
 class ExamStartView(APIView):
-    """Compose a new exam from the verified questions of an exam."""
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        data = request.data if isinstance(request.data, dict) else {}
+        data = body(request)
         rows = questions.scan(slug)
         available = sum(row["status"] == STATUS_VERIFIED for row in rows)
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
-        if type(count) is not int or not 1 <= count <= available:
+        if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
         numbers, groups = exam_mode.build_exam(rows, count, parse_weights(data.get("weights"), exam))
         full = questions.fetch((slug, number) for number in numbers)
@@ -118,7 +116,6 @@ def attempt_data(attempt):
 
 
 class AttemptListView(APIView):
-    """The signed-in user's saved exam attempts."""
 
     def get(self, request, slug):
         load_exam(slug)
@@ -126,7 +123,7 @@ class AttemptListView(APIView):
 
     def post(self, request, slug):
         load_exam(slug)
-        data = request.data if isinstance(request.data, dict) else {}
+        data = body(request)
         max_points, questions_count = whole_number(data, "max_points", 1), whole_number(data, "questions", 1)
         points, time_limit, time_used = whole_number(data, "points"), whole_number(data, "time_limit"), whole_number(data, "time_used")
         if points > max_points:

@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from .exceptions import TemporarilyUnavailable
-from .store import catalog, questions
+from .store import lifecycle, panels as panel_store, questions
 from .store.records import STATUS_UNVERIFIED, STATUS_VERIFIED, Panel, Question, now_iso
 
 NUMBER_ATTEMPTS = 5
@@ -29,12 +29,12 @@ def save_with_panel(cleaned, exam, user, save):
     """Run `save(panel)` with the question's panel; a panel written for it is removed again if saving fails."""
     new_panel = new_panel_of(exam, cleaned, user)
     if new_panel:
-        catalog.save_panel(new_panel)
+        panel_store.save_panel(new_panel)
     try:
         return save(new_panel or cleaned["panel"])
     except Exception:
         if new_panel:
-            catalog.delete_panel(exam.slug, new_panel.id)
+            panel_store.delete_panel(exam.slug, new_panel.id)
         raise
 
 
@@ -52,7 +52,7 @@ def create_submission(exam, cleaned, user):
         raise TemporarilyUnavailable(f"Could not reserve a question number in {exam.slug}; try again.")
 
     question = save_with_panel(cleaned, exam, user, save)
-    catalog.recount(exam.slug)
+    lifecycle.recount(exam.slug)
     return question
 
 
@@ -63,12 +63,12 @@ def update_submission(question, exam, cleaned, user):
         questions.save_question(question)
 
     save_with_panel(cleaned, exam, user, save)
-    catalog.recount(exam.slug)
+    lifecycle.recount(exam.slug)
     return question
 
 
 def verify_question(question, user):
     question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
     questions.save_question(question)
-    catalog.recount(question.exam)
+    lifecycle.recount(question.exam)
     return question

@@ -4,24 +4,18 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .admin_api import AdminOnlyForWrites, ExamCreateSerializer, ExamUpdateSerializer, IsAppAdmin, ProviderCreateSerializer, ProviderLevelsSerializer
+from .catalog_serializers import ExamCreateSerializer, ExamUpdateSerializer, ProviderCreateSerializer, ProviderLevelsSerializer
 from .inputs import body
-from .permissions import Permissions
+from .lookups import load_exam
+from .permissions import AdminOnlyForWrites, IsAppAdmin, Permissions, require_maintainer
 from .serializers import exam_detail, exam_summary, exam_with_provider, provider_data
-from .store import catalog, questions
+from .store import catalog, lifecycle, panels as panel_store, questions
 
 
 try:
     from .build_info import BUILD_ID  # written into the package by `deploy.sh api`
 except ImportError:
     BUILD_ID = "dev"
-
-
-def load_exam(slug):
-    exam = catalog.get_exam(slug)
-    if exam is None:
-        raise NotFound("Exam not found.")
-    return exam
 
 
 @api_view(["GET"])
@@ -65,7 +59,7 @@ class ProviderDetail(APIView):
         provider = catalog.get_provider(slug)
         if provider is None:
             raise NotFound("Provider not found.")
-        catalog.soft_delete_provider(slug)
+        lifecycle.soft_delete_provider(slug)
         return Response(status=204)
 
 
@@ -95,15 +89,14 @@ class ExamDetail(APIView):
         if provider is None:
             raise NotFound("Provider not found.")
         return Response(exam_detail(
-            exam, provider, catalog.list_exams(provider=provider.slug), questions.scan(slug), catalog.list_panel_summaries(slug),
+            exam, provider, catalog.list_exams(provider=provider.slug), questions.scan(slug), panel_store.list_panel_summaries(slug),
             Permissions(request.user), request.query_params.get("verified_only") == "1",
         ))
 
     def patch(self, request, slug):
         exam = load_exam(slug)
         permissions = Permissions(request.user)
-        if not permissions.can_maintain(slug):
-            raise PermissionDenied("Only maintainers of this exam can edit it.")
+        require_maintainer(permissions, slug, "Only maintainers of this exam can edit it.")
         if "is_retired" in body(request) and not permissions.is_admin:
             raise PermissionDenied("Only admins can retire exams.")
         serializer = ExamUpdateSerializer(data=request.data, partial=True, context={"exam": exam})
@@ -117,5 +110,5 @@ class ExamDetail(APIView):
         load_exam(slug)
         if not Permissions(request.user).is_admin:
             raise PermissionDenied("Only admins can delete exams.")
-        catalog.soft_delete_exam(slug)
+        lifecycle.soft_delete_exam(slug)
         return Response(status=204)

@@ -1,4 +1,4 @@
-from exams.store import catalog, progress as progress_store
+from exams.store import lifecycle, progress as progress_store
 
 from .support import StorageTestCase
 
@@ -72,7 +72,7 @@ class ProgressTests(StorageTestCase):
 
     def test_deleting_an_exam_removes_everyones_progress_in_it(self):
         self.record(1)
-        catalog.delete_exam("demo-100")
+        lifecycle.delete_exam("demo-100")
         self.assertEqual(progress_store.get_progress(self.user.id, "demo-100").results, {})
 
     def test_anonymous_users_are_refused(self):

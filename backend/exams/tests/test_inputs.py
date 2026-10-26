@@ -5,7 +5,7 @@ from django.test import SimpleTestCase
 
 from exams import exam_mode
 from exams.inputs import parse_int
-from exams.store import catalog, questions
+from exams.store import questions
 from exams.store.concurrency import UpdateConflict
 from exams.store.documents import DocumentTooLarge
 
@@ -103,6 +103,6 @@ class BadInputTests(StorageTestCase):
         self.assertIn("demo-100", response.json()["detail"])
 
     def test_saves_that_keep_colliding_are_a_503(self):
-        with patch("exams.auth_views.catalog.update_user", side_effect=UpdateConflict("busy")):
+        with patch("exams.auth_views.user_store.update_user", side_effect=UpdateConflict("busy")):
             response = self.client.patch("/api/auth/profile/", json.dumps({"display_name": "New name"}), content_type="application/json")
         self.assertEqual(response.status_code, 503)

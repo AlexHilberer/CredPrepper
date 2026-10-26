@@ -1,5 +1,4 @@
 from exams.store import catalog, questions
-from exams.store.records import Provider
 
 from .support import StorageTestCase
 

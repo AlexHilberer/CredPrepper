@@ -6,8 +6,8 @@ from django.http import Http404, HttpResponseRedirect
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from .accounts import login
-from .store import catalog
+from .local_auth import login
+from .store import users as user_store
 from .store.records import User
 
 CALLBACK_PATH = "/api/auth/entra/callback/"
@@ -35,19 +35,19 @@ def email_of(claims):
 
 
 def unique_username(base, oid):
-    return base if base and catalog.find_user(base) is None else oid
+    return base if base and user_store.find_user(base) is None else oid
 
 
 def register_or_update(claims):
     """The first sign-in registers the person as a user; later sign-ins keep their role."""
     oid, email, name = claims["oid"], email_of(claims), claims.get("name", "")[:150]
-    user = catalog.get_user(oid)
+    user = user_store.get_user(oid)
     if user is None:
         user = User(id=oid, username=unique_username(email, oid), entra_oid=oid)
     user.email, user.display_name = email, name
     if email and email in settings.ENTRA_ADMIN_EMAILS:
         user.role = "admin"
-    catalog.save_user(user)
+    user_store.save_user(user)
     return user
 
 

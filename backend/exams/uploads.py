@@ -24,7 +24,6 @@ def image_extension(head):
 
 
 def validated_image_extension(image):
-    """Return the image's file extension, or raise ValueError explaining why it is refused."""
     if image.size > MAX_IMAGE_BYTES:
         raise ValueError("Images can be at most 5 MB.")
     extension = image_extension(image.read(12))
@@ -35,7 +34,6 @@ def validated_image_extension(image):
 
 
 def store_image(image, folder, extension):
-    """Save an uploaded image in the uploads container and return its blob name."""
     name = f"{folder}/{uuid4().hex}.{extension}"
     files.put("uploads", name, image.read(), CONTENT_TYPES[extension])
     return name

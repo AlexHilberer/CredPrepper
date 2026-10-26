@@ -4,10 +4,14 @@ MAX_DIGITS = 18
 
 
 def body(request):
-    """The JSON object a client sent."""
     if not isinstance(request.data, dict):
         raise ValidationError({"non_field_errors": "Send a JSON object."})
     return request.data
+
+
+def is_whole(value):
+    """True for a JSON integer (`bool` is an `int` subclass and does not count)."""
+    return type(value) is int
 
 
 def parse_int(value):

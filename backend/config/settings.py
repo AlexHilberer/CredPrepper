@@ -50,8 +50,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MEDIA_URL = "/api/media/"
 UPLOAD_URL = "/api/uploads/"
-DATA_DIR = os.environ.get("DATA_DIR", "/data")
-LOGIN_URL = "/"
 
 AUTH_MODE = os.environ.get("AUTH_MODE", "local")
 if AUTH_MODE not in ("local", "entra", "both", "swa"):
@@ -62,7 +60,6 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# The token the PDF workers use to read data.
 EXPORT_SERVICE_TOKEN = os.environ.get("EXPORT_SERVICE_TOKEN", "")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")

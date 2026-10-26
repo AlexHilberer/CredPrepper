@@ -6,7 +6,6 @@ from .documents import decode, encode
 from .records import Progress, now_iso
 
 PROGRESS = "progress"
-BATCH_SIZE = 100
 
 
 def get_progress(user_id, exam_slug):

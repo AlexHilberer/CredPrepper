@@ -3,7 +3,7 @@ import json
 from rest_framework.exceptions import ValidationError
 
 from exams import exports
-from exams.store import catalog, exports as export_store, files
+from exams.store import catalog, exports as export_store, files, lifecycle
 from exams.store.clients import queue
 from exams.store.records import ExportRecord, now_iso
 
@@ -204,6 +204,6 @@ class ExportApiTests(StorageTestCase):
     def test_deleting_an_exam_removes_its_exports(self):
         key = self.standard_keys()["questions"]
         self.mark_ready(key, exports.normalize({}))
-        catalog.delete_exam("demo-100")
+        lifecycle.delete_exam("demo-100")
         self.assertIsNone(files.size_of("exports", export_store.pdf_name("microsoft", "demo-100", key)))
-        self.assertEqual(export_store.list_exports("demo-100"), [])
+        self.assertIsNone(export_store.get_export("demo-100", key))

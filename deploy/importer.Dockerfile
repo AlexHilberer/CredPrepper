@@ -5,4 +5,4 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ .
 COPY exam_questions/ /data/
-CMD ["sh", "-c", "python manage.py import_exams /data && python manage.py migrate_asset_urls"]
+CMD ["python", "manage.py", "import_exams", "/data"]

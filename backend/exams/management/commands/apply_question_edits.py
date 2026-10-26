@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.question_edits import EDITS_FILE, EditError, apply_edits, load_edits
+from exams.management.reports import report_counts
 
 
 class Command(BaseCommand):
@@ -14,4 +15,4 @@ class Command(BaseCommand):
             counts = apply_edits(load_edits(file), self.stdout.write)
         except EditError as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(self.style.SUCCESS(f"Question edits: {counts['changed']} changed, {counts['unchanged']} already up to date, {counts['skipped']} skipped"))
+        report_counts(self, "Question edits", counts)

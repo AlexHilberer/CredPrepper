@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.exam_info import INFO_FILE, InfoError, apply_info, load_info
+from exams.management.reports import report_counts
 
 
 class Command(BaseCommand):
@@ -15,4 +16,4 @@ class Command(BaseCommand):
             counts = apply_info(load_info(file), overwrite, self.stdout.write)
         except InfoError as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(self.style.SUCCESS(f"Exam info: {counts['changed']} changed, {counts['unchanged']} already up to date, {counts['skipped']} skipped"))
+        report_counts(self, "Exam info", counts)

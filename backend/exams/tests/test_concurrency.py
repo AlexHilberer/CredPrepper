@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 from rest_framework.exceptions import APIException
 
-from exams import accounts, flags
-from exams.store import catalog, flags as flag_store, progress as progress_store, questions
+from exams import activity, flags
+from exams.store import flags as flag_store, progress as progress_store, questions, users as user_store
 from exams.store.clients import table
 from exams.store.concurrency import ATTEMPTS, UpdateConflict, modify
 from exams.store.records import Flag
@@ -69,21 +69,21 @@ class ModifyTests(StorageTestCase):
 class UserWriteTests(StorageTestCase):
     def test_noting_activity_does_not_undo_a_role_change_made_meanwhile(self):
         stale = self.make_user("person")
-        catalog.update_user(stale.id, lambda stored: setattr(stored, "role", "admin"))
+        user_store.update_user(stale.id, lambda stored: setattr(stored, "role", "admin"))
         stale.last_seen_at = "2026-01-01T00:00:00+00:00"
-        accounts.record_activity(stale)
-        stored = catalog.get_user(stale.id)
+        activity.record_activity(stale)
+        stored = user_store.get_user(stale.id)
         self.assertEqual((stored.role, stored.last_seen_at), ("admin", "2026-01-01T00:00:00+00:00"))
 
     def test_a_preference_change_keeps_other_users_edits_made_during_the_request(self):
         user = self.make_user("person")
         self.login(user)
-        rival = lambda: catalog.update_user(user.id, lambda stored: setattr(stored, "role", "maintainer"))
+        rival = lambda: user_store.update_user(user.id, lambda stored: setattr(stored, "role", "maintainer"))
         client = table("users")
-        with rival_writes_after_read(client, rival, number=2), patch("exams.store.catalog.table", return_value=client):
+        with rival_writes_after_read(client, rival, number=2), patch("exams.store.users.table", return_value=client), patch("exams.store.tables.table", return_value=client):
             response = self.client.patch("/api/auth/preferences/", json.dumps({"page_size": 50}), content_type="application/json")
         self.assertEqual((response.status_code, response.json()["page_size"]), (200, 50))
-        self.assertEqual(catalog.get_user(user.id).role, "maintainer")
+        self.assertEqual(user_store.get_user(user.id).role, "maintainer")
 
 
 class ProgressWriteTests(StorageTestCase):

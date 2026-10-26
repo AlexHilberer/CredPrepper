@@ -1,7 +1,7 @@
 import base64
 import json
 
-from exams.store import catalog
+from exams.store import users as user_store
 
 from .support import StorageTestCase
 
@@ -25,23 +25,23 @@ class SwaAuthTests(StorageTestCase):
     def test_the_first_sign_in_registers_the_person_as_user(self):
         response = self.me(**principal())
         self.assertEqual((response.status_code, response.json()["username"], response.json()["role"], response.json()["is_admin"]), (200, "ada@example.com", "user", False))
-        user = catalog.get_user("swa-abc123")
+        user = user_store.get_user("swa-abc123")
         self.assertEqual((user.email, user.role), ("ada@example.com", "user"))
-        self.assertEqual(len(catalog.list_users()), 1)
+        self.assertEqual(len(user_store.list_users()), 1)
         self.me(**principal())
-        self.assertEqual(len(catalog.list_users()), 1)
+        self.assertEqual(len(user_store.list_users()), 1)
 
     def test_the_last_activity_is_recorded_but_not_on_every_request(self):
         self.me(**principal())
-        first = catalog.get_user("swa-abc123").last_seen_at
+        first = user_store.get_user("swa-abc123").last_seen_at
         self.assertTrue(first)
         self.me(**principal())
-        self.assertEqual(catalog.get_user("swa-abc123").last_seen_at, first)
-        user = catalog.get_user("swa-abc123")
+        self.assertEqual(user_store.get_user("swa-abc123").last_seen_at, first)
+        user = user_store.get_user("swa-abc123")
         user.last_seen_at = "2020-01-01T00:00:00+00:00"
-        catalog.save_user(user)
+        user_store.save_user(user)
         self.me(**principal())
-        self.assertGreater(catalog.get_user("swa-abc123").last_seen_at, "2021")
+        self.assertGreater(user_store.get_user("swa-abc123").last_seen_at, "2021")
 
     def test_admins_see_when_each_user_was_last_active(self):
         self.me(**principal())
@@ -50,9 +50,9 @@ class SwaAuthTests(StorageTestCase):
 
     def test_roles_set_by_an_admin_survive_later_sign_ins(self):
         self.me(**principal())
-        user = catalog.get_user("swa-abc123")
+        user = user_store.get_user("swa-abc123")
         user.role, user.maintained_exams = "maintainer", ["demo-100"]
-        catalog.save_user(user)
+        user_store.save_user(user)
         response = self.me(**principal())
         self.assertEqual((response.json()["role"], response.json()["maintained_exams"]), ("maintainer", ["demo-100"]))
 
@@ -64,14 +64,14 @@ class SwaAuthTests(StorageTestCase):
     def test_a_clashing_username_falls_back_to_the_user_id(self):
         self.make_user("ada@example.com")
         self.me(**principal())
-        self.assertEqual(catalog.get_user("swa-abc123").username, "swa-abc123")
+        self.assertEqual(user_store.get_user("swa-abc123").username, "swa-abc123")
 
     def test_other_identity_providers_and_broken_headers_are_ignored(self):
         self.assertEqual(self.me(**principal(provider="github")).status_code, 403)
         self.assertEqual(self.me(HTTP_X_MS_CLIENT_PRINCIPAL="not base64!!").status_code, 403)
         self.assertEqual(self.me(HTTP_X_MS_CLIENT_PRINCIPAL=base64.b64encode(b"[1, 2]").decode()).status_code, 403)
         self.assertEqual(self.me(**principal(details="")).status_code, 403)
-        self.assertEqual(catalog.list_users(), [])
+        self.assertEqual(user_store.list_users(), [])
 
     def test_changing_things_needs_the_guard_header_that_cross_site_forms_cannot_send(self):
         body = {"page_size": 10}
@@ -85,7 +85,7 @@ class SwaAuthTests(StorageTestCase):
         headers = {"HTTP_X_REQUESTED_WITH": "CertPrepper", **principal()}
         response = self.client.patch("/api/auth/profile/", {"display_name": "  Ada Lovelace "}, content_type="application/json", **headers)
         self.assertEqual((response.status_code, response.json()["display_name"]), (200, "Ada Lovelace"))
-        self.assertEqual(catalog.get_user("swa-abc123").display_name, "Ada Lovelace")
+        self.assertEqual(user_store.get_user("swa-abc123").display_name, "Ada Lovelace")
         for bad in ["", "   ", "x" * 151, 5]:
             self.assertEqual(self.client.patch("/api/auth/profile/", {"display_name": bad}, content_type="application/json", **headers).status_code, 400)
 

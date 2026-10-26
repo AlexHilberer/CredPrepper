@@ -1,7 +1,7 @@
 from rest_framework.exceptions import NotFound, ValidationError
 
 from .inputs import parse_int
-from .store import catalog, files, flags, progress, questions
+from .store import catalog, files, flags, lifecycle, progress, questions
 
 KINDS = ("question", "exam", "provider")
 LISTED_QUESTIONS = 200
@@ -66,22 +66,21 @@ def restore(kind, item_id):
         question = deleted_question(item_id)
         question.deleted_at, question.deleted_by = "", ""
         questions.save_question(question)
-        catalog.recount(question.exam)
+        lifecycle.recount(question.exam)
     elif kind == "exam":
         exam = deleted_exam(item_id)
         provider = catalog.get_provider(exam.provider)
         if provider is None:
             raise ValidationError({"id": "Restore the provider first."})
-        catalog.restore_exam(exam.slug)
-        catalog.recount(exam.slug)
+        lifecycle.restore_exam(exam.slug)
+        lifecycle.recount(exam.slug)
     else:
-        catalog.restore_provider(deleted_provider(item_id).slug)
+        lifecycle.restore_provider(deleted_provider(item_id).slug)
         for exam in catalog.list_exams(provider=item_id):
-            catalog.recount(exam.slug)
+            lifecycle.recount(exam.slug)
 
 
 def purge(kind, item_id):
-    """Remove a deleted item for good, with everything that points at it."""
     if kind == "question":
         question = deleted_question(item_id)
         for name in questions.uploaded_images(question) - questions.uploaded_images_of_exam(question.exam, except_number=question.number):
@@ -89,8 +88,8 @@ def purge(kind, item_id):
         questions.delete_question(question.exam, question.number)
         progress.forget_question(question.exam, question.number)
         flags.delete_for_question(question.exam, question.number)
-        catalog.recount(question.exam)
+        lifecycle.recount(question.exam)
     elif kind == "exam":
-        catalog.delete_exam(deleted_exam(item_id).slug)
+        lifecycle.delete_exam(deleted_exam(item_id).slug)
     else:
-        catalog.delete_provider(deleted_provider(item_id).slug)
+        lifecycle.delete_provider(deleted_provider(item_id).slug)

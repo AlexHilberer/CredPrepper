@@ -58,7 +58,6 @@ def container(name):
 
 
 def create_storage():
-    """Create every table and container that does not exist yet."""
     for name in TABLES:
         table_service().create_table_if_not_exists(table_name(name))
     for name in CONTAINERS:
@@ -71,12 +70,3 @@ def create_storage():
             queue_service().create_queue(container_name(name))
         except ResourceExistsError:
             pass
-
-
-def delete_storage():
-    for name in TABLES:
-        table_service().delete_table(table_name(name))
-    for name in CONTAINERS:
-        blob_service().delete_container(container_name(name))
-    for name in QUEUES:
-        queue_service().delete_queue(container_name(name))

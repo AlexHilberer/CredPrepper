@@ -32,7 +32,7 @@ def serve_media(request, path):
 
 @login_required
 def serve_export(request, provider, exam, key):
-    response = stream("exports", f"{provider}/{exam}/{key}.pdf")
+    response = stream("exports", export_store.pdf_name(provider, exam, key))
     record, exam_record = export_store.get_export(exam, key), catalog.get_exam(exam)
     variant = exports.file_label(record.options) if record else "custom"
     code = re.sub(r"[^A-Za-z0-9-]+", "-", exam_record.code if exam_record else exam)

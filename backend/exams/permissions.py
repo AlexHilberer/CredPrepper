@@ -1,4 +1,8 @@
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import BasePermission, IsAuthenticated
+
 from .store import catalog
+from .store.records import STATUS_UNVERIFIED
 
 
 class Permissions:
@@ -20,5 +24,24 @@ class Permissions:
         return self._maintained_exams
 
     def can_edit_question(self, question):
-        is_own_draft = bool(question.created_by) and question.created_by == self.user.username and question.status == "Unverified"
+        is_own_draft = bool(question.created_by) and question.created_by == self.user.username and question.status == STATUS_UNVERIFIED
         return self.can_maintain(question.exam) or is_own_draft
+
+
+def require_maintainer(permissions, exam_slug, message):
+    if not permissions.can_maintain(exam_slug):
+        raise PermissionDenied(message)
+
+
+class IsAppAdmin(BasePermission):
+    message = "Only admins can do this."
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.is_admin
+
+
+class AdminOnlyForWrites:
+    """List views stay open to every user; creating needs the admin role."""
+
+    def get_permissions(self):
+        return [IsAuthenticated(), IsAppAdmin()] if self.request.method == "POST" else super().get_permissions()
