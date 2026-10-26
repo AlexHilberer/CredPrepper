@@ -34,15 +34,15 @@ variable "image_tag" {
 }
 
 variable "function_max_instances" {
-  description = "Upper limit of Function instances, a cost brake for a personal site"
+  description = "Upper limit of Function instances; 100 is the platform maximum, lower it to brake costs"
   type        = number
-  default     = 3
+  default     = 100
 }
 
 variable "monthly_budget" {
   description = "Monthly budget of the resource group in the billing currency; the admin addresses get an alert at 80 and 100 percent"
   type        = number
-  default     = 5
+  default     = 15
 }
 
 variable "extra_tags" {
