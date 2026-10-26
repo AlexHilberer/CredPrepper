@@ -2,3 +2,5 @@
 location            = "westeurope"
 resource_group_name = "rg-certprepper"
 entra_admin_emails  = ["you@example.com"]
+# Tags your subscription policy adds to every resource; copy them from `az group show -n rg-certprepper --query tags`.
+extra_tags          = { owner = "you@example.com", createdBy = "you@example.com", env = "personal" }

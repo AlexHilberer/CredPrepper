@@ -17,7 +17,7 @@ locals {
   registry_name  = "certprepper${local.suffix}"
   key_vault_name = "kv-certprepper-${local.suffix}"
   function_name  = "func-certprepper-${local.suffix}"
-  tags           = { project = "certprepper" }
+  tags           = merge({ project = "certprepper" }, var.extra_tags)
 }
 
 resource "azurerm_resource_group" "main" {

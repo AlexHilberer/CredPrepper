@@ -44,3 +44,9 @@ variable "monthly_budget" {
   type        = number
   default     = 5
 }
+
+variable "extra_tags" {
+  description = "Tags the subscription adds to every resource (for example owner); declared here so Terraform stops removing them"
+  type        = map(string)
+  default     = {}
+}
