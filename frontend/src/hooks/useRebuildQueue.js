@@ -19,7 +19,7 @@ export default function useRebuildQueue() {
     if (!exams.data || !counts.building) return undefined;
     const timer = setTimeout(exams.reload, POLL_MS);
     return () => clearTimeout(timer);
-  }, [exams.data]);
+  }, [exams.data, exams.error]);
 
   async function rebuild(mode, onlySlug = null) {
     const targets = examsToQueue(rows, mode, onlySlug);

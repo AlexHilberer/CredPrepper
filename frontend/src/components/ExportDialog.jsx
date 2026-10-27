@@ -41,7 +41,7 @@ export default function ExportDialog({ exam, onClose }) {
     if (!isBuilding) return undefined;
     const timer = setTimeout(list.reload, POLL_MS);
     return () => clearTimeout(timer);
-  }, [isBuilding, list.data]);
+  }, [isBuilding, list.data, list.error]);
 
   return (
     <Dialog title={`Download ${exam.code} as PDF`} onClose={onClose}>
