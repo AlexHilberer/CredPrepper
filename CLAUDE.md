@@ -23,7 +23,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Lockfile:** after editing `frontend/package.json`, run `npm install` in a node:20 container, then rebuild the frontend image
 - **Lint / format:** none yet
 - **Build:** `docker compose exec frontend npm run build`
-- **Deploy:** `deploy/deploy.sh plan|up|apply|api|frontend|static|data|edits|all|destroy` (`plan` and `apply` need `IMAGE_TAG`, the tag the jobs run) (needs `az login`, Terraform, Docker, Node, `ENTRA_*` in `.env`; `AUTO_APPROVE=1` skips confirmations). `up` = registry → `az acr build` of the exporter and importer images → `terraform apply` → `static` = `api` + `frontend` (zip-deploys the Django Function, builds and deploys the frontend with the tenant filled into `staticwebapp.config.json`). `data` builds the importer image with `exam_questions/` and runs it as a manual Container Apps job (it authenticates with the jobs' managed identity); `edits` runs only `apply_data_files` (question edits and exam info) from that image. `up` also prunes old exporter image tags (the three newest stay).
+- **Deploy:** `deploy/deploy.sh plan|up|apply|api|frontend|static|data|edits|all|destroy` (`plan` and `apply` need `IMAGE_TAG`, the tag the jobs run) (needs `az login`, Terraform, Docker, Node, `ENTRA_*` in `.env`; `AUTO_APPROVE=1` skips confirmations). `up` = registry → `az acr build` of the exporter and importer images → `terraform apply` → `static` = `api` + `frontend` (zip-deploys the Django Function, builds and deploys the frontend with the tenant filled into `staticwebapp.config.json`). `data` builds the importer image with `exam_questions/` and runs it as a manual Container Apps job (it authenticates with the jobs' managed identity); `edits` runs only `apply_data_files` (question edits and exam info) from that image and `report` prints the PDF export states with grouped failure reasons (`report_exports`), both through `run_manage_command`. `up` also prunes old exporter image tags (the three newest stay).
 
 ---
 
@@ -201,6 +201,10 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Vite proxies `/api`, `/media`, `/uploads` and `/exports` to the backend; a new backend URL prefix must be added to `frontend/vite.config.js` or the browser gets `index.html` instead.
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. In UI checks do one warm-up drag and use a tall viewport.
 - If containers fail with "network … not found" after the stack was deleted outside compose, run `docker compose down` (keeps volumes) and `up` again.
+
+- A Container Apps job start with `--command/--args` is ignored unless `--image` is given too, and an override replaces the job's whole environment (including `DJANGO_SECRET_KEY`), so `deploy.sh run_manage_command` passes the image and the job's env along. Job logs are not in Log Analytics; they can only be read with `az containerapp job logs show` while the replica runs.
+- The exporter assumes every question has a complete payload (all of `choices, answers, blanks, statements, columns, slots, items, template, templateMode, reuse`); questions converted by `question_edits` once stored only their own keys and made whole exams fail with `KeyError: 'statements'`. `full_payload` now fills the keys in the API, in edits and (defensively) in the exporter, and the exporter retries 5xx and transport errors three times.
+- `useFetch` keeps the last good data when a refresh fails; PDF status polling (admin PDFs tab, export dialog) continues after a failed poll. Before, one failed poll cleared the data and stopped the polling.
 
 ### Workarounds
 
