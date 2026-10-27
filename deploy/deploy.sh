@@ -143,7 +143,9 @@ case "${1:-}" in
   data) data ;;
   edits) edits ;;
   report) run_manage_command report_exports ;;
+  embed) run_manage_command embed_questions "${@:2}" ;;
+  similar) run_manage_command similar_report "${@:2}" ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|all|destroy" >&2; exit 2 ;;
 esac

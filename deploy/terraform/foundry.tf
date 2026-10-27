@@ -41,7 +41,7 @@ resource "azurerm_cognitive_deployment" "embeddings" {
 
   sku {
     name     = "GlobalStandard"
-    capacity = 100 # thousand tokens per minute
+    capacity = 300 # thousand tokens per minute; billed per token, so a high limit costs nothing while unused and speeds up a backfill
   }
 
   # A resource accepts only one change at a time, so the project, then the deployments, go one after another.
