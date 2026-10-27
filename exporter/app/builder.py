@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from .compile import compile_pdf
 from .fetch import BackendError, download_images, fetch_exam, fetch_questions, image_urls
-from .model import build_models
+from .model import build_models, payload_of
 from .render import render_document
 
 DEFAULT_OPTIONS = {
@@ -30,8 +30,8 @@ def texts_with_images(questions, solutions):
         if solutions:
             yield question["answer_text"]
             yield question["explanation"]
-        yield from (choice["text"] for choice in question["payload"]["choices"])
-        yield from (statement["text"] for statement in question["payload"]["statements"])
+        yield from (choice["text"] for choice in payload_of(question)["choices"])
+        yield from (statement["text"] for statement in payload_of(question)["statements"])
         if question["panel"]:
             yield question["panel"]["html"] or question["panel"]["markdown"]
 

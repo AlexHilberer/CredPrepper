@@ -17,9 +17,17 @@ PANEL_TITLE_PREFIX = re.compile(r"^\s*(case study|scenario)\s*:\s*", re.I)
 MAX_INLINE_CHARACTERS = 40
 
 
+DEFAULT_PAYLOAD = {"choices": [], "answers": [], "blanks": [], "statements": [], "columns": [], "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False}
+
+
+def payload_of(question):
+    """A question's payload with every key present, whatever wrote it."""
+    return {**DEFAULT_PAYLOAD, **question["payload"]}
+
+
 def markdown_fragments(question, include_solutions):
     """Every markdown text of a question, keyed by (question id, part)."""
-    payload, key = question["payload"], question["id"]
+    payload, key = payload_of(question), question["id"]
     fragments = {(key, "stem"): question["stem"]}
     if include_solutions:
         fragments[(key, "explanation")] = question["explanation"]
@@ -64,7 +72,7 @@ def render_template(template, mode, numbers, answers=None, blank="blankgap", fil
 
 
 def build_question(question, latex, sequence, panel_labels):
-    payload, key = question["payload"], question["id"]
+    payload, key = payload_of(question), question["id"]
     part = lambda *names: latex.get((key, *names), "")
     numbers = {item["id"]: index + 1 for index, item in enumerate(payload["blanks"] or payload["slots"])}
     answers = {item["id"]: item["answer"] for item in payload["blanks"] or payload["slots"]}

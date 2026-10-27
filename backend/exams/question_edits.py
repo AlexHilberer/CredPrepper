@@ -4,7 +4,7 @@ from pathlib import Path
 from .problems import accepted_ids, problems_of, question_row
 from .question_validation import VALIDATORS, Errors
 from .store import catalog, lifecycle, questions
-from .store.records import STATUS_UNVERIFIED, now_iso
+from .store.records import STATUS_UNVERIFIED, full_payload, now_iso
 
 EDITS_FILE = Path(__file__).parent / "data" / "question_edits.json"
 SETTABLE = ("type", "stem", "explanation", "answer_text", "payload")
@@ -51,6 +51,8 @@ def target_values(entry, question, exam, label):
         stem = stem.replace(old, new)
     if stem != question.stem or "stem" in wanted:
         wanted["stem"] = stem.strip()
+    if "payload" in wanted:
+        wanted["payload"] = full_payload(wanted["payload"])
     if "payload" in wanted or "type" in wanted:
         check_payload(wanted.get("type", question.type), wanted.get("payload", question.payload), label)
     if "stem" in wanted and not wanted["stem"]:

@@ -46,3 +46,26 @@ def test_a_bad_request_is_explained_whatever_the_body(response, message):
     client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(lambda request: response))
     with pytest.raises(BackendError, match=message):
         get_json(client, "/x")
+
+
+def test_a_server_error_or_timeout_is_asked_again(monkeypatch):
+    monkeypatch.setattr(fetch.time, "sleep", lambda seconds: None)
+    answers = iter([httpx.Response(500), httpx.ConnectTimeout("slow"), httpx.Response(200, json={"ok": True})])
+
+    def handler(request):
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(handler))
+    assert get_json(client, "/api/exams/x/") == {"ok": True}
+
+
+def test_a_server_error_that_persists_is_reported_after_the_last_attempt(monkeypatch):
+    monkeypatch.setattr(fetch.time, "sleep", lambda seconds: None)
+    calls = []
+    client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(lambda request: calls.append(1) or httpx.Response(500)))
+    with pytest.raises(httpx.HTTPStatusError):
+        get_json(client, "/api/exams/x/")
+    assert len(calls) == fetch.ATTEMPTS

@@ -2,12 +2,14 @@ import io
 import logging
 import os
 import re
+import time
 
 import httpx
 from PIL import Image
 
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 PAGE_SIZE = 50
+ATTEMPTS = 3
 MAX_IMAGES = 3000
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 log = logging.getLogger("fetch")
@@ -33,8 +35,23 @@ def bad_request_message(response):
     return " ".join(str(value) for value in values)[:400]
 
 
+def get_with_retries(client, path, params):
+    """A cold or restarting API answers 5xx or times out for a moment; those are asked again."""
+    for attempt in range(ATTEMPTS):
+        try:
+            response = client.get(path, params=params)
+            if response.status_code < 500 or attempt == ATTEMPTS - 1:
+                return response
+            log.warning("Backend answered %s for %s, trying again", response.status_code, path)
+        except httpx.TransportError as error:
+            if attempt == ATTEMPTS - 1:
+                raise
+            log.warning("Backend call %s failed (%s), trying again", path, type(error).__name__)
+        time.sleep(2 * (attempt + 1))
+
+
 def get_json(client, path, params=None):
-    response = client.get(path, params=params)
+    response = get_with_retries(client, path, params)
     if response.status_code in (401, 403):
         raise BackendError(401, "The export service is not allowed to read the questions.")
     if response.status_code == 404:

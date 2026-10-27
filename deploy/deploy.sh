@@ -116,10 +116,21 @@ data() {
   run_import_job
 }
 
+# Runs a manage.py command in the importer image; an override needs the image and replaces the job's environment, so both are passed on.
+run_manage_command() {
+  local group job image env
+  group="$(output resource_group_name)"
+  job="$(output importer_job_name)"
+  image="$(az containerapp job show --resource-group "$group" --name "$job" --query 'properties.template.containers[0].image' -o tsv)"
+  env="$(az containerapp job show --resource-group "$group" --name "$job" --query "properties.template.containers[0].env[].join('=', [name, secretRef && join('', ['secretref:', secretRef]) || value])" -o tsv | tr '\n' ' ')"
+  # shellcheck disable=SC2086
+  run_import_job --container-name importer --image "$image" --env-vars $env --command python --args manage.py "$@"
+}
+
 # Applies the checked-in question edits and exam info (no re-import, so changes made in the app stay).
 edits() {
   build_importer
-  run_import_job --container-name importer --command python --args manage.py apply_data_files
+  run_manage_command apply_data_files
 }
 
 case "${1:-}" in
@@ -131,7 +142,8 @@ case "${1:-}" in
   static) static ;;
   data) data ;;
   edits) edits ;;
+  report) run_manage_command report_exports ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|all|destroy" >&2; exit 2 ;;
 esac

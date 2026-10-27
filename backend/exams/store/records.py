@@ -22,6 +22,14 @@ class Record:
         return asdict(self)
 
 
+DEFAULT_PAYLOAD = {"choices": [], "answers": [], "blanks": [], "statements": [], "columns": [], "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False}
+
+
+def full_payload(payload):
+    """Every key a consumer reads, so questions converted by edits or older writes look like imported ones."""
+    return {**DEFAULT_PAYLOAD, **payload}
+
+
 @dataclass
 class Provider(Record):
     slug: str
