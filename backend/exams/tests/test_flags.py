@@ -39,6 +39,15 @@ class FlagTests(StorageTestCase):
         self.as_user(self.second)
         self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
 
+    def test_a_flag_of_the_kind_other_is_answered_like_the_others(self):
+        flag_id = self.flag(kind="other", reason="The second choice has a typo in the service name.").json()["id"]
+        self.as_user(self.keeper)
+        review = self.client.get("/api/review/flags/").json()
+        self.assertEqual([group["kind"] for group in review["results"]], ["other"])
+        self.assertEqual(self.resolve(flag_id, decision="deny").status_code, 400)
+        response = self.resolve(flag_id, decision="accept", note="Fixed the typo.")
+        self.assertEqual((response.status_code, response.json()["flag"]["status"], response.json()["question"]["retired"]), (200, "accepted", False))
+
     def test_the_text_is_required_and_the_link_optional_but_checked(self):
         self.assertEqual(self.flag(reason="short").json()["reason"], "Write between 10 and 2000 characters.")
         self.assertEqual(self.flag(kind="spam").status_code, 400)

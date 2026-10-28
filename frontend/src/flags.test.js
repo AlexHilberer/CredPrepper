@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flagKindLabel, outcomeLabel, validateFlag, validateResolution } from './flags.js';
+import { FLAG_KINDS, flagKindLabel, outcomeLabel, validateFlag, validateResolution } from './flags.js';
 
 describe('validateFlag', () => {
   it('needs a kind and a reason, and the link is optional', () => {
@@ -24,6 +24,14 @@ describe('outcomeLabel', () => {
   it('names what happened to the question', () => {
     expect(outcomeLabel({ status: 'accepted', retired_question: true })).toBe('Accepted, question retired');
     expect(outcomeLabel({ status: 'denied' })).toBe('Denied');
+  });
+});
+
+describe('FLAG_KINDS', () => {
+  it('offers retired, wrong answer and other, each with a hint', () => {
+    expect(Object.keys(FLAG_KINDS)).toEqual(['retired', 'wrong_answer', 'other']);
+    expect(Object.values(FLAG_KINDS).every(kind => kind.label && kind.hint)).toBe(true);
+    expect(validateFlag({ kind: 'other', reason: 'The second choice has a typo.', link: '' })).toEqual({});
   });
 });
 

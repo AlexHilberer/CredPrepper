@@ -44,7 +44,7 @@ export default function FlagDialog({ question, onClose, onFlagged }) {
               ))}
             </div>
           </Field>
-          <Field label="Why do you think so?" isRequired error={errors.reason} hint="Say what is outdated or incorrect and what the right answer would be.">
+          <Field label={form.kind === 'other' ? 'Describe the problem' : 'Why do you think so?'} isRequired error={errors.reason} hint={form.kind === 'other' ? 'Say what is wrong with the question and, if you can, how it should read.' : 'Say what is outdated or incorrect and what the right answer would be.'}>
             {control => (
               <>
                 <textarea {...control} className="editor-textarea" rows={5} maxLength={MAX_TEXT} value={form.reason} onChange={event => change({ reason: event.target.value })} />

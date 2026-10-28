@@ -1,6 +1,7 @@
 export const FLAG_KINDS = {
   retired: { label: 'Retired', hint: 'The question is no longer valid, for example because a service or feature was retired.' },
   wrong_answer: { label: 'Wrong answer', hint: 'The marked answer or the explanation is not correct.' },
+  other: { label: 'Other', hint: 'Something else is wrong, for example unclear wording, a missing image or a wrong area.' },
 };
 /** The label of a flag kind; an unknown kind (newer server) shows as it is. */
 export const flagKindLabel = kind => FLAG_KINDS[kind]?.label ?? kind;

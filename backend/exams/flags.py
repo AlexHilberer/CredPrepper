@@ -7,7 +7,7 @@ from .retirement import set_retired
 from .store import flags as flag_store, questions
 from .store.records import Flag, now_iso
 
-KINDS = {"retired": "The question is retired and no longer valid", "wrong_answer": "The answer is wrong"}
+KINDS = {"retired": "The question is retired and no longer valid", "wrong_answer": "The answer is wrong", "other": "Something else is wrong"}
 MIN_TEXT, MAX_TEXT, MAX_LINK = 10, 2000, 500
 ACCEPTED, DENIED = "accepted", "denied"
 
