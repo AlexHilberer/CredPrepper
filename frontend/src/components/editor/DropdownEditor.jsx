@@ -26,8 +26,7 @@ export default function DropdownEditor({ draft, update, errors }) {
   }
 
   return (
-    <fieldset className="editor-section">
-      <legend>Dropdowns</legend>
+    <div className="editor-group" role="group" aria-label="Dropdowns">
       <LayoutPicker value={layout} onChange={changeLayout} />
       <details className="editor-example">
         <summary>Example: dropdowns inside code</summary>
@@ -45,7 +44,7 @@ export default function DropdownEditor({ draft, update, errors }) {
           <div key={blank.id} className="editor-card">
             <div className="editor-card-header">
               {layout === 'rows'
-                ? <input className="editor-input" value={blank.label} placeholder="What is this dropdown for?" aria-label={`Dropdown ${index + 1} label`} onChange={event => setBlank(index, { label: event.target.value })} />
+                ? <input className="editor-input" id={`editor-blank-${index}-label`} aria-invalid={Boolean(errors[`${path}.label`] ?? errors[`${path}.id`])} value={blank.label} placeholder="What is this dropdown for?" aria-label={`Dropdown ${index + 1} label`} onChange={event => setBlank(index, { label: event.target.value })} />
                 : <code className="placeholder-id">{`{{${blank.id}}}`}</code>}
               <RemoveButton label="Remove dropdown" onClick={() => setDropdown({ blanks: removeAt(blanks, index), template: removePlaceholder(template, blank.id) })} isDisabled={blanks.length <= 1} />
             </div>
@@ -54,9 +53,9 @@ export default function DropdownEditor({ draft, update, errors }) {
             {blank.options.map((option, optionIndex) => (
               <div key={optionIndex} className="editor-row">
                 <label className="correct-toggle" title="Correct answer">
-                  <input type="radio" name={`${blank.id}-answer`} checked={blank.answerIndex === optionIndex} onChange={() => setBlank(index, { answerIndex: optionIndex })} aria-label={`Option ${optionIndex + 1} is correct`} />
+                  <input type="radio" id={`editor-blank-${index}-answer-${optionIndex}`} name={`${blank.id}-answer`} checked={blank.answerIndex === optionIndex} onChange={() => setBlank(index, { answerIndex: optionIndex })} aria-label={`Option ${optionIndex + 1} is correct`} />
                 </label>
-                <input className="editor-input" value={option} placeholder={`Option ${optionIndex + 1}`} aria-label={`Dropdown ${index + 1} option ${optionIndex + 1}`} onChange={event => setBlank(index, { options: replaceAt(blank.options, optionIndex, event.target.value) })} />
+                <input className="editor-input" id={`editor-blank-${index}-option-${optionIndex}`} aria-invalid={Boolean(errors[`${path}.options`])} value={option} placeholder={`Option ${optionIndex + 1}`} aria-label={`Dropdown ${index + 1} option ${optionIndex + 1}`} onChange={event => setBlank(index, { options: replaceAt(blank.options, optionIndex, event.target.value) })} />
                 <RemoveButton
                   label="Remove option"
                   onClick={() => setBlank(index, { options: removeAt(blank.options, optionIndex), answerIndex: shiftAnswer(blank.answerIndex, optionIndex) })}
@@ -70,6 +69,6 @@ export default function DropdownEditor({ draft, update, errors }) {
         );
       })}
       {layout === 'rows' && <AddButton onClick={() => addBlank()}>Dropdown</AddButton>}
-    </fieldset>
+    </div>
   );
 }

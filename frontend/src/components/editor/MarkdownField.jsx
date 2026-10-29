@@ -4,7 +4,7 @@ import { insertAt } from '../../listOps.js';
 import RichText from '../RichText.jsx';
 import { Field } from './FormBits.jsx';
 
-export default function MarkdownField({ label, hint, value, onChange, error, isRequired = false, rows = 5, placeholder = '' }) {
+export default function MarkdownField({ id, label, hint, value, onChange, error, isRequired = false, rows = 5, placeholder = '' }) {
   const textarea = useRef(null);
   const fileInput = useRef(null);
   const [mode, setMode] = useState('write');
@@ -56,7 +56,7 @@ export default function MarkdownField({ label, hint, value, onChange, error, isR
   }
 
   return (
-    <Field label={label} hint={hint} error={error ?? uploadError} isRequired={isRequired}>
+    <Field id={id} label={label} hint={hint} error={error ?? uploadError} isRequired={isRequired}>
       {control => <div
         className={`markdown-field ${isDropTarget ? 'is-drop-target' : ''}`}
         onDragOver={event => { if ([...event.dataTransfer.types].includes('Files')) { event.preventDefault(); setIsDropTarget(true); } }}

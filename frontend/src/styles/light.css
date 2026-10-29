@@ -43,7 +43,7 @@
 [data-theme='light'] .export-group legend::before,
 [data-theme='light'] .section-title::before,
 [data-theme='light'] .editor-intro::before,
-[data-theme='light'] .editor-section legend::before,
+[data-theme='light'] .section-card-title::before,
 [data-theme='light'] .hint::before,
 [data-theme='light'] .explanation h3::before,
 [data-theme='light'] .drop-placeholder::before,
@@ -62,12 +62,12 @@
 [data-theme='light'] .hero p { font-size: 1.05rem; }
 [data-theme='light'] .section-title { font: 700 1.35rem var(--font); letter-spacing: -0.02em; }
 [data-theme='light'] .panel-title { font: 650 1.02rem var(--font); letter-spacing: -0.01em; }
-[data-theme='light'] .editor-section legend { float: left; width: 100%; margin: 0; padding: 0; font: 650 1.05rem var(--font); }
+[data-theme='light'] .section-card-title { font: 650 1.05rem var(--font); }
 [data-theme='light'] .editor-label, [data-theme='light'] .filter-group legend { font-weight: 550; font-size: 0.82rem; }
 [data-theme='light'] h3 { font-weight: 600; font-size: 0.85rem; }
 
 /* Surfaces: rounded, soft shadows. */
-[data-theme='light'] :is(.card, .exam-panel, .question-card, .editor-section, .toolbar, .login-form, .exam-search input) {
+[data-theme='light'] :is(.card, .exam-panel, .question-card, .section-card, .editor-rail, .toolbar, .login-form, .exam-search input) {
   border-color: transparent; box-shadow: var(--shadow-soft);
 }
 [data-theme='light'] .card::before { content: none; }

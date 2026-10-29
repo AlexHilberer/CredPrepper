@@ -9,7 +9,7 @@ describe('isCacheable', () => {
   });
 
   it('leaves user-specific, admin and fast-changing reads alone', () => {
-    for (const path of ['/api/auth/me/', '/api/auth/config/', '/api/review/?kind=problems', '/api/admin/stats/', '/api/users/', '/api/exams/az-900/exports/', '/api/exams/az-900/progress/?size=5', '/api/exams/az-900/attempts/', '/api/exams/az-900/areas/', '/api/questions/az-900.1/']) {
+    for (const path of ['/api/auth/me/', '/api/auth/config/', '/api/review/?kind=problems', '/api/admin/stats/', '/api/users/', '/api/exams/az-900/exports/', '/api/exams/az-900/progress/?size=5', '/api/exams/az-900/attempts/', '/api/exams/az-900/areas/', '/api/questions/az-900.1/', '/api/exams/az-900/questions/similar/']) {
       expect(isCacheable(path), path).toBe(false);
     }
   });
@@ -32,6 +32,8 @@ describe('invalidates', () => {
     expect(invalidates('/api/exams/az-900/attempts/', 'POST')).toBe(false);
     expect(invalidates('/api/exams/az-900/exam/', 'POST')).toBe(false);
     expect(invalidates('/api/exams/az-900/exports/', 'POST')).toBe(false);
+    expect(invalidates('/api/exams/az-900/questions/similar/', 'POST')).toBe(false);
+    expect(invalidates('/api/exams/az-900/questions/', 'POST')).toBe(true);
     expect(invalidates('/api/auth/preferences/', 'PATCH')).toBe(false);
   });
 });

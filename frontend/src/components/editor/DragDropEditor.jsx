@@ -30,14 +30,13 @@ export default function DragDropEditor({ draft, update, errors }) {
   }
 
   return (
-    <fieldset className="editor-section">
-      <legend>Drag &amp; drop</legend>
+    <div className="editor-group" role="group" aria-label="Drag and drop">
       <p className="hint">Items are what the user drags; targets are where they drop them.</p>
       <div className="editor-subsection">
         <span className="editor-label">Items <span className="required">*</span></span>
         {items.map((item, index) => (
           <div key={index} className="editor-row">
-            <input className="editor-input" value={item} placeholder={`Item ${index + 1}`} aria-label={`Item ${index + 1}`} onChange={event => setDragDrop({ items: replaceAt(items, index, event.target.value) })} />
+            <input className="editor-input" id={`editor-item-${index}`} aria-invalid={Boolean(errors['payload.items'])} value={item} placeholder={`Item ${index + 1}`} aria-label={`Item ${index + 1}`} onChange={event => setDragDrop({ items: replaceAt(items, index, event.target.value) })} />
             <RemoveButton label="Remove item" onClick={() => removeItem(index)} isDisabled={items.length <= 2} />
           </div>
         ))}
@@ -55,13 +54,13 @@ export default function DragDropEditor({ draft, update, errors }) {
           <div key={slot.id} className="editor-card">
             <div className="editor-card-header">
               {layout === 'rows'
-                ? <input className="editor-input" value={slot.label} placeholder="Target label" aria-label={`Target ${index + 1} label`} onChange={event => setSlot(index, { label: event.target.value })} />
+                ? <input className="editor-input" id={`editor-slot-${index}-label`} aria-invalid={Boolean(errors[`${path}.label`] ?? errors[`${path}.id`])} value={slot.label} placeholder="Target label" aria-label={`Target ${index + 1} label`} onChange={event => setSlot(index, { label: event.target.value })} />
                 : <code className="placeholder-id">{`{{${slot.id}}}`}</code>}
               <RemoveButton label="Remove target" onClick={() => setDragDrop({ slots: removeAt(slots, index), template: removePlaceholder(template, slot.id) })} isDisabled={slots.length <= 1} />
             </div>
             <div className="editor-row">
               <span className="hint">Correct item</span>
-              <select value={slot.answerIndex ?? ''} onChange={event => setSlot(index, { answerIndex: event.target.value === '' ? null : Number(event.target.value) })} aria-label={`Target ${index + 1} correct item`}>
+              <select id={`editor-slot-${index}-answer`} aria-invalid={Boolean(errors[`${path}.answer`])} value={slot.answerIndex ?? ''} onChange={event => setSlot(index, { answerIndex: event.target.value === '' ? null : Number(event.target.value) })} aria-label={`Target ${index + 1} correct item`}>
                 <option value="">Choose…</option>
                 {items.map((item, itemIndex) => <option key={itemIndex} value={itemIndex}>{item || `Item ${itemIndex + 1}`}</option>)}
               </select>
@@ -72,6 +71,6 @@ export default function DragDropEditor({ draft, update, errors }) {
       })}
       {layout === 'rows' && <AddButton onClick={() => addSlot()}>Target</AddButton>}
       <FieldError message={errors['payload.slots']} />
-    </fieldset>
+    </div>
   );
 }

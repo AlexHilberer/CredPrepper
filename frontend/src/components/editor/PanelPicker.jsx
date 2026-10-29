@@ -9,7 +9,7 @@ const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 export default function PanelPicker({ draft, update, panels, errors }) {
   const setNewPanel = patch => update({ newPanel: { ...draft.newPanel, ...patch } });
   return (
-    <fieldset className="editor-section">
+    <div className="editor-group">
       <Segmented
         label="Case study or scenario"
         options={Object.entries(MODES).map(([mode, label]) => ({ value: mode, label, isDisabled: mode === 'existing' && panels.length === 0 }))}
@@ -17,7 +17,7 @@ export default function PanelPicker({ draft, update, panels, errors }) {
         onChange={panelMode => update({ panelMode })}
       />
       {draft.panelMode === 'existing' && (
-        <Field label="Pick one" error={errors.panel_id} isRequired>
+        <Field id="editor-panel-id" label="Pick one" error={errors.panel_id} isRequired>
           {control => (
             <select {...control} value={draft.panelId} onChange={event => update({ panelId: event.target.value })}>
               <option value="">Choose…</option>
@@ -39,12 +39,12 @@ export default function PanelPicker({ draft, update, panels, errors }) {
               </select>
             )}
           </Field>
-          <Field label="Title" error={errors['new_panel.title']} isRequired>
+          <Field id="editor-panel-title" label="Title" error={errors['new_panel.title']} isRequired>
             {control => <input {...control} className="editor-input" value={draft.newPanel.title} onChange={event => setNewPanel({ title: event.target.value })} />}
           </Field>
-          <MarkdownField label="Text" value={draft.newPanel.markdown} onChange={markdown => setNewPanel({ markdown })} error={errors['new_panel.markdown']} rows={8} isRequired />
+          <MarkdownField id="editor-panel-text" label="Text" value={draft.newPanel.markdown} onChange={markdown => setNewPanel({ markdown })} error={errors['new_panel.markdown']} rows={8} isRequired />
         </>
       )}
-    </fieldset>
+    </div>
   );
 }
