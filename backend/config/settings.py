@@ -75,3 +75,9 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": "exams.accounts.Anonymous",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
+
+FOUNDRY_ENDPOINT = os.environ.get("FOUNDRY_ENDPOINT", "")
+FOUNDRY_API_KEY = os.environ.get("FOUNDRY_API_KEY", "")
+FOUNDRY_EMBEDDINGS_DEPLOYMENT = os.environ.get("FOUNDRY_EMBEDDINGS_DEPLOYMENT", "")
+SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", "0.85"))
+SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", "0.93"))

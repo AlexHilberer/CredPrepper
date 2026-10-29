@@ -1,6 +1,7 @@
 from rest_framework.exceptions import NotFound, ValidationError
 
 from .inputs import parse_int
+from . import embeddings
 from .store import catalog, files, flags, lifecycle, progress, questions
 
 KINDS = ("question", "exam", "provider")
@@ -86,6 +87,7 @@ def purge(kind, item_id):
         for name in questions.uploaded_images(question) - questions.uploaded_images_of_exam(question.exam, except_number=question.number):
             files.delete("uploads", name)
         questions.delete_question(question.exam, question.number)
+        embeddings.remove_question(question.exam, question.number)
         progress.forget_question(question.exam, question.number)
         flags.delete_for_question(question.exam, question.number)
         lifecycle.recount(question.exam)

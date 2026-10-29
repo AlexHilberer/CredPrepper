@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 
+from . import embeddings
 from .store import catalog, files, lifecycle, panels as panel_store, questions
 from .store.records import STATUS_VERIFIED, Exam, Panel, Provider, Question
 
@@ -146,4 +147,5 @@ def import_exam(exam_file, with_images=True):
     exam.source_hash = fingerprint
     catalog.save_exam(exam)
     lifecycle.recount(exam.slug)
+    embeddings.refresh_exam(exam.slug)
     return exam, len(records)
