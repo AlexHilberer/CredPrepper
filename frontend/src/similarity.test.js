@@ -7,7 +7,7 @@ const draft = { ...emptyDraft(), stem: 'Which service stores blobs?', areaId: '3
 describe('similarityBody', () => {
   it('carries type, stem, answer text and payload', () => {
     const body = similarityBody(draft, 7);
-    expect(Object.keys(body).sort()).toEqual(['answer_text', 'exclude_number', 'payload', 'stem', 'type']);
+    expect(Object.keys(body).sort()).toEqual(['answer_text', 'exclude_number', 'panel_id', 'payload', 'stem', 'type']);
     expect(body.stem).toBe('Which service stores blobs?');
     expect(body.payload.choices).toHaveLength(4);
   });
@@ -17,9 +17,26 @@ describe('similarityBody', () => {
   });
 });
 
+describe('similarity within a case study or scenario', () => {
+  it('sends the chosen existing panel, or nothing for standalone and new panels', () => {
+    expect(similarityBody({ ...draft, panelMode: 'existing', panelId: 'abc123' }).panel_id).toBe('abc123');
+    expect(similarityBody({ ...draft, panelMode: 'none', panelId: 'abc123' }).panel_id).toBe('');
+    expect(similarityBody({ ...draft, panelMode: 'new', panelId: '' }).panel_id).toBe('');
+  });
+
+  it('searches again when the panel changes and not at all for a panel that is still being written', () => {
+    const a = similarityKey(similarityBody({ ...draft, panelMode: 'existing', panelId: 'a' }));
+    const b = similarityKey(similarityBody({ ...draft, panelMode: 'existing', panelId: 'b' }));
+    expect(a).not.toBe(b);
+    const longStem = { ...draft, stem: 'A question that is long enough to be searched for' };
+    expect(isSearchable(similarityBody(longStem), longStem)).toBe(true);
+    expect(isSearchable(similarityBody({ ...longStem, panelMode: 'new' }), { ...longStem, panelMode: 'new' })).toBe(false);
+  });
+});
+
 describe('similarityKey', () => {
-  it('ignores area, explanation and panel edits', () => {
-    const other = { ...draft, areaId: '9', explanation: 'else', panelMode: 'existing', panelId: '4' };
+  it('ignores area, explanation and the text of a new panel', () => {
+    const other = { ...draft, areaId: '9', explanation: 'else', panelMode: 'new', newPanel: { kind: 'scenario', title: 'x', markdown: 'y' } };
     expect(similarityKey(similarityBody(other))).toBe(similarityKey(similarityBody(draft)));
   });
 

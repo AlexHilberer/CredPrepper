@@ -11,7 +11,7 @@ export default function useSimilarQuestions(examSlug, draft, excludeNumber) {
   const [state, dispatch] = useReducer(similarReducer, INITIAL_SIMILAR_STATE);
   const latest = useRef(createLatest());
   const body = similarityBody(draft, excludeNumber);
-  const canSearch = isSearchable(body);
+  const canSearch = isSearchable(body, draft);
   const debouncedKey = useDebouncedValue(similarityKey(body), SEARCH_DELAY_MS);
 
   useEffect(() => {

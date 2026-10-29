@@ -103,13 +103,13 @@ def remove_exam(exam_slug):
     store.delete_partition(exam_slug)
 
 
-def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude_number=None):
-    """[(score, number)] of the exam's questions most like this text, best first; raises EmbeddingUnavailable."""
+def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude_number=None, panel_id=""):
+    """[(score, number)] of the questions most like this text, best first; only within the same case study or scenario (or among standalone questions); raises EmbeddingUnavailable."""
     text = similarity_text(question_type, stem, answer_text, payload or {})
     if len(text) < MIN_QUERY_CHARS:
         return []
     query = unit_vectors([text])[0]
-    shown = {row["number"] for row in questions.scan(exam_slug, retired="show") if row["number"] != exclude_number}
+    shown = {row["number"] for row in questions.scan(exam_slug, retired="show") if row["number"] != exclude_number and (row["panel_id"] or "") == panel_id}
     scored = []
     for number, (vector, _) in store.load_exam_vectors(exam_slug).items():
         if number in shown and len(vector) == len(query):

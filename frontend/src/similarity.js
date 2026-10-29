@@ -7,13 +7,15 @@ export const INITIAL_SIMILAR_STATE = { status: 'idle', results: [], thresholds: 
 /** The request for the similar-question search; an edit passes its own number so it does not match itself. */
 export function similarityBody(draft, excludeNumber) {
   const { type, stem, answer_text, payload } = draftToSubmission(draft);
-  return { type, stem, answer_text, payload, ...(excludeNumber ? { exclude_number: excludeNumber } : {}) };
+  const panelId = draft.panelMode === 'existing' ? String(draft.panelId ?? '') : '';
+  return { type, stem, answer_text, payload, panel_id: panelId, ...(excludeNumber ? { exclude_number: excludeNumber } : {}) };
 }
 
 /** Only the text that matters, so edits to area, explanation or panel do not search again. */
-export const similarityKey = ({ type, stem, answer_text, payload }) => JSON.stringify([type, stem, answer_text, payload]);
+export const similarityKey = ({ type, stem, answer_text, payload, panel_id }) => JSON.stringify([type, stem, answer_text, payload, panel_id]);
 
-export const isSearchable = body => body.stem.trim().length >= MIN_STEM_LENGTH;
+/** A question in a case study or scenario that is still being written has nothing to be compared with. */
+export const isSearchable = (body, draft) => body.stem.trim().length >= MIN_STEM_LENGTH && draft?.panelMode !== 'new';
 
 export const matchBand = (score, thresholds) => (score >= thresholds.strong_threshold ? 'strong' : 'similar');
 

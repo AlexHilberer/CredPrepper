@@ -28,6 +28,8 @@ def check_draft(data):
         errors["payload"] = "Send a JSON object."
     if data.get("exclude_number") is not None and not is_whole(data["exclude_number"]):
         errors["exclude_number"] = "Send a whole number."
+    if not isinstance(data.get("panel_id", ""), str):
+        errors["panel_id"] = "Send the id of the case study or scenario, or leave it empty."
     if errors:
         raise ValidationError(errors)
 
@@ -43,7 +45,7 @@ class SimilarQuestions(APIView):
         if not envelope["enabled"]:
             return Response(envelope)
         try:
-            found = embeddings.search(exam.slug, data["type"], data["stem"], data.get("answer_text", ""), data.get("payload", {}), data.get("exclude_number"))
+            found = embeddings.search(exam.slug, data["type"], data["stem"], data.get("answer_text", ""), data.get("payload", {}), data.get("exclude_number"), data.get("panel_id", ""))
         except EmbeddingUnavailable as error:
             raise TemporarilyUnavailable("The duplicate check is not available right now.") from error
         full = questions.fetch((exam.slug, number) for _, number in found)

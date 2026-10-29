@@ -78,6 +78,15 @@ class EmbeddingStoreTests(StorageTestCase):
         self.change_question("demo", 3, retired=True)
         self.assertEqual(sorted(number for _, number in self.search(exclude_number=1)), [3, 4])
 
+    def test_a_standalone_draft_only_meets_standalone_questions_and_a_panel_draft_only_its_own_panel(self):
+        self.add(1)
+        self.add(2, panel_id="panel-a", panel_kind="scenario")
+        self.add(3, panel_id="panel-b", panel_kind="scenario")
+        self.refresh(1, 2, 3)
+        self.assertEqual([number for _, number in self.search()], [1])
+        self.assertEqual([number for _, number in self.search(panel_id="panel-a")], [2])
+        self.assertEqual([number for _, number in self.search(panel_id="panel-c")], [])
+
     def test_short_text_returns_nothing_without_a_call(self):
         with mock.patch("exams.embeddings.embed_texts") as embed:
             self.assertEqual(embeddings.search("demo", "multiple_choice", "Too short", "", {}), [])
@@ -251,7 +260,7 @@ class SimilarApiTests(StorageTestCase):
         self.import_fixtures()
         self.login(self.make_user("tester"))
         self.first = questions.get_question("demo-100", 1)
-        self.change_question("demo-100", 1, stem=STEM, type="multiple_choice", payload=PAYLOAD)
+        self.change_question("demo-100", 1, stem=STEM, type="multiple_choice", payload=PAYLOAD, panel_id="", panel_kind="")
         embeddings.refresh_question(questions.get_question("demo-100", 1))
 
     def post(self, **body):
@@ -265,6 +274,11 @@ class SimilarApiTests(StorageTestCase):
         self.assertEqual((card["question"]["number"], card["question"]["stem"]), (1, STEM))
         self.assertEqual(set(card["question"]["payload"]), {"choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse"})
         self.assertIn("retired", card["question"])
+
+    def test_the_panel_id_must_be_text_and_scopes_the_search(self):
+        self.assertEqual(self.post(panel_id=["x"]).status_code, 400)
+        self.assertEqual(self.post(panel_id="some-panel").json()["results"], [])
+        self.assertEqual(len(self.post(panel_id="").json()["results"]), 1)
 
     def test_the_question_being_edited_can_be_excluded_and_retired_ones_show(self):
         self.assertEqual(self.post(exclude_number=1).json()["results"], [])
