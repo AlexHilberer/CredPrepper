@@ -4,7 +4,7 @@ import math
 from django.conf import settings
 
 from .foundry import EmbeddingUnavailable, embed_texts, is_enabled, model_name
-from .similarity_text import similarity_text, text_hash
+from .similarity_text import has_answers, similarity_text, stem_text, text_hash
 from .store import embeddings as store, questions
 
 logger = logging.getLogger(__name__)
@@ -29,11 +29,17 @@ def text_of_question(question):
     return similarity_text(question.type, question.stem, question.answer_text, question.payload)
 
 
+def digest_of(question):
+    """Changes with the stem or the answers (or the model), which decides whether a stored vector is still current."""
+    return text_hash(f"{text_of_question(question)}\x00{stem_text(question.stem)}", model_name())
+
+
 def refresh_batch(items):
-    """Embed (question, text, hash) items in one call and store them; raises EmbeddingUnavailable."""
-    vectors = unit_vectors([text for _, text, _ in items])
-    for (question, _, digest), vector in zip(items, vectors):
-        store.save_row(question.exam, question.number, vector, digest, model_name())
+    """Embed (question, text, stem, hash) items, each as full text and as stem alone, in one call; raises EmbeddingUnavailable."""
+    vectors = unit_vectors([text for _, text, _, _ in items] + [stem for _, _, stem, _ in items])
+    full, stems = vectors[:len(items)], vectors[len(items):]
+    for (question, _, _, digest), vector, stem_vector in zip(items, full, stems):
+        store.save_row(question.exam, question.number, vector, stem_vector, digest, model_name())
 
 
 def refresh_question(question):
@@ -42,11 +48,11 @@ def refresh_question(question):
         return
     try:
         text = text_of_question(question)
-        digest = text_hash(text, model_name())
+        digest = digest_of(question)
         stored = store.get_row(question.exam, question.number)
         if text and (stored is None or stored["text_hash"] != digest):
             try:
-                refresh_batch([(question, text, digest)])
+                refresh_batch([(question, text, stem_text(question.stem), digest)])
             except Exception:
                 store.delete_row(question.exam, question.number)
                 raise
@@ -64,13 +70,13 @@ def coverage(exam_slug):
         full = questions.fetch((exam_slug, row["number"]) for row in rows[start:start + BATCH])
         for question in full.values():
             text = text_of_question(question)
-            digest = text_hash(text, model_name())
-            if question.number in stored and stored[question.number][1] == digest:
+            digest = digest_of(question)
+            if question.number in stored and stored[question.number][2] == digest:
                 counts["current"] += 1
                 continue
             counts["stale" if question.number in stored else "missing"] += 1
             if text:
-                pending.append((question, text, digest))
+                pending.append((question, text, stem_text(question.stem), digest))
     return counts, pending
 
 
@@ -103,17 +109,27 @@ def remove_exam(exam_slug):
     store.delete_partition(exam_slug)
 
 
+def dot(first, second):
+    return sum(a * b for a, b in zip(first, second)) if len(first) == len(second) else 0.0
+
+
 def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude_number=None, panel_id=""):
-    """[(score, number)] of the questions most like this text, best first; only within the same case study or scenario (or among standalone questions); raises EmbeddingUnavailable."""
-    text = similarity_text(question_type, stem, answer_text, payload or {})
-    if len(text) < MIN_QUERY_CHARS:
+    """[(score, number)] of the questions most like this draft, best first; only within the same case study or scenario (or among standalone ones); raises EmbeddingUnavailable.
+
+    With answers written the full texts are compared as well as the stems; with only a stem, stems alone, so a question is found while it is being typed."""
+    payload = payload or {}
+    stem_clean = stem_text(stem)
+    if len(stem_clean) < MIN_QUERY_CHARS:
         return []
-    query = unit_vectors([text])[0]
+    with_answers = has_answers(question_type, stem, answer_text, payload)
+    texts = [similarity_text(question_type, stem, answer_text, payload), stem_clean] if with_answers else [stem_clean]
+    query = unit_vectors(texts)
+    query_full, query_stem = (query[0], query[1]) if with_answers else (None, query[0])
     shown = {row["number"] for row in questions.scan(exam_slug, retired="show") if row["number"] != exclude_number and (row["panel_id"] or "") == panel_id}
     scored = []
-    for number, (vector, _) in store.load_exam_vectors(exam_slug).items():
-        if number in shown and len(vector) == len(query):
-            score = sum(a * b for a, b in zip(query, vector))
+    for number, (vector, stem_vector, _) in store.load_exam_vectors(exam_slug).items():
+        if number in shown:
+            score = max(dot(query_stem, stem_vector), dot(query_full, vector) if query_full else 0.0)
             if score >= settings.SIMILARITY_THRESHOLD:
                 scored.append((score, number))
     return sorted(scored, reverse=True)[:MAX_RESULTS]

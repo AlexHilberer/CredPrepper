@@ -28,11 +28,11 @@ def clean(text):
     return " ".join(NON_WORD.sub(" ", text).lower().split())
 
 
-def similarity_text(question_type, stem, answer_text, payload):
-    """The cleaned text two questions are compared by: stem and answers, never the explanation or case study."""
+def similarity_parts(question_type, stem, answer_text, payload):
+    """The raw pieces a question is compared by (the stem first), never the explanation or case study."""
     payload = full_payload(payload if isinstance(payload, dict) else {})
     blanks = dicts_of(payload["blanks"])
-    parts = [
+    return [
         text_of(stem),
         *sorted(text_of(item.get("text")) for item in dicts_of(payload["choices"])),
         *sorted(text_of(item.get("text")) for item in dicts_of(payload["statements"])),
@@ -43,7 +43,20 @@ def similarity_text(question_type, stem, answer_text, payload):
         text_of(payload["template"]),
         text_of(answer_text) if question_type == "answer_reveal" else "",
     ]
-    return clean("\n".join(parts))[:MAX_CHARS]
+
+
+def similarity_text(question_type, stem, answer_text, payload):
+    """The cleaned text two questions are compared by: stem and answers."""
+    return clean("\n".join(similarity_parts(question_type, stem, answer_text, payload)))[:MAX_CHARS]
+
+
+def stem_text(stem):
+    """The cleaned question text alone, to match a draft whose answers are not written yet."""
+    return clean(text_of(stem))[:MAX_CHARS]
+
+
+def has_answers(question_type, stem, answer_text, payload):
+    return any(clean(part) for part in similarity_parts(question_type, stem, answer_text, payload)[1:])
 
 
 def text_hash(text, model):

@@ -8,7 +8,7 @@ from django.test import override_settings
 from exams import embeddings
 from exams.foundry import EmbeddingUnavailable
 from exams.question_edits import apply_edits
-from exams.similarity_text import similarity_text, text_hash
+from exams.similarity_text import similarity_text, stem_text, text_hash
 from exams.store import embeddings as store, lifecycle, questions
 
 from .support import StorageTestCase
@@ -20,7 +20,7 @@ SUBMISSION = {"type": "multiple_choice", "area_id": 0, "stem": STEM, "explanatio
 
 
 def digest(question):
-    return text_hash(embeddings.text_of_question(question), "fake")
+    return embeddings.digest_of(question)
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -86,6 +86,21 @@ class EmbeddingStoreTests(StorageTestCase):
         self.assertEqual([number for _, number in self.search()], [1])
         self.assertEqual([number for _, number in self.search(panel_id="panel-a")], [2])
         self.assertEqual([number for _, number in self.search(panel_id="panel-c")], [])
+
+    def test_a_draft_with_only_a_stem_finds_a_stored_question_with_answers(self):
+        self.add(1)
+        self.add(2, OTHER)
+        self.refresh(1, 2)
+        found = embeddings.search("demo", "multiple_choice", STEM, "", {})
+        self.assertEqual([number for _, number in found], [1])
+        self.assertGreater(found[0][0], 0.99)
+
+    def test_a_draft_with_other_answers_but_the_same_stem_still_matches(self):
+        self.add(1)
+        self.refresh(1)
+        other_answers = {"choices": [{"label": "A", "text": "Pizza"}, {"label": "B", "text": "Pasta"}], "answers": ["A"]}
+        found = embeddings.search("demo", "multiple_choice", STEM, "", other_answers)
+        self.assertEqual([number for _, number in found], [1])
 
     def test_short_text_returns_nothing_without_a_call(self):
         with mock.patch("exams.embeddings.embed_texts") as embed:
@@ -200,7 +215,7 @@ class EveryPathEmbedsTests(StorageTestCase):
 
     def assert_current(self, exam, number, model="fake"):
         question = questions.get_question(exam, number)
-        self.assertEqual(store.get_row(exam, number), {"text_hash": text_hash(embeddings.text_of_question(question), model), "model": model})
+        self.assertEqual(store.get_row(exam, number), {"text_hash": embeddings.digest_of(question), "model": model})
 
     def post(self, body):
         return self.client.post("/api/exams/demo-100/questions/", {**body, "area_id": self.area_id("Compute")}, content_type="application/json")
@@ -211,7 +226,7 @@ class EveryPathEmbedsTests(StorageTestCase):
             self.assert_current("demo-100", created)
             self.assertEqual(self.client.patch(f"/api/questions/demo-100.{created}/", {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER}, content_type="application/json").status_code, 200)
             self.assert_current("demo-100", created)
-            self.assertEqual(store.get_row("demo-100", created)["text_hash"], text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD), "fake"))
+            self.assertEqual(store.get_row("demo-100", created)["text_hash"], text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD) + "\x00" + stem_text(OTHER), "fake"))
             apply_edits([{"exam": "demo-100", "number": 3, "set": {"type": "multiple_choice", "stem": "A converted reveal question about storage accounts", "payload": PAYLOAD}}])
             self.assert_current("demo-100", 3)
 
