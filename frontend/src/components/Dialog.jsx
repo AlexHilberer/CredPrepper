@@ -12,7 +12,7 @@ function setPageInert(isInert) {
 }
 
 /** Modal shell; children render the `.dialog-body` and `.dialog-footer`. Focus moves in, stays in, and returns on close. */
-export default function Dialog({ title, onClose, isBusy = false, children }) {
+export default function Dialog({ title, onClose, isBusy = false, className = '', children }) {
   const titleId = useId();
   const dialog = useRef(null);
   const latest = useRef({ onClose, isBusy });
@@ -49,7 +49,7 @@ export default function Dialog({ title, onClose, isBusy = false, children }) {
   }
 
   return createPortal(
-    <div className="dialog-backdrop" onMouseDown={event => event.target === event.currentTarget && !isBusy && onClose()}>
+    <div className={`dialog-backdrop ${className}`} onMouseDown={event => event.target === event.currentTarget && !isBusy && onClose()}>
       <section className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialog} onKeyDown={keepFocusInside}>
         <header className="dialog-header">
           <h2 id={titleId} className="panel-title">{title}</h2>

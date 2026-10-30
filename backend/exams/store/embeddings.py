@@ -1,0 +1,43 @@
+from array import array
+
+from azure.core.exceptions import ResourceNotFoundError
+
+from .clients import table
+from .questions import row_key
+from .records import now_iso
+from .tables import delete_partition as delete_table_partition, delete_row as delete_table_row
+
+EMBEDDINGS = "embeddings"
+
+
+def get_row(exam_slug, number):
+    try:
+        entity = table(EMBEDDINGS).get_entity(exam_slug, row_key(number), select=["text_hash", "model"])
+    except ResourceNotFoundError:
+        return None
+    return {"text_hash": entity["text_hash"], "model": entity["model"]}
+
+
+def save_row(exam_slug, number, vector, text_hash, model):
+    table(EMBEDDINGS).upsert_entity({
+        "PartitionKey": exam_slug, "RowKey": row_key(number), "vec": array("f", vector).tobytes(),
+        "text_hash": text_hash, "model": model, "updated_at": now_iso(),
+    }, mode="replace")
+
+
+def load_exam_vectors(exam_slug):
+    """{question number: (vector, text hash)} for one exam."""
+    found = {}
+    for entity in table(EMBEDDINGS).query_entities("PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey", "vec", "text_hash"]):
+        vector = array("f")
+        vector.frombytes(bytes(entity["vec"]))
+        found[int(entity["RowKey"])] = (vector, entity["text_hash"])
+    return found
+
+
+def delete_row(exam_slug, number):
+    delete_table_row(EMBEDDINGS, exam_slug, row_key(number))
+
+
+def delete_partition(exam_slug):
+    delete_table_partition(EMBEDDINGS, exam_slug)

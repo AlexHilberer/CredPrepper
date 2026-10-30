@@ -1,4 +1,4 @@
-from . import attempts, files, flags, progress, questions
+from . import attempts, embeddings, files, flags, progress, questions
 from .catalog import EXAM_PARTITION, EXAMS, PROVIDER_PARTITION, PROVIDERS, get_exam, get_provider, list_exams, save_exam, save_provider
 from .exports import EXPORTS
 from .panels import PANELS
@@ -71,6 +71,7 @@ def delete_exam(slug):
     progress.delete_for_exam(slug)
     delete_partition(attempts.ATTEMPTS, slug)
     delete_partition(flags.FLAGS, slug)
+    embeddings.delete_partition(slug)
     for user in list_users():
         if slug in user.maintained_exams:
             update_user(user.id, lambda stored: setattr(stored, "maintained_exams", [item for item in stored.maintained_exams if item != slug]))

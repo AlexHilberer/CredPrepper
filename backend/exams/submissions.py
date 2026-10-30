@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from . import embeddings
 from .exceptions import TemporarilyUnavailable
 from .store import lifecycle, panels as panel_store, questions
 from .store.records import STATUS_UNVERIFIED, STATUS_VERIFIED, Panel, Question, now_iso
@@ -53,6 +54,7 @@ def create_submission(exam, cleaned, user):
 
     question = save_with_panel(cleaned, exam, user, save)
     lifecycle.recount(exam.slug)
+    embeddings.refresh_question(question)
     return question
 
 
@@ -64,6 +66,7 @@ def update_submission(question, exam, cleaned, user):
 
     save_with_panel(cleaned, exam, user, save)
     lifecycle.recount(exam.slug)
+    embeddings.refresh_question(question)
     return question
 
 

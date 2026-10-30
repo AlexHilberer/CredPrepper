@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from . import embeddings
 from .problems import accepted_ids, problems_of, question_row
 from .question_validation import VALIDATORS, Errors
 from .store import catalog, lifecycle, questions
@@ -106,8 +107,11 @@ def apply_edits(entries, write=lambda text: None):
             counts["skipped"] += 1
             write(f"skipped {entry['exam']}.{entry['number']}: not found or deleted")
             continue
-        if apply_entry(entry, exam, question):
+        changed = apply_entry(entry, exam, question)
+        if changed:
             questions.save_question(question)
+            if "content" in changed:
+                embeddings.refresh_question(question)
             touched.add(exam.slug)
             counts["changed"] += 1
         else:

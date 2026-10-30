@@ -162,6 +162,12 @@ resource "azurerm_container_app_job" "importer" {
     key_vault_secret_id = azurerm_key_vault_secret.secrets["django-secret-key"].versionless_id
   }
 
+  secret {
+    name                = "foundry-api-key"
+    identity            = azurerm_user_assigned_identity.jobs.id
+    key_vault_secret_id = azurerm_key_vault_secret.secrets["foundry-api-key"].versionless_id
+  }
+
   manual_trigger_config {
     parallelism              = 1
     replica_completion_count = 1
@@ -185,6 +191,18 @@ resource "azurerm_container_app_job" "importer" {
       env {
         name        = "DJANGO_SECRET_KEY"
         secret_name = "django-secret-key"
+      }
+      env {
+        name        = "FOUNDRY_API_KEY"
+        secret_name = "foundry-api-key"
+      }
+      env {
+        name  = "FOUNDRY_ENDPOINT"
+        value = azurerm_cognitive_account.foundry.endpoint
+      }
+      env {
+        name  = "FOUNDRY_EMBEDDINGS_DEPLOYMENT"
+        value = azurerm_cognitive_deployment.embeddings.name
       }
     }
   }

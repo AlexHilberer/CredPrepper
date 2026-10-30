@@ -61,6 +61,7 @@ export const api = {
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
   review: ({ kind, exam, problem, page }) => request(`/api/review/?${new URLSearchParams({ kind, page, page_size: 10, ...(exam ? { exam } : {}), ...(problem ? { problem } : {}) })}`),
+  similarQuestions: (examSlug, body) => request(`/api/exams/${examSlug}/questions/similar/`, { method: 'POST', body }),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   uploadImage: file => {
     const form = new FormData();

@@ -16,7 +16,7 @@ export function TemplateField({ layout, value, onChange, onInsert, insertLabel, 
     ? 'Paste the code, then put the cursor where an answer goes and insert a placeholder.'
     : 'Write the sentence, then put the cursor where an answer goes and insert a placeholder.';
   return (
-    <Field label="Template" hint={hint} error={error} isRequired>
+    <Field id="editor-template" label="Template" hint={hint} error={error} isRequired>
       {control => (
         <>
           <textarea
