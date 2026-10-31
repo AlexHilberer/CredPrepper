@@ -10,3 +10,23 @@ export function moveItem(response, { item, fromSlotId }, toSlotId, isReusable) {
   if (fromSlotId && displaced) next[fromSlotId] = displaced;
   return next;
 }
+
+const sameSelection = (first, second) => first && second && first.item === second.item && (first.fromSlotId ?? null) === (second.fromSlotId ?? null);
+
+/**
+ * Tap-to-place for screens without dragging: the first tap picks an item up, the next tap on a target puts it down.
+ * `tap` is `{ kind: 'item', item, fromSlotId? }`, `{ kind: 'slot', slotId }` or `{ kind: 'pool' }`; returns the new response and selection.
+ */
+export function tapAction(response, selection, tap, isReusable) {
+  const place = slotId => ({ response: moveItem(response, selection, slotId, isReusable), selection: null });
+  if (tap.kind === 'pool') return selection?.fromSlotId ? place(null) : { response, selection: null };
+  if (tap.kind === 'slot') {
+    if (selection) return selection.fromSlotId === tap.slotId ? { response, selection: null } : place(tap.slotId);
+    const item = response[tap.slotId];
+    return item ? { response, selection: { item, fromSlotId: tap.slotId } } : { response, selection };
+  }
+  const picked = { item: tap.item, fromSlotId: tap.fromSlotId ?? null };
+  if (sameSelection(selection, picked)) return { response, selection: null };
+  if (selection && picked.fromSlotId) return place(picked.fromSlotId);
+  return { response, selection: picked };
+}

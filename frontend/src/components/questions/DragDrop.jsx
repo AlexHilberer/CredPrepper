@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import RichText from '../RichText.jsx';
 import Template from './Template.jsx';
-import { moveItem } from '../../dragDrop.js';
+import { moveItem, tapAction } from '../../dragDrop.js';
 
 const POOL = 'pool';
 
@@ -9,9 +9,26 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
   const { items, slots, template, templateMode, reuse } = question.payload;
   const dragged = useRef(null);
   const [hoveredTarget, setHoveredTarget] = useState(null);
+  const [selection, setSelection] = useState(null);
   const usedItems = new Set(Object.values(response));
   const slotsById = Object.fromEntries(slots.map(slot => [slot.id, slot]));
   const rowSlots = [...slots].sort((a, b) => a.index - b.index).filter(slot => !template?.includes(`{{${slot.id}}}`));
+
+  function tap(event) {
+    if (isRevealed) return;
+    const next = tapAction(response, selection, event, reuse);
+    setSelection(next.selection);
+    if (next.response !== response) onChange(next.response);
+  }
+
+  const pressKeys = action => event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      action();
+    } else if (event.key === 'Escape') {
+      setSelection(null);
+    }
+  };
 
   function dragProps(item, fromSlotId) {
     return {
@@ -51,8 +68,9 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
     return (
       <span className="drop-slot-wrapper">
         <span
-          className={`drop-slot ${item ? 'is-filled' : ''} ${hoveredTarget === slot.id ? 'is-hovered' : ''} ${result}`}
+          className={`drop-slot ${item ? 'is-filled' : ''} ${hoveredTarget === slot.id ? 'is-hovered' : ''} ${selection?.fromSlotId === slot.id ? 'is-picked' : ''} ${result}`}
           aria-label={`${slot.label || `Target ${slot.index + 1}`}: ${item || 'empty'}`}
+          {...(isRevealed ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': selection?.fromSlotId === slot.id, onClick: () => tap({ kind: 'slot', slotId: slot.id }), onKeyDown: pressKeys(() => tap({ kind: 'slot', slotId: slot.id })) })}
           {...dropProps(slot.id)}
         >
           {item
@@ -65,20 +83,29 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
   };
 
   return (
-    <div>
-      <div className={`drag-pool ${hoveredTarget === POOL ? 'is-hovered' : ''}`} {...dropProps(null)}>
+    <div className={selection ? 'has-selection' : ''}>
+      <div className={`drag-pool ${hoveredTarget === POOL ? 'is-hovered' : ''}`} {...dropProps(null)} onClick={isRevealed ? undefined : () => tap({ kind: 'pool' })}>
         {items.map((item, index) => {
           const isUsed = !reuse && usedItems.has(item);
+          const isSelected = selection?.item === item && !selection.fromSlotId;
+          const pick = () => tap({ kind: 'item', item });
           return (
-            <span key={index} className={`drag-item ${isUsed ? 'is-used' : ''}`} {...(isUsed ? {} : dragProps(item, null))}>
+            <span
+              key={index}
+              className={`drag-item ${isUsed ? 'is-used' : ''} ${isSelected ? 'is-selected' : ''}`}
+              {...(isUsed ? {} : dragProps(item, null))}
+              {...(isUsed || isRevealed ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': isSelected, onClick: event => { event.stopPropagation(); pick(); }, onKeyDown: pressKeys(pick) })}
+            >
               {item}
             </span>
           );
         })}
       </div>
       {!isRevealed && (
-        <p className="hint">
-          Drag items onto the targets. Drag a placed item back here to remove it.{reuse ? ' Items can be used more than once.' : ''}
+        <p className="hint" aria-live="polite">
+          {selection
+            ? `Selected “${selection.item}”. Tap a target to put it there${selection.fromSlotId ? ', or the item list to take it out' : ''}.`
+            : `Drag items onto the targets, or tap an item and then a target. Tap a placed item to pick it up again.${reuse ? ' Items can be used more than once.' : ''}`}
         </p>
       )}
       {template && <Template template={template} mode={templateMode} renderBlank={id => (slotsById[id] ? renderSlot(slotsById[id]) : `{{${id}}}`)} />}

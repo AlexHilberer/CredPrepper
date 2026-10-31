@@ -101,6 +101,10 @@
 .drag-item[draggable='true']:active { cursor: grabbing; transform: scale(0.98); }
 .drag-item[draggable='false'] { cursor: default; }
 .drag-item.is-used { opacity: 0.35; cursor: default; }
+.drag-item[role='button'], .drop-slot[role='button'] { cursor: pointer; }
+.drag-item.is-selected, .drop-slot.is-picked { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); }
+.has-selection .drop-slot:not(.is-picked) { border-style: dashed; border-color: var(--color-primary); }
+.drag-item[role='button']:focus-visible, .drop-slot[role='button']:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 .drop-slot-wrapper { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
 .drop-slot {
