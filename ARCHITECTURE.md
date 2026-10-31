@@ -57,6 +57,10 @@ Table Storage has no joins, counts or offsets, so a question list scans one exam
 - **Checked-in data files** are applied after every import and by `deploy.sh edits`: `question_edits.json` (reviewed fixes to imported questions) and `exam_info.json` (description with the official skill weighting where published, official exam page, level). Exam info only fills empty fields, so edits made in the app win.
 - **Review**: Unverified questions, problems (no area, reveal-only; acceptable), user flags (retired or wrong answer, answered by maintainers), retired questions. A retired question is inactive, not deleted, and hidden from practice, exam mode, progress and PDFs unless the runner filter shows it.
 
+## Duplicate detection
+
+Every question has a vector of its cleaned text (and one of its stem alone) from the Foundry `embeddings` deployment, kept in the table `embeddings`. When someone writes a question, the editor searches the same exam while they type (stem alone first, full text once answers exist), only within the same case study or scenario or among standalone questions, and shows matches above a threshold, with a stronger band for near-certain duplicates. Vectors are refreshed after saves and imports and never block them; `embed_questions` backfills, `similar_report` helps calibrate the threshold. Search is a dot product in Python over one exam's vectors.
+
 ## Features
 
 - **Practice runner** with filters (area, question type, verified only, retired), paging and progress tracking; **exam mode** (random case study first, spread over areas, scenario last, timer, scenario lock, 70% pass mark, history).

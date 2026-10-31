@@ -52,6 +52,8 @@ Local settings live in `.env` (copy `.env.example`).
 | `AUTH_MODE` | `local`, `entra`, `both` (`swa` is set by the Azure deployment) |
 | `PUBLIC_URL`, `ENTRA_*` | Microsoft sign-in, needed for `entra` and for deployment |
 | `STORAGE_CONNECTION_STRING` | Empty uses Azurite; set to target an Azure storage account |
+| `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT` | Duplicate detection with Azure AI Foundry embeddings; empty turns it off, `FOUNDRY_ENDPOINT=fake` uses a local test embedder |
+| `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93) |
 
 ## Tests
 
