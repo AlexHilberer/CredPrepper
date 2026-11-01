@@ -60,7 +60,7 @@ resource "azurerm_cognitive_deployment" "chat" {
 
   sku {
     name     = "GlobalStandard"
-    capacity = 50 # thousand tokens per minute
+    capacity = 400 # thousand tokens per minute; billed per token, so the limit only decides how fast a bulk import can run
   }
 
   depends_on = [azurerm_cognitive_deployment.embeddings]
