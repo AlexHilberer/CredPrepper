@@ -120,6 +120,19 @@ PDFs are parsed by poppler in an isolated container with time, size, page and me
 - **Ground truth**: we already hold a DP-700 bank. The CertyIQ DP-700 PDF (108 questions) is extracted and compared with that bank through the embedding match: expect nearly all candidates to match an existing question above 0.9; measure recovered question count, option text equality, answer agreement, type agreement, and hotspot conversions that pass the validators. DP-100 has no bank (a "new exam" case), so it is checked by self-consistency (site answer vs votes, validator pass rate, a manual sample of 25).
 - **Harness** `manage.py import_eval <pdf> --exam dp-700` produces a report; it runs again after every prompt or model change. Fixtures for tests are recorded model responses for a handful of pages (text, scan, hotspot, case study, page-straddling question).
 
+
+## 14b. Spike results (2026-11-02, real `gpt-5.5` calls, `low` reasoning effort)
+| Question | Result |
+|---|---|
+| Window size | 3 pages: 63 s, 70K input tokens, missed one question. 6 pages: 24 s, 45K. **10 pages with 1 page overlap: 20 s, 40K, as complete as 6 and better on hotspots (6 pages lost most of one answer).** Decision: about 10 pages. |
+| Reasoning effort | `minimal` is rejected by the model; `none` is not faster. Latency follows output length. Decision: `low`. |
+| Throughput | 130 DP-100 scan pages: 15 windows, 127 s wall at 8 in parallel, 62 questions numbered 6 to 67, no gaps, no unresolved fragments. Extrapolation: the full 899 pages take about 15 minutes. At the old 50K tokens per minute capacity extra parallelism only queued, so the capacity went to 400K. Some later windows still took 60 to 100 s (request-rate throttling suspected): use a pacer and 6 to 8 windows in parallel. |
+| Few-shot prompt | Needed. Examples for case study panels, page-straddling questions, hotspot, drag and drop, statements and community votes fixed the types and the answers. |
+| Stitching | Scans: the deterministic stitcher is enough. Text PDF (CertyIQ): small windows left 7 loose fragments, 10-page windows 2. Panels need a mandatory specific title (one came back as "Case Study", one empty and one with a wrong number), and the occasional ambiguous join goes to a small model call with both fragments. |
+| Figures | Boxes returned by the model crop the exhibit and the answer picture correctly (checked visually); add about 2% padding because the answer crops clip a few pixels. |
+| Converter | 14 hotspot, dropdown and drag-drop items: 13 pass the real validators first time; 1 (an exhibit mixing a free-text field with dropdowns) fails and goes to the repair loop. Against the existing DP-700 bank, 6 of 7 converted answers are identical (the seventh differs in a transcribed email). The model's notes (stem versus exhibit mismatch, partial crop) become the review issue chips. |
+| Source disagreements | CertyIQ and our bank give different answers for some questions (DP-700 #32 and #46 of the dump): the review screen must show both. |
+
 ## 15. Phases (branch `feature/bulk-upload`, one commit per step, `--parallel 4` tests each time)
 0. Docs commit (this file and the example), `.gitignore`, the spike script and its report. **Gate.**
 1. JSON/ZIP path end to end in the backend (adapter, validation report, staging tables, review API, bulk commit, duplicate top-3), with tests. This ships value early and builds the staging and review half.
