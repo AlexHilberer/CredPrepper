@@ -67,11 +67,6 @@ class ImportApiTests(StorageTestCase):
         with mock.patch.object(views, "MAX_UPLOAD_BYTES", 10):
             self.assertEqual(self.upload()[0].status_code, 400)
 
-    def test_a_user_can_have_two_active_imports_at_once(self):
-        self.upload()
-        self.upload()
-        self.assertEqual(self.upload()[0].status_code, 400)
-
     def test_starting_needs_an_exam_or_a_new_one_and_queues_the_job(self):
         _, job_id = self.upload()
         for bad in ({}, {"exam": "nope"}, {"new_exam": {"provider": "microsoft"}}, {"new_exam": {**NEW_EXAM, "provider": "nope"}}, {"new_exam": {**NEW_EXAM, "code": "DP-700"}}):
@@ -185,12 +180,6 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
         self.assertEqual(len(questions.scan("dp-700", retired="show")), 1 + 15)
 
-    def test_a_user_can_keep_ten_imports(self):
-        for number in range(10):
-            imports.create_job(imports.ImportJob(id=f"old{number}", user="ann", status="done"))
-        response = self.upload()[0]
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("delete", response.json()["file"])
 
     def test_a_job_nobody_touched_for_hours_shows_as_failed(self):
         job_id = self.ready("dp-700")

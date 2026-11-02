@@ -14,8 +14,6 @@ from .access import job_data, load_job
 from .processing import WAITING
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-MAX_ACTIVE_JOBS = 2
-MAX_STORED_JOBS = 10
 NEW_EXAM_KEYS = ("provider", "code", "title", "level", "official_url")
 
 
@@ -42,11 +40,6 @@ class ImportList(APIView):
             raise ValidationError({"file": "Attach the file to import."})
         if upload.size > MAX_UPLOAD_BYTES:
             raise ValidationError({"file": f"The file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
-        mine = imports.list_jobs(request.user.username)
-        if sum(job.status in imports.ACTIVE for job in mine) >= MAX_ACTIVE_JOBS:
-            raise ValidationError({"file": f"You can have {MAX_ACTIVE_JOBS} imports running at once; wait for one to finish."})
-        if len(mine) >= MAX_STORED_JOBS:
-            raise ValidationError({"file": f"You have {MAX_STORED_JOBS} imports stored; delete finished ones first."})
         data = upload.read()
         job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind=detect_kind(data[:16]), filename=upload.name[:200], status="uploaded"))
         files.put("imports", f"{job.id}/source", data, "application/octet-stream")
