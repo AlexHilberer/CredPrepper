@@ -1,12 +1,14 @@
+import json
 from dataclasses import dataclass, field
 
-from .clients import table
+from .clients import queue, table
 from .concurrency import modify_record
 from .documents import decode, encode
 from .records import Record, now_iso
 from .tables import BATCH_SIZE, delete_partition, delete_row, get_record
 
 IMPORTS = "imports"
+QUEUE = "import-requests"
 ITEMS = "importitems"
 JOBS = "job"
 JOB_COLUMNS = ["user", "status", "exam", "created_at"]
@@ -153,3 +155,7 @@ def summary(job_id):
         **{category: sum(row["category"] == category for row in pending) for category in CATEGORIES},
         **{decision: sum(row["decision"] == decision for row in rows) for decision in DECISIONS},
     }
+
+
+def enqueue(job_id):
+    queue(QUEUE).send_message(json.dumps({"job": job_id}))

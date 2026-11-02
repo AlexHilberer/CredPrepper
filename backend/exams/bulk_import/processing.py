@@ -74,7 +74,7 @@ def process_document(job_id):
     def finish(stored):
         stored.status, stored.counts, stored.stage = "review", counts, "" if matches is not None else "Duplicate check was not available."
         if not stored.exam:
-            stored.new_exam = {**meta, "areas": [area["name"] for area in areas]}
+            stored.new_exam = {**meta, **stored.new_exam, "areas": [area["name"] for area in areas]}
 
     imports.update_job(job_id, finish)
 

@@ -94,7 +94,7 @@ def translate(raw_questions, areas, panels):
         if data["area_id"] is None:
             problems["area_id"] = f"Unknown area {area_name!r}; use one of the exam's areas." if area_name else "Set the area."
         try:
-            candidate.cleaned = validate_submission(_ExamAreas(areas), [], data)
+            candidate.cleaned = validate_submission(AreasOnly(areas), [], data)
         except ValidationError as error:
             problems = {**error.detail, **problems} if isinstance(error.detail, dict) else problems
         candidate.errors = {path: str(message) for path, message in problems.items()}
@@ -104,7 +104,7 @@ def translate(raw_questions, areas, panels):
     return candidates
 
 
-class _ExamAreas:
+class AreasOnly:
     """validate_submission only reads `exam.areas`; this lets a not-yet-created exam be validated."""
 
     def __init__(self, areas):

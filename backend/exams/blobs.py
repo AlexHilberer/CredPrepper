@@ -4,7 +4,7 @@ from django.http import Http404, StreamingHttpResponse
 
 from . import exports
 from .accounts import login_required
-from .store import catalog, exports as export_store, files
+from .store import catalog, exports as export_store, files, imports
 
 
 def is_safe_path(path):
@@ -44,3 +44,12 @@ def serve_export(request, provider, exam, key):
 @login_required
 def serve_upload(request, path):
     return stream("uploads", path)
+
+
+@login_required
+def serve_import_image(request, job_id, name):
+    """A staged image of an import, for its owner or an admin."""
+    job = imports.get_job(job_id)
+    if job is None or not (request.user.is_admin or job.user == request.user.username):
+        raise Http404
+    return stream("imports", f"{job_id}/images/{name}")

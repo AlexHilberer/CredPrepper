@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .bulk_import import item_views as import_items, views as import_views
 from . import area_views, auth_views, entra, export_views, flag_views, practice_views, problem_views, question_views, review_views, similar_views, stats, trash_views, uploads, user_admin, views
 
 urlpatterns = [
@@ -48,6 +49,14 @@ urlpatterns = [
     path("review/flags/", flag_views.ReviewFlags.as_view()),
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
     path("review/", review_views.ReviewList.as_view()),
+    path("imports/", import_views.ImportList.as_view()),
+    path("imports/<str:job_id>/", import_views.ImportDetail.as_view()),
+    path("imports/<str:job_id>/start/", import_views.ImportStart.as_view()),
+    path("imports/<str:job_id>/commit/", import_views.ImportCommit.as_view()),
+    path("imports/<str:job_id>/items/", import_items.ImportItems.as_view()),
+    path("imports/<str:job_id>/items/<str:index>/", import_items.ImportItemDetail.as_view()),
+    path("imports/<str:job_id>/items/<str:index>/decision/", import_items.ImportItemDecision.as_view()),
+    path("imports/<str:job_id>/bulk/", import_items.ImportBulk.as_view()),
     path("uploads/", uploads.ImageUploadView.as_view()),
     path("users/", user_admin.UserList.as_view()),
     path("users/<str:pk>/", user_admin.UserUpdate.as_view()),
