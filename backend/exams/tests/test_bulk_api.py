@@ -174,3 +174,29 @@ class ImportApiTests(StorageTestCase):
         self.assertIsNone(imports.get_job(job_id))
         self.assertEqual(list(files.container("imports").list_blobs(name_starts_with=f"{job_id}/")), [])
         self.assertEqual(imports.scan_items(job_id), [])
+
+    def test_a_job_cannot_be_started_or_committed_twice(self):
+        _, job_id = self.upload()
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 202)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)
+        processing.process_document(job_id)
+        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 200)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 1 + 15)
+
+    def test_a_user_can_keep_ten_imports(self):
+        for number in range(10):
+            imports.create_job(imports.ImportJob(id=f"old{number}", user="ann", status="done"))
+        response = self.upload()[0]
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("delete", response.json()["file"])
+
+    def test_a_job_nobody_touched_for_hours_shows_as_failed(self):
+        job_id = self.ready("dp-700")
+        imports.update_job(job_id, lambda job: (setattr(job, "status", "processing"), setattr(job, "updated_at", "2020-01-01T00:00:00+00:00")))
+        raw = imports.get_job(job_id)
+        raw.updated_at = "2020-01-01T00:00:00+00:00"
+        from exams.bulk_import.access import job_data
+
+        self.assertEqual(job_data(raw)["status"], "failed")

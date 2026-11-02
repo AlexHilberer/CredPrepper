@@ -2,7 +2,6 @@ import io
 import json
 import zipfile
 from pathlib import Path
-from types import SimpleNamespace
 
 from django.test import override_settings
 
@@ -15,7 +14,6 @@ EXAMPLE = Path(json_format.__file__).with_name("example.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
 AREAS = ["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"]
-ANN = SimpleNamespace(username="ann")
 
 
 def example_zip():
@@ -34,7 +32,8 @@ class CommitTests(StorageTestCase):
         self.add_exam("dp-700", areas=AREAS)
         for number in (1, 2, 3):
             self.add_question("dp-700", number)
-        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam="dp-700"))
+        self.ann, self.boss = self.make_user("ann"), self.make_user("boss", "admin")
+        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING))
         files.put("imports", processing.source_name("job1"), example_zip(), "application/zip")
         processing.process_document("job1")
 
@@ -44,7 +43,7 @@ class CommitTests(StorageTestCase):
 
     def test_accepted_candidates_become_unverified_questions_after_the_existing_ones(self):
         self.accept()
-        numbers = commit.commit("job1", ANN)
+        numbers = commit.commit("job1", self.ann)
         self.assertEqual(numbers, list(range(4, 19)))
         question = questions.get_question("dp-700", 4)
         self.assertEqual((question.status, question.created_by, question.type), ("Unverified", "ann", "multiple_choice"))
@@ -52,7 +51,7 @@ class CommitTests(StorageTestCase):
 
     def test_the_job_and_items_record_what_was_added(self):
         self.accept(0, 1)
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.ann)
         self.assertEqual(imports.get_item("job1", 0).decision, "added")
         self.assertEqual(imports.get_item("job1", 0).number, 4)
         job = imports.get_job("job1")
@@ -60,30 +59,35 @@ class CommitTests(StorageTestCase):
 
     def test_a_job_with_nothing_left_pending_is_done(self):
         self.accept()
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.ann)
         self.assertEqual(imports.get_job("job1").status, "done")
 
     def test_nothing_is_added_without_acceptance(self):
-        self.assertEqual(commit.commit("job1", ANN), [])
+        self.assertEqual(commit.commit("job1", self.ann), [])
         self.assertEqual(len(questions.scan("dp-700")), 3)
 
     def test_each_case_study_or_scenario_is_created_once_and_linked(self):
         self.accept()
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.ann)
         created = panels.list_panel_summaries("dp-700")
         self.assertEqual(sorted(panel.kind for panel in created), ["case_study", "scenario"])
         linked = [questions.get_question("dp-700", number) for number in range(4, 19)]
         self.assertEqual(sum(bool(question.panel_id) for question in linked), 2)
 
-    def test_the_retired_flag_of_the_file_is_kept(self):
+    def test_the_retired_flag_of_the_file_is_kept_for_maintainers_only(self):
         self.accept()
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.boss)
         self.assertTrue(questions.get_question("dp-700", 18).retired)
         self.assertFalse(questions.get_question("dp-700", 4).retired)
 
+    def test_a_plain_user_cannot_import_retired_questions(self):
+        self.accept()
+        commit.commit("job1", self.ann)
+        self.assertFalse(questions.get_question("dp-700", 18).retired)
+
     def test_staged_images_become_permanent_uploads(self):
         self.accept()
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.ann)
         stem = questions.get_question("dp-700", 6).stem
         self.assertIn("/api/uploads/questions/", stem)
         self.assertNotIn("/api/imports/", stem)
@@ -94,7 +98,7 @@ class CommitTests(StorageTestCase):
         from exams.store import catalog, embeddings as vectors
 
         self.accept()
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.boss)
         counts = catalog.get_exam("dp-700").counts
         self.assertEqual((counts["questions"], counts["retired"]), (17, 1))
         self.assertIn(4, vectors.load_exam_vectors("dp-700"))
@@ -102,7 +106,7 @@ class CommitTests(StorageTestCase):
     def test_a_candidate_that_no_longer_validates_is_sent_back(self):
         imports.update_item("job1", 0, lambda item: item.data.update(stem=""))
         self.accept(0, 1)
-        commit.commit("job1", ANN)
+        commit.commit("job1", self.ann)
         self.assertEqual(imports.get_item("job1", 0).decision, "pending")
         self.assertIn("commit", imports.get_item("job1", 0).errors)
         self.assertEqual(imports.get_item("job1", 1).decision, "added")
@@ -122,5 +126,25 @@ class CommitTests(StorageTestCase):
         from unittest import mock
 
         with mock.patch.object(questions, "next_number", racing):
-            numbers = commit.commit("job1", ANN)
+            numbers = commit.commit("job1", self.ann)
         self.assertEqual(numbers, [5])
+
+    def test_a_failed_commit_can_be_repeated_without_duplicates(self):
+        from unittest import mock
+
+        self.accept()
+        real = commit.reserve_and_create
+        calls = {"count": 0}
+
+        def failing(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 4:
+                raise RuntimeError("storage went away")
+            return real(*args, **kwargs)
+
+        with mock.patch.object(commit, "reserve_and_create", failing), self.assertRaises(RuntimeError):
+            commit.commit("job1", self.ann)
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 3 + 3)
+        commit.commit("job1", self.ann)
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 3 + 15)
+        self.assertEqual(len(panels.list_panel_summaries("dp-700")), 2)

@@ -5,7 +5,7 @@ from ..question_validation import validate_submission
 from ..store.records import PANEL_KINDS, QUESTION_TYPES
 
 FORMAT = "certprepper-import/v1"
-MAX_QUESTIONS = 5000
+MAX_QUESTIONS = 2000
 PAYLOAD_KEYS = ("choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse")
 
 
@@ -16,6 +16,10 @@ class Candidate:
         self.index, self.data, self.panel_key, self.area_name = index, data, panel_key, area_name
         self.retired, self.source_url = retired, source_url
         self.errors, self.cleaned = {}, None
+
+
+def https_only(url):
+    return url if isinstance(url, str) and url.startswith("https://") and len(url) <= 500 else ""
 
 
 def read_document(document):
@@ -85,7 +89,7 @@ def translate(raw_questions, areas, panels):
             candidates.append(candidate)
             continue
         data, panel_key, area_name = submission_of(raw, areas, panels)
-        candidate = Candidate(index, data, panel_key, area_name, bool(raw.get("retired")), raw.get("source_url") if isinstance(raw.get("source_url"), str) else "")
+        candidate = Candidate(index, data, panel_key, area_name, bool(raw.get("retired")), https_only(raw.get("source_url")))
         problems = {}
         if panel_key is not None and panel_key not in panels:
             problems["panel"] = f"Unknown panel {panel_key!r}; define it under panels."

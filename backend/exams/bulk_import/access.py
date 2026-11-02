@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from rest_framework.exceptions import NotFound
 
 from ..store import imports
@@ -11,9 +13,20 @@ def load_job(request, job_id):
     return job
 
 
+STALE_HOURS = 2
+
+
+def is_stalled(job):
+    """A running job nobody has touched for hours: its worker is gone."""
+    if job.status not in ("processing", "committing"):
+        return False
+    return datetime.now(timezone.utc) - datetime.fromisoformat(job.updated_at) > timedelta(hours=STALE_HOURS)
+
+
 def job_data(job):
+    stalled = is_stalled(job)
     return {
-        "id": job.id, "user": job.user, "kind": job.kind, "filename": job.filename, "status": job.status, "exam": job.exam or None,
-        "new_exam": job.new_exam or None, "stage": job.stage, "error": job.error, "counts": job.counts,
+        "id": job.id, "user": job.user, "kind": job.kind, "filename": job.filename, "status": "failed" if stalled else job.status, "exam": job.exam or None,
+        "new_exam": job.new_exam or None, "stage": job.stage, "error": "Processing stopped unexpectedly; delete this import and upload the file again." if stalled else job.error, "counts": job.counts,
         "created_at": job.created_at, "updated_at": job.updated_at,
     }

@@ -2,6 +2,7 @@
 import io
 import json
 import zipfile
+import zlib
 from posixpath import normpath
 
 from rest_framework.exceptions import ValidationError
@@ -10,7 +11,7 @@ from ..uploads import MAX_IMAGE_BYTES, image_extension
 
 MAX_JSON_BYTES = 50 * 1024 * 1024
 MAX_ENTRIES = 3000
-MAX_TOTAL_BYTES = 400 * 1024 * 1024
+MAX_TOTAL_BYTES = 100 * 1024 * 1024
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 PANEL_FOLDERS = ("scenarios/", "case_studies/")
 
@@ -20,7 +21,7 @@ def parse_json(data):
         raise ValidationError({"file": "The JSON file is too large (50 MB at most)."})
     try:
         return json.loads(data.decode("utf-8-sig"))
-    except (UnicodeDecodeError, ValueError) as error:
+    except (UnicodeDecodeError, ValueError, RecursionError) as error:
         raise ValidationError({"file": f"The file is not valid JSON: {error}"}) from error
 
 
@@ -54,8 +55,11 @@ def read_upload(data):
     documents = [name for name in names if name.lower().endswith(".json") and not name.startswith(PANEL_FOLDERS)]
     if len(documents) != 1:
         raise ValidationError({"file": f"Put exactly one JSON file in the ZIP (found {len(documents)})."})
-    document = parse_json(read_entry(archive, names[documents[0]], MAX_JSON_BYTES))
-    images = {name: read_entry(archive, entry, MAX_IMAGE_BYTES) for name, entry in names.items() if name.lower().endswith(IMAGE_SUFFIXES)}
+    try:
+        document = parse_json(read_entry(archive, names[documents[0]], MAX_JSON_BYTES))
+        images = {name: read_entry(archive, entry, MAX_IMAGE_BYTES) for name, entry in names.items() if name.lower().endswith(IMAGE_SUFFIXES)}
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error) as error:
+        raise ValidationError({"file": f"The ZIP cannot be read (damaged, encrypted or unsupported compression): {error}"}) from error
     return document, images
 
 

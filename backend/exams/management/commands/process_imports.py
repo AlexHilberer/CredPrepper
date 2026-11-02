@@ -40,8 +40,8 @@ class Command(BaseCommand):
         while True:
             messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
             for message in messages:
+                client.delete_message(message)  # before the work: processing is deterministic, and a hung job must not come back forever
                 handle_message(message)
-                client.delete_message(message)
             if not forever and (once or not messages):
                 return
             if not messages:

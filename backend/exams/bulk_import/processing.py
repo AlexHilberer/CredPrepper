@@ -1,6 +1,8 @@
 """Turns an uploaded JSON or ZIP into reviewable candidates: validate, stage images, find the closest questions."""
+import json
 import logging
 
+from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
@@ -10,6 +12,13 @@ from ..uploads import CONTENT_TYPES
 from . import archive, duplicates, images, json_format
 
 logger = logging.getLogger(__name__)
+
+WAITING = "Waiting for a worker"
+MAX_DRAFT_CHARS = 200_000
+
+
+class NotWaiting(Exception):
+    pass
 
 
 def source_name(job_id):
@@ -46,11 +55,19 @@ def exam_areas(job, meta, area_names, raw):
 
 def process_document(job_id):
     """Read the job's source, stage candidates and images and leave the job in review (or failed with the reason)."""
+    def claim(stored):
+        if stored.status != "processing" or stored.stage != WAITING:
+            raise NotWaiting(stored.status)
+        stored.stage = "Reading the file"
+
+    try:
+        imports.update_job(job_id, claim)
+    except (NotWaiting, ResourceNotFoundError):
+        return
     job = imports.get_job(job_id)
     data = files.get("imports", source_name(job_id))
     if data is None:
         return fail(job_id, "The uploaded file is missing.")
-    imports.update_job(job_id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", "Reading the file")))
     try:
         document, found_files = archive.read_upload(data)
         meta, panels, area_names, raw = json_format.read_document(document)
@@ -83,15 +100,27 @@ def find_matches(job, candidates):
     """Closest questions per candidate for an existing exam; None when there is no exam to compare with or detection is unavailable."""
     if not job.exam:
         return None
+    valid = [candidate for candidate in candidates if not candidate.errors]
     try:
-        return duplicates.closest(job.exam, [candidate.data for candidate in candidates])
+        found = duplicates.closest(job.exam, [candidate.data for candidate in valid])
     except EmbeddingUnavailable as error:
         logger.warning("Duplicate check of import %s failed: %r", job.id, error)
         return None
+    if found is None:
+        return None
+    by_index = {candidate.index: matches for candidate, matches in zip(valid, found)}
+    return [by_index.get(candidate.index, []) for candidate in candidates]
+
+
+def shrunk(data):
+    """The draft itself, or for an invalid one of absurd size a short stand-in, so one bad question cannot fail the whole job."""
+    if len(json.dumps(data, default=str)) <= MAX_DRAFT_CHARS:
+        return data
+    return {"type": data.get("type"), "stem": str(data.get("stem"))[:2000], "area_id": data.get("area_id")}
 
 
 def item_of(job_id, candidate, matches):
-    data = {**candidate.data, "area_id": candidate.data.get("area_id") or 0}
+    data = {**shrunk(candidate.data), "area_id": candidate.data.get("area_id") or 0}
     top = max((match["score"] for match in matches), default=0.0)
     return imports.ImportItem(
         job=job_id, index=candidate.index, data=data, area_name=candidate.area_name, panel_key=candidate.panel_key or "", source_url=candidate.source_url,

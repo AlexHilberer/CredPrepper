@@ -1,5 +1,6 @@
 """Adds the accepted candidates of an import to their exam as unverified questions."""
 import re
+import hashlib
 from uuid import uuid4
 
 from django.conf import settings
@@ -8,6 +9,7 @@ from rest_framework.exceptions import ValidationError
 from .. import embeddings
 from ..exceptions import TemporarilyUnavailable
 from ..question_validation import validate_submission
+from ..permissions import Permissions
 from ..store import catalog, files, imports, lifecycle, panels as panel_store, questions
 from ..store.records import Panel, Question, now_iso
 from ..submissions import apply_content
@@ -75,6 +77,7 @@ def add_accepted(job, exam, user):
     mapping = publish_images(job.id, accepted)
     existing_panels = panel_store.list_panel_summaries(exam.slug)
     made_panels, created = {}, []
+    may_retire = Permissions(user).can_maintain(exam.slug)
     next_number = questions.next_number(exam.slug)
     for item in accepted:
         data = replace_links(item.data, mapping)
@@ -87,7 +90,7 @@ def add_accepted(job, exam, user):
         if cleaned["new_panel"]:
             key = item.panel_key or f"item-{item.index}"
             if key not in made_panels:
-                panel_id = uuid4().hex[:16]
+                panel_id = hashlib.sha1(f"{job.id}/{key}".encode()).hexdigest()[:16]
                 made_panels[key] = Panel(exam=exam.slug, id=panel_id, ref=f"import/{job.id}/{panel_id}", created_by=user.username, **cleaned["new_panel"])
                 panel_store.save_panel(made_panels[key])
             panel = made_panels[key]
@@ -95,12 +98,13 @@ def add_accepted(job, exam, user):
         def build(number, cleaned=cleaned, panel=panel, item=item):
             question = Question(exam=exam.slug, number=number, type=cleaned["type"], created_by=user.username)
             apply_content(question, cleaned, panel)
-            if item.retired:
+            if item.retired and may_retire:
                 question.retired, question.retired_by, question.retired_at, question.retired_reason = True, user.username, now_iso(), "Marked retired in the import file."
             return question
 
         question = reserve_and_create(exam.slug, build, next_number)
         next_number = question.number + 1
+        imports.update_item(job.id, item.index, lambda stored, number=question.number: (setattr(stored, "decision", "added"), setattr(stored, "number", number)))
         created.append((item.index, question.number))
     return created
 
@@ -110,8 +114,6 @@ def commit(job_id, user):
     job = imports.get_job(job_id)
     exam = catalog.get_exam(job.exam)
     created = add_accepted(job, exam, user)
-    for index, number in created:
-        imports.update_item(job_id, index, lambda stored, number=number: (setattr(stored, "decision", "added"), setattr(stored, "number", number)))
     if created:
         lifecycle.recount(exam.slug)
         embeddings.refresh_exam(exam.slug)

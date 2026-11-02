@@ -30,7 +30,7 @@ def example_zip():
 class ProcessingTests(StorageTestCase):
     def start(self, data, exam=""):
         imports.delete_job("job1")
-        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam=exam))
+        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam=exam, status="processing", stage=processing.WAITING))
         if data is not None:
             files.put("imports", processing.source_name("job1"), data, "application/octet-stream")
         processing.process_document("job1")
@@ -81,3 +81,36 @@ class ProcessingTests(StorageTestCase):
         self.assertEqual(imports.get_item("job1", 0).category, "attention")
         self.assertIn("images", imports.get_item("job1", 0).errors)
         self.assertEqual(job.counts["attention"], 1 + 4)  # the four example questions that link images missing from a plain JSON
+
+    def test_a_job_that_is_not_waiting_is_left_alone(self):
+        self.start(example_zip(), exam="")
+        imports.update_item("job1", 0, lambda item: setattr(item, "decision", "accepted"))
+        processing.process_document("job1")
+        self.assertEqual(imports.get_item("job1", 0).decision, "accepted")
+        self.assertEqual(imports.get_job("job1").status, "review")
+
+    def test_a_pathological_text_is_a_problem_of_its_question_and_fast(self):
+        import time
+
+        document = json.loads(EXAMPLE.read_text())
+        document["questions"][0]["stem"] = "![" * 200_000
+        document["questions"][1]["stem"] = "![" * 50_000 + "x"
+        started = time.monotonic()
+        self.start(json.dumps(document).encode(), exam="")
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertIn("images", imports.get_item("job1", 0).errors)
+        self.assertEqual(imports.get_job("job1").status, "review")
+
+    def test_an_oversized_invalid_draft_does_not_fail_the_job(self):
+        document = json.loads(EXAMPLE.read_text())
+        document["questions"][0]["payload"] = {"choices": [{"text": "x" * 300_000}, {"text": "y"}], "answers": ["Z"]}
+        job = self.start(json.dumps(document).encode(), exam="")
+        self.assertEqual(job.status, "review")
+        self.assertEqual(imports.get_item("job1", 0).category, "attention")
+
+    def test_only_https_source_links_are_kept(self):
+        document = json.loads(EXAMPLE.read_text())
+        document["questions"][0]["source_url"] = "javascript:alert(1)"
+        document["questions"][1]["source_url"] = "https://example.com/q"
+        self.start(json.dumps(document).encode(), exam="")
+        self.assertEqual((imports.get_item("job1", 0).source_url, imports.get_item("job1", 1).source_url), ("", "https://example.com/q"))

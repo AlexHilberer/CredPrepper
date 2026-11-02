@@ -7,7 +7,8 @@ from posixpath import normpath
 
 from .archive import checked_image
 
-IMAGE_LINK = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
+MAX_STRING = 120_000
+IMAGE_LINK = re.compile(r"(!\[[^\]]{0,300}\]\()([^)\s]{1,2000})((?:\s+\"[^\"]{0,300}\")?\))")
 
 
 class ImageProblem(Exception):
@@ -40,6 +41,9 @@ def resolve(link, files):
 def rewrite(value, files, base_url, found):
     """Copy of `value` (strings, lists, dicts) with image links replaced; staged images go to `found` by name. Raises ImageProblem."""
     if isinstance(value, str):
+        if len(value) > MAX_STRING:
+            raise ImageProblem(f"A text is longer than {MAX_STRING} characters.")
+
         def replace(match):
             data, extension = resolve(match.group(2), files)
             name = f"{hashlib.sha1(data).hexdigest()[:20]}.{extension}"

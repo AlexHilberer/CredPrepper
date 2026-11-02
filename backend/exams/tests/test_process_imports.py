@@ -19,7 +19,7 @@ class ProcessImportsTests(StorageTestCase):
         self.add_exam("dp-700", areas=["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"])
 
     def job(self, job_id="j1", data=EXAMPLE.read_bytes()):
-        imports.create_job(imports.ImportJob(id=job_id, user="ann", kind="json", exam="dp-700", status="processing"))
+        imports.create_job(imports.ImportJob(id=job_id, user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING))
         files.put("imports", processing.source_name(job_id), data, "application/json")
         imports.enqueue(job_id)
 

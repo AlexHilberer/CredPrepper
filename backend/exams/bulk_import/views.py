@@ -11,9 +11,11 @@ from ..inputs import body
 from ..store import catalog, files, imports
 from . import commit as committing
 from .access import job_data, load_job
+from .processing import WAITING
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_ACTIVE_JOBS = 2
+MAX_STORED_JOBS = 10
 NEW_EXAM_KEYS = ("provider", "code", "title", "level", "official_url")
 
 
@@ -40,12 +42,25 @@ class ImportList(APIView):
             raise ValidationError({"file": "Attach the file to import."})
         if upload.size > MAX_UPLOAD_BYTES:
             raise ValidationError({"file": f"The file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
-        if sum(job.status in imports.ACTIVE for job in imports.list_jobs(request.user.username)) >= MAX_ACTIVE_JOBS:
+        mine = imports.list_jobs(request.user.username)
+        if sum(job.status in imports.ACTIVE for job in mine) >= MAX_ACTIVE_JOBS:
             raise ValidationError({"file": f"You can have {MAX_ACTIVE_JOBS} imports running at once; wait for one to finish."})
+        if len(mine) >= MAX_STORED_JOBS:
+            raise ValidationError({"file": f"You have {MAX_STORED_JOBS} imports stored; delete finished ones first."})
         data = upload.read()
         job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind=detect_kind(data[:16]), filename=upload.name[:200], status="uploaded"))
         files.put("imports", f"{job.id}/source", data, "application/octet-stream")
         return Response(job_data(job), status=201)
+
+
+def begin(job_id, expected, change):
+    """Move a job out of `expected` status; the check and the write are one ETag-protected update, so a double click cannot run it twice."""
+    def guarded(stored):
+        if stored.status != expected:
+            raise ValidationError({"status": f"This import is not {expected} any more."})
+        change(stored)
+
+    imports.update_job(job_id, guarded)
 
 
 def exam_details(data):
@@ -68,10 +83,8 @@ def exam_details(data):
 class ImportStart(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
-        if job.status != "uploaded":
-            raise ValidationError({"status": "This import was already started."})
         exam, new_exam = exam_details(body(request))
-        imports.update_job(job.id, lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam), setattr(stored, "status", "processing"), setattr(stored, "stage", "Waiting for a worker")))
+        begin(job.id, "uploaded", lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam), setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
         imports.enqueue(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
@@ -91,15 +104,13 @@ class ImportDetail(APIView):
 class ImportCommit(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
-        if job.status != "review":
-            raise ValidationError({"status": "Only an import in review can be added."})
-        if not job.exam:
-            if not request.user.is_admin:
-                raise PermissionDenied("An admin has to approve a new exam; ask one to open this import.")
-            exam = create_exam(job)
-            imports.update_job(job.id, lambda stored: setattr(stored, "exam", exam.slug))
-        imports.update_job(job.id, lambda stored: setattr(stored, "status", "committing"))
+        if not job.exam and not request.user.is_admin:
+            raise PermissionDenied("An admin has to approve a new exam; ask one to open this import.")
+        begin(job.id, "review", lambda stored: setattr(stored, "status", "committing"))
         try:
+            if not job.exam:
+                exam = create_exam(job)
+                imports.update_job(job.id, lambda stored: setattr(stored, "exam", exam.slug))
             numbers = committing.commit(job.id, request.user)
         except Exception:
             imports.update_job(job.id, lambda stored: setattr(stored, "status", "review"))
