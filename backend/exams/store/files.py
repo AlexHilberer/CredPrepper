@@ -8,6 +8,14 @@ def put(container_key, name, data, content_type):
     container(container_key).upload_blob(name, data, overwrite=True, content_settings=ContentSettings(content_type=content_type))
 
 
+def get(container_key, name):
+    """The blob's bytes, or None when it does not exist."""
+    try:
+        return container(container_key).download_blob(name).readall()
+    except ResourceNotFoundError:
+        return None
+
+
 def size_of(container_key, name):
     try:
         return container(container_key).get_blob_client(name).get_blob_properties().size

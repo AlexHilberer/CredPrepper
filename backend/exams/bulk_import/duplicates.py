@@ -1,6 +1,4 @@
 """For each candidate, the closest questions already in the exam (no threshold: the reviewer judges)."""
-from operator import mul
-
 from .. import embeddings
 from ..foundry import is_enabled
 from ..similarity_text import similarity_text, stem_text
@@ -9,8 +7,12 @@ from ..store import embeddings as store, questions
 MATCHES = 3
 
 
-def dot(first, second):
-    return sum(map(mul, first, second)) if len(first) == len(second) else 0.0
+def matrix_of(stored, dimension, position):
+    """Stored vectors as a numpy matrix (rows of another length, such as a missing stem vector, become zeros)."""
+    import numpy
+
+    zero = numpy.zeros(dimension, dtype=numpy.float32)
+    return numpy.stack([numpy.frombuffer(vectors[position], dtype=numpy.float32) if len(vectors[position]) == dimension else zero for vectors in stored.values()])
 
 
 def draft_texts(draft):
@@ -32,11 +34,17 @@ def closest(exam_slug, drafts, k=MATCHES):
     stored = {number: vectors for number, vectors in store.load_exam_vectors(exam_slug).items() if number in shown}
     if not stored:
         return results
+    import numpy
+
+    numbers = list(stored)
+    matrices = None
     for start in range(0, len(todo), embeddings.BATCH):
         group = todo[start:start + embeddings.BATCH]
-        vectors = embeddings.unit_vectors([texts[index][0] for index in group] + [texts[index][1] for index in group])
+        vectors = numpy.array(embeddings.unit_vectors([texts[index][0] for index in group] + [texts[index][1] for index in group]), dtype=numpy.float32)
+        if matrices is None:
+            matrices = matrix_of(stored, vectors.shape[1], 0), matrix_of(stored, vectors.shape[1], 1)
+        scores = numpy.maximum(vectors[:len(group)] @ matrices[0].T, vectors[len(group):] @ matrices[1].T)
         for position, index in enumerate(group):
-            full, stem = vectors[position], vectors[len(group) + position]
-            scored = sorted(((max(dot(stem, stem_vector), dot(full, vector)), number) for number, (vector, stem_vector, _) in stored.items()), reverse=True)[:k]
-            results[index] = [{"number": number, "score": round(score, 4)} for score, number in scored]
+            best = numpy.argsort(-scores[position])[:k]
+            results[index] = [{"number": numbers[row], "score": round(float(scores[position][row]), 4)} for row in best]
     return results
