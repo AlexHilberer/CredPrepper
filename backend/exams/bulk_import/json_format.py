@@ -1,0 +1,111 @@
+"""Translates a scraper's JSON document (certprepper-import/v1 or the legacy bank layout) into editor submissions."""
+from rest_framework.exceptions import ValidationError
+
+from ..question_validation import validate_submission
+from ..store.records import PANEL_KINDS, QUESTION_TYPES
+
+FORMAT = "certprepper-import/v1"
+MAX_QUESTIONS = 5000
+PAYLOAD_KEYS = ("choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse")
+
+
+class Candidate:
+    """One question of the document: the submission to validate and what to report about it."""
+
+    def __init__(self, index, data, panel_key, area_name, retired, source_url):
+        self.index, self.data, self.panel_key, self.area_name = index, data, panel_key, area_name
+        self.retired, self.source_url = retired, source_url
+        self.errors, self.cleaned = {}, None
+
+
+def read_document(document):
+    """Split a decoded document into (meta, panels by key, area names, raw questions); raises ValidationError for a document that cannot be read at all."""
+    if not isinstance(document, dict):
+        raise ValidationError({"document": "The file must contain a JSON object."})
+    fmt = document.get("format")
+    if fmt not in (None, FORMAT):
+        raise ValidationError({"format": f"Unknown format {fmt!r}; use {FORMAT!r}."})
+    raw = document.get("questions")
+    if not isinstance(raw, list) or not raw:
+        raise ValidationError({"questions": "Add a non-empty list of questions."})
+    if len(raw) > MAX_QUESTIONS:
+        raise ValidationError({"questions": f"Use at most {MAX_QUESTIONS} questions per file."})
+    exam = document.get("exam") if isinstance(document.get("exam"), dict) else {}
+    meta = {
+        "provider": document.get("provider") or document.get("provider_name") or "",
+        "code": exam.get("code") or document.get("exam_code") or "",
+        "title": exam.get("title") or document.get("exam_title") or "",
+        "official_url": exam.get("official_url") or "",
+        "level": exam.get("level") or "",
+    }
+    panels = {}
+    for panel in document.get("panels") or []:
+        if isinstance(panel, dict) and isinstance(panel.get("id"), str):
+            panels[panel["id"]] = {"kind": panel.get("kind"), "title": panel.get("title"), "markdown": panel.get("markdown")}
+    areas = [name for name in document.get("areas") or [] if isinstance(name, str) and name.strip()]
+    return meta, panels, areas, raw
+
+
+def with_ids(payload):
+    """Fill the ids a scraper may leave out: blank1.. for dropdowns and slot1.. for drag and drop."""
+    for key, prefix in (("blanks", "blank"), ("slots", "slot")):
+        entries = payload.get(key)
+        if isinstance(entries, list):
+            payload[key] = [{**entry, "id": entry.get("id") or f"{prefix}{position}"} if isinstance(entry, dict) else entry for position, entry in enumerate(entries, 1)]
+    return payload
+
+
+def submission_of(raw, areas, panels):
+    """(data for validate_submission, panel key, area name) for one raw question."""
+    payload = raw.get("payload") if isinstance(raw.get("payload"), dict) else {key: raw[key] for key in PAYLOAD_KEYS if key in raw}
+    name = raw.get("area") or raw.get("topic") or ""
+    area_name = name.strip() if isinstance(name, str) else ""
+    area = next((candidate for candidate in areas if candidate["name"].casefold() == area_name.casefold()), None)
+    panel_key = raw.get("panel")
+    data = {
+        "type": raw.get("type"),
+        "stem": raw.get("stem") if "stem" in raw else raw.get("stemRaw"),
+        "explanation": raw.get("explanation"),
+        "answer_text": raw.get("answer_text") if "answer_text" in raw else raw.get("answerText"),
+        "area_id": area["id"] if area else None,
+        "payload": with_ids(dict(payload)),
+    }
+    if panel_key in panels:
+        data["new_panel"] = panels[panel_key]
+    return data, panel_key, area_name
+
+
+def translate(raw_questions, areas, panels):
+    """One Candidate per raw question, validated with the editor's rules; problems are listed by field path, never raised."""
+    candidates = []
+    for index, raw in enumerate(raw_questions):
+        if not isinstance(raw, dict):
+            candidate = Candidate(index, {}, None, "", False, "")
+            candidate.errors = {"question": "Must be an object."}
+            candidates.append(candidate)
+            continue
+        data, panel_key, area_name = submission_of(raw, areas, panels)
+        candidate = Candidate(index, data, panel_key, area_name, bool(raw.get("retired")), raw.get("source_url") if isinstance(raw.get("source_url"), str) else "")
+        problems = {}
+        if panel_key is not None and panel_key not in panels:
+            problems["panel"] = f"Unknown panel {panel_key!r}; define it under panels."
+        if data["type"] not in QUESTION_TYPES:
+            problems["type"] = f"Choose one of {list(QUESTION_TYPES)}."
+        if data["area_id"] is None:
+            problems["area_id"] = f"Unknown area {area_name!r}; use one of the exam's areas." if area_name else "Set the area."
+        try:
+            candidate.cleaned = validate_submission(_ExamAreas(areas), [], data)
+        except ValidationError as error:
+            problems = {**error.detail, **problems} if isinstance(error.detail, dict) else problems
+        candidate.errors = {path: str(message) for path, message in problems.items()}
+        if candidate.errors:
+            candidate.cleaned = None
+        candidates.append(candidate)
+    return candidates
+
+
+class _ExamAreas:
+    """validate_submission only reads `exam.areas`; this lets a not-yet-created exam be validated."""
+
+    def __init__(self, areas):
+        self.areas = areas

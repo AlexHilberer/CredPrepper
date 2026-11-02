@@ -1,6 +1,6 @@
 # Bulk question upload: PDF dumps and scraper JSON
 
-> Approach document for branch `feature/bulk-upload`, with the example in `docs/bulk-upload-example.json`. Nothing else is built before the spike in section 14 has run.
+> Approach document for branch `feature/bulk-upload`, with the example in `backend/exams/bulk_import/example.json`. Nothing else is built before the spike in section 14 has run.
 
 ## 1. Goal
 Users upload an exam dump (a PDF, or JSON / ZIP from a scraper), say which provider and exam it is, and a pipeline turns it into reviewed questions in our schema. For an existing exam every candidate is compared with the exam's questions (embeddings, closest 3) and the uploader decides: add or discard. For a new exam the result needs admin approval. Admins see everything. Image-only answers (hotspots) are translated into our schema wherever possible, as in the review pass we did by hand (325 edits).
@@ -96,7 +96,7 @@ Accepted: a `.json` file, or a `.zip` containing the JSON and an `images/` folde
 - Legacy bank keys (`stemRaw`, `topic`, flat `choices/answers/blanks/...`, `scenario_ref`, `case_study_ref`) are accepted via the adapter.
 
 ### Full example
-The full example is in [`bulk-upload-example.json`](bulk-upload-example.json): one question per variant (single and multi-answer choice, dropdown with rows, code and prose templates, drag and drop with and without reuse, Yes/No and custom-column statements, reveal with images and with text, case study and scenario panels, retired).
+The full example is in [`example.json`](../backend/exams/bulk_import/example.json): one question per variant (single and multi-answer choice, dropdown with rows, code and prose templates, drag and drop with and without reuse, Yes/No and custom-column statements, reveal with images and with text, case study and scenario panels, retired).
 The ZIP for this file contains `images/q3-policy.png`, `images/q4-policy.png`, `images/q6-alert.png`, `images/q10-exhibit.jpg`, `images/q10-answer.jpg`. The same question in the legacy bank layout (`stemRaw`, `topic`, flat fields, `case_study_ref`) is shown in a second short example in the document and covered by tests.
 
 ## 11. Models, prompts, schema, cost
