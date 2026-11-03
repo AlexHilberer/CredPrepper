@@ -204,8 +204,15 @@ resource "azurerm_container_app_job" "importer" {
         name  = "FOUNDRY_EMBEDDINGS_DEPLOYMENT"
         value = azurerm_cognitive_deployment.embeddings.name
       }
+      dynamic "env" {
+        for_each = local.backup_account == "" ? [] : [local.backup_account]
+        content {
+          name  = "BACKUP_STORAGE_ACCOUNT_NAME"
+          value = env.value
+        }
+      }
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
+  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_role_assignment.backup_remote]
 }

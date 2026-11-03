@@ -22,7 +22,7 @@ resource "azapi_resource" "tables" {
 }
 
 resource "azurerm_storage_container" "containers" {
-  for_each              = toset(["media", "uploads", "exports", "function-packages", "imports"])
+  for_each              = toset(["media", "uploads", "exports", "function-packages", "imports", "backups"])
   name                  = each.key
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"

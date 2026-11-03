@@ -46,6 +46,8 @@ SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
 STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")
 STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
+BACKUP_STORAGE_ACCOUNT_NAME = os.environ.get("BACKUP_STORAGE_ACCOUNT_NAME", "")  # another account for backups, reached with the managed identity
+BACKUP_STORAGE_CONNECTION_STRING = os.environ.get("BACKUP_STORAGE_CONNECTION_STRING", "")
 if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
     raise ImproperlyConfigured("Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

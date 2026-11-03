@@ -102,6 +102,19 @@ An exam bank is a folder `exam_questions/<provider>/<exam>/` with `<exam>.json` 
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The short overview; the detail is in `docs/technical-management.md` |
 | [`CLAUDE.md`](CLAUDE.md) | Conventions, commands and the file-by-file map |
 
+## Backup and restore
+
+Everything the app stores (all tables, the images and the duplicate-search vectors) can be written to a backup and read back into a fresh instance, so a broken Azure setup is not the end.
+
+```
+deploy/deploy.sh backup                       # write a backup now (a weekly job does it too)
+deploy/deploy.sh restore                      # read the latest backup into the current, empty system
+deploy/deploy.sh redeploy                     # clean new instance: up + restore
+python manage.py backup_data / restore_data   # the same commands, locally or in any job
+```
+
+Backups go to the `backups` container of the storage account; set `backup_storage_account_id` in `terraform.tfvars` to keep them in another account instead. A restore refuses a system that already holds data unless you pass `--overwrite`. Details and the recovery steps are in `docs/technical-management.md`, chapter 18.3.
+
 ## Stack
 
 Django 5 and Django REST framework (API only, no relational database), Azure Table and Blob Storage with Azurite locally, React 18 with Vite in plain JavaScript, pandoc and LuaLaTeX for PDFs, Docker Compose for development, Terraform for Azure.

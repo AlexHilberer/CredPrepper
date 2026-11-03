@@ -23,7 +23,7 @@ Diagrams are [Mermaid](https://mermaid.js.org/) and render on GitHub and in most
 15. [Configuration](#15-configuration)
 16. [Observability and cost](#16-observability-and-cost)
 17. [Tests](#17-tests)
-18. [Operating it](#18-operating-it)
+18. [Operating it](#18-operating-it) (including backups and a clean redeploy)
 19. [Glossary](#19-glossary)
 
 ---
@@ -88,7 +88,7 @@ flowchart LR
         end
         subgraph Storage["Storage account (no shared keys)"]
             T[("12 tables")]
-            BL[("blobs: media, uploads, exports,<br/>imports, function-packages")]
+            BL[("blobs: media, uploads, exports,<br/>imports, backups, function-packages")]
             QU[["queues: export-requests,<br/>import-requests"]]
         end
         ACR["Container registry (Basic)"]
@@ -155,7 +155,8 @@ The extractor identity is the narrowest because it parses untrusted PDFs, ZIPs a
 | pdf worker | queue `export-requests` (1 message per execution, max 2 at once) | 1 h | `certprepper-exporter` | 1 vCPU / 2 GiB | builds one PDF |
 | weekly | schedule `0 2 * * 0` | 1 h | `certprepper-exporter` | 0.25 vCPU / 0.5 GiB | asks the site to queue a rebuild of every PDF |
 | extractor | queue `import-requests` (1 message per execution, max 3 at once) | 6 h | `certprepper-extractor` | 2 vCPU / 4 GiB (the Consumption maximum) | processes, commits and deletes imports |
-| importer | manual | 2 h | `certprepper-importer` | 1 vCPU / 2 GiB | loads the question banks and runs `manage.py` commands |
+| importer | manual | 2 h | `certprepper-importer` | 1 vCPU / 2 GiB | loads the question banks and runs `manage.py` commands (also backup and restore) |
+| backup | schedule `0 3 * * 6` | 2 h | `certprepper-importer` | 0.5 vCPU / 1 GiB | writes a backup of every table and image |
 
 ### Deploying
 
@@ -304,7 +305,7 @@ erDiagram
 | `embeddings` | the two packed float32 vectors, text hash, model |
 | others (`providers`, `exams`, `users`, `exports`, `progress`, `attempts`) | the document only |
 
-Blobs: `media` (source images of the banks, streamed behind login at `/api/media/`), `uploads` (people's images and provider logos), `exports` (built PDFs), `imports` (uploaded files, page renders, staged images, stored model reads; deleted automatically 14 days after the last change), `function-packages` (the deployed API). Queues: `export-requests`, `import-requests`.
+Blobs: `media` (source images of the banks, streamed behind login at `/api/media/`), `uploads` (people's images and provider logos), `exports` (built PDFs), `imports` (uploaded files, page renders, staged images, stored model reads; deleted automatically 14 days after the last change), `backups` (chapter 18.3), `function-packages` (the deployed API). Queues: `export-requests`, `import-requests`.
 
 ### 6.2 Documents in a table with limits
 
@@ -920,6 +921,7 @@ flowchart LR
 | `[boilerplate]` | sentence and paragraph overlap, case study match (Jaccard 0.5, containment 0.8) |
 | `[pdf]` | window 7 pages, overlap 2, max 1,200 pages, render width, workers, page-shape limits, area sorting batch |
 | `[imports]` | 900 MB upload, 200 MB JSON, 3 imports in flight, abandoned after 30 minutes, queue timings |
+| `[backup]` | backups kept (8) |
 | `[activity]`, `[exam_mode]`, `[pagination]`, `[stats]`, `[llm]` | feed grouping, pass mark 70 and exam size, page sizes, chart weeks, model pace |
 
 Measured defaults: the known duplicate pairs of the bank score 0.884 and 0.89 on the full-text vectors, so 0.85 finds them, while 0.83 would add many borderline pairs.
@@ -994,14 +996,72 @@ Model calls are never real in tests: `llm.FAKE_HANDLER` answers, and `FOUNDRY_EN
 
 - **Azure management connection resets** during `terraform apply` ("HTTP response was nil"): run the same command again.
 - **A Function deployment that never goes live**: `deploy.sh api` uploads again and waits for the build id; rerun it.
+- **A restore into a system that already holds data** is refused on purpose (`--overwrite` is the way, and it replaces rows with the backup's version).
 - **A running job cannot be changed**: a timeout or image change applies to the next execution.
 - **Job logs vanish** when the replica ends.
 
-### 18.3 Known gaps
+### 18.3 Backups and a clean redeploy
+
+Everything the system stores can be written to a *backup* and read back into a fresh instance. A backup lives in a storage container, in this storage account or in a remote one, so it survives the loss of the resource group.
+
+```mermaid
+flowchart LR
+    subgraph Source["The running system"]
+        T[("tables:<br/>providers, exams, panels, questions,<br/>users, progress, attempts, flags, embeddings")]
+        I[("images: media, uploads")]
+    end
+    subgraph B["Container backups (this account or a remote one)"]
+        M["20261103T030000Z/manifest.json<br/>row counts, image lists"]
+        TF["20261103T030000Z/tables/name.jsonl.gz<br/>one compressed file per table"]
+        IM["blobs/media/... and blobs/uploads/...<br/>images, stored once and shared by all backups"]
+        L["latest.json"]
+    end
+    T -->|"backup_data"| TF
+    T --> M
+    I -->|"only images the container does not hold yet"| IM
+    M --> L
+```
+
+- **What is in it.** All tables except the import working data and the PDF state, the images of `media` and `uploads`, and a manifest. The built PDFs are left out because they can be rebuilt (`--include-exports` adds them together with their state). Embedding vectors are included, so a restore needs no model calls. Queues, secrets and Terraform state are not part of a backup.
+- **Sensitive content.** The `users` table holds local password hashes (local sign-in only) and every person's email; the backup container is private, keep it that way.
+- **Who writes it.** A scheduled Container Apps job runs `backup_data` every Saturday at 03:00 UTC (`backup_schedule` in Terraform) and keeps the newest 8 backups (`[backup] keep` in `system.toml`). `deploy.sh backup` does the same on demand. The first run copies all images (about 90 seconds for 6,000 images); later runs copy only new ones (about 10 seconds).
+- **A remote location.** Set `backup_storage_account_id` in `terraform.tfvars` to the resource id of another storage account. Terraform then gives the jobs identity *Storage Blob Data Contributor* there and sets `BACKUP_STORAGE_ACCOUNT_NAME`, so backups go to that account's `backups` container.
+
+```mermaid
+sequenceDiagram
+    participant Op as You
+    participant D as deploy.sh
+    participant TF as Terraform and Azure
+    participant J as importer job (restore_data)
+    participant S as Backup container
+    Note over Op,TF: Azure is lost or broken, or you move to a new subscription
+    Op->>D: az login, fill .env, set backup_storage_account_id if the backups are remote
+    Op->>D: deploy.sh redeploy
+    D->>TF: up: registry, images, terraform apply (empty tables, containers, queues), API, frontend
+    D->>J: restore_data (latest backup)
+    J->>S: read manifest, tables, images
+    J->>TF: write tables and images into the new storage account
+    J-->>Op: row counts checked against the manifest
+    Op->>Op: sign in, check the site, rebuild PDFs (they are outdated or missing)
+```
+
+- **Restore rules.** `restore_data` writes into an *empty* system and refuses otherwise; `--overwrite` writes a backup over existing data. `--backup 20261103T030000Z` picks one backup, the default is the latest. Every table's row count is checked against the manifest and a mismatch stops the restore with "the backup is damaged".
+- **After a restore.** People can sign in again (Entra ids are in the users table; the sign-in address of the new site is added by `up`). Built PDFs are missing or outdated and are rebuilt by the weekly job or by Admin → PDFs.
+- **Commands.**
+
+| Command | Does |
+|---|---|
+| `deploy/deploy.sh backup [--include-exports] [--keep N]` | writes a backup now |
+| `deploy/deploy.sh restore [--backup STAMP] [--overwrite]` | reads a backup into the current system |
+| `deploy/deploy.sh redeploy [--backup STAMP]` | `up`, then `restore`: a clean new instance with the data back |
+| `python manage.py backup_data` / `restore_data` | the same, locally or in any job (`--target-account`, `--source-account`, `--container`) |
+
+### 18.4 Known gaps
 
 - The extractor identity can write every table; scoping it by a role condition was not tried because a wrong condition would stop commits.
 - A ZIP whose images add up to well over 1 GB can still exhaust the extractor's 4 GiB when a very large share of the images is referenced at once (images are read one at a time, so normal ZIPs are fine).
 - Abandoned upload blocks that were never committed expire on their own after 7 days.
+- A backup is only as fresh as the last run (weekly by default); changes made since are lost in a restore. Run `deploy.sh backup` before risky work, or shorten `backup_schedule`.
 - Some question banks follow older exam outlines than the official pages; some exams are flagged retired in the data although the provider lists them as active (check Admin → Catalog).
 - Real sign-in (Entra with MFA) can only be tried by a person in a browser.
 
@@ -1023,6 +1083,7 @@ Model calls are never real in tests: `llm.FAKE_HANDLER` answers, and `FOUNDRY_EN
 | Light column | a small field copied out of a document so lists and counts need no download |
 | ETag | the version stamp of a row; a write with an old one is refused |
 | Soft delete | hide with `deleted_at`; an admin can restore or remove for good |
+| Backup | a copy of every table and image in a storage container, from which a fresh instance can be restored |
 | Managed identity | an Azure identity for a workload, used instead of passwords or keys |
 | SWA | Azure Static Web Apps |
 | Foundry | the Azure AI service that provides embeddings and the chat model |

@@ -149,8 +149,11 @@ case "${1:-}" in
   edits) edits ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
+  backup) build_importer; run_manage_command backup_data "${@:2}" ;;
+  restore) build_importer; run_manage_command restore_data "${@:2}" ;;
+  redeploy) up; run_manage_command restore_data "${@:2}" ;;
   similar) build_importer; run_manage_command similar_report "${@:2}" ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|backup|restore|redeploy|all|destroy" >&2; exit 2 ;;
 esac

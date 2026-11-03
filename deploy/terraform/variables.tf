@@ -50,3 +50,15 @@ variable "extra_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "backup_storage_account_id" {
+  description = "Resource id of another storage account that receives the backups, so they survive the loss of this resource group; empty keeps them in the backups container of this account"
+  type        = string
+  default     = ""
+}
+
+variable "backup_schedule" {
+  description = "Cron expression (UTC) of the weekly backup job"
+  type        = string
+  default     = "0 3 * * 6"
+}

@@ -6,7 +6,7 @@ from azure.storage.queue import QueueServiceClient
 from django.conf import settings
 
 TABLES = ["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings", "imports", "importitems"]
-CONTAINERS = ["media", "uploads", "exports", "imports"]
+CONTAINERS = ["media", "uploads", "exports", "imports", "backups"]
 QUEUES = ["export-requests", "import-requests"]
 
 

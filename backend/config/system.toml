@@ -81,3 +81,6 @@ leader_count = 5
 
 [llm]
 chat_tokens_per_minute = 300000  # the pace one worker keeps against the model deployment (env also FOUNDRY_CHAT_TOKENS_PER_MINUTE)
+
+[backup]
+keep = 8                    # backups kept by a backup run (older ones are removed; the shared images are never removed)
