@@ -75,9 +75,9 @@ def image_part(data, mime="image/jpeg"):
     return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}", "detail": "high"}}
 
 
-def estimate_tokens(system, parts):
+def estimate_tokens(system, parts, shots=()):
     """A rough input size: 4 characters per token for text and about 3,500 per image."""
-    return len(system) // 4 + sum(3500 if part["type"] == "image_url" else len(part["text"]) // 4 for part in parts)
+    return len(system) // 4 + sum(3500 if part["type"] == "image_url" else len(part["text"]) // 4 for part in [*parts, *(part for shot_parts, _ in shots for part in shot_parts)]) + sum(len(json.dumps(answer)) // 4 for _, answer in shots)
 
 
 def wait_time(error, attempt):
@@ -88,8 +88,11 @@ def wait_time(error, attempt):
     return min(max(wait, 1), MAX_WAIT)
 
 
-def request_body(system, parts, schema, effort, max_output):
-    body = {"messages": [{"role": "developer", "content": system}, {"role": "user", "content": parts}], "max_completion_tokens": max_output, "reasoning_effort": effort}
+def request_body(system, parts, schema, effort, max_output, shots=()):
+    messages = [{"role": "developer", "content": system}]
+    for shot_parts, shot_answer in shots:
+        messages += [{"role": "user", "content": shot_parts}, {"role": "assistant", "content": json.dumps(shot_answer, ensure_ascii=False)}]
+    body = {"messages": messages + [{"role": "user", "content": parts}], "max_completion_tokens": max_output, "reasoning_effort": effort}
     body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}
     return body
 
@@ -112,16 +115,16 @@ def post(deployment, body):
         time.sleep(wait_time(failure, attempt))
 
 
-def chat(system, parts, schema, deployment=None, effort="low", max_output=16000):
-    """(answer matching `schema`, Usage); raises LlmError. The pages and texts in `parts` are untrusted data."""
+def chat(system, parts, schema, deployment=None, effort="low", max_output=16000, shots=()):
+    """(answer matching `schema`, Usage); raises LlmError. `shots` are worked examples, (parts, answer) pairs shown as earlier turns. The pages and texts in `parts` are untrusted data."""
     if settings.FOUNDRY_ENDPOINT == FAKE:
         if FAKE_HANDLER is None:
             raise LlmError("No fake model handler is set.")
         return FAKE_HANDLER(system, parts, schema), Usage(estimate_tokens(system, parts), 100)
     if not settings.FOUNDRY_ENDPOINT:
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
-    pacer().acquire(estimate_tokens(system, parts) + max_output // 4)
-    answer = post(deployment or settings.FOUNDRY_CHAT_DEPLOYMENT, request_body(system, parts, schema, effort, max_output))
+    pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
+    answer = post(deployment or settings.FOUNDRY_CHAT_DEPLOYMENT, request_body(system, parts, schema, effort, max_output, shots))
     try:
         choice = answer["choices"][0]
         if choice.get("finish_reason") == "length":

@@ -38,6 +38,7 @@ class Model:
 
     def __init__(self, items=WINDOW_ITEMS, converts=(DROPDOWN,), fail_for=()):
         self.items, self.converts, self.fail_for, self.window_calls, self.convert_calls = items, list(converts), fail_for, 0, 0
+        self.systems = []
 
     def __call__(self, system, parts, schema):
         if schema is WINDOW_SCHEMA:
@@ -46,6 +47,7 @@ class Model:
                 raise llm.LlmError("the model is down")
             return {"items": self.items}
         assert schema is CONVERT_SCHEMA
+        self.systems.append(system)
         self.convert_calls += 1
         return self.converts[min(self.convert_calls - 1, len(self.converts) - 1)]
 
@@ -155,6 +157,51 @@ class PdfJobTests(StorageTestCase):
         self.run_job(model)
         self.assertEqual(model.convert_calls, 2)
         self.assertEqual(self.items()[1].errors, {})
+
+    def test_a_reveal_only_result_gets_a_second_pass_with_worked_examples(self):
+        reveal = {**DROPDOWN, "type": "answer_reveal", "answer_text": "", "notes": ["only a picture"], "payload": {**DROPDOWN["payload"], "blanks": []}}
+        model = Model(converts=(reveal, DROPDOWN))
+        self.run_job(model)
+        self.assertEqual(model.convert_calls, 2)
+        self.assertNotIn("worked examples", model.systems[0])
+        self.assertIn("worked examples", model.systems[1])
+        self.assertEqual(self.items()[1].data["type"], "dropdown")
+
+    def test_a_valid_dropdown_needs_no_second_pass(self):
+        model = Model()
+        self.run_job(model)
+        self.assertEqual(model.convert_calls, 1)
+
+    def test_a_text_answer_is_kept_when_the_second_pass_does_not_improve_it(self):
+        transcribed = {**DROPDOWN, "type": "answer_reveal", "answer_text": "Box 1: Create", "payload": {**DROPDOWN["payload"], "blanks": []}}
+        model = Model(converts=(transcribed, {**transcribed, "answer_text": ""}))
+        self.run_job(model)
+        self.assertGreaterEqual(model.convert_calls, 2)
+        self.assertEqual((self.items()[1].data["type"], self.items()[1].data["answer_text"]), ("answer_reveal", "Box 1: Create"))
+
+    def test_a_picture_the_converter_asks_to_keep_stays_with_the_question_and_the_others_do_not(self):
+        keeping = {**DROPDOWN, "keep_images": [1]}
+        self.run_job(Model(converts=(keeping,)))
+        self.assertIn("/api/imports/pdf1/images/", self.items()[1].data["stem"])
+        self.run_job(Model(converts=({**DROPDOWN, "keep_images": []},)))
+        self.assertNotIn("/api/imports/pdf1/images/", self.items()[1].data["stem"])
+
+    def test_pictures_that_do_not_exist_or_are_not_exhibits_cannot_be_kept(self):
+        self.run_job(Model(converts=({**DROPDOWN, "keep_images": [7, 0, -1]},)))
+        self.assertNotIn("/api/imports/pdf1/images/", self.items()[1].data["stem"])
+
+    def test_the_first_pass_already_has_examples_of_the_questions_type(self):
+        seen = []
+        original = llm.chat
+
+        def spy(system, parts, schema, **kwargs):
+            seen.append(len(kwargs.get("shots", ())))
+            return original(system, parts, schema, **kwargs)
+
+        with mock.patch.object(llm, "chat", spy):
+            self.run_job(Model())
+        converter_calls = [count for count in seen if count]
+        self.assertTrue(converter_calls and all(count >= 2 for count in converter_calls))
 
     def test_a_pdf_without_questions_fails_with_a_reason(self):
         job = self.run_job(Model(items=[]))

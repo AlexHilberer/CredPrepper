@@ -9,7 +9,7 @@ from django.conf import settings
 from ..question_validation import VALIDATORS, Errors
 from ..store import files
 from ..uploads import CONTENT_TYPES
-from . import llm
+from . import llm, pdf_shots
 from .pdf_extract import page_blob
 from .pdf_prompts import CONVERT_SCHEMA, CONVERT_SYSTEM
 from .processing import image_prefix
@@ -19,7 +19,6 @@ COMMUNITY_SHARE = 0.6
 LOW_CONFIDENCE = 0.6
 PADDING = 0.02
 ANSWER_WORDS = re.compile(r"correct|answer|selected|the", re.I)
-TRANSCRIBED = ("dropdown", "drag_drop", "statements")
 
 
 def letters_of(text):
@@ -105,37 +104,69 @@ def problems_of(result):
 def convert_parts(question, figures):
     shown = {key: question[key] for key in ("number", "question_type", "stem", "options", "answer_site", "explanation", "issues")}
     parts = [llm.text_part("Extracted question:\n" + json.dumps(shown, ensure_ascii=False))]
-    for role, data, _ in figures:
-        parts += [llm.text_part(f"Image role={role}"), llm.image_part(data)]
+    for number, (role, data, _) in enumerate(figures, 1):
+        parts += [llm.text_part(f"Image {number} role={role}"), llm.image_part(data)]
     return parts
 
 
-def convert(question, figures):
-    """(result of the converter, Usage); a result that fails the validators is sent back with its problems, up to twice."""
-    parts, usage = convert_parts(question, figures), llm.Usage()
-    result, used = llm.chat(CONVERT_SYSTEM, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium")
+RESCUE_NOTE = """
+A first attempt could not turn this question into something a learner can answer, or its answer was only a picture. The earlier conversation turns are worked examples: hotspots whose lists and correct selections exist only in pictures, and the question we made of each. Convert this one the same way: read every entry of the lists in the question picture, read the selections in the answer picture, and pick the most interactive type. Use answer_reveal only when no other type can hold it, and then transcribe the answer picture into text."""
+
+
+def ask(system, parts, shots=(), repairs=0):
+    """(result, Usage) of one converter call; with `repairs`, a result that fails the validators is sent back with its problems that many times."""
+    usage = llm.Usage()
+    result, used = llm.chat(system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots)
     usage.add(used)
-    for _ in range(REPAIRS):
+    for _ in range(repairs):
         problems = problems_of(result)
         if not problems:
             break
-        again = parts + [llm.text_part(f"Your previous answer:\n{json.dumps(result, ensure_ascii=False)}\nIt fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else.")]
-        result, used = llm.chat(CONVERT_SYSTEM, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium")
+        again = parts + [llm.text_part(feedback(result, problems))]
+        result, used = llm.chat(system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots)
         usage.add(used)
     return result, usage
 
 
+def feedback(result, problems):
+    return f"Your previous answer:\n{json.dumps(result, ensure_ascii=False)}\n" + (f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else." if problems else "It is reveal-only; try to express it as one of the other types.")
+
+
+def needs_rescue(result):
+    return result["type"] == "answer_reveal" or bool(problems_of(result))
+
+
+def better(first, second):
+    """The valid attempt; when both are valid, the second only if it is no longer reveal-only (or supplies the text answer the first lacked); when neither is, the first."""
+    first_valid, second_valid = not problems_of(first), not problems_of(second)
+    if first_valid != second_valid:
+        return first if first_valid else second
+    if first_valid and first["type"] == "answer_reveal" and (second["type"] != "answer_reveal" or not first["answer_text"].strip()):
+        return second
+    return first
+
+
+def convert(question, figures):
+    """(result of the converter, Usage): one call guided by worked examples of the question's type; a reveal-only or invalid result goes to a second pass with every example, the failure as feedback, and repairs."""
+    parts = convert_parts(question, figures)
+    kind = question["question_type"] if question["question_type"] in ("dropdown", "drag_drop", "statements") else None
+    first, usage = ask(CONVERT_SYSTEM, parts, pdf_shots.worked_examples(kind))
+    if not needs_rescue(first):
+        return first, usage
+    second, used = ask(CONVERT_SYSTEM + RESCUE_NOTE, parts + [llm.text_part(feedback(first, problems_of(first)))], pdf_shots.worked_examples(), REPAIRS)
+    usage.add(used)
+    return better(first, second), usage
+
+
 def converted(question, figures, result):
-    """The converter's result as a question of the import format, with the images the type needs."""
-    exhibits = [link for role, _, link in figures if role == "exhibit"]
+    """The converter's result as a question of the import format, with the pictures it asked to keep."""
+    kept = [figures[number - 1][2] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures) and figures[number - 1][0] == "exhibit"]
     answers = [link for role, _, link in figures if role == "answer"]
-    stem = result["stem"] if result["type"] in TRANSCRIBED else with_images(result["stem"], exhibits, "Exhibit")
-    answer_text = result["answer_text"]
-    notes = list(result["notes"])
+    answer_text, notes = result["answer_text"], list(result["notes"])
     if result["type"] == "answer_reveal" and not answer_text.strip() and answers:
         answer_text = with_images("", answers, "Answer").strip()
         notes.append("The answer is only an image; transcribe it into text if you can.")
-    return {"type": result["type"], "stem": stem, "explanation": result["explanation"] or question["explanation"], "answer_text": answer_text, "payload": result["payload"], "issues": notes}
+    return {"type": result["type"], "stem": with_images(result["stem"], kept, "Exhibit"), "explanation": result["explanation"] or question["explanation"], "answer_text": answer_text, "payload": result["payload"], "issues": notes}
 
 
 def build_question(job_id, question):

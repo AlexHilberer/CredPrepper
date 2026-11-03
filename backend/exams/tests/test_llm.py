@@ -74,6 +74,15 @@ class ChatTests(SimpleTestCase):
         with self.assertRaises(llm.LlmError):
             self.chat()
 
+    def test_worked_examples_are_sent_as_earlier_turns(self):
+        shot = ([llm.text_part("example question")], {"ok": True})
+        with mock.patch("urllib.request.urlopen", return_value=response(answer('{"ok": true}'))) as call:
+            self.chat(shots=(shot,))
+        messages = json.loads(call.call_args.args[0].data)["messages"]
+        self.assertEqual([message["role"] for message in messages], ["developer", "user", "assistant", "user"])
+        self.assertEqual(json.loads(messages[2]["content"]), {"ok": True})
+        self.assertEqual(messages[1]["content"][0]["text"], "example question")
+
     def test_the_deployment_can_be_chosen_per_call(self):
         with mock.patch("urllib.request.urlopen", return_value=response(answer('{"ok": true}'))) as call:
             self.chat(deployment="cheap")
