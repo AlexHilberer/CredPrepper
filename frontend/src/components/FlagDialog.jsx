@@ -1,3 +1,4 @@
+import { analytics } from '../analytics.js';
 import { useState } from 'react';
 import { api } from '../api.js';
 import { FLAG_KINDS, MAX_TEXT, validateFlag } from '../flags.js';
@@ -21,6 +22,7 @@ export default function FlagDialog({ question, onClose, onFlagged }) {
     setIsSending(true);
     try {
       await api.flagQuestion(question.id, { kind: form.kind, reason: form.reason.trim(), link: form.link.trim() });
+      analytics.trackEvent('question_flagged', { kind: form.kind });
       onFlagged();
     } catch (error) {
       setErrors(error.fields ?? { form: error.message });

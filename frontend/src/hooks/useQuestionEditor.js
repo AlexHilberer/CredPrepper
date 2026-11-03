@@ -1,3 +1,4 @@
+import { analytics } from '../analytics.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
@@ -67,11 +68,13 @@ export default function useQuestionEditor() {
       if (!isEditing) {
         const question = await api.submitQuestion(examSlug, draftToSubmission(draft));
         setIsSaved(true);
+        analytics.trackEvent('question_submitted', { type: draft.type });
         navigate(landingUrl, { state: { notice: `Question #${question.number} submitted. It stays unverified until a maintainer reviews it.` } });
         return;
       }
       const question = await api.updateQuestion(questionId, draftToSubmission(draft), existing.data?.version);
       if (andVerify) await api.verifyQuestion(questionId, question.version);
+      analytics.trackEvent('question_edited', { verified: Boolean(andVerify) });
       const outcome = andVerify ? 'saved and verified' : 'saved; it is back in review';
       setIsSaved(true);
       navigate(returnUrl, { state: { notice: `Question #${question.number} ${outcome}.` } });

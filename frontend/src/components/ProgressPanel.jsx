@@ -1,3 +1,4 @@
+import { analytics } from '../analytics.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
@@ -28,7 +29,7 @@ export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
           title="Reset your progress?"
           message="Your progress in this exam is deleted. This cannot be undone."
           confirmLabel="Reset progress"
-          onConfirm={async () => { await api.resetProgress(examSlug); progress.reload(); }}
+          onConfirm={async () => { await api.resetProgress(examSlug); analytics.trackEvent('progress_reset'); progress.reload(); }}
           onClose={() => setIsConfirming(false)}
         />
       )}

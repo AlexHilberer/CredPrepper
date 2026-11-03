@@ -8,7 +8,7 @@ The site reports to Application Insights (workspace-based, so the data is also i
 |---|---|---|
 | `pageViews` | Path of every screen (`/microsoft/az-104/questions`) | `analytics.trackPage` on every route change |
 | `exceptions` | React render errors (`source` = `react`) | `ErrorBoundary` |
-| `customEvents` | `exam_started` (`questions`), `import_started` (`kind`, `mode`), `import_uploaded` (`megabytes`, `kind`), `import_committed` (`accepted`, sent when adding starts), `random_practice_started`, `assistant_disconnected` | `analytics.trackEvent` |
+| `customEvents` | `exam_started` (`questions`), `import_started` (`kind`, `mode`), `import_uploaded` (`megabytes`, `kind`), `import_committed` (`accepted`, sent when adding starts), `random_practice_started`, `assistant_disconnected`, `question_submitted` (`type`), `question_edited` (`verified`), `question_flagged` (`kind`), `progress_reset` | `analytics.trackEvent` |
 | `requests`, `traces`, `exceptions` (server) | The API's own telemetry from the Function | Functions host |
 
 Add an event by calling `analytics.trackEvent('name', { count: 3 })`; keep names `snake_case` and never pass text a person typed.
