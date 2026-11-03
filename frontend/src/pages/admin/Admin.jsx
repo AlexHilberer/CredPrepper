@@ -9,6 +9,7 @@ import DeletedItems from './DeletedItems.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import Overview from './Overview.jsx';
 import UsersTable from './UsersTable.jsx';
+import PageTitle from '../../components/PageTitle.jsx';
 
 export default function Admin() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -17,7 +18,7 @@ export default function Admin() {
 
   return (
     <>
-      <h1>Admin</h1>
+      <PageTitle>Admin</PageTitle>
       <p className="editor-intro">How the question banks are growing, and who can do what.</p>
       <Tabs idPrefix="admin" label="Admin sections" tabs={ADMIN_TABS} activeId={tab} onChange={id => setSearchParams(id === ADMIN_TABS[0].id ? {} : { tab: id })} />
       <div {...tabPanelProps('admin', tab)}>

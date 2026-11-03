@@ -231,3 +231,9 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   .field { flex-wrap: wrap; width: 100%; }
   .field select, .filter-button { flex: 1; min-width: 0; max-width: 100%; }
 }
+
+.page-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.page-title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.page-close { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text-muted); font-size: 1.1rem; text-decoration: none; }
+.page-close:hover, .page-close:focus-visible { color: var(--color-text); background: var(--color-surface-3); }
+.page-close .icon { margin: 0; }

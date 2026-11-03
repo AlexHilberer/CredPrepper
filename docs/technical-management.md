@@ -411,6 +411,7 @@ flowchart TD
 ```
 
 Rules that protect people's work: a re-import never touches a question a person verified or retired; a retired *exam* (title suffix "Retired") keeps its flag across imports; a deleted exam or provider is left alone; the data files only change questions nobody has verified. Everything here is idempotent, so a repeat is safe.
+
 ## 9. Bulk import
 
 Bulk import turns an uploaded file into reviewed, unverified questions. Three kinds of file arrive through one path:
@@ -652,6 +653,7 @@ sequenceDiagram
 | Commit | `commit.py` |
 | Worker | `management/commands/process_imports.py` |
 | Data | `store/imports.py` (tables `imports`, `importitems`, queue `import-requests`, container `imports`) |
+
 ## 10. Duplicate detection while writing
 
 While someone types a question in the editor, the page asks for similar questions of the same exam, so a duplicate is noticed before it is saved.

@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx';
 import useAction from '../hooks/useAction.js';
 import { PAGE_SIZES } from '../pagination.js';
 import Switch from '../components/Switch.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 
 export default function Settings() {
@@ -21,7 +22,7 @@ export default function Settings() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Settings</h1>
+          <PageTitle>Settings</PageTitle>
           <p className="editor-intro">Your defaults are saved to your account and used everywhere.</p>
         </div>
         <span className="settings-status" role="status">{saving.isBusy ? 'Saving…' : saving.error ? saving.error.message : isSaved ? 'Saved' : ''}</span>

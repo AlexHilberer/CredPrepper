@@ -10,6 +10,7 @@ import useFetch from '../hooks/useFetch.js';
 import ErrorNote from '../components/ErrorNote.jsx';
 import { isRunning, progressText, STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
 import Icon from '../components/Icon.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 const POLL_MS = 3000;
 
@@ -30,7 +31,7 @@ export default function ImportJob() {
   return (
     <>
       <p className="breadcrumbs"><Link to="/import">Imports</Link></p>
-      <h1>{data?.filename || 'Import'}</h1>
+      <PageTitle>{data?.filename || 'Import'}</PageTitle>
       <Status fetch={job} />
       {data && (
         <>

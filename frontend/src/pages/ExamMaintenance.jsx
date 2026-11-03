@@ -15,6 +15,7 @@ import useFetch from '../hooks/useFetch.js';
 import useProblemActions from '../hooks/useProblemActions.js';
 import { parsePage } from '../pagination.js';
 import Icon from '../components/Icon.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 const PAGE_SIZE = 10;
 const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
@@ -75,7 +76,7 @@ export default function ExamMaintenance() {
 
   return (
     <>
-      <h1>Exam maintenance</h1>
+      <PageTitle>Exam maintenance</PageTitle>
       <Tabs
         idPrefix="review"
         label="What to maintain"

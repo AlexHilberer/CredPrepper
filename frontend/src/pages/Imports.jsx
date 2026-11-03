@@ -11,6 +11,7 @@ import useFetch from '../hooks/useFetch.js';
 import { STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
 import { uploadPieces } from '../uploadPieces.js';
 import Icon from '../components/Icon.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 
 const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
 
@@ -37,7 +38,7 @@ export default function Imports() {
 
   return (
     <>
-      <h1>Import questions</h1>
+      <PageTitle>Import questions</PageTitle>
       <p className="editor-intro">Upload a PDF dump, a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked, compared with the exam's existing questions and reviewed by you before it is added as unverified.</p>
       <label
         className={`dropzone ${isDragging ? 'is-dragging' : ''}`}

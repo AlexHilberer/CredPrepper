@@ -9,6 +9,7 @@ import { flagKindLabel, outcomeLabel } from '../flags.js';
 import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
 import { preview } from '../textPreview.js';
+import PageTitle from '../components/PageTitle.jsx';
 
 const CHIPS = { open: '', accepted: 'chip-success', denied: 'chip-danger' };
 
@@ -29,7 +30,7 @@ export default function MyFlags() {
 
   return (
     <>
-      <h1>My flags</h1>
+      <PageTitle>My flags</PageTitle>
       <p className="editor-intro">Questions you reported as retired or wrong. A maintainer of the exam answers each flag, and the answer shows up here.</p>
       <ErrorNote error={withdraw.error} />
       <Status fetch={flags} />
