@@ -12,7 +12,6 @@ import { STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
 import { uploadPieces } from '../uploadPieces.js';
 
 const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
-const isPdf = file => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
 export default function Imports() {
   const navigate = useNavigate();
@@ -22,12 +21,7 @@ export default function Imports() {
   const [progress, setProgress] = useState(0);
   const upload = useAction(async file => {
     setProgress(0);
-    if (!isPdf(file)) {
-      const job = await api.uploadImport(file);
-      navigate(`/import/${job.id}`);
-      return;
-    }
-    const job = await api.createPdfImport(file.name, file.size);
+    const job = await api.createImport(file.name, file.size);
     try {
       const pieces = await uploadPieces(file, { pieceSize: job.piece_size, send: (index, piece) => api.sendImportPiece(job.id, index, piece), onProgress: setProgress });
       await api.completeImport(job.id, pieces);
@@ -35,7 +29,7 @@ export default function Imports() {
       await api.deleteImport(job.id).catch(() => {});
       throw error;
     }
-    analytics.trackEvent('pdf_uploaded', { megabytes: Math.round(file.size / 2 ** 20) });
+    analytics.trackEvent('import_uploaded', { megabytes: Math.round(file.size / 2 ** 20), kind: file.name.split('.').pop().toLowerCase() });
     navigate(`/import/${job.id}`);
   });
   const take = files => files[0] && upload.run(files[0]);
@@ -52,11 +46,11 @@ export default function Imports() {
       >
         <input type="file" accept={ACCEPT} disabled={upload.isBusy} onChange={event => { take(event.target.files); event.target.value = ''; }} />
         <strong>{upload.isBusy ? `Uploading… ${Math.round(progress * 100)}%` : 'Drop a file here or choose one'}</strong>
-        <span className="hint">PDF up to 600 MB, JSON or ZIP up to 25 MB (2,000 questions)</span>
+        <span className="hint">Up to 900 MB (a JSON file alone up to 200 MB), any number of questions</span>
       </label>
       {upload.isBusy && <progress className="upload-progress" max="1" value={progress} aria-label="Upload progress" />}
       <ErrorNote error={upload.error} />
-      <p className="hint">Writing your own file? <a href="/certprepper-questions-example.json" download>Download an example</a> with every question type.</p>
+      <p className="hint">Writing your own file? <a href="/certprepper-questions-example.zip" download>Download an example ZIP</a> with questions of every type and their images.</p>
       <h2>My imports</h2>
       <Status fetch={jobs} />
       {jobs.data?.length === 0 && <p className="message">No imports yet.</p>}

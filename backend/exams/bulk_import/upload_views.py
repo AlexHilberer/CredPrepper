@@ -1,4 +1,4 @@
-"""Large files (PDF dumps) arrive in small pieces through the API, because a request through the Static Web App may last 45 s at most."""
+"""Uploads (PDF dumps, JSON, ZIP) arrive in small pieces through the API, because a request through the Static Web App may last 45 s at most."""
 from uuid import uuid4
 
 from rest_framework.exceptions import ValidationError
@@ -10,9 +10,10 @@ from ..store import files, imports
 from .access import job_data, load_job
 from .processing import source_name
 
-MAX_PDF_BYTES = 600 * 1024 * 1024
+MAX_UPLOAD_BYTES = 900 * 1024 * 1024
+MAX_JSON_FILE_BYTES = 200 * 1024 * 1024  # a plain JSON file is parsed in memory
 MAX_PIECE_BYTES = 8 * 1024 * 1024
-MAX_PIECES = MAX_PDF_BYTES // (1024 * 1024) + 1
+MAX_PIECES = MAX_UPLOAD_BYTES // (1024 * 1024) + 1
 
 
 def whole(value, field, minimum):
@@ -22,15 +23,26 @@ def whole(value, field, minimum):
     return number
 
 
-def create_pdf_job(request):
+def detect_kind(head, allow_pdf=True):
+    head = head.lstrip(b"\xef\xbb\xbf \t\r\n")
+    if head[:2] == b"PK":
+        return "zip"
+    if head[:1] == b"{":
+        return "json"
+    if head[:5] == b"%PDF-" and allow_pdf:
+        return "pdf"
+    raise ValidationError({"file": "Upload a PDF, a JSON file, or a ZIP with a JSON file and an images folder."})
+
+
+def create_upload_job(request):
     data = body(request)
     name = data.get("filename")
     if not isinstance(name, str) or not name.strip():
         raise ValidationError({"filename": "Give the name of the file."})
     size = whole(data.get("size"), "size", 1)
-    if size > MAX_PDF_BYTES:
-        raise ValidationError({"size": f"A PDF can be at most {MAX_PDF_BYTES // 2**20} MB."})
-    job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind="pdf", filename=name.strip()[:200], status="uploading"))
+    if size > MAX_UPLOAD_BYTES:
+        raise ValidationError({"size": f"A file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
+    job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind="", filename=name.strip()[:200], status="uploading"))
     return Response({**job_data(job), "piece_size": MAX_PIECE_BYTES // 2}, status=201)
 
 
@@ -58,9 +70,13 @@ class ImportComplete(APIView):
             files.commit_blocks("imports", name, pieces, "application/pdf")
         except ValueError as error:
             raise ValidationError({"pieces": str(error)})
-        head = files.read_range("imports", name, 0, 8)
-        if not head.startswith(b"%PDF-") or files.size_of("imports", name) > MAX_PDF_BYTES:
+        try:
+            kind = detect_kind(files.read_range("imports", name, 0, 16))
+            size = files.size_of("imports", name)
+            if size > MAX_UPLOAD_BYTES or (kind == "json" and size > MAX_JSON_FILE_BYTES):
+                raise ValidationError({"file": f"A {kind.upper()} file can be at most {(MAX_JSON_FILE_BYTES if kind == 'json' else MAX_UPLOAD_BYTES) // 2**20} MB."})
+        except ValidationError:
             files.delete("imports", name)
-            raise ValidationError({"file": "This is not a PDF (or it is too large)."})
-        imports.update_job(job.id, lambda stored: setattr(stored, "status", "uploaded"))
+            raise
+        imports.update_job(job.id, lambda stored: (setattr(stored, "kind", kind), setattr(stored, "status", "uploaded")))
         return Response(job_data(imports.get_job(job.id)))

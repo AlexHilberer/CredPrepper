@@ -59,9 +59,12 @@ class ArchiveTests(SimpleTestCase):
             with self.subTest(label), self.assertRaises(ValidationError):
                 archive.read_upload(data)
 
-    def test_too_many_entries_are_refused(self):
-        with patch.object(archive, "MAX_ENTRIES", 2), self.assertRaises(ValidationError):
-            archive.read_upload(make_zip({"a.json": "{}", "b.txt": "x", "c.txt": "y"}))
+    def test_the_example_zip_offered_for_download_is_readable(self):
+        path = Path(__file__).resolve().parents[3] / "frontend" / "public" / "certprepper-questions-example.zip"
+        if not path.exists():
+            self.skipTest("the frontend folder is not part of this image")
+        document, files = archive.read_upload(str(path))
+        self.assertEqual((len(document["questions"]), len(files)), (15, 5))
 
     def test_an_oversized_image_is_refused(self):
         with self.assertRaises(ValidationError):

@@ -9,16 +9,14 @@ from rest_framework.exceptions import ValidationError
 
 from ..uploads import MAX_IMAGE_BYTES, image_extension
 
-MAX_JSON_BYTES = 50 * 1024 * 1024
-MAX_ENTRIES = 3000
-MAX_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_JSON_BYTES = 200 * 1024 * 1024  # the document is parsed in memory
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 PANEL_FOLDERS = ("scenarios/", "case_studies/")
 
 
 def parse_json(data):
     if len(data) > MAX_JSON_BYTES:
-        raise ValidationError({"file": "The JSON file is too large (50 MB at most)."})
+        raise ValidationError({"file": f"The JSON document is too large ({MAX_JSON_BYTES // 2**20} MB at most)."})
     try:
         return json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError, RecursionError) as error:
@@ -33,17 +31,22 @@ def safe_name(name):
     return None if cleaned.startswith("..") or cleaned == "." else cleaned
 
 
-def read_upload(data):
-    """(decoded document, {path: image bytes}) for JSON bytes or a ZIP."""
-    if data[:2] != b"PK":
-        return parse_json(data), {}
+def read_upload(source):
+    """(decoded document, {path: image bytes}) for the path of a JSON or ZIP file, or its bytes."""
+    with io.BytesIO(source) if isinstance(source, bytes) else open(source, "rb") as handle:
+        head = handle.read(2)
+        handle.seek(0)
+        if head != b"PK":
+            return parse_json(handle.read(MAX_JSON_BYTES + 1)), {}
+        return read_zip(handle)
+
+
+def read_zip(handle):
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
+        archive = zipfile.ZipFile(handle)
     except zipfile.BadZipFile as error:
         raise ValidationError({"file": "The ZIP file is damaged."}) from error
     entries = [entry for entry in archive.infolist() if not entry.is_dir()]
-    if len(entries) > MAX_ENTRIES or sum(entry.file_size for entry in entries) > MAX_TOTAL_BYTES:
-        raise ValidationError({"file": f"The ZIP has too many or too large files ({MAX_ENTRIES} files, {MAX_TOTAL_BYTES // 2**20} MB)."})
     names = {}
     for entry in entries:
         name = safe_name(entry.filename)

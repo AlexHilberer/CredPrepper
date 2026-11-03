@@ -8,7 +8,6 @@ from . import json_v2
 from .candidate import AreasOnly, Candidate
 
 FORMAT = "certprepper-import/v1"
-MAX_QUESTIONS = 2000
 PAYLOAD_KEYS = ("choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse")
 
 
@@ -35,8 +34,6 @@ def read_document(document):
     raw = document.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ValidationError({"questions": "Add a non-empty list of questions."})
-    if len(raw) > MAX_QUESTIONS:
-        raise ValidationError({"questions": f"Use at most {MAX_QUESTIONS} questions per file."})
     exam = document.get("exam") if isinstance(document.get("exam"), dict) else {}
     meta = {
         "provider": document.get("provider") or document.get("provider_name") or "",

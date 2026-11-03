@@ -1,6 +1,8 @@
 """Turns an uploaded JSON or ZIP into reviewable candidates: validate, stage images, find the closest questions."""
 import json
 import logging
+import os
+import tempfile
 
 from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
@@ -89,6 +91,17 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
     imports.update_job(job.id, finish)
 
 
+def download(job_id, path):
+    """Copies the job's source blob to `path` without holding it in memory; False when it is missing."""
+    opened = files.open_stream("imports", source_name(job_id))
+    if opened is None:
+        return False
+    with open(path, "wb") as target:
+        for chunk in opened[0]:
+            target.write(chunk)
+    return True
+
+
 def process_document(job_id):
     """Read the job's source, stage candidates and images and leave the job in review (or failed with the reason)."""
     job = claim(job_id)
@@ -98,14 +111,18 @@ def process_document(job_id):
         from . import pdf_job
 
         return pdf_job.process_pdf(job)
-    data = files.get("imports", source_name(job_id))
-    if data is None:
-        return fail(job_id, "The uploaded file is missing.")
+    handle, path = tempfile.mkstemp(suffix=".upload")
+    os.close(handle)
     try:
-        document, found_files = archive.read_upload(data)
-        meta, panels, area_names, raw = json_format.read_document(document)
-    except ValidationError as error:
-        return fail(job_id, message_of(error))
+        if not download(job_id, path):
+            return fail(job_id, "The uploaded file is missing.")
+        try:
+            document, found_files = archive.read_upload(path)
+            meta, panels, area_names, raw = json_format.read_document(document)
+        except ValidationError as error:
+            return fail(job_id, message_of(error))
+    finally:
+        os.unlink(path)
     raw, panels, staged, image_problems = images.rewrite_all(raw, panels, found_files, image_prefix(job_id))
     for name, content in staged.items():
         files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])

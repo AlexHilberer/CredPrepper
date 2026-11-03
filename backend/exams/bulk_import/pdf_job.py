@@ -12,7 +12,7 @@ from ..question_schema import to_internal
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
 from . import llm, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
-from .processing import fail, source_name, stage_candidates
+from .processing import download, fail, stage_candidates
 
 logger = logging.getLogger(__name__)
 
@@ -31,16 +31,6 @@ def count_tokens(job_id, usage):
         stored.tokens_out += usage.completion
 
     imports.update_job(job_id, add)
-
-
-def download(job_id, path):
-    opened = files.open_stream("imports", source_name(job_id))
-    if opened is None:
-        return False
-    with open(path, "wb") as handle:
-        for chunk in opened[0]:
-            handle.write(chunk)
-    return True
 
 
 def prepare_page(job_id, pdf_path, directory, page):

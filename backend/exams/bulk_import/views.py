@@ -12,21 +12,10 @@ from ..store import catalog, files, imports
 from . import commit as committing
 from .access import check_capacity, is_stalled, job_data, load_job
 from .processing import WAITING, source_name
-from .upload_views import create_pdf_job
+from .upload_views import create_upload_job, detect_kind
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 NEW_EXAM_KEYS = ("provider", "code", "title", "level", "official_url")
-
-
-def detect_kind(head):
-    head = head.lstrip(b"\xef\xbb\xbf \t\r\n")
-    if head[:2] == b"PK":
-        return "zip"
-    if head[:1] == b"{":
-        return "json"
-    if head[:5] == b"%PDF-":
-        raise ValidationError({"file": "Large PDFs are sent in pieces; use the Import page."})
-    raise ValidationError({"file": "Upload a JSON file or a ZIP with a JSON file and an images folder."})
 
 
 class ImportList(APIView):
@@ -38,14 +27,14 @@ class ImportList(APIView):
     def post(self, request):
         check_capacity(request.user)
         if request.content_type == "application/json":
-            return create_pdf_job(request)
+            return create_upload_job(request)
         upload = request.FILES.get("file")
         if upload is None:
             raise ValidationError({"file": "Attach the file to import."})
         if upload.size > MAX_UPLOAD_BYTES:
             raise ValidationError({"file": f"The file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
         data = upload.read()
-        job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind=detect_kind(data[:16]), filename=upload.name[:200], status="uploaded"))
+        job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind=detect_kind(data[:16], allow_pdf=False), filename=upload.name[:200], status="uploaded"))
         files.put("imports", f"{job.id}/source", data, "application/octet-stream")
         return Response(job_data(job), status=201)
 

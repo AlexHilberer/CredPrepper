@@ -108,12 +108,7 @@ export const api = {
   retireQuestion: (id, retired, reason = '') => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason } }),
   imports: () => request('/api/imports/'),
   importJob: id => request(`/api/imports/${id}/`),
-  uploadImport: file => {
-    const form = new FormData();
-    form.append('file', file);
-    return request('/api/imports/', { method: 'POST', body: form });
-  },
-  createPdfImport: (filename, size) => request('/api/imports/', { method: 'POST', body: { filename, size } }),
+  createImport: (filename, size) => request('/api/imports/', { method: 'POST', body: { filename, size } }),
   sendImportPiece: (id, index, piece) => request(`/api/imports/${id}/pieces/${index}/`, { method: 'PUT', body: piece }),
   completeImport: (id, pieces) => request(`/api/imports/${id}/complete/`, { method: 'POST', body: { pieces } }),
   startImport: (id, body) => request(`/api/imports/${id}/start/`, { method: 'POST', body }),
