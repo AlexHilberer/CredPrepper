@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { analytics } from '../../analytics.js';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
@@ -20,6 +21,7 @@ export default function ImportDetails({ job, onStarted }) {
   const sorted = useMemo(() => [...(exams.data ?? [])].sort((a, b) => `${a.provider_name} ${a.code}`.localeCompare(`${b.provider_name} ${b.code}`)), [exams.data]);
   const isReady = mode === 'existing' ? Boolean(exam) : Boolean(provider && code.trim() && title.trim());
   const start = useAction(async () => {
+    analytics.trackEvent('import_started', { kind: job.kind, mode });
     await api.startImport(job.id, mode === 'existing' ? { exam } : { new_exam: { provider, code: code.trim(), title: title.trim() } });
     onStarted();
   });

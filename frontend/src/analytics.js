@@ -20,8 +20,13 @@ export function anonymize(envelope) {
   return true;
 }
 
+/** Event properties are plain short strings and numbers (counts, kinds); anything else is dropped so no text a person typed is ever sent. */
+export function safeProperties(properties = {}) {
+  return Object.fromEntries(Object.entries(properties).filter(([, value]) => (typeof value === 'number' && Number.isFinite(value)) || (typeof value === 'string' && value.length <= 40 && !/\s{2,}/.test(value))));
+}
+
 export function createAnalytics(connectionString, loadSdk = () => import('@microsoft/applicationinsights-web')) {
-  if (!isEnabled(connectionString)) return { trackPage: () => Promise.resolve(), trackError: () => Promise.resolve() };
+  if (!isEnabled(connectionString)) return { trackPage: () => Promise.resolve(), trackError: () => Promise.resolve(), trackEvent: () => Promise.resolve() };
   let client = null;
   const insights = () => {
     client ??= loadSdk()
@@ -36,6 +41,7 @@ export function createAnalytics(connectionString, loadSdk = () => import('@micro
   };
   return {
     trackPage: path => insights().then(sdk => sdk?.trackPageView({ name: pageName(path), uri: pageName(path) })),
+    trackEvent: (name, properties) => insights().then(sdk => sdk?.trackEvent({ name }, safeProperties(properties))),
     trackError: (error, source) => insights().then(sdk => sdk?.trackException({ exception: error instanceof Error ? error : new Error(String(error)), properties: { source } })),
   };
 }

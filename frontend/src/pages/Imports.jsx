@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { analytics } from '../analytics.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -34,6 +35,7 @@ export default function Imports() {
       await api.deleteImport(job.id).catch(() => {});
       throw error;
     }
+    analytics.trackEvent('pdf_uploaded', { megabytes: Math.round(file.size / 2 ** 20) });
     navigate(`/import/${job.id}`);
   });
   const take = files => files[0] && upload.run(files[0]);

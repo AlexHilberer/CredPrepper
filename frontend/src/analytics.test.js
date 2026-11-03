@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { anonymize, createAnalytics, isEnabled, pageName, SDK_CONFIG } from './analytics.js';
+import { anonymize, createAnalytics, isEnabled, pageName, safeProperties, SDK_CONFIG } from './analytics.js';
 
 const CONNECTION = 'InstrumentationKey=abc;IngestionEndpoint=https://westeurope-5.in.applicationinsights.azure.com/';
 
 function fakeSdk() {
-  const calls = { config: null, page: [], exception: [], initializers: [], loaded: 0 };
+  const calls = { config: null, page: [], events: [], exception: [], initializers: [], loaded: 0 };
   class ApplicationInsights {
     constructor({ config }) { calls.config = config; }
     loadAppInsights() { calls.loaded += 1; }
     addTelemetryInitializer(initializer) { calls.initializers.push(initializer); }
     trackPageView(view) { calls.page.push(view); }
     trackException(report) { calls.exception.push(report); }
+    trackEvent(event, properties) { calls.events.push([event, properties]); }
   }
   return { calls, load: vi.fn(() => Promise.resolve({ ApplicationInsights })) };
 }
@@ -69,5 +70,19 @@ describe('createAnalytics', () => {
     const analytics = createAnalytics(CONNECTION, () => Promise.reject(new Error('blocked')));
     await expect(analytics.trackPage('/')).resolves.toBeUndefined();
     await expect(analytics.trackError(new Error('x'), 'react')).resolves.toBeUndefined();
+  });
+});
+
+describe('events', () => {
+  it('keeps only numbers and short single-line strings', () => {
+    expect(safeProperties({ kind: 'pdf', count: 3, note: 'a'.repeat(41), nested: { a: 1 }, flag: true, bad: NaN, text: 'two  spaces' })).toEqual({ kind: 'pdf', count: 3 });
+  });
+  it('reports an event with its safe properties and does nothing when off', async () => {
+    const sdk = fakeSdk();
+    await createAnalytics(CONNECTION, sdk.load).trackEvent('import_committed', { added: 12, exam: 'dp-700', note: { x: 1 } });
+    expect(sdk.calls.events).toEqual([[{ name: 'import_committed' }, { added: 12, exam: 'dp-700' }]]);
+    const off = fakeSdk();
+    await createAnalytics('', off.load).trackEvent('x');
+    expect(off.load).not.toHaveBeenCalled();
   });
 });

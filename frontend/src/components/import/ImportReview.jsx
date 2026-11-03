@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { analytics } from '../../analytics.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
@@ -34,7 +35,7 @@ export default function ImportReview({ job, reloadJob }) {
   const changed = () => { reloadJob(); items.reload(); };
   const decide = useAction(async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
   const bulk = useAction(async action => { await api.bulkImport(job.id, action); changed(); });
-  const commit = useAction(async () => { await api.commitImport(job.id); refreshUser(); changed(); });
+  const commit = useAction(async () => { const result = await api.commitImport(job.id); analytics.trackEvent('import_committed', { added: result.added?.length ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
   const busy = decide.isBusy || bulk.isBusy || commit.isBusy;
 
