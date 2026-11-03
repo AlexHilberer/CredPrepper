@@ -10,11 +10,12 @@ export function groupByLevel(exams, levels = []) {
   return groups.filter(group => group.exams.length > 0);
 }
 
-/** The group keys the user has closed, given the keys that are open. */
-export const closedKeysOf = (groups, openKeys) => groups.map(group => group.key).filter(key => !openKeys.includes(key));
+/** Every group starts open except Retired; a group the person opened or closed themselves keeps that, and all open while searching. */
+export const isOpenByDefault = key => key !== 'retired';
 
-/** Every group starts open; only groups the user closed earlier stay closed, and all open while searching. */
-export function initialOpenKeys(groups, closedKeys, isSearching) {
-  const closed = isSearching ? [] : (closedKeys ?? []);
-  return groups.map(group => group.key).filter(key => !closed.includes(key));
+export function initialOpenKeys(groups, choices, isSearching) {
+  return groups.map(group => group.key).filter(key => isSearching || (choices?.[key] ?? isOpenByDefault(key)));
 }
+
+/** The remembered choices with one more: the group `key` is open or closed. */
+export const withChoice = (choices, key, isOpen) => ({ ...(choices ?? {}), [key]: isOpen });

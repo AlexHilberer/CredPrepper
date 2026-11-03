@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { closedKeysOf, initialOpenKeys } from '../levels.js';
+import { initialOpenKeys, withChoice } from '../levels.js';
 import ExamCard from './ExamCard.jsx';
 
 function readRemembered(storageKey) {
@@ -10,17 +10,17 @@ function readRemembered(storageKey) {
   }
 }
 
-/** One accordion per level group, all open at first; groups the user closes stay closed next time, and all open while searching. */
+/** One accordion per level group, all open at first except Retired; what the person opens or closes is remembered, and all open while searching. */
 export default function LevelAccordions({ groups, providerSlug, isSearching }) {
-  const storageKey = `levels-closed:${providerSlug}`;
-  const [open, setOpen] = useState(() => initialOpenKeys(groups, readRemembered(storageKey), isSearching));
-  const openKeys = isSearching ? groups.map(group => group.key) : open;
+  const storageKey = `levels:${providerSlug}`;
+  const [choices, setChoices] = useState(() => readRemembered(storageKey));
+  const openKeys = initialOpenKeys(groups, choices, isSearching);
 
   function toggle(key) {
-    const next = open.includes(key) ? open.filter(item => item !== key) : [...open, key];
-    setOpen(next);
+    const next = withChoice(choices, key, !openKeys.includes(key));
+    setChoices(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(closedKeysOf(groups, next)));
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
       // The choice is only a convenience; without storage it simply is not remembered.
     }

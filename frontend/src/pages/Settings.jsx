@@ -23,11 +23,9 @@ export default function Settings() {
 
   return (
     <>
+      <PageTitle>Settings</PageTitle>
       <div className="page-heading">
-        <div>
-          <PageTitle>Settings</PageTitle>
-          <p className="editor-intro">Your defaults are saved to your account and used everywhere.</p>
-        </div>
+        <p className="editor-intro">Your defaults are saved to your account and used everywhere.</p>
         <span className="settings-status" role="status">{saving.isBusy ? 'Saving…' : saving.error ? saving.error.message : isSaved ? 'Saved' : ''}</span>
       </div>
       <div className="settings-grid">

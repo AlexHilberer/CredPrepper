@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedKeysOf, groupByLevel, initialOpenKeys } from './levels.js';
+import { groupByLevel, initialOpenKeys, withChoice } from './levels.js';
 
 const exam = (code, level, is_retired = false) => ({ code, level, is_retired });
 const LEVELS = ['Fundamentals', 'Associate', 'Expert'];
@@ -22,17 +22,17 @@ describe('groupByLevel', () => {
 
 describe('initialOpenKeys', () => {
   const groups = [{ key: 'level:A' }, { key: 'other' }, { key: 'retired' }];
-  it('opens every group by default', () => expect(initialOpenKeys(groups, null, false)).toEqual(['level:A', 'other', 'retired']));
-  it('keeps closed only what the user closed before, ignoring groups that are gone', () => {
-    expect(initialOpenKeys(groups, ['other', 'gone'], false)).toEqual(['level:A', 'retired']);
+  it('opens every group except Retired by default', () => expect(initialOpenKeys(groups, null, false)).toEqual(['level:A', 'other']));
+  it('keeps what the person chose, even for Retired, and ignores groups that are gone', () => {
+    expect(initialOpenKeys(groups, { other: false, retired: true, gone: true }, false)).toEqual(['level:A', 'retired']);
   });
-  it('opens every group while searching', () => expect(initialOpenKeys(groups, ['other'], true)).toEqual(['level:A', 'other', 'retired']));
+  it('opens every group while searching', () => expect(initialOpenKeys(groups, { other: false }, true)).toEqual(['level:A', 'other', 'retired']));
 });
 
-describe('closedKeysOf', () => {
-  it('lists the groups that are not open', () => {
-    const groups = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
-    expect(closedKeysOf(groups, ['b'])).toEqual(['a', 'c']);
-    expect(closedKeysOf(groups, ['a', 'b', 'c'])).toEqual([]);
+describe('withChoice', () => {
+  it('adds a choice without losing the others', () => {
+    expect(withChoice(null, 'retired', true)).toEqual({ retired: true });
+    expect(withChoice({ other: false }, 'retired', true)).toEqual({ other: false, retired: true });
+    expect(withChoice({ other: false }, 'other', true)).toEqual({ other: true });
   });
 });
