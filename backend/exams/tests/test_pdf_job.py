@@ -111,6 +111,20 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(job.new_exam["areas"], ["General"])
         self.assertEqual({candidate.data["area_id"] for candidate in self.items().values()}, {1})
 
+    def test_questions_without_stem_text_still_get_an_area_and_no_empty_input_is_sent(self):
+        from exams import embeddings
+
+        items = [dict(entry, stem="![Exhibit](/api/imports/x/images/a.jpg)") if entry["number"] == 3 else entry for entry in WINDOW_ITEMS]
+        real = embeddings.unit_vectors
+
+        def checked(texts):
+            self.assertTrue(all(text.strip() for text in texts))
+            return real(texts)
+
+        with mock.patch("exams.embeddings.unit_vectors", checked):
+            self.run_job(Model(items))
+        self.assertEqual(self.items()[2].data["area_id"] in (1, 2), True)
+
     def test_the_exhibit_crop_is_staged_for_the_reviewer(self):
         items = [dict(entry, figures=[{"page": 1, "box": [0.1, 0.1, 0.6, 0.4], "role": "exhibit"}]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
         self.run_job(Model(items))

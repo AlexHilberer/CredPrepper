@@ -8,7 +8,7 @@ from operator import mul
 
 from .. import embeddings
 from ..foundry import EmbeddingUnavailable, is_enabled
-from ..similarity_text import stem_text
+from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
 from . import llm, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
 from .processing import fail, source_name, stage_candidates
@@ -74,6 +74,12 @@ def dot(first, second):
     return sum(map(mul, first, second))
 
 
+def area_input(raw):
+    """The text an area is chosen by: the cleaned stem, else the whole question's text; never empty, which the embedding service rejects."""
+    text = stem_text(raw["stem"]) or similarity_text(raw["type"], raw["stem"], raw.get("answer_text", ""), raw.get("payload") or {})
+    return text[:500] or "question"
+
+
 def assign_areas(job, raws):
     """Sets each question's `area`; returns the area names of a proposed exam ([] for an existing one)."""
     if job.exam:
@@ -84,7 +90,7 @@ def assign_areas(job, raws):
         if not names or not is_enabled():
             return []
         try:
-            vectors = embeddings.unit_vectors(names + [stem_text(raw["stem"])[:500] or raw["stem"][:500] for raw in raws])
+            vectors = embeddings.unit_vectors(names + [area_input(raw) for raw in raws])
         except EmbeddingUnavailable as error:
             logger.warning("Area matching of import %s failed: %r", job.id, error)
             return []
