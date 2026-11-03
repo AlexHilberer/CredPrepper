@@ -72,7 +72,7 @@ resource "azapi_resource" "extractor" {
         containers = [{
           name      = "extractor"
           image     = "${azurerm_container_registry.main.login_server}/certprepper-extractor:${var.image_tag}"
-          resources = { cpu = 4, memory = "8Gi" }
+          resources = { cpu = 2, memory = "4Gi" }
           env = concat(
             [
               { name = "BACKEND_URL", value = local.site_url },
