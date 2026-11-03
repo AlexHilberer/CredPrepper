@@ -26,7 +26,7 @@ const KINDS = [
   { id: 'retired', label: 'Retired', intro: 'Questions that are retired: inactive for users, but not deleted. Reactivate one if it is valid again.', empty: 'No retired questions.' },
 ];
 
-export default function Review() {
+export default function ExamMaintenance() {
   const [searchParams, setSearchParams] = useSearchParams();
   const kind = KINDS.find(item => item.id === searchParams.get('kind'))?.id ?? 'unverified';
   const exam = searchParams.get('exam') ?? '';

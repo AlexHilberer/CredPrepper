@@ -96,10 +96,10 @@ An exam bank is a folder `exam_questions/<provider>/<exam>/` with `<exam>.json` 
 | `backend/` | Django + DRF API (`exams/` with the storage layer, views, importer), Azure Functions entry point |
 | `frontend/` | React 18 + Vite app, Vitest tests |
 | `exporter/` | PDF worker (pandoc + LuaLaTeX) |
-| `docs/` | Bulk import design (`bulk-upload.md`), the public question format (`question-schema.md`), analytics events and queries (`analytics.md`) |
+| `docs/` | **Technical management document** (`technical-management.md`: how every part works, with diagrams), the public question format (`question-schema.md`), analytics events and queries (`analytics.md`), the importer's design history (`bulk-upload.md`) |
 | `deploy/` | `deploy.sh`, Dockerfiles, Terraform |
 | `exam_questions/` | Your question banks (git-ignored) |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | How the system fits together |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | The short overview; the detail is in `docs/technical-management.md` |
 | [`CLAUDE.md`](CLAUDE.md) | Conventions, commands and the file-by-file map |
 
 ## Stack

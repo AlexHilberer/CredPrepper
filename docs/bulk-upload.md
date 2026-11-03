@@ -1,3 +1,5 @@
+> **Design history.** This is the plan the importer was built from. The system as built differs in places: every file (not only PDFs) is uploaded to the API in 4 MB pieces instead of by SAS, up to 900 MB; windows are 7 pages with 2 repeated (not 10 with 1); commit and delete run in the worker; new exams can propose a provider; PDFs need the areas listed for a new exam; limits and prompts moved to `backend/config/system.toml` and `backend/exams/bulk_import/prompts/`. How it works today is described, with diagrams, in `docs/technical-management.md`.
+
 # Bulk question upload: PDF dumps and scraper JSON
 
 > Approach document for branch `feature/bulk-upload`, with the example in `backend/exams/bulk_import/example.json`. Nothing else is built before the spike in section 14 has run.

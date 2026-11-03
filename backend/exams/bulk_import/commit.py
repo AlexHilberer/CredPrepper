@@ -4,7 +4,6 @@ import logging
 import re
 from uuid import uuid4
 
-from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
@@ -17,7 +16,7 @@ from ..store.records import Panel, Question, now_iso
 from ..submissions import apply_content
 from ..uploads import CONTENT_TYPES
 from . import panel_match
-from .processing import WAITING, image_prefix
+from .processing import claim, image_prefix
 
 NUMBER_ATTEMPTS = 5
 logger = logging.getLogger(__name__)
@@ -131,27 +130,9 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     return created
 
 
-class NotWaiting(Exception):
-    pass
-
-
-def claim_commit(job_id):
-    """The job when it is waiting for a worker to add its questions (now marked as started), else None."""
-    def mark(stored):
-        if stored.status != "committing" or stored.stage != WAITING:
-            raise NotWaiting(stored.status)
-        stored.stage = "Adding the questions"
-
-    try:
-        imports.update_job(job_id, mark)
-    except (NotWaiting, ResourceNotFoundError):
-        return None
-    return imports.get_job(job_id)
-
-
 def run_commit(job_id):
     """Worker entry: add the questions the committing person accepted; a failure puts the job back into review with the reason."""
-    job = claim_commit(job_id)
+    job = claim(job_id, "committing", "Adding the questions")
     if job is None:
         return
     user = users.find_user(job.committer)

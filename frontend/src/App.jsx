@@ -17,7 +17,7 @@ import ExamMode from './pages/ExamMode.jsx';
 import ExamRunner from './pages/ExamRunner.jsx';
 import Login from './pages/Login.jsx';
 import MyFlags from './pages/MyFlags.jsx';
-import Review from './pages/Review.jsx';
+import ExamMaintenance from './pages/ExamMaintenance.jsx';
 import QuestionEditor from './pages/QuestionEditor.jsx';
 import Settings from './pages/Settings.jsx';
 
@@ -48,7 +48,7 @@ export default function App() {
               <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
               <Route path="/import" element={<Imports />} />
               <Route path="/import/:jobId" element={<ImportJob />} />
-              <Route path="/review" element={<Review />} />
+              <Route path="/review" element={<ExamMaintenance />} />
               <Route path="/flags" element={<MyFlags />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />

@@ -55,12 +55,12 @@ def exam_areas(job, meta, area_names, raw):
     return [{"id": position, "name": name} for position, name in enumerate(names, 1)]
 
 
-def claim(job_id):
-    """The job when it was waiting for a worker (now marked as started), else None; two workers cannot both get it."""
+def claim(job_id, status="processing", started="Reading the file"):
+    """The job when it waits for a worker in `status` (now marked as started), else None; two workers cannot both get it."""
     def mark(stored):
-        if stored.status != "processing" or stored.stage != WAITING:
+        if stored.status != status or stored.stage != WAITING:
             raise NotWaiting(stored.status)
-        stored.stage = "Reading the file"
+        stored.stage = started
 
     try:
         imports.update_job(job_id, mark)
