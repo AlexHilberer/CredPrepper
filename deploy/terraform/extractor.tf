@@ -42,7 +42,7 @@ resource "azapi_resource" "extractor" {
       environmentId = azurerm_container_app_environment.jobs.id
       configuration = {
         triggerType       = "Event"
-        replicaTimeout    = 7200
+        replicaTimeout    = 21600
         replicaRetryLimit = 0
         eventTriggerConfig = {
           parallelism            = 1
