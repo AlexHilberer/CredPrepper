@@ -23,7 +23,7 @@ class PdfPrepareTests(SimpleTestCase):
         path = self.pdf([LONG, "", LONG])
         self.assertEqual(pdf_prepare.page_count(path), 3)
         self.assertIn("unstructured data", pdf_prepare.page_text(path, 1))
-        self.assertEqual([pdf_prepare.mode_of(pdf_prepare.page_text(path, page)) for page in (1, 2, 3)], ["text", "scan", "text"])
+        self.assertEqual(pdf_prepare.page_text(path, 2).strip(), "")
 
     def test_a_page_is_rendered_as_a_jpeg_of_the_given_width(self):
         path = self.pdf([LONG])

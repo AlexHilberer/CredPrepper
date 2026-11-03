@@ -10,7 +10,7 @@
 .import-row > div { flex: 1; min-width: 0; }
 .import-name { font-weight: 600; overflow-wrap: anywhere; }
 .import-row .hint, .import-details .hint { margin: 2px 0 0; }
-.import-details { display: flex; flex-direction: column; gap: 14px; max-width: 560px; }
+.import-details { display: flex; flex-direction: column; gap: 14px; max-width: 920px; }
 .import-details h2 { margin: 0; }
 .import-progress { display: flex; flex-direction: column; align-items: center; text-align: center; }
 
@@ -56,3 +56,9 @@
 .dialog-footer .spacer { flex: 1; }
 
 .import-area { max-width: 100%; min-width: 0; }
+
+.exam-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 20px; }
+.exam-choice .is-wide { grid-column: 1 / -1; }
+.exam-choice .field { min-width: 0; }
+.area-list-editor { display: flex; flex-direction: column; gap: 8px; }
+.area-list-actions { display: flex; flex-wrap: wrap; gap: 4px; }

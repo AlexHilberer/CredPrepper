@@ -2,8 +2,10 @@ from unittest import mock
 
 from django.test import override_settings
 
-from ..bulk_import import upload_views
-from ..store import files
+from azure.core.exceptions import ResourceNotFoundError
+
+from ..bulk_import import processing, upload_views
+from ..store import files, imports
 from .support import StorageTestCase
 
 
@@ -40,6 +42,17 @@ class PieceUploadTests(StorageTestCase):
         refused = self.client.post(f"/api/imports/{other}/complete/", {"pieces": 1}, content_type="application/json")
         self.assertEqual(refused.status_code, 400)
         self.assertIsNone(files.get("imports", f"{other}/source"))
+
+    def test_purging_an_interrupted_upload_removes_the_pieces_that_were_never_joined(self):
+        _, job_id = self.create()
+        put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7 first")
+        put(self.client, f"/api/imports/{job_id}/pieces/1/", b"second")
+        blob = files.container("imports").get_blob_client(processing.source_name(job_id))
+        self.assertEqual(len(blob.get_block_list("uncommitted")[1]), 2)
+        processing.purge(job_id)
+        with self.assertRaises(ResourceNotFoundError):
+            blob.get_block_list("uncommitted")
+        self.assertIsNone(imports.get_job(job_id))
 
     def test_zip_and_json_files_use_the_same_upload_and_other_files_are_refused(self):
         self.login(self.make_user("boss", "admin"))

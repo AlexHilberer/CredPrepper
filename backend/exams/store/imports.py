@@ -18,7 +18,6 @@ BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
 CATEGORIES = ["clean", "attention", "duplicate"]
 DECISIONS = ["pending", "accepted", "discarded", "added"]
-STATUSES = ["created", "uploaded", "processing", "review", "committing", "done", "failed", "cancelled"]
 ACTIVE = ["created", "uploaded", "processing", "committing"]
 
 
@@ -56,6 +55,7 @@ class ImportItem(Record):
     source_number: int = 0  # the question's number in the source file or dump
     errors: dict = field(default_factory=dict)  # message by field path
     issues: list = field(default_factory=list)  # short notes for the reviewer
+    twin_score: float = 0.0  # similarity to an earlier candidate of the same file that this one repeats
     matches: list = field(default_factory=list)  # [{number, score}] the closest questions of the exam
     category: str = "clean"
     decision: str = "pending"
@@ -64,7 +64,7 @@ class ImportItem(Record):
 
     @property
     def top_score(self):
-        return max((match["score"] for match in self.matches), default=0.0)
+        return max([match["score"] for match in self.matches] + [self.twin_score])
 
 
 def job_columns(job):

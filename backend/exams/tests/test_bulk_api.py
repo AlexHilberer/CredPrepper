@@ -1,13 +1,14 @@
 import io
 import json
 import zipfile
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 
-from exams.bulk_import import commit as committing, json_format, processing, views
+from exams.bulk_import import access, commit as committing, json_format, processing, views
 from exams.store import catalog, files, imports, questions
 from exams.store.clients import queue
 from exams.store.records import Provider
@@ -87,6 +88,30 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["status"], "review")
         self.login(self.bob)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 404)
+
+    def test_deleting_an_import_is_instant_and_a_worker_removes_what_is_left(self):
+        job_id = self.ready("dp-700")
+        self.assertTrue(list(files.container("imports").list_blobs(name_starts_with=f"{job_id}/")))
+        self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 204)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").status_code, 404)
+        self.assertEqual([job["id"] for job in self.client.get("/api/imports/").json()], [])
+        self.assertIsNotNone(imports.get_job(job_id))
+        processing.purge(job_id)
+        self.assertIsNone(imports.get_job(job_id))
+        self.assertEqual(imports.scan_items(job_id), [])
+        self.assertIsNone(files.get("imports", processing.source_name(job_id)))
+
+    def test_an_upload_nobody_continued_is_removed_without_being_asked(self):
+        self.assertEqual(post(self.client, "/api/imports/", {}).status_code, 400)
+        response = self.client.post("/api/imports/", json.dumps({"filename": "dump.pdf", "size": 10}), content_type="application/json")
+        job_id = response.json()["id"]
+        self.client.put(f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7", content_type="application/octet-stream")
+        self.assertEqual([job["id"] for job in self.client.get("/api/imports/").json()], [job_id])
+        with mock.patch.object(access, "ABANDONED_AFTER", timedelta(0)):
+            self.assertEqual(self.client.get("/api/imports/").json(), [])
+        self.assertEqual(imports.get_job(job_id).status, "deleting")
+        processing.purge(job_id)
+        self.assertIsNone(imports.get_job(job_id))
 
     def test_a_busy_import_cannot_be_deleted_and_a_stalled_commit_cannot_be_retried(self):
         _, job_id = self.upload()
@@ -205,6 +230,14 @@ class ImportApiTests(StorageTestCase):
         self.assertIn("storage is down", job.error)
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 0})
 
+    def test_a_code_held_by_a_deleted_exam_says_so_and_names_the_way_out(self):
+        self.add_exam("old-1", areas=AREAS)
+        catalog.save_exam(catalog.get_exam("old-1").__class__(**{**catalog.get_exam("old-1").to_dict(), "deleted_at": "2026-01-01T00:00:00+00:00"}))
+        _, job_id = self.upload()
+        bad = post(self.client, f"/api/imports/{job_id}/start/", {"new_exam": {**NEW_EXAM, "code": "old-1"}})
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("Admin → Deleted", bad.json()["new_exam.code"][0] if isinstance(bad.json()["new_exam.code"], list) else bad.json()["new_exam.code"])
+
     def test_a_proposed_provider_is_created_by_the_admin_who_commits(self):
         job_id = self.ready(new_exam={"provider_name": "Acme Cloud", "code": "AC-1", "title": "Acme basics"})
         self.assertEqual(imports.get_job(job_id).new_exam["provider_name"], "Acme Cloud")
@@ -267,6 +300,20 @@ class ImportApiTests(StorageTestCase):
         self.assertIn("new_exam.areas", bad.json())
         self.assertEqual(post(self.client, "/api/imports/pdfjob/start/", {"new_exam": {**NEW_EXAM, "areas": ["Cloud", "Security"]}}).status_code, 202)
 
+    def test_a_question_repeated_inside_the_file_is_a_possible_duplicate_of_its_first_copy(self):
+        document = json.loads(EXAMPLE.read_text())
+        document["questions"] = [document["questions"][0], document["questions"][1], {**document["questions"][0]}]
+        _, job_id = self.upload(json.dumps(document).encode(), "twice.json")
+        post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
+        processing.process_document(job_id)
+        last = imports.get_item(job_id, 2)
+        self.assertEqual(last.category, "duplicate")
+        self.assertTrue(any("Repeats question #1 of this file" in issue for issue in last.issues))
+        self.assertGreaterEqual(last.top_score, 0.93)
+        self.assertNotIn("Repeats", " ".join(imports.get_item(job_id, 0).issues))
+        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "discard_duplicates"})
+        self.assertEqual(imports.get_item(job_id, 2).decision, "discarded")
+
     def test_reveal_only_questions_have_their_own_filter_and_count(self):
         job_id = self.ready("dp-700")
         everything = self.client.get(f"/api/imports/{job_id}/items/?filter=attention&page_size=50").json()["results"] + self.client.get(f"/api/imports/{job_id}/items/?filter=clean&page_size=50").json()["results"]
@@ -306,6 +353,7 @@ class ImportApiTests(StorageTestCase):
     def test_deleting_an_import_removes_its_files_and_candidates(self):
         job_id = self.ready("dp-700")
         self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 204)
+        processing.purge(job_id)
         self.assertIsNone(imports.get_job(job_id))
         self.assertEqual(list(files.container("imports").list_blobs(name_starts_with=f"{job_id}/")), [])
         self.assertEqual(imports.scan_items(job_id), [])

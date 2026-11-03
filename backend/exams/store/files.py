@@ -56,6 +56,18 @@ def open_stream(container_key, name):
     return stream.chunks(), stream.properties.content_settings.content_type, stream.size
 
 
+def discard_upload(container_key, name):
+    """Removes a blob and any pieces of it that were staged but never committed (an interrupted upload)."""
+    client = container(container_key).get_blob_client(name)
+    try:
+        _, uncommitted = client.get_block_list("uncommitted")
+    except ResourceNotFoundError:
+        return
+    if uncommitted:
+        client.commit_block_list([BlobBlock(block_id=block.id) for block in uncommitted])
+    delete(container_key, name)
+
+
 def delete_prefix(container_key, prefix):
     for blob in list(container(container_key).list_blobs(name_starts_with=prefix)):
         delete(container_key, blob.name)

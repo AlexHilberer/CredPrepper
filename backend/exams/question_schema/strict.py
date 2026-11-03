@@ -17,7 +17,6 @@ ITEM_DEFAULTS = {
 }
 # fields that may be left out of the public form when they hold nothing
 OPTIONAL = {"explanation", "layout", "template", "reuse", "distractors", "columns", "id", "label", "correct"}
-KEEP_FALSE = {"correct": False}
 
 
 def to_strict(question):

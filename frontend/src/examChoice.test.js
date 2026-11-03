@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaLines, changesTarget, choiceBody, choiceFromJob, emptyChoice, isChoiceReady, NEW_PROVIDER } from './examChoice.js';
+import { changesTarget, cleanAreas, choiceBody, choiceFromJob, emptyChoice, isChoiceReady, NEW_PROVIDER } from './examChoice.js';
 
 describe('examChoice', () => {
   it('reads an existing exam and a proposed one with a proposed provider from a job', () => {
@@ -29,16 +29,16 @@ describe('examChoice', () => {
     const fresh = { ...emptyChoice(), mode: 'new', provider: 'microsoft', code: 'AZ-900', title: 'Azure Fundamentals' };
     expect(isChoiceReady(fresh)).toBe(true);
     expect(isChoiceReady(fresh, true)).toBe(false);
-    expect(isChoiceReady({ ...fresh, areasText: 'Describe cloud concepts' }, true)).toBe(true);
+    expect(isChoiceReady({ ...fresh, areas: ['Describe cloud concepts'] }, true)).toBe(true);
     expect(isChoiceReady({ ...emptyChoice(), exam: 'dp-700' }, true)).toBe(true);
   });
 
   it('sends the listed areas, one per line, and reads them back from a job', () => {
-    const fresh = { ...emptyChoice(), mode: 'new', provider: 'microsoft', code: 'AZ-900', title: 'Azure Fundamentals', areasText: ' Describe cloud concepts \n\nDescribe Azure architecture and services\n' };
-    expect(areaLines(fresh.areasText)).toEqual(['Describe cloud concepts', 'Describe Azure architecture and services']);
+    const fresh = { ...emptyChoice(), mode: 'new', provider: 'microsoft', code: 'AZ-900', title: 'Azure Fundamentals', areas: [' Describe cloud concepts ', '', 'Describe Azure architecture and services'] };
+    expect(cleanAreas(fresh.areas)).toEqual(['Describe cloud concepts', 'Describe Azure architecture and services']);
     expect(choiceBody(fresh).new_exam.areas).toHaveLength(2);
-    expect(choiceBody({ ...fresh, areasText: '  ' }).new_exam).not.toHaveProperty('areas');
-    expect(choiceFromJob({ exam: null, new_exam: { areas_given: ['A', 'B'] } }).areasText).toBe('A\nB');
+    expect(choiceBody({ ...fresh, areas: ['  ', ''] }).new_exam).not.toHaveProperty('areas');
+    expect(choiceFromJob({ exam: null, new_exam: { areas_given: ['A', 'B'] } }).areas).toEqual(['A', 'B']);
   });
 
   it('knows when the target exam changes', () => {

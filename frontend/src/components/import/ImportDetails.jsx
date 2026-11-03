@@ -15,11 +15,13 @@ export default function ImportDetails({ job, onStarted }) {
   const exams = useFetch(api.allExams, []);
   const providers = useFetch(api.providers, []);
   const [choice, setChoice] = useState(emptyChoice());
+  const [isStarted, setIsStarted] = useState(false);
   const isPdf = job.kind === 'pdf';
   const isReady = isChoiceReady(choice, isPdf);
   const start = useAction(async () => {
     analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
     await api.startImport(job.id, choiceBody(choice));
+    setIsStarted(true); // the form stays locked until the page shows the running job
     onStarted();
   });
 
@@ -33,7 +35,7 @@ export default function ImportDetails({ job, onStarted }) {
       )}
       <ErrorNote error={start.error} />
       <div className="form-actions">
-        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy}>{start.isBusy ? 'Starting…' : 'Start processing'}</button>
+        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}>{start.isBusy || isStarted ? 'Starting…' : 'Start processing'}</button>
       </div>
     </form>
   );

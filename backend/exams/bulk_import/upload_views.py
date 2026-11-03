@@ -56,6 +56,7 @@ class ImportPiece(APIView):
         if not data or len(data) > MAX_PIECE_BYTES:
             raise ValidationError({"piece": f"A piece holds 1 byte to {MAX_PIECE_BYTES // 2**20} MB."})
         files.stage_block("imports", source_name(job.id), position, data)
+        imports.update_job(job.id, lambda stored: None)  # a received piece shows the upload is alive
         return Response(status=204)
 
 

@@ -1,18 +1,19 @@
 import { useMemo } from 'react';
 import { NEW_PROVIDER } from '../../examChoice.js';
 import Segmented from '../Segmented.jsx';
-
-const AREA_EXAMPLE = 'Describe cloud concepts\nDescribe Azure architecture and services\nDescribe Azure management and governance';
+import AreaList from './AreaList.jsx';
 
 /** The fields that say where an import's questions go: an existing exam, or a new exam with a listed or newly named provider. */
 export default function ExamChoice({ value, onChange, exams, providers, areAreasRequired = false }) {
   const set = changes => onChange({ ...value, ...changes });
   const sorted = useMemo(() => [...(exams ?? [])].sort((a, b) => `${a.provider_name} ${a.code}`.localeCompare(`${b.provider_name} ${b.code}`)), [exams]);
   return (
-    <>
-      <Segmented label="Existing or new exam" options={[['existing', 'An existing exam'], ['new', 'A new exam']]} value={value.mode} onChange={mode => set({ mode })} />
+    <div className="exam-choice">
+      <div className="is-wide">
+        <Segmented label="Existing or new exam" options={[['existing', 'An existing exam'], ['new', 'A new exam']]} value={value.mode} onChange={mode => set({ mode })} />
+      </div>
       {value.mode === 'existing' && exams && (
-        <label className="field">
+        <label className="field is-wide">
           Exam
           <select value={value.exam} onChange={event => set({ exam: event.target.value })}>
             <option value="">Choose an exam…</option>
@@ -44,16 +45,16 @@ export default function ExamChoice({ value, onChange, exams, providers, areAreas
             Exam title
             <input value={value.title} onChange={event => set({ title: event.target.value })} maxLength={255} />
           </label>
-          <label className="field">
-            {areAreasRequired ? 'Areas of the exam (one per line, required)' : 'Areas (one per line, optional)'}
-            <textarea value={value.areasText} onChange={event => set({ areasText: event.target.value })} rows={5} placeholder={AREA_EXAMPLE} />
-          </label>
-          <p className="hint">
-            The areas are the exam's skills measured, as the provider lists them on the exam's page or in its study guide (Microsoft: "Skills measured"). Every question of the PDF is sorted into one of them by the model, and you can change that in the review.
-            Example, AZ-900: Describe cloud concepts · Describe Azure architecture and services · Describe Azure management and governance. A JSON file or ZIP brings its own areas.
-          </p>
+          <div className="field is-wide">
+            <span>{areAreasRequired ? 'Areas of the exam (required)' : 'Areas of the exam (optional)'}</span>
+            <AreaList value={value.areas} onChange={areas => set({ areas })} isRequired={areAreasRequired} />
+            <p className="hint">
+              The areas are the exam's skills measured, as the provider lists them on the exam's page or in its study guide (Microsoft: "Skills measured"). Every question of the PDF is sorted into one of them by the model, and you can change that in the review.
+              A JSON file or ZIP brings its own areas.
+            </p>
+          </div>
         </>
       )}
-    </>
+    </div>
   );
 }

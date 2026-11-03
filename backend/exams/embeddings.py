@@ -111,10 +111,6 @@ def remove_question(exam_slug, number):
     store.delete_row(exam_slug, number)
 
 
-def remove_exam(exam_slug):
-    store.delete_partition(exam_slug)
-
-
 def dot(first, second):
     return sum(a * b for a, b in zip(first, second)) if len(first) == len(second) else 0.0
 

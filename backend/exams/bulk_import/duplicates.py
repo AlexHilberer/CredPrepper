@@ -153,6 +153,34 @@ def merge(matches, same, k):
     return [{"number": number, "score": score} for number, score in sorted(merged.items(), key=lambda pair: -pair[1])[:k]]
 
 
+ROWS = 500  # candidates compared per matrix product, which keeps memory flat for very large files
+
+
+def within_file(drafts):
+    """{position: (earlier position, score)} for the drafts that repeat an earlier draft of the same upload (score >= SIMILARITY_STRONG, full text). A draft that is None or too short to compare is skipped. Raises EmbeddingUnavailable when Foundry fails."""
+    from django.conf import settings
+
+    texts = [draft_texts(draft) if draft else None for draft in drafts]
+    positions = [index for index, parts in enumerate(texts) if parts]
+    if not is_enabled() or len(positions) < 2:
+        return {}
+    import numpy
+
+    vectors = numpy.array(embeddings.unit_vectors([texts[index][0] for index in positions]), dtype=numpy.float32)
+    twins = {}
+    for start in range(0, len(positions), ROWS):
+        scores = vectors[start:start + ROWS] @ vectors.T
+        for row, line in enumerate(scores):
+            own = start + row
+            if own == 0:
+                continue
+            earlier = line[:own]
+            best = int(earlier.argmax())
+            if earlier[best] >= settings.SIMILARITY_STRONG:
+                twins[positions[own]] = (positions[best], round(float(earlier[best]), 4))
+    return twins
+
+
 def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
     """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off. `case_studies` are the texts of the known case studies, whose background is left out of the comparison. Raises EmbeddingUnavailable when Foundry fails."""
     if not is_enabled():

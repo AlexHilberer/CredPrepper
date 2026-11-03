@@ -34,6 +34,13 @@ class ProviderCreateSerializer(serializers.Serializer):
         return provider
 
 
+def code_taken_message(existing):
+    """Why a code cannot be used: another exam has it, or a deleted one still holds it until an admin restores it or removes it for good."""
+    if existing.deleted_at:
+        return "An exam with this code was deleted but still holds the code. An admin can restore it or remove it for good under Admin → Deleted."
+    return "An exam with this code already exists."
+
+
 class ExamCreateSerializer(serializers.Serializer):
     provider = serializers.CharField(error_messages={"blank": "Choose a provider.", "required": "Choose a provider.", "null": "Choose a provider."})
     code = serializers.CharField(max_length=120)
@@ -48,8 +55,11 @@ class ExamCreateSerializer(serializers.Serializer):
         return slug
 
     def validate_code(self, code):
-        if not slugify(code) or catalog.get_exam(slugify(code), include_deleted=True):
-            raise serializers.ValidationError("An exam with this code already exists.")
+        if not slugify(code):
+            raise serializers.ValidationError("Give the exam a code.")
+        existing = catalog.get_exam(slugify(code), include_deleted=True)
+        if existing:
+            raise serializers.ValidationError(code_taken_message(existing))
         return code
 
     def validate_areas(self, areas):

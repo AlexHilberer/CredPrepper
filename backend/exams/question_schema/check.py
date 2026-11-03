@@ -11,7 +11,6 @@ SPEC = {
     "statements": {"columns": "strs", "statements": ("objs", {"text": "str", "correct": "str"})},
     "reveal": {"answer": "str"},
 }
-NAMES = {"str": "text", "bool": "true or false", "int": "a whole number", "strs": "a list of texts"}
 
 
 def join(path, name):

@@ -6,10 +6,10 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..catalog_serializers import ExamCreateSerializer, ProviderCreateSerializer
+from ..catalog_serializers import ExamCreateSerializer, ProviderCreateSerializer, code_taken_message
 from ..inputs import body
 from ..store import catalog, files, imports
-from .access import check_capacity, is_stalled, job_data, load_job
+from .access import check_capacity, is_stalled, job_data, load_job, start_deleting, visible_jobs
 from .processing import WAITING, source_name
 from .upload_views import create_upload_job, detect_kind
 
@@ -21,7 +21,7 @@ class ImportList(APIView):
     parser_classes = [MultiPartParser, JSONParser]
 
     def get(self, request):
-        return Response([job_data(job) for job in imports.list_jobs(None if request.user.is_admin else request.user.username)])
+        return Response([job_data(job) for job in visible_jobs(imports.list_jobs(None if request.user.is_admin else request.user.username))])
 
     def post(self, request):
         check_capacity(request.user)
@@ -103,8 +103,9 @@ def exam_details(data):
     new = data.get("new_exam")
     if not isinstance(new, dict) or not text_of(new.get("code"), 120) or not text_of(new.get("title"), 255):
         raise ValidationError({"exam": "Choose an exam, or give the provider, code and title of a new one."})
-    if catalog.get_exam(slugify(new["code"]), include_deleted=True):
-        raise ValidationError({"new_exam.code": "An exam with this code already exists; choose it instead."})
+    taken = catalog.get_exam(slugify(new["code"]), include_deleted=True)
+    if taken:
+        raise ValidationError({"new_exam.code": code_taken_message(taken) + ("" if taken.deleted_at else " Choose it instead.")})
     details = {**new_provider(new), "code": text_of(new["code"], 120), "title": text_of(new["title"], 255)}
     areas = given_areas(new.get("areas"))
     if areas:
@@ -166,8 +167,7 @@ class ImportDetail(APIView):
         job = load_job(request, job_id)
         if job.status in ("processing", "committing") and not is_stalled(job):
             raise ValidationError({"status": "This import is busy; delete it when it has finished."})
-        imports.delete_job(job.id)
-        files.delete_prefix("imports", f"{job.id}/")
+        start_deleting(job)
         return Response(status=204)
 
 

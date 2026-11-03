@@ -22,11 +22,11 @@ def handle_message(message):
         logger.warning("Dropped a malformed import message: %r", message.content[:200])
         return
     try:
-        (committing.run_commit if action == "commit" else processing.process_document)(job_id)
+        {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(job_id)
     except Exception as error:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):
-            processing.fail(job_id, f"Unexpected error: {error}")
+            processing.fail(job_id, f"Unexpected error: {error}")  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See CLAUDE.md#pitfalls
 
 
 class Command(BaseCommand):

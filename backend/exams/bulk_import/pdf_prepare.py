@@ -6,7 +6,6 @@ import tempfile
 
 TIMEOUT = 300
 RENDER_WIDTH = 1400
-TEXT_PAGE_CHARS = 200  # fewer characters of text layer on a page means a scan
 WINDOW_PAGES = 7
 WINDOW_OVERLAP = 2
 MAX_PAGES = 1200
@@ -55,10 +54,6 @@ def check_page_sizes(path, pages):
 
 def page_text(path, page):
     return tool(["pdftotext", "-layout", "-f", str(page), "-l", str(page), path, "-"]).decode(errors="replace")
-
-
-def mode_of(text):
-    return "text" if len(text.strip()) >= TEXT_PAGE_CHARS else "scan"
 
 
 def render_page(path, page, directory, width=RENDER_WIDTH):

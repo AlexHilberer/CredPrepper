@@ -144,3 +144,27 @@ class PanelAwareTests(StorageTestCase):
     def test_a_question_without_a_scenario_is_compared_with_everything_as_before(self):
         (matches,) = duplicates.closest("demo", [self.draft(SOLUTION)])
         self.assertEqual({match["number"] for match in matches[:2]}, {10, 11})
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class WithinFileTests(StorageTestCase):
+    def test_a_repeated_question_points_at_the_earlier_copy(self):
+        found = duplicates.within_file([draft(BLOB), draft(SETS), draft(BLOB + " today"), draft(KEYS)])
+        self.assertEqual(list(found), [2])
+        self.assertEqual(found[2][0], 0)
+        self.assertGreater(found[2][1], 0.93)
+
+    def test_unrelated_questions_and_skipped_drafts_have_no_twin(self):
+        self.assertEqual(duplicates.within_file([draft(BLOB), None, draft(SETS), draft("too short")]), {})
+        self.assertEqual(duplicates.within_file([draft(BLOB)]), {})
+
+    def test_it_is_off_without_the_embedding_service(self):
+        with override_settings(FOUNDRY_ENDPOINT=""):
+            self.assertEqual(duplicates.within_file([draft(BLOB), draft(BLOB)]), {})
+
+    def test_large_files_are_compared_in_blocks_with_the_same_result(self):
+        from unittest import mock
+
+        drafts = [draft(BLOB), draft(SETS), draft(KEYS), draft(BLOB + " now"), draft(SETS + " now")]
+        with mock.patch.object(duplicates, "ROWS", 2):
+            self.assertEqual(sorted(duplicates.within_file(drafts)), [3, 4])

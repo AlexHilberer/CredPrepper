@@ -79,7 +79,8 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
     matches = find_matches(job, candidates)
-    imports.save_items([item_of(job.id, candidate, matches[position] if matches else []) for position, candidate in enumerate(candidates)])
+    twins = find_twins(job, candidates)
+    imports.save_items([item_of(job.id, candidate, matches[position] if matches else [], twins.get(position)) for position, candidate in enumerate(candidates)])
     counts = imports.summary(job.id)
 
     def finish(stored):
@@ -89,6 +90,13 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
             stored.new_exam = {**{key: value for key, value in meta.items() if key not in ("provider", "provider_name")}, **stored.new_exam, "areas": [area["name"] for area in areas]}
 
     imports.update_job(job.id, finish)
+
+
+def purge(job_id):
+    """Worker entry for a deleted import: its files first, then its rows, so an interrupted run can be repeated."""
+    files.delete_prefix("imports", f"{job_id}/")
+    files.discard_upload("imports", source_name(job_id))
+    imports.delete_job(job_id)
 
 
 def download(job_id, path):
@@ -129,6 +137,15 @@ def process_document(job_id):
     stage_candidates(job, meta, raw, panels, area_names, image_problems, v2=json_format.is_v2(document))
 
 
+def find_twins(job, candidates):
+    """{position: (earlier position, score)} of the candidates that repeat an earlier one of the same file; empty when the check is unavailable."""
+    try:
+        return duplicates.within_file([None if candidate.errors else candidate.data for candidate in candidates])
+    except EmbeddingUnavailable as error:
+        logger.warning("Duplicate check inside import %s failed: %r", job.id, error)
+        return {}
+
+
 def find_matches(job, candidates):
     """Closest questions per candidate for an existing exam; None when there is no exam to compare with or detection is unavailable."""
     if not job.exam:
@@ -154,10 +171,12 @@ def shrunk(data):
     return {"type": data.get("type"), "stem": str(data.get("stem"))[:2000], "area_id": data.get("area_id")}
 
 
-def item_of(job_id, candidate, matches):
+def item_of(job_id, candidate, matches, twin=None):
+    """`twin` is (position, score) of an earlier candidate of the same file that this one repeats."""
     data = {**shrunk(candidate.data), "area_id": candidate.data.get("area_id") or 0}
-    top = max((match["score"] for match in matches), default=0.0)
+    top = max([match["score"] for match in matches] + ([twin[1]] if twin else []), default=0.0)
+    issues = candidate.issues + ([f"Repeats question #{twin[0] + 1} of this file ({round(twin[1] * 100)}%)."] if twin else [])
     return imports.ImportItem(
         job=job_id, index=candidate.index, data=data, area_name=candidate.area_name, panel_key=candidate.panel_key or "", source_url=candidate.source_url,
-        retired=candidate.retired, source_number=candidate.source_number, errors=candidate.errors, issues=candidate.issues, matches=matches, category=category_of(candidate.errors, top),
+        retired=candidate.retired, source_number=candidate.source_number, errors=candidate.errors, issues=issues, twin_score=twin[1] if twin else 0.0, matches=matches, category=category_of(candidate.errors, top),
     )
