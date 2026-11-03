@@ -11,12 +11,18 @@ PAYLOAD = {"choices": CHOICES, "answers": ["A"]}
 
 
 def fake_model(system, parts, schema):
-    said = json.loads(parts[0]["text"])["person_said"].lower()
+    asked = json.loads(parts[0]["text"])
+    said = asked["person_said"].lower()
+    if said == "what did i just ask":
+        last = asked["conversation"][-1]["content"] if asked["conversation"] else "nothing"
+        return {"intent": "chat", "answer_json": "", "reply": f"You heard: {last}"}
+    if said == "i give up":
+        return {"intent": "give_up", "answer_json": "", "reply": ""}
     if said.startswith("answer "):
         return {"intent": "answer", "answer_json": json.dumps([said.split()[1].upper()]), "reply": ""}
     if said in ("repeat", "skip", "stop"):
         return {"intent": said, "answer_json": "", "reply": ""}
-    return {"intent": "other", "answer_json": "", "reply": "Which letter?"}
+    return {"intent": "chat", "answer_json": "", "reply": "Which letter?"}
 
 
 class VoiceTurnTests(StorageTestCase):
@@ -70,6 +76,27 @@ class VoiceTurnTests(StorageTestCase):
         self.assertNotEqual(skipped["token"], first["token"])
         stopped = self.turn(token=skipped["token"], utterance="stop").json()
         self.assertEqual((stopped["finished"], stopped["token"]), (True, None))
+
+    def test_the_model_gets_the_recent_conversation_and_can_just_talk(self):
+        first = self.start()
+        history = [{"role": "assistant", "content": first["say"]}, {"role": "user", "content": "hello"}]
+        reply = self.turn(token=first["token"], utterance="what did I just ask", history=history).json()
+        self.assertEqual(reply["token"], first["token"])
+        self.assertEqual(reply["say"], "You heard: hello")
+        long = [{"role": "user", "content": "x" * 5000}] * 30
+        self.assertEqual(self.turn(token=first["token"], utterance="hmm", history=long).status_code, 200)
+
+    def test_giving_up_reveals_the_answer_and_counts_as_missed(self):
+        first = self.start()
+        number = 1 if "blobs" in first["say"] else 2
+        said = self.turn(token=first["token"], utterance="I give up").json()["say"]
+        self.assertTrue(said.startswith("No problem. The correct answer is A, Blob storage."))
+        self.assertEqual(progress_store.get_progress(self.admin.id, "az-1").results[str(number)], [0, 1])
+
+    def test_a_malformed_history_is_a_400(self):
+        token = self.start()["token"]
+        for bad in ("text", [{"role": "system", "content": "x"}], [{"role": "user"}], [1]):
+            self.assertEqual(self.turn(token=token, utterance="hi", history=bad).status_code, 400)
 
     def test_the_session_ends_when_nothing_is_left(self):
         token = self.start()["token"]

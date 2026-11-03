@@ -12,7 +12,7 @@ from . import service
 PROMPT = (Path(__file__).parent / "voice_prompt.md").read_text()
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["intent", "answer_json", "reply"],
-    "properties": {"intent": {"type": "string", "enum": ["answer", "repeat", "skip", "stop", "other"]}, "answer_json": {"type": "string"}, "reply": {"type": "string"}},
+    "properties": {"intent": {"type": "string", "enum": ["answer", "give_up", "repeat", "skip", "stop", "chat"]}, "answer_json": {"type": "string"}, "reply": {"type": "string"}},
 }
 COMMANDS = ("repeat", "skip", "stop")
 ATTEMPTS = setting("voice", "model_attempts")
@@ -43,22 +43,22 @@ def say_question(shown):
     return "\n".join(lines)
 
 
-def say_result(result):
+def say_result(result, gave_up=False):
     """Whether the answer was right, what was right, and a short explanation."""
     if result["all_correct"]:
         spoken = "Correct."
     elif "correct_choices" in result:
-        spoken = "Not quite. The correct answer is " + "; ".join(f"{item['letter']}, {item['text']}" for item in result["correct_choices"]) + "."
+        spoken = f"{'No problem.' if gave_up else 'Not quite.'} The correct answer is " + "; ".join(f"{item['letter']}, {item['text']}" for item in result["correct_choices"]) + "."
     else:
-        spoken = "Not quite. " + " ".join(f"For {part['part']}, the answer is {part['expected']}." for part in result["parts"] if not part["ok"])
+        spoken = f"{'No problem.' if gave_up else 'Not quite.'} " + " ".join(f"For {part['part']}, the answer is {part['expected']}." for part in result["parts"] if not part["ok"])
     if result.get("explanation") and not result["all_correct"]:
         spoken += " " + result["explanation"][:EXPLANATION_CHARS]
     return spoken
 
 
-def understand(shown, utterance):
+def understand(shown, utterance, history=()):
     asked = {key: shown[key] for key in ("prompt", "answer_kind", "how_to_answer", "choices", "blanks", "items", "targets", "statements", "columns") if key in shown}
-    parts = [llm.text_part(json.dumps({"question": asked, "person_said": utterance}, ensure_ascii=False))]
+    parts = [llm.text_part(json.dumps({"open_question": asked, "conversation": list(history), "person_said": utterance}, ensure_ascii=False))]
     answer, _ = llm.chat(PROMPT, parts, SCHEMA, deployment=settings.FOUNDRY_CHAT_DEPLOYMENT, effort="low", max_output=600, attempts=ATTEMPTS, timeout=TIMEOUT)
     return answer
 
@@ -70,7 +70,7 @@ def begin(user, exam, spoken_before="", avoid=None):
     return {"say": f"{spoken_before}\n{say_question(nxt)}".strip(), "token": nxt["question_token"], "finished": False}
 
 
-def turn(user, exam, token, utterance="", command=""):
+def turn(user, exam, token, utterance="", command="", history=()):
     """{say, token, finished}: without a token it starts with a question; with one it reacts to what was said."""
     if not token:
         return begin(user, exam)
@@ -82,13 +82,15 @@ def turn(user, exam, token, utterance="", command=""):
         return begin(user, exam, "Skipping.", shown["number"])
     if command == "stop":
         return {"say": "Okay, stopping here.", "token": None, "finished": True}
-    heard = understand(shown, utterance)
+    heard = understand(shown, utterance, history)
     if heard["intent"] == "repeat":
         return again
     if heard["intent"] == "skip":
         return begin(user, exam, "Skipping.", shown["number"])
     if heard["intent"] == "stop":
         return {"say": "Okay, stopping here.", "token": None, "finished": True}
+    if heard["intent"] == "give_up":
+        return begin(user, exam, say_result(service.check_answer(user, token, None), gave_up=True))
     if heard["intent"] == "answer" and heard["answer_json"].strip():
         try:
             answer = json.loads(heard["answer_json"])

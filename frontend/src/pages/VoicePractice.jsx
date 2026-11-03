@@ -5,6 +5,7 @@ import Status from '../components/Status.jsx';
 import useFetch from '../hooks/useFetch.js';
 import { spokenCommand, voiceSupport } from '../voice.js';
 
+const HISTORY_TURNS = 12;
 const PHASES = { idle: 'Ready', speaking: 'Speaking…', listening: 'Listening…', thinking: 'Thinking…' };
 
 /** Admin-only prototype: the phone stays awake, reads each question aloud, listens for the answer and shows what was said. */
@@ -15,6 +16,7 @@ export default function VoicePractice() {
   const [phase, setPhase] = useState('idle');
   const [log, setLog] = useState([]);
   const [error, setError] = useState('');
+  const history = useRef([]);
   const session = useRef({ isActive: false, token: '', listener: null, wakeLock: null, slug: '' });
 
   async function keepAwake() {
@@ -53,13 +55,18 @@ export default function VoicePractice() {
     try { listener?.abort(); } catch { /* already stopped */ }
   }
 
+  function remember(role, content) {
+    history.current = [...history.current, { role, content }].slice(-HISTORY_TURNS);
+  }
+
   async function turn(body, isRetry = false) {
     silence();
     setPhase('thinking');
     setError('');
     try {
-      const reply = await api.voiceTurn({ exam: session.current.slug, token: session.current.token, ...body });
+      const reply = await api.voiceTurn({ exam: session.current.slug, token: session.current.token, history: history.current, ...body });
       session.current.token = reply.token ?? '';
+      remember('assistant', reply.say);
       setLog(entries => [...entries, { from: 'agent', text: reply.say }]);
       if (reply.finished) stop(); else speak(reply.say);
     } catch (failure) {
@@ -72,12 +79,15 @@ export default function VoicePractice() {
 
   function hear(text) {
     setLog(entries => [...entries, { from: 'you', text }]);
-    turn({ utterance: text, command: spokenCommand(text) });
+    const earlier = history.current;
+    remember('user', text);
+    turn({ utterance: text, command: spokenCommand(text), history: earlier });
   }
 
   async function start() {
     session.current = { ...session.current, isActive: true, token: '', slug };
     setLog([]);
+    history.current = [];
     await keepAwake();
     turn({});
   }
@@ -107,7 +117,7 @@ export default function VoicePractice() {
   return (
     <>
       <PageTitle>Voice practice</PageTitle>
-      <p className="editor-intro">Prototype for admins. Keep this page open and the phone unlocked: it reads questions aloud and listens for your answer. Say repeat, skip or stop at any time.</p>
+      <p className="editor-intro">Prototype for admins. Keep this page open and the phone unlocked: it reads questions aloud and listens for your answer. You can also just talk: ask why an answer was wrong, ask for a hint, or discuss a topic. Say repeat, skip, I give up or stop at any time.</p>
       <Status fetch={exams} />
       {missing.length > 0 && <p className="error" role="alert">This browser cannot {missing.includes('listens') ? 'listen' : 'speak'}. Use Chrome on Android.</p>}
       {exams.data && missing.length === 0 && (
