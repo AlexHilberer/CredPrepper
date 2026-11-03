@@ -36,6 +36,22 @@ class ClosestTests(StorageTestCase):
         found = duplicates.closest("demo", [draft(SETS), draft("too short"), draft(KEYS)])
         self.assertEqual([found[0][0]["number"], found[1], found[2][0]["number"]], [2, [], 3])
 
+    def test_case_study_text_in_front_of_the_question_does_not_hide_a_duplicate(self):
+        background = "\n\n".join(["Contoso is an online retail company that wants to modernize its analytics platform and uses many sources, teams and requirements."] * 8)
+        (plain,) = duplicates.closest("demo", [draft(BLOB)])
+        first, second = BLOB[:45], BLOB[45:]
+        (padded,) = duplicates.closest("demo", [draft(background + "\n\n" + first + "\n\n" + second)])
+        self.assertEqual(padded[0]["number"], 1)
+        self.assertGreater(padded[0]["score"], 0.85)
+        self.assertGreater(plain[0]["score"], 0.99)
+
+    def test_a_short_stem_has_no_tail(self):
+        self.assertIsNone(duplicates.tail_of("a short stem"))
+        self.assertIsNone(duplicates.tail_of("long text " * 100))  # one paragraph: nothing to cut
+        stem = "\n\n".join(["background paragraph with many words in it " * 6] * 3 + ["You need to do the first thing.", "What should you do?"])
+        self.assertEqual(duplicates.tail_of(stem), "you need to do the first thing what should you do")
+        self.assertEqual(duplicates.tail_of(stem + "\n\nNOTE: Each correct selection is worth one point."), "you need to do the first thing what should you do")
+
     def test_a_deleted_question_is_not_a_match(self):
         self.change_question("demo", 1, deleted_at="2026-01-01T00:00:00+00:00")
         (matches,) = duplicates.closest("demo", [draft(BLOB)])

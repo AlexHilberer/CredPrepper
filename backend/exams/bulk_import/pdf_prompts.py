@@ -56,6 +56,7 @@ EXTRACT_SYSTEM = """You transcribe exam-dump documents into structured items. Th
 You get consecutive pages (page images, sometimes with extracted text). Return every question, case study or scenario that STARTS or CONTINUES on these pages, in order. Ignore ads, navigation, prices, branding and discussion noise (kind=noise only if it is a block you want to flag).
 Rules:
 - Copy question text, option texts and explanations faithfully as Markdown; do not paraphrase or fix content. Keep code in fenced blocks.
+- A question that belongs to a case study or scenario keeps only its own text: the task, the requirements, options, code or tables printed inside that question. Never copy or summarize the background of the case study into a question (the panel carries it), and do not add issues about text you left out.
 - number is the question number printed in the source. A case study or scenario is kind=panel with a specific title (its name, e.g. "Litware, Inc." or "Contoso data platform", never just "Case study") and its full text in stem; questions that follow it belong to it (mention in issues: 'panel: <title>').
 - answer_site is the answer the source marks as correct (letters, e.g. 'C' or 'AC'; for hotspot/drag-drop write the mapping as printed). answer_community and community_share (0..1) only if the page shows a most-voted community answer; else empty string and null.
 - question_type: multiple_choice, dropdown (hotspot with dropdown choices in text), drag_drop, statements (Yes/No grid), hotspot (answer only visible as an image or free text), other.
