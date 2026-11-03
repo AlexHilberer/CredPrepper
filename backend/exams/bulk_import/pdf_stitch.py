@@ -1,0 +1,81 @@
+"""Joins the items of overlapping page windows into whole questions and panels (deterministic, no model)."""
+import re
+
+GENERIC_TITLES = {"", "case study", "scenario", "case", "overview", "background"}
+CUT = ("cut_after", "both")
+
+
+def score(item):
+    """Prefers the copy that is complete, then the one with the most text, options, figures and an answer."""
+    return (item["completeness"] == "complete") * 1000 + len(item["stem"]) + 50 * len(item["options"]) + 20 * len(item["figures"]) + 10 * bool(item["answer_site"])
+
+
+def panel_title(item, taken):
+    """A specific title: the model's own, else the first words of the text, else a numbered fallback."""
+    title = item["title"].strip()
+    if title.lower() not in GENERIC_TITLES:
+        return title
+    words = re.sub(r"[#*_`>|\n]+", " ", item["stem"]).split()[:6]
+    kind = "Case study" if item["question_type"] == "case_study" else "Scenario"
+    return " ".join(words) if len(words) >= 3 else f"{kind} {taken + 1}"
+
+
+def mentioned_panel(item, panels):
+    """The panel an item names in its issues ('panel: <title>'), matched ignoring case."""
+    for issue in item["issues"]:
+        found = re.match(r"\s*panel:\s*(.+)", issue, re.I)
+        if found:
+            wanted = found.group(1).strip().lower()
+            return next((panel for panel in panels if panel["title"].lower() == wanted or wanted in panel["title"].lower() or panel["title"].lower() in wanted), None)
+    return None
+
+
+def join_fragment(question, fragment):
+    question["stem"] = f"{question['stem']}\n{fragment['stem']}".strip()
+    question["options"] = question["options"] + fragment["options"]
+    question["figures"] = question["figures"] + fragment["figures"]
+    question["answer_site"] = question["answer_site"] or fragment["answer_site"]
+    question["answer_community"] = question["answer_community"] or fragment["answer_community"]
+    question["explanation"] = question["explanation"] or fragment["explanation"]
+    question["completeness"] = "complete"
+
+
+def stitch(windows):
+    """([questions in document order], [panels], [loose fragments that could not be joined]) from the item lists of consecutive windows."""
+    panels, questions, loose = [], {}, []
+    order = []  # keys of questions in the order they first appeared
+    current = None
+    previous = None  # the last numbered question seen, for joining a fragment that follows it
+    for items in windows:
+        for item in items:
+            if item["kind"] == "noise":
+                continue
+            if item["kind"] == "panel":
+                match = next((panel for panel in panels if item["stem"][:80] == panel["stem"][:80] or (item["title"].strip() and item["title"].strip().lower() == panel["title"].lower())), None)
+                if match:
+                    if len(item["stem"]) > len(match["stem"]):
+                        match["stem"] = item["stem"]
+                    current = match
+                else:
+                    current = {**item, "title": panel_title(item, len(panels))}
+                    panels.append(current)
+                continue
+            if item["number"] is None:
+                if previous is not None and previous["completeness"] in CUT:
+                    join_fragment(previous, item)
+                else:
+                    loose.append(item)
+                continue
+            key = (item["topic"].strip().lower(), item["number"])
+            panel = mentioned_panel(item, panels) or None
+            if key not in questions:
+                order.append(key)
+                questions[key] = {**item, "panel": panel["title"] if panel else None}
+            elif score(item) > score(questions[key]):
+                questions[key] = {**item, "panel": panel["title"] if panel else questions[key]["panel"]}
+            previous = questions[key]
+    result = [questions[key] for key in order]
+    for question in result:
+        if question["completeness"] != "complete":
+            question["issues"] = question["issues"] + ["The question looks cut off; check its text and options."]
+    return result, panels, loose
