@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveItem, tapAction } from './dragDrop.js';
+import { isOrdering, moveItem, tapAction } from './dragDrop.js';
 
 describe('moveItem', () => {
   it('places an item from the pool into an empty slot', () => {
@@ -69,5 +69,21 @@ describe('tapAction', () => {
 
   it('tapping the target the item came from just drops the selection', () => {
     expect(tapAction({ one: 'A' }, { item: 'A', fromSlotId: 'one' }, { kind: 'slot', slotId: 'one' }, false)).toEqual({ response: { one: 'A' }, selection: null });
+  });
+});
+
+describe('isOrdering', () => {
+  const steps = [{ label: 'Step 1:', answer: 'a' }, { label: 'Step 2:', answer: 'b' }];
+  it('is true for step targets used once', () => {
+    expect(isOrdering({ slots: steps, template: '', reuse: false })).toBe(true);
+    expect(isOrdering({ slots: [{ label: '1', answer: 'a' }, { label: '2.', answer: 'b' }] })).toBe(true);
+  });
+  it('is false for named targets, reuse, a template, repeated answers or no targets', () => {
+    expect(isOrdering({ slots: [{ label: 'Pull request', answer: 'a' }] })).toBe(false);
+    expect(isOrdering({ slots: steps, reuse: true })).toBe(false);
+    expect(isOrdering({ slots: steps, template: 'x {{1}}' })).toBe(false);
+    expect(isOrdering({ slots: [{ label: 'Step 1', answer: 'a' }, { label: 'Step 2', answer: 'a' }] })).toBe(false);
+    expect(isOrdering({ slots: [] })).toBe(false);
+    expect(isOrdering(undefined)).toBe(false);
   });
 });

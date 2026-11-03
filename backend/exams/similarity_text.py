@@ -1,6 +1,7 @@
 import hashlib
 import re
 
+from .boilerplate import strip_boilerplate
 from .store.records import full_payload
 
 MAX_CHARS = 6000
@@ -33,7 +34,7 @@ def similarity_parts(question_type, stem, answer_text, payload):
     payload = full_payload(payload if isinstance(payload, dict) else {})
     blanks = dicts_of(payload["blanks"])
     return [
-        text_of(stem),
+        strip_boilerplate(text_of(stem)),
         *sorted(text_of(item.get("text")) for item in dicts_of(payload["choices"])),
         *sorted(text_of(item.get("text")) for item in dicts_of(payload["statements"])),
         *(text_of(blank.get("label")) for blank in blanks),
@@ -52,7 +53,7 @@ def similarity_text(question_type, stem, answer_text, payload):
 
 def stem_text(stem):
     """The cleaned question text alone, to match a draft whose answers are not written yet."""
-    return clean(text_of(stem))[:MAX_CHARS]
+    return clean(strip_boilerplate(text_of(stem)))[:MAX_CHARS]
 
 
 def has_answers(question_type, stem, answer_text, payload):

@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { analytics } from '../analytics.js';
 
 /** Shows a message instead of a blank page when a component throws; `resetKey` (e.g. the path) clears it. */
 export default class ErrorBoundary extends Component {
@@ -10,6 +11,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('The page crashed', error, info.componentStack);
+    analytics.trackError(error, 'react');
   }
 
   componentDidUpdate(previous) {

@@ -1,0 +1,955 @@
+[
+ {
+  "id": "ab-900-38",
+  "tags": [
+   "multiple_choice",
+   "answer_area"
+  ],
+  "question": {
+   "number": 38,
+   "question_type": "hotspot",
+   "stem": "HOTSPOT  \n  \nYour organization has a Microsoft 365 subscription that includes a Microsoft SharePoint site named Site1.  \n  \nYou need to identify changes that a site administrator made to Site1’s site settings.  \n  \nWhich report should you use in the SharePoint admin center?",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "ab-900-38-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "ab-900-38-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "choice",
+    "text": "Your organization has a Microsoft 365 subscription that includes a Microsoft SharePoint site named Site1.\n\nYou need to identify changes that a site administrator made to Site1’s site settings.\n\nWhich report should you use in the SharePoint admin center?\n\nThe reports menu lists:",
+    "explanation": "Change history records changes to SharePoint site settings, allowing administrators to identify modifications made by a site administrator. Select **Change history**.",
+    "choices": [
+     {
+      "text": "Agent insights",
+      "correct": false
+     },
+     {
+      "text": "App insights",
+      "correct": false
+     },
+     {
+      "text": "Change history",
+      "correct": true
+     },
+     {
+      "text": "Data access governance",
+      "correct": false
+     },
+     {
+      "text": "OneDrive accounts",
+      "correct": false
+     },
+     {
+      "text": "Site policy comparison",
+      "correct": false
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-104-62",
+  "tags": [
+   "dropdown",
+   "answer_area"
+  ],
+  "question": {
+   "number": 62,
+   "question_type": "hotspot",
+   "stem": "You need to recommend a solution for App1 that meets the technical requirements. What should the recommendation include?",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-104-62-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "az-104-62-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "You need to recommend a solution for App1 that meets the technical requirements.\n\nWhat should the recommendation include?",
+    "explanation": "Use one virtual network and three subnets to segment the required workloads or tiers within a single virtual-network boundary.",
+    "layout": "rows",
+    "template": "",
+    "blanks": [
+     {
+      "id": "",
+      "label": "Number of virtual networks",
+      "options": [
+       "1",
+       "2",
+       "3"
+      ],
+      "correct": "1"
+     },
+     {
+      "id": "",
+      "label": "Number of subnets per virtual network",
+      "options": [
+       "1",
+       "2",
+       "3"
+      ],
+      "correct": "3"
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-104-196",
+  "tags": [
+   "statements",
+   "answer_area"
+  ],
+  "question": {
+   "number": 196,
+   "question_type": "hotspot",
+   "stem": "You need to implement the planned change for Attribute1.  \n  \nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.  \n  \nNOTE: Each correct selection is worth one point.",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-104-196-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "az-104-196-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "statements",
+    "text": "You need to implement the planned change for Attribute1.\n\nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.\n\nNOTE: Each correct selection is worth one point.",
+    "explanation": "Assigning a custom security attribute value requires the Attribute Assignment Administrator role. Global Administrator does not include that permission by default, and Attribute Definition Administrator can only create and manage the attribute definitions themselves, not assign values. Custom security attributes can also be assigned only to users and service principals, not to groups.\n\n**Learn more:** [Manage custom security attributes](https://learn.microsoft.com/en-us/entra/fundamentals/custom-security-attributes-manage) · [Microsoft Entra built-in roles](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference)",
+    "columns": [],
+    "statements": [
+     {
+      "text": "Admin1 can assign Attribute1 to Group1.",
+      "correct": "No"
+     },
+     {
+      "text": "Admin2 can assign Attribute1 to User1.",
+      "correct": "No"
+     },
+     {
+      "text": "Admin3 can assign Attribute1 to Group2.",
+      "correct": "Yes"
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-900-355",
+  "tags": [
+   "dropdown",
+   "answer_area"
+  ],
+  "question": {
+   "number": 355,
+   "question_type": "hotspot",
+   "stem": "HOTSPOT -  \n  \nSelect the answer that correctly finishes the sentence.",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-900-355-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "az-900-355-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "Select the answer that correctly finishes the sentence.",
+    "explanation": "Azure Blob Storage is Azure’s object-storage service for large volumes of unstructured data, such as images and video. Queue Storage handles application messages, Azure Files provides network-mountable file shares, and Table Storage is a NoSQL key/attribute store.\n\n**Learn more:** [Introduction to Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction)",
+    "layout": "prose",
+    "template": "Azure Blob Storage is a {{b1}}",
+    "blanks": [
+     {
+      "id": "b1",
+      "label": "Azure Blob Storage is a",
+      "options": [
+       "data store for queuing and reliably delivering messages between applications.",
+       "file share that can be mapped as a network drive.",
+       "key/attribute store for non-relational, structured data.",
+       "storage service optimized for very large objects, such as video files and bitmaps."
+      ],
+      "correct": "storage service optimized for very large objects, such as video files and bitmaps."
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "ab-730-69",
+  "tags": [
+   "multiple_choice",
+   "context"
+  ],
+  "question": {
+   "number": 69,
+   "question_type": "hotspot",
+   "stem": "While using Microsoft 365 Copilot, content is returned from a website.  \n  \nYou need to verify the exact search query that was used to find the website.  \n  \nWhat should you use?",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "ab-730-69-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "ab-730-69-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "choice",
+    "text": "While using Microsoft 365 Copilot, content is returned from a website.\n\nYou need to verify the exact search query that was used to find the website.\n\nWhat should you use?",
+    "explanation": "Select the information icon beside Sources. Its source details provide the query Copilot generated to retrieve the cited web content.\n\n**Learn more:** [Data, privacy, and security for web search in Microsoft 365 Copilot and Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/copilot/microsoft-365/manage-public-web-access)",
+    "choices": [
+     {
+      "text": "The number next to the Copilot response",
+      "correct": false
+     },
+     {
+      "text": "The information icon beside Sources",
+      "correct": true
+     },
+     {
+      "text": "The Weather Information entry under Citations",
+      "correct": false
+     },
+     {
+      "text": "The icon buttons below the Sources box",
+      "correct": false
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-120-38",
+  "tags": [
+   "statements",
+   "context"
+  ],
+  "question": {
+   "number": 38,
+   "question_type": "statements",
+   "stem": "The following Azure Resource Manager template is provided. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+   "options": [],
+   "answer_site": "Statement 1: Yes; Statement 2: No; Statement 3: No",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-120-38-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "statements",
+    "text": "The following Azure Resource Manager template is provided. For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "A resource copy loop with a count of 6 creates six storage accounts. Serial mode with a batch size of 1 deploys one loop instance per batch, so the accounts are not created in parallel. `Premium_LRS` is locally redundant storage, which maintains copies within one Azure region rather than across multiple regions.\n\n**Learn more:** [Deploy multiple instances of resources - Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/copy-resources) · [Azure Storage redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy)",
+    "columns": [],
+    "statements": [
+     {
+      "text": "Six storage accounts will be created.",
+      "correct": "Yes"
+     },
+     {
+      "text": "The storage accounts will be created in parallel.",
+      "correct": "No"
+     },
+     {
+      "text": "The storage accounts will be replicated to multiple regions.",
+      "correct": "No"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "pl-300-343",
+  "tags": [
+   "statements",
+   "context"
+  ],
+  "question": {
+   "number": 343,
+   "question_type": "statements",
+   "stem": "You have a Power BI tenant that contains the semantic models shown in the following table. The financial transaction data includes customer names and bank account numbers.  \n  \nYou have these requirements:  \n  \n- Exporting reports that contain Personally Identifiable Information (PII) must be prevented.  \n- Data used to make financial decisions must be reviewed and approved before it is used.  \n  \nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+   "options": [],
+   "answer_site": "Statement 1: Yes; Statement 2: No; Statement 3: Yes",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "pl-300-343-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "statements",
+    "text": "You have a Power BI tenant that contains the semantic models shown in the following table. The financial transaction data includes customer names and bank account numbers.  \n  \nYou have these requirements:  \n  \n- Exporting reports that contain Personally Identifiable Information (PII) must be prevented.  \n- Data used to make financial decisions must be reviewed and approved before it is used.  \n  \nFor each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+    "explanation": "Sensitivity labels from Microsoft Purview Information Protection are applied to data that leaves Power BI through supported export paths (Excel, PDF, PowerPoint, .pbix, Analyze in Excel), so only authorized users can open the exported files. Admins can block unsupported export paths such as .csv. The Sales semantic model holds employee salary data, which is PII, so it needs a label. The Finance semantic model holds financial transaction data that includes customer names and bank account numbers, which is also PII, so it needs a label. Finance also feeds budget-planning and board reports, which are financial decisions, so admin-designated reviewers must certify it. Operations holds only environmental sensor readings: no PII and no financial-decision use, so it needs neither.\n\n**Learn more:** [Sensitivity Labels in Power BI](https://learn.microsoft.com/en-us/fabric/enterprise/powerbi/service-security-sensitivity-label-overview) · [Promote and Certify Power BI Content with Endorsement](https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-endorsement-overview)",
+    "columns": [],
+    "statements": [
+     {
+      "text": "The Sales semantic model requires a sensitivity label.",
+      "correct": "Yes"
+     },
+     {
+      "text": "The Operations semantic model requires a sensitivity label and must be certified.",
+      "correct": "No"
+     },
+     {
+      "text": "The Finance semantic model requires a sensitivity label and must be certified.",
+      "correct": "Yes"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-500-501",
+  "tags": [
+   "dropdown",
+   "context"
+  ],
+  "question": {
+   "number": 501,
+   "question_type": "dropdown",
+   "stem": "HOTSPOT -  \n  \nYou have an Azure subscription containing an Azure key vault named ContosoKey1. You create users and assign roles as shown in the following table. Identify which users can perform these actions:  \n  \n- Delegate permissions for ContosoKey1.  \n- Configure network access to ContosoKey1.  \n  \nWhich users should you identify?",
+   "options": [],
+   "answer_site": "Delegate permissions for ContosoKey1:: User1 and User3 only; Configure network access to ContosoKey1:: User1 and User4 only",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-500-501-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "HOTSPOT -  \n  \nYou have an Azure subscription containing an Azure key vault named ContosoKey1. You create users and assign roles as shown in the following table. Identify which users can perform these actions:  \n  \n- Delegate permissions for ContosoKey1.  \n- Configure network access to ContosoKey1.  \n  \nWhich users should you identify?",
+    "explanation": "An Owner can manage all resources in the subscription and manage role assignments. A User Access Administrator can manage user access to the vault, so User1 and User3 can delegate permissions. Network access settings are key-vault resource configuration; an Owner and a Key Vault Contributor can manage the vault resource, so User1 and User4 can configure them. Security Admin does not grant either vault-management or access-assignment permission.",
+    "layout": "rows",
+    "template": "",
+    "blanks": [
+     {
+      "id": "",
+      "label": "Delegate permissions for ContosoKey1:",
+      "options": [
+       "User1 only",
+       "User1 and User2 only",
+       "User1 and User3 only",
+       "User1 and User4 only",
+       "User1, User2, and User3 only",
+       "User1, User2, User3, and User4"
+      ],
+      "correct": "User1 and User3 only"
+     },
+     {
+      "id": "",
+      "label": "Configure network access to ContosoKey1:",
+      "options": [
+       "User1 only",
+       "User1 and User2 only",
+       "User1 and User3 only",
+       "User1 and User4 only",
+       "User1, User2, and User3 only",
+       "User1, User2, User3, and User4"
+      ],
+      "correct": "User1 and User4 only"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "dp-600-3",
+  "tags": [
+   "dropdown",
+   "code",
+   "context"
+  ],
+  "question": {
+   "number": 3,
+   "question_type": "dropdown",
+   "stem": "You have a KQL database containing a table named Readings.  \n  \nYou need to query Readings and return the results shown in the following table. How should you complete the query?",
+   "options": [],
+   "answer_site": "operation1: extend; operation2: project",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "dp-600-3-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "You have a KQL database containing a table named Readings.  \n  \nYou need to query Readings and return the results shown in the following table. How should you complete the query?",
+    "explanation": "After sorting, `prev()` returns a value from the preceding row in the serialized result set. `extend` creates the previous-reading and previous-datetime columns, and `project` returns the specified columns in the required order.",
+    "layout": "code",
+    "template": "Readings\n| filter City == \"Copenhagen\"\n| sort by Datetime\n| {{operation1}} PrevMeterReading = prev(MeterReading), PrevTimestamp = prev(Datetime)\n| {{operation2}} City, Area, MeterReading, Datetime, PrevMeterReading, PrevDatetime",
+    "blanks": [
+     {
+      "id": "operation1",
+      "label": "",
+      "options": [
+       "evaluate",
+       "extend",
+       "lookup",
+       "project",
+       "summarize"
+      ],
+      "correct": "extend"
+     },
+     {
+      "id": "operation2",
+      "label": "",
+      "options": [
+       "evaluate",
+       "extend",
+       "lookup",
+       "project",
+       "summarize"
+      ],
+      "correct": "project"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-400-342",
+  "tags": [
+   "dropdown",
+   "code",
+   "answer_area"
+  ],
+  "question": {
+   "number": 342,
+   "question_type": "dropdown",
+   "stem": "Your company has an Azure subscription. The company requires that all resource groups in the subscription have a tag named organization set to a value of Contoso. You need to implement a policy to meet the tagging requirement. Complete the policy definition by selecting the appropriate options.",
+   "options": [],
+   "answer_site": "type: \"Microsoft.Resources/subscriptions/resourceGroups\"; effect: \"Append\"",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-400-342-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "Your company has an Azure subscription. The company requires that all resource groups in the subscription have a tag named organization set to a value of Contoso. You need to implement a policy to meet the tagging requirement. Complete the policy definition by selecting the appropriate options.",
+    "explanation": "Azure Policy definitions use the 'type' field to scope the policy to a specific resource type; for resource groups the correct resource type value is 'Microsoft.Resources/subscriptions/resourceGroups'. When the policy needs to automatically add a missing tag value rather than block the action, the 'Append' effect is used together with a 'details' array that specifies the field and value to apply. 'Deny' would prevent creation of non-compliant resource groups instead of adding the tag, and 'DeployIfNotExists' is used for deploying related resources/templates, not for directly appending a tag value.\n\n**Learn more:** [Azure Policy effects - Append](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effects#append) · [Azure Policy definition structure](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/definition-structure)",
+    "layout": "code",
+    "template": "{\n  \"policyRule\": {\n    \"if\": {\n      \"allOf\": [\n        {\n          \"field\": \"type\",\n          \"equals\": {{type}}\n        },\n        {\n          \"not\": {\n            \"field\": \"tags['organization']\",\n            \"equals\": \"Contoso\"\n          }\n        }\n      ]\n    },\n    \"then\": {\n      \"effect\": {{effect}},\n      \"details\": [\n        {\n          \"field\": \"tags['organization']\",\n          \"value\": \"Contoso\"\n        }\n      ]\n    }\n  }\n}",
+    "blanks": [
+     {
+      "id": "type",
+      "label": "",
+      "options": [
+       "\"Microsoft.Resources/deployments\"",
+       "\"Microsoft.Resources/subscriptions\"",
+       "\"Microsoft.Resources/subscriptions/resourceGroups\""
+      ],
+      "correct": "\"Microsoft.Resources/subscriptions/resourceGroups\""
+     },
+     {
+      "id": "effect",
+      "label": "",
+      "options": [
+       "\"Append\"",
+       "\"Deny\"",
+       "\"DeployIfNotExists\""
+      ],
+      "correct": "\"Append\""
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "pl-300-198",
+  "tags": [
+   "dropdown",
+   "prose",
+   "context"
+  ],
+  "question": {
+   "number": 198,
+   "question_type": "dropdown",
+   "stem": "You try to create a custom column in Power Query Editor and receive the error shown in the following exhibit.",
+   "options": [],
+   "answer_site": "cause: mismatched data types; outcome: A1",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "pl-300-198-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "You try to create a custom column in Power Query Editor and receive the error shown in the following exhibit.",
+    "explanation": "Power Query M cannot concatenate a Text value and a Number value directly with `&`. Converting the number to text (for example, with `Number.ToText`) allows `A` followed by `1` to produce `A1`.\n\n**Learn more:** [Number.ToText - PowerQuery M](https://learn.microsoft.com/en-us/powerquery-m/number-totext)",
+    "layout": "prose",
+    "template": "The error is caused by {{cause}}.\n\nThe desired outcome of the custom column is {{outcome}}.",
+    "blanks": [
+     {
+      "id": "cause",
+      "label": "",
+      "options": [
+       "error values in the source data",
+       "mismatched data types",
+       "NULL values"
+      ],
+      "correct": "mismatched data types"
+     },
+     {
+      "id": "outcome",
+      "label": "",
+      "options": [
+       "1A",
+       "A&1",
+       "A1"
+      ],
+      "correct": "A1"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "sc-100-283",
+  "tags": [
+   "dropdown",
+   "context",
+   "diagram"
+  ],
+  "question": {
+   "number": 283,
+   "question_type": "dropdown",
+   "stem": "Your company uses Microsoft Defender for Cloud and Microsoft Sentinel. The company is planning an application with the architecture shown in the following exhibit. You are designing logging and auditing for the proposed architecture. The solution must meet these requirements:  \n  \n- Integrate Azure Web Application Firewall (WAF) logs with Microsoft Sentinel.  \n- Use Defender for Cloud to review alerts from the virtual machines.  \n  \nWhat should the solution include?",
+   "options": [],
+   "answer_site": "For WAF:: Data connectors; For the virtual machines:: The Microsoft Defender for Endpoint agent",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "sc-100-283-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "dropdown",
+    "text": "Your company uses Microsoft Defender for Cloud and Microsoft Sentinel. The company is planning an application with the architecture shown in the following exhibit. You are designing logging and auditing for the proposed architecture. The solution must meet these requirements:  \n  \n- Integrate Azure Web Application Firewall (WAF) logs with Microsoft Sentinel.  \n- Use Defender for Cloud to review alerts from the virtual machines.  \n  \nWhat should the solution include?",
+    "explanation": "Microsoft Sentinel ingests Azure Web Application Firewall logs through the Azure Web Application Firewall data connector. Defender for Cloud raises security alerts for virtual machines through Defender for Servers, which uses the Microsoft Defender for Endpoint agent together with agentless scanning. The Log Analytics agent that earlier versions of Defender for Cloud relied on was retired on August 31, 2024.\n\n**Learn more:** [Using Microsoft Sentinel with Azure Web Application Firewall](https://learn.microsoft.com/en-us/azure/web-application-firewall/waf-sentinel) · [Defender for Endpoint integration in Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/integration-defender-for-endpoint)",
+    "layout": "rows",
+    "template": "",
+    "blanks": [
+     {
+      "id": "",
+      "label": "For WAF:",
+      "options": [
+       "The Azure Diagnostics extension",
+       "Azure Network Watcher",
+       "Data connectors",
+       "Workflow automation"
+      ],
+      "correct": "Data connectors"
+     },
+     {
+      "id": "",
+      "label": "For the virtual machines:",
+      "options": [
+       "The Azure Diagnostics extension",
+       "Azure Storage Analytics",
+       "Data connectors",
+       "The Microsoft Defender for Endpoint agent",
+       "Workflow automation"
+      ],
+      "correct": "The Microsoft Defender for Endpoint agent"
+     }
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-400-318",
+  "tags": [
+   "drag_drop",
+   "answer_area"
+  ],
+  "question": {
+   "number": 318,
+   "question_type": "drag_drop",
+   "stem": "You need to increase the security of your team's development process.  \n  \nWhich type of security tool should you recommend for each stage of the development process? Drag the appropriate security tools to the correct stages. Each security tool may be used once, more than once, or not at all.",
+   "options": [],
+   "answer_site": "Pull request: -> Static code analysis; Continuous integration: -> Static code analysis; Continuous delivery: -> Penetration testing",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-400-318-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "matching",
+    "text": "You need to increase the security of your team's development process.  \n  \nWhich type of security tool should you recommend for each stage of the development process? Drag the appropriate security tools to the correct stages. Each security tool may be used once, more than once, or not at all.",
+    "explanation": "Static code analysis (SAST) tools are fast and automated, making them suitable for running during the pull request validation step to catch vulnerabilities before code is merged, and again during the Continuous Integration build to continuously verify code quality and security as changes accumulate. Penetration testing requires a running instance of the application and is therefore performed later in the pipeline, during Continuous Delivery, against a deployed staging or test environment. Threat modeling is a proactive design-phase activity conducted before development starts, so it does not correspond to any of the pull request, CI, or CD stages listed here.\n\n**Learn more:** [DevSecOps controls in Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/overview)",
+    "reuse": true,
+    "layout": "rows",
+    "template": "",
+    "items": [
+     "Penetration testing",
+     "Static code analysis",
+     "Threat modeling"
+    ],
+    "targets": [
+     {
+      "id": "",
+      "label": "Pull request:",
+      "correct": "Static code analysis"
+     },
+     {
+      "id": "",
+      "label": "Continuous integration:",
+      "correct": "Static code analysis"
+     },
+     {
+      "id": "",
+      "label": "Continuous delivery:",
+      "correct": "Penetration testing"
+     }
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "pl-300-258",
+  "tags": [
+   "drag_drop",
+   "ordering",
+   "context"
+  ],
+  "question": {
+   "number": 258,
+   "question_type": "drag_drop",
+   "stem": "You have a Power BI semantic model named Model1 that contains a single table named Sales. Sales contains the following columns. You need to let users select a customer and limit Model1 data to only that customer. The solution must meet these requirements:  \n  \n- The customer selection must affect all reports that connect to Model1.  \n- All valid customer names in the sales data must be available for users to select.  \n- Model1 will be refreshed on an ad-hoc basis and must show the latest sales data after every refresh completes.  \n  \nWhich three actions should you perform in sequence?",
+   "options": [],
+   "answer_site": "Step 1: -> Create a query that outputs a list of unique customer names.; Step 2: -> Create a parameter that uses a list of unique customer names as an input query.; Step 3: -> In the query, apply a text filter to the Customer_Name column and make the filter equal to the value of the parameter.",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "pl-300-258-exhibit.jpg",
+    "role": "exhibit"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "ordering",
+    "text": "You have a Power BI semantic model named Model1 that contains a single table named Sales. Sales contains the following columns. You need to let users select a customer and limit Model1 data to only that customer. The solution must meet these requirements:  \n  \n- The customer selection must affect all reports that connect to Model1.  \n- All valid customer names in the sales data must be available for users to select.  \n- Model1 will be refreshed on an ad-hoc basis and must show the latest sales data after every refresh completes.  \n  \nWhich three actions should you perform in sequence?",
+    "explanation": "A list query can supply the suggested values for a Power Query parameter, keeping the available customer list aligned with refreshed sales data. Filtering Sales where Customer_Name equals that parameter restricts the data loaded into the semantic model, so all reports connected to the model use the same filtered data.\n\n**Learn more:** [Parameters - Power Query](https://learn.microsoft.com/en-us/power-query/power-query-query-parameters)",
+    "steps": [
+     "Create a query that outputs a list of unique customer names.",
+     "Create a parameter that uses a list of unique customer names as an input query.",
+     "In the query, apply a text filter to the Customer_Name column and make the filter equal to the value of the parameter."
+    ],
+    "distractors": [
+     "Create a parameter that uses a manually entered list of customers.",
+     "Duplicate the query and create a distinct list."
+    ]
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": []
+  }
+ },
+ {
+  "id": "az-900-255",
+  "tags": [
+   "negative",
+   "always"
+  ],
+  "question": {
+   "number": 255,
+   "question_type": "hotspot",
+   "stem": "You need to manage Azure by using Azure Cloud Shell.\n\nWhich Azure portal icon should you select?",
+   "options": [],
+   "answer_site": "",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "az-900-255-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "az-900-255-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "reveal",
+    "text": "You need to manage Azure by using Azure Cloud Shell.\n\nWhich Azure portal icon should you select?",
+    "explanation": "",
+    "answer": "The Cloud Shell icon: the button with the `>_` symbol in the top toolbar of the portal, to the right of the search box."
+   },
+   "keep_images": [
+    1
+   ],
+   "notes": [
+    "The answer is a position among unlabeled icons in a screenshot, so it cannot become choices; the screenshot stays with the question and the answer is written out."
+   ]
+  }
+ },
+ {
+  "id": "dp-100-17",
+  "tags": [
+   "drag_drop",
+   "ordering",
+   "answer_area",
+   "scan"
+  ],
+  "question": {
+   "number": 17,
+   "question_type": "drag_drop",
+   "stem": "You are creating an experiment by using Azure Machine Learning Studio.\nYou must divide the data into four subsets for evaluation. There is a high degree of missing values in the data. You must prepare the data for analysis.\nYou need to select appropriate methods for producing the experiment.\nWhich three modules should you run in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.\nNOTE: More than one order of answer choices is correct. You will receive credit for any of the correct orders you select.\nSelect and Place:\n\nActions: Build Counting Transform; Missing Values Scrubber; Feature Hashing; Clean Missing Data; Replace Discrete Values; Import Data; Latent Dirichlet Transformation; Partition and Sample",
+   "options": [],
+   "answer_site": "Step 1 -> Import Data; Step 2 -> Clean Missing Data; Step 3 -> Partition and Sample",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "dp-100-17-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "dp-100-17-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "ordering",
+    "text": "You are creating an experiment by using Azure Machine Learning Studio.\n\nYou must divide the data into four subsets for evaluation. There is a high degree of missing values in the data. You must prepare the data for analysis.\n\nYou need to select appropriate methods for producing the experiment.\n\nWhich three modules should you run in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.",
+    "explanation": "",
+    "steps": [
+     "Import Data",
+     "Clean Missing Data",
+     "Partition and Sample"
+    ],
+    "distractors": [
+     "Build Counting Transform",
+     "Missing Values Scrubber",
+     "Feature Hashing",
+     "Replace Discrete Values",
+     "Latent Dirichlet Transformation"
+    ]
+   },
+   "keep_images": [],
+   "notes": [
+    "The source says more than one order of the actions is accepted; only the order shown as correct is kept."
+   ]
+  }
+ },
+ {
+  "id": "dp-100-56",
+  "tags": [
+   "drag_drop",
+   "ordering",
+   "answer_area",
+   "scan"
+  ],
+  "question": {
+   "number": 56,
+   "question_type": "drag_drop",
+   "stem": "You are using a Git repository to track work in an Azure Machine Learning workspace.\nYou need to authenticate a Git account by using SSH.\nWhich three actions should you perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.\nSelect and Place:\n\nActions:\n- Generate a public/private key pair\n- Add the private key to the Git account\n- Clone the Git repository by using an SSH repository URL\n- Add the public key to the Git account\n- Create a new Azure Key Vault resource",
+   "options": [],
+   "answer_site": "Step 1 -> Generate a public/private key pair; Step 2 -> Add the public key to the Git account; Step 3 -> Clone the Git repository by using an SSH repository URL",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "dp-100-56-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "dp-100-56-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "ordering",
+    "text": "You are using a Git repository to track work in an Azure Machine Learning workspace.\n\nYou need to authenticate a Git account by using SSH.\n\nWhich three actions should you perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.",
+    "explanation": "",
+    "steps": [
+     "Generate a public/private key pair",
+     "Add the public key to the Git account",
+     "Clone the Git repository by using an SSH repository URL"
+    ],
+    "distractors": [
+     "Add the private key to the Git account",
+     "Create a new Azure Key Vault resource"
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ },
+ {
+  "id": "dp-100-72",
+  "tags": [
+   "drag_drop",
+   "ordering",
+   "answer_area",
+   "scan"
+  ],
+  "question": {
+   "number": 72,
+   "question_type": "drag_drop",
+   "stem": "You create an Azure Machine Learning workspace.\n\nYou need to use the shared file system of the workspace to store a clone of a private Git repository.\n\nWhich four actions should you perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.\n\n**Actions**\n\n- Copy the private key to GitHub.\n- Create a compute instance.\n- Run the ssh-keygen command.\n- Copy the public key to GitHub.\n- Run the git clone command.",
+   "options": [],
+   "answer_site": "Step 1 -> Create a compute instance.; Step 2 -> Run the ssh-keygen command.; Step 3 -> Copy the public key to GitHub.; Step 4 -> Run the git clone command.",
+   "explanation": "",
+   "issues": []
+  },
+  "images": [
+   {
+    "file": "dp-100-72-exhibit.jpg",
+    "role": "exhibit"
+   },
+   {
+    "file": "dp-100-72-answer.jpg",
+    "role": "answer"
+   }
+  ],
+  "answer": {
+   "question": {
+    "type": "ordering",
+    "text": "You create an Azure Machine Learning workspace.\n\n\nYou need to use the shared file system of the workspace to store a clone of a private Git repository.\n\n\nWhich four actions should you perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.",
+    "explanation": "",
+    "steps": [
+     "Create a compute instance.",
+     "Run the ssh-keygen command.",
+     "Copy the public key to GitHub.",
+     "Run the git clone command."
+    ],
+    "distractors": [
+     "Copy the private key to GitHub."
+    ]
+   },
+   "keep_images": [],
+   "notes": []
+  }
+ }
+]

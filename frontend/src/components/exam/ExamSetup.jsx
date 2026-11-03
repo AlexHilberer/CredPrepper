@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { analytics } from '../../analytics.js';
 import { api } from '../../api.js';
 import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../examMode.js';
 
@@ -20,7 +21,9 @@ export default function ExamSetup({ exam, onStarted }) {
     setState({ isStarting: true, error: null });
     try {
       const body = { count, ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}) };
-      onStarted(await api.startExam(exam.slug, body), minutes * 60);
+      const started = await api.startExam(exam.slug, body);
+      analytics.trackEvent('exam_started', { questions: body.count ?? 0 });
+      onStarted(started, minutes * 60);
     } catch (startError) {
       setState({ isStarting: false, error: startError.message });
     }

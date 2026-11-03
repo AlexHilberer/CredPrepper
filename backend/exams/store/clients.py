@@ -5,9 +5,9 @@ from azure.storage.blob import BlobServiceClient
 from azure.storage.queue import QueueServiceClient
 from django.conf import settings
 
-TABLES = ["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings"]
-CONTAINERS = ["media", "uploads", "exports"]
-QUEUES = ["export-requests"]
+TABLES = ["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings", "imports", "importitems"]
+CONTAINERS = ["media", "uploads", "exports", "imports"]
+QUEUES = ["export-requests", "import-requests"]
 
 
 def account_url(service):

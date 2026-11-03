@@ -14,11 +14,13 @@ async function request(path, { method = 'GET', body } = {}) {
   if (cached !== undefined) return cached;
   const generation = cache.generation();
   const isForm = body instanceof FormData;
-  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...(isForm ? {} : { 'Content-Type': 'application/json' }) };
+  const isBinary = body instanceof Blob;
+  const contentType = isForm ? {} : { 'Content-Type': isBinary ? 'application/octet-stream' : 'application/json' };
+  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...contentType };
   const isWrite = invalidates(path, method);
   let response;
   try {
-    response = await fetch(path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
+    response = await fetch(path, { method, headers, body: body === undefined || isForm || isBinary ? body : JSON.stringify(body) });
   } catch (networkError) {
     if (isWrite) cache.clear();
     throw new Error('The server could not be reached. Check your connection and try again.', { cause: networkError });
@@ -104,4 +106,22 @@ export const api = {
   resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
   reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${exam ? `?exam=${exam}` : ''}`),
   retireQuestion: (id, retired, reason = '') => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason } }),
+  imports: () => request('/api/imports/'),
+  importJob: id => request(`/api/imports/${id}/`),
+  uploadImport: file => {
+    const form = new FormData();
+    form.append('file', file);
+    return request('/api/imports/', { method: 'POST', body: form });
+  },
+  createPdfImport: (filename, size) => request('/api/imports/', { method: 'POST', body: { filename, size } }),
+  sendImportPiece: (id, index, piece) => request(`/api/imports/${id}/pieces/${index}/`, { method: 'PUT', body: piece }),
+  completeImport: (id, pieces) => request(`/api/imports/${id}/complete/`, { method: 'POST', body: { pieces } }),
+  startImport: (id, body) => request(`/api/imports/${id}/start/`, { method: 'POST', body }),
+  importItems: (id, { filter, page, pageSize = 10 }) => request(`/api/imports/${id}/items/?${new URLSearchParams({ filter, page, page_size: pageSize })}`),
+  editImportItem: (id, index, body) => request(`/api/imports/${id}/items/${index}/`, { method: 'PATCH', body }),
+  decideImportItem: (id, index, decision) => request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
+  bulkImport: (id, action) => request(`/api/imports/${id}/bulk/`, { method: 'POST', body: { action } }),
+  retryImport: id => request(`/api/imports/${id}/retry/`, { method: 'POST' }),
+  commitImport: id => request(`/api/imports/${id}/commit/`, { method: 'POST' }),
+  deleteImport: id => request(`/api/imports/${id}/`, { method: 'DELETE' }),
 };

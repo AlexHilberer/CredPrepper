@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { canCommit, candidateQuestion, commitLabel, filterCounts, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
+
+const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
+const item = (changes = {}) => ({
+  index: 4,
+  errors: {},
+  issues: [],
+  matches: [],
+  retired: false,
+  edited: false,
+  preview: { type: 'multiple_choice', stem: 'Which?', explanation: '', answer_text: '', area: 'Compute', panel: null, payload: { choices: [], answers: [] } },
+  ...changes,
+});
+
+describe('filterCounts', () => {
+  it('uses the total for all and the summary for the rest', () => {
+    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ all: 15, attention: 3, duplicate: 2, clean: 10, accepted: 4, discarded: 1, added: 0 });
+  });
+  it('is all zeros before the job has a summary', () => {
+    expect(Object.values(filterCounts(undefined)).every(count => count === 0)).toBe(true);
+  });
+});
+
+describe('issueChips', () => {
+  it('shows every problem with a readable field name', () => {
+    const chips = issueChips(item({ errors: { stem: 'This field is required.', 'payload.answers': 'Answers must be distinct choice labels.', area_id: 'Unknown area' } }), THRESHOLDS);
+    expect(chips.map(chip => chip.text)).toEqual(['Question text: This field is required.', 'Correct answers: Answers must be distinct choice labels.', 'Area: Unknown area']);
+    expect(chips.every(chip => chip.tone === 'danger')).toBe(true);
+  });
+  it('names the part of a dropdown, drop target or choice that is wrong', () => {
+    const chips = issueChips(item({ errors: { 'payload.blanks.2.options': 'Add at least 2.', 'payload.choices.0.text': 'This field is required.', 'payload.slots.1.answer': 'Pick one of the items.' } }), THRESHOLDS);
+    expect(chips.map(chip => chip.text)).toEqual(['Dropdown 3 options: Add at least 2.', 'Choice 1 text: This field is required.', 'Drop target 2 answer: Pick one of the items.']);
+  });
+  it('flags only matches at or above the threshold, strongly when very likely a duplicate', () => {
+    expect(issueChips(item({ matches: [{ score: 0.8 }] }), THRESHOLDS)).toEqual([]);
+    expect(issueChips(item({ matches: [{ score: 0.9 }] }), THRESHOLDS)[0]).toEqual({ text: '90% match', tone: 'warning' });
+    expect(issueChips(item({ matches: [{ score: 0.95 }] }), THRESHOLDS)[0].tone).toBe('danger');
+  });
+  it('mentions retired, edited and the notes', () => {
+    expect(issueChips(item({ retired: true, edited: true, issues: ['Check the answer'] }), THRESHOLDS).map(chip => chip.text)).toEqual(['Marked retired in the file', 'Edited', 'Check the answer']);
+  });
+});
+
+describe('candidateQuestion', () => {
+  it('looks like a served question that nobody can change', () => {
+    const question = candidateQuestion(item());
+    expect(question).toMatchObject({ id: 'import-4', number: 5, type: 'multiple_choice', status: 'Unverified', area: 'Compute', can_edit: false, can_delete: false, can_verify: false, panel: null });
+  });
+  it('carries a new case study or scenario', () => {
+    const panel = { kind: 'case_study', title: 'Contoso', markdown: 'Text' };
+    expect(candidateQuestion(item({ preview: { ...item().preview, panel } })).panel).toMatchObject({ kind: 'case_study', title: 'Contoso', markdown: 'Text' });
+  });
+});
+
+describe('commit and progress', () => {
+  it('adds only when something is accepted and counts correctly', () => {
+    expect(canCommit({ accepted: 0 })).toBe(false);
+    expect(canCommit({ accepted: 2 })).toBe(true);
+    expect(commitLabel({ accepted: 1 }, 'DP-700')).toBe('Add 1 question to DP-700');
+    expect(commitLabel({ accepted: 87 })).toBe('Add 87 questions');
+  });
+  it('describes running jobs and approval', () => {
+    expect(isRunning({ status: 'processing' })).toBe(true);
+    expect(isRunning({ status: 'review' })).toBe(false);
+    expect(progressText({ status: 'processing', stage: 'Finding duplicates' })).toBe('Finding duplicates');
+    expect(progressText({ status: 'processing', stage: '' })).toBe('Reading the file');
+    expect(needsApproval({ exam: null })).toBe(true);
+    expect(needsApproval({ exam: 'dp-700' })).toBe(false);
+  });
+});

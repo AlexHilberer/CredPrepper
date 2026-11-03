@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { api } from '../../api.js';
+import { draftToSubmission, questionToDraft } from '../../draftConvert.js';
+import { validateDraft } from '../../draftValidate.js';
+import useAction from '../../hooks/useAction.js';
+import { candidateQuestion } from '../../importStatus.js';
+import Dialog from '../Dialog.jsx';
+import ErrorNote from '../ErrorNote.jsx';
+import ChoicesEditor from '../editor/ChoicesEditor.jsx';
+import DragDropEditor from '../editor/DragDropEditor.jsx';
+import DropdownEditor from '../editor/DropdownEditor.jsx';
+import ExampleDialog from '../editor/ExampleDialog.jsx';
+import { Field } from '../editor/FormBits.jsx';
+import MarkdownField from '../editor/MarkdownField.jsx';
+import StatementsEditor from '../editor/StatementsEditor.jsx';
+import TypeSwitcher from '../editor/TypeSwitcher.jsx';
+
+const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor, drag_drop: DragDropEditor, statements: StatementsEditor };
+
+/** Fixes one candidate with the editor's own form parts; the case study or scenario it came with stays as it was. */
+export default function CandidateEditDialog({ job, item, areas, onSaved, onClose }) {
+  const [draft, setDraft] = useState(() => questionToDraft({ ...candidateQuestion(item), area_id: item.draft.area_id || null, panel: null }));
+  const [errors, setErrors] = useState({});
+  const [isExampleOpen, setIsExampleOpen] = useState(false);
+  const update = patch => setDraft(current => ({ ...current, ...patch }));
+  const TypeEditor = TYPE_EDITORS[draft.type];
+  const save = useAction(async () => {
+    const found = validateDraft(draft);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    await api.editImportItem(job.id, item.index, { ...draftToSubmission(draft), panel_id: null, new_panel: item.draft.new_panel ?? null });
+    onSaved();
+    onClose();
+  });
+
+  return (
+    <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={save.isBusy}>
+      <form onSubmit={event => { event.preventDefault(); save.run(); }} noValidate>
+        <div className="dialog-body">
+          <TypeSwitcher value={draft.type} onChange={type => update({ type })} onShowExample={() => setIsExampleOpen(true)} />
+          <MarkdownField id="candidate-stem" label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={6} isRequired />
+          <Field id="candidate-area" label="Area" error={errors.area_id} isRequired>
+            {control => (
+              <select {...control} value={draft.areaId} onChange={event => update({ areaId: event.target.value })}>
+                <option value="">Choose…</option>
+                {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+              </select>
+            )}
+          </Field>
+          {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
+          {draft.type === 'answer_reveal' && <MarkdownField id="candidate-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={5} isRequired />}
+          <MarkdownField id="candidate-explanation" label="Explanation" value={draft.explanation} onChange={explanation => update({ explanation })} error={errors.explanation} rows={4} />
+          <ErrorNote error={save.error} />
+        </div>
+        <footer className="dialog-footer dialog-footer-end">
+          <button type="button" className="button button-text" onClick={onClose} disabled={save.isBusy}>Cancel</button>
+          <button type="submit" className="button button-primary" disabled={save.isBusy}>{save.isBusy ? 'Saving…' : 'Save changes'}</button>
+        </footer>
+      </form>
+      {isExampleOpen && <ExampleDialog type={draft.type} onClose={() => setIsExampleOpen(false)} />}
+    </Dialog>
+  );
+}

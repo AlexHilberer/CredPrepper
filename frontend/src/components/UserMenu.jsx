@@ -43,6 +43,7 @@ export default function UserMenu() {
             <span>{user.role}</span>
           </div>
           <Link to="/settings" role="menuitem" className="user-menu-item">Settings</Link>
+          <Link to="/import" role="menuitem" className="user-menu-item">Import questions</Link>
           <Link to="/flags" role="menuitem" className="user-menu-item">
             My flags{unseenFlags > 0 && <span className="user-menu-badge" title="New answers">{unseenFlags}</span>}
           </Link>

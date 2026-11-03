@@ -1,11 +1,43 @@
-from azure.core.exceptions import ResourceNotFoundError
-from azure.storage.blob import ContentSettings
+import base64
+
+from azure.core.exceptions import HttpResponseError, ResourceNotFoundError
+from azure.storage.blob import BlobBlock, ContentSettings
 
 from .clients import container
 
 
 def put(container_key, name, data, content_type):
     container(container_key).upload_blob(name, data, overwrite=True, content_settings=ContentSettings(content_type=content_type))
+
+
+def block_id(index):
+    return base64.b64encode(f"{index:06d}".encode()).decode()
+
+
+def stage_block(container_key, name, index, data):
+    """Uploads one piece of a large blob; it becomes visible once `commit_blocks` lists it."""
+    container(container_key).get_blob_client(name).stage_block(block_id(index), data)
+
+
+def commit_blocks(container_key, name, count, content_type):
+    """Joins pieces 0..count-1 into the blob; raises ValueError when a piece was never uploaded."""
+    client = container(container_key).get_blob_client(name)
+    try:
+        client.commit_block_list([BlobBlock(block_id=block_id(index)) for index in range(count)], content_settings=ContentSettings(content_type=content_type))
+    except HttpResponseError as error:
+        raise ValueError("A piece of the file is missing.") from error
+
+
+def get(container_key, name):
+    """The blob's bytes, or None when it does not exist."""
+    try:
+        return container(container_key).download_blob(name).readall()
+    except ResourceNotFoundError:
+        return None
+
+
+def read_range(container_key, name, offset, length):
+    return container(container_key).download_blob(name, offset=offset, length=length).readall()
 
 
 def size_of(container_key, name):

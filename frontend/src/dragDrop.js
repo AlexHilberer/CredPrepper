@@ -30,3 +30,12 @@ export function tapAction(response, selection, tap, isReusable) {
   if (selection && picked.fromSlotId) return place(picked.fromSlotId);
   return { response, selection: picked };
 }
+
+const STEP_LABEL = /^(step\s*)?\d+[:.]?$/i;
+
+/** A drag and drop whose targets are positions ("Step 1", "2", ...): each item used at most once, no template. */
+export function isOrdering(payload) {
+  const { slots = [], template = '', reuse = false } = payload ?? {};
+  const answers = slots.map(slot => slot.answer);
+  return slots.length > 0 && !template.trim() && !reuse && slots.every(slot => STEP_LABEL.test((slot.label ?? '').trim())) && new Set(answers).size === answers.length;
+}

@@ -1,0 +1,52 @@
+import json
+from io import StringIO
+
+from django.core.management import call_command
+from django.test import override_settings
+
+from exams.bulk_import import processing
+from exams.store import files, imports
+from exams.store.clients import queue
+
+from .support import StorageTestCase
+from .test_bulk_api import EXAMPLE
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class ProcessImportsTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("dp-700", areas=["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"])
+
+    def job(self, job_id="j1", data=EXAMPLE.read_bytes()):
+        imports.create_job(imports.ImportJob(id=job_id, user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING))
+        files.put("imports", processing.source_name(job_id), data, "application/json")
+        imports.enqueue(job_id)
+
+    def run_once(self):
+        call_command("process_imports", "--once", stdout=StringIO())
+
+    def test_a_queued_job_is_processed_and_its_message_removed(self):
+        self.job()
+        self.run_once()
+        self.assertEqual(imports.get_job("j1").status, "review")
+        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+
+    def test_one_run_takes_one_message(self):
+        self.job("a"), self.job("b")
+        self.run_once()
+        self.assertEqual(sorted(job.status for job in imports.list_jobs()), ["processing", "review"])
+
+    def test_a_failure_is_stored_on_the_job_and_the_queue_moves_on(self):
+        self.job("bad", b"{broken")
+        self.run_once()
+        self.assertEqual(imports.get_job("bad").status, "failed")
+        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+
+    def test_a_malformed_message_is_dropped(self):
+        queue("import-requests").send_message("not json")
+        self.run_once()
+        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+
+    def test_an_empty_queue_returns(self):
+        self.run_once()

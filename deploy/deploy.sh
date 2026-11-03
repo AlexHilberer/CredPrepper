@@ -27,6 +27,7 @@ up() {
   fi
   local registry; registry="$(output registry_name)"
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
+  az acr build --registry "$registry" --image "certprepper-extractor:$tag" --file deploy/extractor.Dockerfile .
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
@@ -37,7 +38,10 @@ up() {
 prune_images() {
   local old tag_name
   old="$(az acr repository show-tags --name "$1" --repository certprepper-exporter --orderby time_desc --query '[3:]' -o tsv)"
-  for tag_name in $old; do az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes; done
+  for tag_name in $old; do
+    az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes
+    az acr repository delete --name "$1" --image "certprepper-extractor:$tag_name" --yes || true
+  done
 }
 
 api() {
@@ -68,7 +72,7 @@ api() {
 
 frontend() {
   npm ci --prefix frontend
-  npm run build --prefix frontend
+  VITE_APPINSIGHTS_CONNECTION_STRING="$(output appinsights_connection_string 2>/dev/null || true)" npm run build --prefix frontend
   sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
   local url; url="$(output site_url)"
@@ -124,7 +128,8 @@ run_manage_command() {
   image="$(az containerapp job show --resource-group "$group" --name "$job" --query 'properties.template.containers[0].image' -o tsv)"
   env="$(az containerapp job show --resource-group "$group" --name "$job" --query "properties.template.containers[0].env[].join('=', [name, secretRef && join('', ['secretref:', secretRef]) || value])" -o tsv | tr '\n' ' ')"
   # shellcheck disable=SC2086
-  run_import_job --container-name importer --image "$image" --env-vars $env --command python --args manage.py "$@"
+  # Workaround: az passes no argument that starts with a dash, so the flags travel in MANAGE_ARGS to run_manage.sh. See CLAUDE.md#pitfalls
+  run_import_job --container-name importer --image "$image" --env-vars $env "MANAGE_ARGS=$*" --command sh --args run_manage.sh
 }
 
 # Applies the checked-in question edits and exam info (no re-import, so changes made in the app stay).
@@ -143,8 +148,8 @@ case "${1:-}" in
   data) data ;;
   edits) edits ;;
   report) run_manage_command report_exports ;;
-  embed) run_manage_command embed_questions "${@:2}" ;;
-  similar) run_manage_command similar_report "${@:2}" ;;
+  embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
+  similar) build_importer; run_manage_command similar_report "${@:2}" ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
   *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|all|destroy" >&2; exit 2 ;;

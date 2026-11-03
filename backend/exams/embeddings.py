@@ -36,7 +36,7 @@ def digest_of(question):
 
 def refresh_batch(items):
     """Embed (question, text, stem, hash) items, each as full text and as stem alone, in one call; raises EmbeddingUnavailable."""
-    vectors = unit_vectors([text for _, text, _, _ in items] + [stem for _, _, stem, _ in items])
+    vectors = unit_vectors([text for _, text, _, _ in items] + [stem or text for _, text, stem, _ in items])  # an empty input is rejected with HTTP 400, so a question without stem text uses its full text for both
     full, stems = vectors[:len(items)], vectors[len(items):]
     for (question, _, _, digest), vector, stem_vector in zip(items, full, stems):
         store.save_row(question.exam, question.number, vector, stem_vector, digest, model_name())
@@ -96,8 +96,14 @@ def refresh_exam(exam_slug, batch_size=BATCH):
             refresh_batch(batch)
             result["embedded"] += len(batch)
         except Exception as error:
-            logger.warning("Embedding of %d questions of exam %s failed: %r", len(batch), exam_slug, error)
-            result["failed"] += len(batch)
+            logger.warning("Embedding of %d questions of exam %s failed: %r; trying them one by one", len(batch), exam_slug, error)
+            for single in batch:
+                try:
+                    refresh_batch([single])
+                    result["embedded"] += 1
+                except Exception as single_error:
+                    logger.warning("Embedding of %s.%s failed: %r", exam_slug, single[0].number, single_error)
+                    result["failed"] += 1
     return result
 
 

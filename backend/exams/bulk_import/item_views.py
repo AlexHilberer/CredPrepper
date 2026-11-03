@@ -1,0 +1,128 @@
+from django.conf import settings
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ..inputs import body, parse_int
+from ..pagination import paginate
+from ..permissions import Permissions
+from ..serializers import question_data
+from ..store import catalog, imports, panels as panel_store, questions
+from . import duplicates
+from .access import load_job
+from .preview import clean, preview_of
+from .processing import category_of
+
+FILTERS = {
+    "all": lambda row: True,
+    "attention": lambda row: row["category"] == "attention" and row["decision"] == "pending",
+    "duplicate": lambda row: row["category"] == "duplicate" and row["decision"] == "pending",
+    "clean": lambda row: row["category"] == "clean" and row["decision"] == "pending",
+    "accepted": lambda row: row["decision"] == "accepted",
+    "discarded": lambda row: row["decision"] == "discarded",
+    "added": lambda row: row["decision"] == "added",
+}
+
+
+def exam_of(job):
+    return catalog.get_exam(job.exam) if job.exam else None
+
+
+def match_cards(exam, items, permissions):
+    """{(number): question card} for every question the page's candidates matched."""
+    if exam is None:
+        return {}
+    numbers = {match["number"] for item in items for match in item.matches}
+    found = questions.fetch((exam.slug, number) for number in numbers)
+    panels = panel_store.get_panels(exam.slug, {question.panel_id for question in found.values() if question.panel_id})
+    return {number: question_data(question, exam, panels, permissions) for (_, number), question in found.items()}
+
+
+def item_data(job, exam, item, cards):
+    return {
+        "index": item.index, "category": item.category, "decision": item.decision, "edited": item.edited, "number": item.number or None,
+        "errors": item.errors, "issues": item.issues, "retired": item.retired, "source_number": item.source_number or None, "source_url": item.source_url or None,
+        "draft": item.data, "preview": preview_of(job, exam, item),
+        "matches": [{"score": match["score"], "question": cards.get(match["number"])} for match in item.matches if cards.get(match["number"])],
+    }
+
+
+class ImportItems(APIView):
+    def get(self, request, job_id):
+        job = load_job(request, job_id)
+        name = request.query_params.get("filter", "all")
+        if name not in FILTERS:
+            raise ValidationError({"filter": f"Use one of {sorted(FILTERS)}."})
+        rows = [row for row in imports.scan_items(job.id) if FILTERS[name](row)]
+        envelope, page = paginate(request, rows)
+        items = imports.fetch_items(job.id, [row["index"] for row in page])
+        exam = exam_of(job)
+        shown = [items[row["index"]] for row in page if row["index"] in items]
+        cards = match_cards(exam, shown, Permissions(request.user))
+        return Response({**envelope, "thresholds": {"threshold": settings.SIMILARITY_THRESHOLD, "strong_threshold": settings.SIMILARITY_STRONG}, "results": [item_data(job, exam, item, cards) for item in shown]})
+
+
+def load_item(request, job_id, index):
+    job = load_job(request, job_id)
+    number = parse_int(index)
+    item = imports.get_item(job.id, number) if number is not None else None
+    if item is None:
+        raise NotFound("Candidate not found.")
+    return job, item
+
+
+class ImportItemDetail(APIView):
+    def patch(self, request, job_id, index):
+        job, item = load_item(request, job_id, index)
+        if item.decision == "added":
+            raise ValidationError({"decision": "This question was already added."})
+        exam = exam_of(job)
+        data = dict(body(request))
+        cleaned = clean(job, exam, data)
+        areas = exam.areas if exam else [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
+        matches = (duplicates.closest(job.exam, [data]) or [[]])[0] if job.exam else []
+
+        def apply(stored):
+            stored.data, stored.errors, stored.edited, stored.matches = data, {}, True, matches
+            stored.area_name = next((area["name"] for area in areas if area["id"] == cleaned["area"]["id"]), "")
+            stored.category = category_of({}, stored.top_score)
+
+        imports.update_item(job.id, item.index, apply)
+        return self.respond(job, exam, request, item.index)
+
+    @staticmethod
+    def respond(job, exam, request, index):
+        item = imports.get_item(job.id, index)
+        return Response(item_data(job, exam, item, match_cards(exam, [item], Permissions(request.user))))
+
+
+class ImportItemDecision(APIView):
+    def post(self, request, job_id, index):
+        job, item = load_item(request, job_id, index)
+        decision = body(request).get("decision")
+        if decision not in ("accepted", "discarded", "pending"):
+            raise ValidationError({"decision": "Choose accepted, discarded or pending."})
+        if item.decision == "added":
+            raise ValidationError({"decision": "This question was already added."})
+        if decision == "accepted" and item.errors:
+            raise ValidationError({"decision": "Fix the problems of this question before adding it."})
+        imports.update_item(job.id, item.index, lambda stored: setattr(stored, "decision", decision))
+        return ImportItemDetail.respond(job, exam_of(job), request, item.index)
+
+
+class ImportBulk(APIView):
+    """Accept every undecided clean candidate, or discard every undecided very likely duplicate."""
+
+    def post(self, request, job_id):
+        job = load_job(request, job_id)
+        action = body(request).get("action")
+        if action == "accept_clean":
+            wanted, decision = (lambda row: row["category"] == "clean"), "accepted"
+        elif action == "discard_duplicates":
+            wanted, decision = (lambda row: row["category"] == "duplicate" and row["top_score"] >= settings.SIMILARITY_STRONG), "discarded"
+        else:
+            raise ValidationError({"action": "Choose accept_clean or discard_duplicates."})
+        changed = [row["index"] for row in imports.scan_items(job.id) if row["decision"] == "pending" and wanted(row)]
+        for index in changed:
+            imports.update_item(job.id, index, lambda stored: setattr(stored, "decision", decision))
+        return Response({"changed": len(changed), "counts": imports.summary(job.id)})

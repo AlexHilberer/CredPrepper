@@ -106,6 +106,16 @@
 .has-selection .drop-slot:not(.is-picked) { border-style: dashed; border-color: var(--color-primary); }
 .drag-item[role='button']:focus-visible, .drop-slot[role='button']:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
+.ordering-steps { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ordering-step { display: flex; align-items: flex-start; gap: 12px; }
+.ordering-number {
+  display: grid; flex: none; place-items: center; width: 30px; height: 30px; margin-top: 3px; border-radius: 50%;
+  background: var(--color-surface-3); color: var(--color-primary); font: 600 0.8rem var(--font-mono);
+}
+.ordering-step .drop-slot-wrapper { display: flex; flex: 1; min-width: 0; }
+.ordering-step .drop-slot { flex: 1; min-height: 40px; }
+.ordering-step .drag-item { width: 100%; }
+
 .drop-slot-wrapper { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
 .drop-slot {
   display: inline-flex; align-items: center; min-width: 140px; min-height: 36px; max-width: 100%; padding: 3px;

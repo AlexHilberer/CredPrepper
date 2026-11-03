@@ -14,7 +14,7 @@ resource "azurerm_storage_account" "main" {
 
 # Tables and the queue go through the Azure resource API only, so Terraform never needs data-plane access (shared keys are off).
 resource "azapi_resource" "tables" {
-  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings"])
+  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings", "imports", "importitems"])
   type      = "Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/tableServices/default"
   name      = each.key
@@ -22,7 +22,7 @@ resource "azapi_resource" "tables" {
 }
 
 resource "azurerm_storage_container" "containers" {
-  for_each              = toset(["media", "uploads", "exports", "function-packages"])
+  for_each              = toset(["media", "uploads", "exports", "function-packages", "imports"])
   name                  = each.key
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
@@ -33,6 +33,32 @@ resource "azapi_resource" "export_requests" {
   parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
   name      = "export-requests"
   body      = {}
+}
+
+resource "azapi_resource" "import_requests" {
+  type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
+  parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
+  name      = "import-requests"
+  body      = {}
+}
+
+# Uploaded dumps and their page renders are only working files.
+resource "azurerm_storage_management_policy" "imports" {
+  storage_account_id = azurerm_storage_account.main.id
+
+  rule {
+    name    = "delete-old-imports"
+    enabled = true
+    filters {
+      prefix_match = ["imports/"]
+      blob_types   = ["blockBlob"]
+    }
+    actions {
+      base_blob {
+        delete_after_days_since_modification_greater_than = 14
+      }
+    }
+  }
 }
 
 locals {

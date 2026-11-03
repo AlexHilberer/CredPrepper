@@ -1,0 +1,163 @@
+import json
+from dataclasses import dataclass, field
+
+from .clients import queue, table
+from .concurrency import modify_record
+from .documents import decode, encode
+from .records import Record, now_iso
+from .tables import BATCH_SIZE, delete_partition, delete_row, get_record
+
+IMPORTS = "imports"
+QUEUE = "import-requests"
+ITEMS = "importitems"
+JOBS = "job"
+JOB_COLUMNS = ["user", "status", "exam", "created_at"]
+ITEM_COLUMNS = ["category", "decision", "top_score"]
+BATCH_BYTES = 3_000_000
+FETCH_SIZE = 40
+CATEGORIES = ["clean", "attention", "duplicate"]
+DECISIONS = ["pending", "accepted", "discarded", "added"]
+STATUSES = ["created", "uploaded", "processing", "review", "committing", "done", "failed", "cancelled"]
+ACTIVE = ["created", "uploaded", "processing", "committing"]
+
+
+@dataclass
+class ImportJob(Record):
+    id: str
+    user: str
+    kind: str = ""  # json, zip or pdf
+    filename: str = ""
+    status: str = "created"
+    exam: str = ""  # slug of the exam the questions are added to ("" while a new exam is proposed)
+    new_exam: dict = field(default_factory=dict)  # provider, code, title, level, official_url and area names of a proposed exam
+    stage: str = ""
+    error: str = ""
+    counts: dict = field(default_factory=dict)
+    warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
+    tokens_in: int = 0
+    tokens_out: int = 0
+    created_at: str = field(default_factory=now_iso)
+    updated_at: str = field(default_factory=now_iso)
+
+
+@dataclass
+class ImportItem(Record):
+    job: str
+    index: int
+    data: dict  # the submission as the editor sends it (type, stem, payload, new_panel, ...); area_id is 0 for an unknown area
+    area_name: str = ""
+    panel_key: str = ""
+    source_url: str = ""
+    retired: bool = False
+    source_number: int = 0  # the question's number in the source file or dump
+    errors: dict = field(default_factory=dict)  # message by field path
+    issues: list = field(default_factory=list)  # short notes for the reviewer
+    matches: list = field(default_factory=list)  # [{number, score}] the closest questions of the exam
+    category: str = "clean"
+    decision: str = "pending"
+    edited: bool = False
+    number: int = 0  # the question number once added
+
+    @property
+    def top_score(self):
+        return max((match["score"] for match in self.matches), default=0.0)
+
+
+def job_columns(job):
+    return {name: getattr(job, name) for name in JOB_COLUMNS}
+
+
+def item_key(index):
+    return f"{index:06d}"
+
+
+def item_entity(item):
+    columns = {"category": item.category, "decision": item.decision, "top_score": float(item.top_score)}
+    return encode(item.job, item_key(item.index), item.to_dict(), columns)
+
+
+def create_job(job):
+    table(IMPORTS).create_entity(encode(JOBS, job.id, job.to_dict(), job_columns(job)))
+    return job
+
+
+def get_job(job_id):
+    return get_record(IMPORTS, JOBS, job_id, ImportJob)
+
+
+def update_job(job_id, change):
+    """Apply `change(job)` to the stored job without losing a concurrent write."""
+    def touch(job):
+        change(job)
+        job.updated_at = now_iso()
+
+    return modify_record(table(IMPORTS), JOBS, job_id, ImportJob, touch, columns=job_columns)
+
+
+def list_jobs(user=None):
+    """Newest first; every job when `user` is None."""
+    where, parameters = ("PartitionKey eq @partition" + (" and user eq @user" if user else ""), {"partition": JOBS, "user": user})
+    jobs = [ImportJob.from_dict(decode(row)) for row in table(IMPORTS).query_entities(where, parameters=parameters)]
+    return sorted(jobs, key=lambda job: job.created_at, reverse=True)
+
+
+def delete_job(job_id):
+    delete_partition(ITEMS, job_id)
+    delete_row(IMPORTS, JOBS, job_id)
+
+
+def save_items(items):
+    """Upsert candidates in transactions of at most 100 rows and about 3 MB (all of one job)."""
+    batch, size = [], 0
+    for item in items:
+        entity = item_entity(item)
+        entity_size = sum(len(value) for value in entity.values() if isinstance(value, str))
+        if batch and (len(batch) == BATCH_SIZE or size + entity_size > BATCH_BYTES):
+            table(ITEMS).submit_transaction(batch)
+            batch, size = [], 0
+        batch.append(("upsert", entity, {"mode": "replace"}))
+        size += entity_size
+    if batch:
+        table(ITEMS).submit_transaction(batch)
+
+
+def get_item(job_id, index):
+    return get_record(ITEMS, job_id, item_key(index), ImportItem)
+
+
+def update_item(job_id, index, change):
+    return modify_record(table(ITEMS), job_id, item_key(index), ImportItem, change, columns=lambda item: {"category": item.category, "decision": item.decision, "top_score": float(item.top_score)})
+
+
+def scan_items(job_id):
+    """Light rows (index, category, decision, top_score) of a job in order."""
+    rows = table(ITEMS).query_entities("PartitionKey eq @job", parameters={"job": job_id}, select=["RowKey", *ITEM_COLUMNS])
+    return sorted(({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows), key=lambda row: row["index"])
+
+
+def fetch_items(job_id, indexes):
+    found = {}
+    indexes = list(indexes)
+    for start in range(0, len(indexes), FETCH_SIZE):
+        group = indexes[start:start + FETCH_SIZE]
+        terms = " or ".join(f"RowKey eq @r{position}" for position in range(len(group)))
+        parameters = {"job": job_id, **{f"r{position}": item_key(index) for position, index in enumerate(group)}}
+        for entity in table(ITEMS).query_entities(f"PartitionKey eq @job and ( {terms} )", parameters=parameters):
+            item = ImportItem.from_dict(decode(entity))
+            found[item.index] = item
+    return found
+
+
+def summary(job_id):
+    """Counts for the review screen: every category among the undecided, and every decision."""
+    rows = scan_items(job_id)
+    pending = [row for row in rows if row["decision"] == "pending"]
+    return {
+        "total": len(rows),
+        **{category: sum(row["category"] == category for row in pending) for category in CATEGORIES},
+        **{decision: sum(row["decision"] == decision for row in rows) for decision in DECISIONS},
+    }
+
+
+def enqueue(job_id):
+    queue(QUEUE).send_message(json.dumps({"job": job_id}))

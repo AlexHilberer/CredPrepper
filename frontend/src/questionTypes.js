@@ -1,3 +1,5 @@
+import { isOrdering } from './dragDrop.js';
+
 export const TYPE_LABELS = {
   multiple_choice: 'Multiple choice',
   dropdown: 'Dropdown',
@@ -5,6 +7,9 @@ export const TYPE_LABELS = {
   statements: 'Yes / No',
   answer_reveal: 'Hotspot',
 };
+
+/** The label of a question's type; an ordering is shown as such although it is stored as a drag and drop. */
+export const typeLabel = question => (question.type === 'drag_drop' && isOrdering(question.payload) ? 'Ordering' : TYPE_LABELS[question.type]);
 
 export const CONTEXT_LABELS = { case_study: 'Case studies', scenario: 'Scenarios', none: 'Standalone questions' };
 
