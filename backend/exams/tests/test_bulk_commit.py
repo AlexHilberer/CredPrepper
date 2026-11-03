@@ -7,6 +7,7 @@ from django.test import override_settings
 
 from exams.bulk_import import commit, json_format, processing
 from exams.store import files, imports, panels, questions
+from exams.store.records import Panel
 
 from .support import StorageTestCase
 
@@ -64,6 +65,35 @@ class CommitTests(StorageTestCase):
         before = questions.next_number("dp-700")
         commit.commit("job1", self.ann)
         self.assertEqual((questions.next_number("dp-700"), imports.get_item("job1", 0).decision, imports.get_item("job1", 0).number), (before, "added", 4))
+
+    def reworded_case(self):
+        text = "Contoso plans two lakehouses with bronze, silver and gold layers and keeps its source in Azure Repos. The data engineers need read and write access to every lakehouse while the analysts may only read the gold layer."
+        panels.save_panel(Panel(exam="dp-700", id="known", kind="case_study", ref="r", title="Contoso data platform", markdown=text.replace("may only read", "may read only")))
+        imports.update_item("job1", 0, lambda item: item.data.update(new_panel={"kind": "case_study", "title": "Contoso", "markdown": text}))
+        return text
+
+    def test_a_reworded_case_study_reuses_the_one_the_exam_has(self):
+        self.reworded_case()
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        self.assertEqual(questions.get_question("dp-700", 4).panel_id, "known")
+        self.assertEqual([panel.id for panel in panels.list_panels("dp-700")], ["known"])
+
+    def test_a_different_case_study_is_still_added_as_a_new_one(self):
+        self.reworded_case()
+        imports.update_item("job1", 0, lambda item: item.data["new_panel"].update(markdown="Fabrikam runs a warehouse with forty thousand products and needs nightly replication of orders to a reporting database in another region."))
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        self.assertNotEqual(questions.get_question("dp-700", 4).panel_id, "known")
+        self.assertEqual(len(panels.list_panels("dp-700")), 2)
+
+    def test_the_review_says_when_a_case_study_matches_an_existing_one(self):
+        panels.save_panel(Panel(exam="dp-700", id="known2", kind="case_study", ref="r2", title="Contoso platform", markdown="Contoso plans two lakehouses (bronze, silver, gold layers) and uses Azure Repos for source control. Group Needs: DataEngineers read and write on all lakehouses; DataAnalysts read the gold layer only."))
+        imports.update_job("job1", lambda job: (setattr(job, "status", "processing"), setattr(job, "stage", processing.WAITING)))
+        processing.process_document("job1")
+        notes = [issue for row in imports.scan_items("job1") for issue in imports.get_item("job1", row["index"]).issues if "matches the existing" in issue]
+        self.assertTrue(notes)
+        self.assertIn("Contoso platform", notes[0])
 
     def test_a_job_with_nothing_left_pending_is_done(self):
         self.accept()

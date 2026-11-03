@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .bulk_import import item_views as import_items, upload_views as import_uploads, views as import_views
-from . import area_views, auth_views, entra, export_views, flag_views, practice_views, problem_views, question_views, review_views, similar_views, stats, trash_views, uploads, user_admin, views
+from . import area_views, auth_views, panel_views, entra, export_views, flag_views, practice_views, problem_views, question_views, review_views, similar_views, stats, trash_views, uploads, user_admin, views
 
 urlpatterns = [
     path("health/", views.health),
@@ -27,6 +27,8 @@ urlpatterns = [
     path("exams/", views.ExamList.as_view()),
     path("exams/<slug:slug>/", views.ExamDetail.as_view()),
     path("exams/<slug:slug>/areas/", area_views.ExamAreas.as_view()),
+    path("exams/<slug:slug>/panels/", panel_views.ExamPanels.as_view()),
+    path("exams/<slug:slug>/panels/<str:panel_id>/", panel_views.ExamPanelDetail.as_view()),
     path("exams/<slug:slug>/questions/area/", area_views.AssignArea.as_view()),
     path("exams/<slug:slug>/progress/", practice_views.ProgressView.as_view()),
     path("exams/<slug:slug>/exam/", practice_views.ExamStartView.as_view()),

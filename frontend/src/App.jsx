@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { analytics } from './analytics.js';
 import { useAuth } from './auth.jsx';
+import Banners from './components/Banners.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Status from './components/Status.jsx';
 import UserMenu from './components/UserMenu.jsx';
@@ -57,6 +58,7 @@ export default function App() {
           </ErrorBoundary>
         )}
       </main>
+      <Banners />
       {user && <UserMenu />}
     </>
   );

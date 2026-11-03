@@ -1,0 +1,50 @@
+import json
+
+from exams.store import catalog, panels, questions
+from exams.store.records import Panel
+
+from .support import StorageTestCase
+
+CASE = "Contoso plans two lakehouses with bronze, silver and gold layers and keeps its source in Azure Repos. The data engineers need read and write access to every lakehouse while the analysts may read the gold layer only."
+
+
+def patch(client, url, data):
+    return client.patch(url, json.dumps(data), content_type="application/json")
+
+
+class PanelAdminTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("dp-700", areas=["One"])
+        panels.save_panel(Panel(exam="dp-700", id="p1", kind="case_study", ref="r1", title="Contoso", markdown=CASE))
+        panels.save_panel(Panel(exam="dp-700", id="p2", kind="scenario", ref="r2", title="Inventory", html="<p>Stock <b>levels</b></p>"))
+        self.add_question("dp-700", 1, panel_id="p1")
+        self.add_question("dp-700", 2, panel_id="p1")
+        self.admin, self.user = self.make_user("boss", "admin"), self.make_user("ann")
+        self.login(self.admin)
+
+    def test_the_admin_sees_every_panel_with_its_questions(self):
+        data = self.client.get("/api/exams/dp-700/panels/").json()
+        self.assertEqual([(panel["title"], panel["kind"], panel["questions"]) for panel in data], [("Contoso", "case_study", 2), ("Inventory", "scenario", 0)])
+        self.assertEqual(data[1]["text"], "<p>Stock <b>levels</b></p>")
+        self.assertTrue(data[1]["is_html"])
+
+    def test_editing_keeps_the_id_so_the_questions_stay_linked_and_outdates_the_pdfs(self):
+        before = catalog.get_exam("dp-700").version
+        response = patch(self.client, "/api/exams/dp-700/panels/p2/", {"title": "Inventory and backorders", "text": "Stock levels and **backorders**."})
+        self.assertEqual((response.status_code, response.json()["title"], response.json()["is_html"]), (200, "Inventory and backorders", False))
+        stored = panels.get_panel("dp-700", "p2")
+        self.assertEqual((stored.id, stored.html, stored.markdown, stored.ref), ("p2", "", "Stock levels and **backorders**.", "r2"))
+        self.assertEqual(questions.get_question("dp-700", 1).panel_id, "p1")
+        self.assertNotEqual(catalog.get_exam("dp-700").version, before)
+
+    def test_a_blank_title_or_text_or_an_unknown_kind_is_refused(self):
+        for bad in ({"title": " ", "text": "x"}, {"title": "T", "text": ""}, {"title": "T", "text": "x", "kind": "essay"}):
+            self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", bad).status_code, 400, bad)
+        self.assertEqual(panels.get_panel("dp-700", "p1").title, "Contoso")
+        self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/nope/", {"title": "T", "text": "x"}).status_code, 404)
+
+    def test_only_admins_can_use_it(self):
+        self.logout(), self.login(self.user)
+        self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 403)
+        self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "T", "text": "x"}).status_code, 403)

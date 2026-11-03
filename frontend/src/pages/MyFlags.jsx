@@ -22,7 +22,7 @@ export default function MyFlags() {
     api.flagsSeen().then(refreshUser).catch(failure => console.warn('The flags could not be marked as seen', failure));
   }, [hasUnseen]);
 
-  const withdraw = useAction(async flag => {
+  const withdraw = useAction({ label: 'Withdrawing the flag', success: 'Flag withdrawn.' }, async flag => {
     await api.withdrawFlag(flag.exam, flag.id);
     flags.reload();
   });

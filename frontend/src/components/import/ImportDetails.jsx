@@ -18,7 +18,7 @@ export default function ImportDetails({ job, onStarted }) {
   const [isStarted, setIsStarted] = useState(false);
   const isPdf = job.kind === 'pdf';
   const isReady = isChoiceReady(choice, isPdf);
-  const start = useAction(async () => {
+  const start = useAction({ label: 'Starting the import', success: 'Processing started. You can leave this page; it carries on in the background.' }, async () => {
     analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
     await api.startImport(job.id, choiceBody(choice));
     setIsStarted(true); // the form stays locked until the page shows the running job

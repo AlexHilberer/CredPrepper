@@ -2,9 +2,9 @@ import useAction from '../hooks/useAction.js';
 import Dialog from './Dialog.jsx';
 import ErrorNote from './ErrorNote.jsx';
 
-/** Asks before a destructive action; `onConfirm` may be async, a failure stays in the dialog and success closes it; `extraAction` is an optional extra footer button. */
-export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', extraAction = null, onConfirm, onClose }) {
-  const confirm = useAction(async () => {
+/** Asks before a destructive action; `actionLabel` and `successMessage` turn on banners for it; `onConfirm` may be async, a failure stays in the dialog and success closes it; `extraAction` is an optional extra footer button. */
+export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', extraAction = null, actionLabel, successMessage, onConfirm, onClose }) {
+  const confirm = useAction({ label: actionLabel, success: successMessage }, async () => {
     await onConfirm();
     onClose();
   });

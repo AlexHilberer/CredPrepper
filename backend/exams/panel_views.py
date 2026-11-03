@@ -1,0 +1,56 @@
+"""Admins read and edit the case studies and scenarios of an exam; a panel keeps its id, so the questions that use it stay linked."""
+from collections import Counter
+
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .inputs import body
+from .lookups import load_exam
+from .permissions import IsAppAdmin
+from .question_validation import MAX_LONG_TEXT
+from .store import lifecycle, panels, questions
+from .store.records import PANEL_KINDS
+
+MAX_PANEL_CHARS = MAX_LONG_TEXT * 5
+
+
+def panel_data(panel, counts):
+    return {"id": panel.id, "kind": panel.kind, "title": panel.title, "text": panel.markdown or panel.html, "is_html": bool(panel.html and not panel.markdown), "questions": counts.get(panel.id, 0)}
+
+
+class ExamPanels(APIView):
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def get(self, request, slug):
+        load_exam(slug)
+        counts = Counter(row["panel_id"] for row in questions.scan(slug, retired="show") if row["panel_id"])
+        found = sorted(panels.list_panels(slug), key=lambda panel: (panel.kind, panel.title.lower()))
+        return Response([panel_data(panel, counts) for panel in found])
+
+
+class ExamPanelDetail(APIView):
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def patch(self, request, slug, panel_id):
+        load_exam(slug)
+        panel = panels.get_panel(slug, panel_id)
+        if panel is None:
+            raise NotFound("Case study or scenario not found.")
+        data = body(request)
+        title, text, kind = data.get("title"), data.get("text"), data.get("kind", panel.kind)
+        errors = {}
+        if not isinstance(title, str) or not title.strip() or len(title) > 255:
+            errors["title"] = "Give it a title of up to 255 characters."
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_PANEL_CHARS:
+            errors["text"] = f"Write the text, up to {MAX_PANEL_CHARS:,} characters."
+        if kind not in PANEL_KINDS:
+            errors["kind"] = "Choose case study or scenario."
+        if errors:
+            raise ValidationError(errors)
+        panel.title, panel.kind, panel.markdown, panel.html = title.strip(), kind, text, ""
+        panels.save_panel(panel)
+        lifecycle.recount(slug)  # the PDFs show the panels, so they are outdated now
+        counts = Counter(row["panel_id"] for row in questions.scan(slug, retired="show") if row["panel_id"])
+        return Response(panel_data(panel, counts))

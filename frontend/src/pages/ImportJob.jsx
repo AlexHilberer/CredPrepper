@@ -18,7 +18,7 @@ export default function ImportJob() {
   const job = useFetch(() => api.importJob(jobId), [jobId]);
   const [isDeleting, setIsDeleting] = useState(false);
   const data = job.data;
-  const retry = useAction(async () => { await api.retryImport(jobId); job.reload(); });
+  const retry = useAction({ label: 'Trying again', success: 'Trying again. It carries on in the background.' }, async () => { await api.retryImport(jobId); job.reload(); });
 
   useEffect(() => {
     if (!data || !isRunning(data)) return undefined;
@@ -72,6 +72,8 @@ export default function ImportJob() {
         <ConfirmDialog
           title="Delete this import?"
           message="The file and the unreviewed questions are removed. Questions already added to an exam stay."
+          actionLabel="Deleting the import"
+          successMessage="Import deleted. Its files are removed in the background."
           onConfirm={async () => { await api.deleteImport(jobId); navigate('/import'); }}
           onClose={() => setIsDeleting(false)}
         />

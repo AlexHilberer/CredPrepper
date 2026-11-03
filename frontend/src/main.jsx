@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './auth.jsx';
+import { NotifyProvider } from './notify.jsx';
 import './styles/base.css';
 import './styles/question.css';
 import './styles/home.css';
@@ -13,13 +14,16 @@ import './styles/export.css';
 import './styles/import.css';
 import './styles/examMode.css';
 import './styles/menu.css';
+import './styles/banner.css';
 import './styles/light.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <NotifyProvider>
+          <App />
+        </NotifyProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,

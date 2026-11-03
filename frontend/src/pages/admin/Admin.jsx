@@ -8,6 +8,7 @@ import DeletedItems from './DeletedItems.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import QuestionProblems from './QuestionProblems.jsx';
 import Overview from './Overview.jsx';
+import PanelsManager from './PanelsManager.jsx';
 import UsersTable from './UsersTable.jsx';
 
 export default function Admin() {
@@ -29,6 +30,7 @@ export default function Admin() {
         </>
       )}
       {tab === 'questions' && <QuestionProblems />}
+      {tab === 'cases' && <PanelsManager />}
       {tab === 'pdfs' && <ExportsManager />}
       {tab === 'users' && <UsersTable examsVersion={version} />}
       {tab === 'deleted' && <DeletedItems onChanged={changed} />}

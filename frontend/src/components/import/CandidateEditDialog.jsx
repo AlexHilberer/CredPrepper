@@ -24,7 +24,7 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
   const [isExampleOpen, setIsExampleOpen] = useState(false);
   const update = patch => setDraft(current => ({ ...current, ...patch }));
   const TypeEditor = TYPE_EDITORS[draft.type];
-  const save = useAction(async () => {
+  const save = useAction({ label: 'Saving the question', success: 'Question saved.' }, async () => {
     const found = validateDraft(draft);
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -33,7 +33,7 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
     onClose();
   });
 
-  const discard = useAction(async () => {
+  const discard = useAction({ label: 'Discarding the question', success: 'Question discarded. Restore it from the Discarded tab.' }, async () => {
     await api.decideImportItem(job.id, item.index, 'discarded');
     onSaved();
     onClose();

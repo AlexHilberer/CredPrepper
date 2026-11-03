@@ -11,7 +11,7 @@ import Status from './Status.jsx';
 export default function AttemptHistory({ examSlug }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const attempts = useFetch(() => api.attempts(examSlug), [examSlug]);
-  const remove = useAction(async attemptId => {
+  const remove = useAction({ label: 'Removing the attempt', success: 'Attempt removed.' }, async attemptId => {
     await api.deleteAttempt(examSlug, attemptId);
     attempts.reload();
   });

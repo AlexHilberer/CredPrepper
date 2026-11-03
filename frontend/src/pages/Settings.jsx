@@ -10,7 +10,7 @@ export default function Settings() {
   const { user, authMode, savePreferences } = useAuth();
   const preferences = user.preferences;
   const [isSaved, setIsSaved] = useState(false);
-  const saving = useAction(savePreferences);
+  const saving = useAction({ label: 'Saving the settings', success: 'Settings saved.' }, savePreferences);
 
   async function save(changes) {
     setIsSaved(false);

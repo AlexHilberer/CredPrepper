@@ -73,6 +73,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .catalog-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .catalog-head .panel-title { margin-right: auto; }
+.catalog-head select, .catalog-head .search { max-width: 100%; min-width: 0; }
 .catalog-provider { border-top: 1px solid var(--color-border); }
 .catalog-provider summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 4px; cursor: pointer; list-style: none; }
 .catalog-provider summary::-webkit-details-marker { display: none; }
@@ -100,7 +101,8 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .area-edit-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .area-edit-list .editor-input { flex: 1 1 260px; }
 
-.review-tabs { margin: 0 0 12px; }
+.review-tabs { margin: 0 0 12px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.review-tabs button { flex: none; white-space: nowrap; }
 .review-tabs button { padding: 5px 14px; border: none; border-radius: 999px; background: transparent; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; }
 .review-tabs button.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
 [data-theme='light'] .review-tabs button.is-active { background: var(--color-surface); color: var(--color-text); }
@@ -127,3 +129,10 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .levels-list { display: grid; gap: 6px; max-width: 420px; padding: 0; margin: 0 0 10px; list-style: none; }
 .levels-list li { display: flex; align-items: center; gap: 6px; }
 .levels-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+.panel-admin-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.panel-admin-item { padding: 12px 16px; }
+.panel-admin-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.panel-admin-head strong { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.panel-admin-item details { margin-top: 8px; }
+.panel-admin-item summary { cursor: pointer; font: 500 0.82rem var(--font-mono); }

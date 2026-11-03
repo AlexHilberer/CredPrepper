@@ -51,10 +51,10 @@ export default function ImportReview({ job, reloadJob }) {
     return () => clearTimeout(timer);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => { reloadJob(); items.reload(); };
-  const decide = useAction(async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
-  const changeArea = useAction(async (item, areaId) => { await api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }); changed(); });
-  const bulk = useAction(async action => { await api.bulkImport(job.id, action); changed(); });
-  const commit = useAction(async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: job.counts.accepted ?? 0 }); refreshUser(); changed(); });
+  const decide = useAction({ label: 'Updating the question' }, async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
+  const changeArea = useAction({ label: 'Changing the area' }, async (item, areaId) => { await api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }); changed(); });
+  const bulk = useAction({ label: 'Updating the questions', success: 'Questions updated.' }, async action => { await api.bulkImport(job.id, action); changed(); });
+  const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: job.counts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
   const busy = decide.isBusy || bulk.isBusy || commit.isBusy || isCommitRequested;
 

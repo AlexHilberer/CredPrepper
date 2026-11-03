@@ -31,7 +31,7 @@ export default function ExportDialog({ exam, onClose }) {
   const isBuilding = variants.some(variant => variant.state === 'building');
   const update = patch => setChoice(current => ({ ...current, ...patch }));
 
-  const build = useAction(async () => {
+  const build = useAction({ label: 'Requesting the PDF', success: 'PDF requested. It appears in this list when it is ready.' }, async () => {
     await api.buildExport(exam.slug, selected.key);
     list.reload();
   });

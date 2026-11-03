@@ -16,6 +16,7 @@ from ..store import catalog, files, imports, lifecycle, panels as panel_store, q
 from ..store.records import Panel, Question, now_iso
 from ..submissions import apply_content
 from ..uploads import CONTENT_TYPES
+from . import panel_match
 from .processing import WAITING, image_prefix
 
 NUMBER_ATTEMPTS = 5
@@ -89,11 +90,15 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     mapping = publish_images(job.id, accepted)
     existing_panels = panel_store.list_panel_summaries(exam.slug)
     made_panels, created = {}, []
+    known = panel_match.known_panels(exam.slug)
     may_retire = Permissions(user).can_maintain(exam.slug)
     next_number = questions.next_number(exam.slug)
     for position, item in enumerate(accepted):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
+        same = panel_match.find(known, (data.get("new_panel") or {}).get("markdown")) if data.get("new_panel") and not data.get("panel_id") else None
+        if same:
+            data = {**data, "new_panel": None, "panel_id": same.id}  # reword of a case study or scenario the exam already has
         try:
             cleaned = validate_submission(exam, existing_panels, data)
         except ValidationError:

@@ -13,7 +13,7 @@ export default function ExamChangeDialog({ job, onSaved, onClose }) {
   const exams = useFetch(api.allExams, []);
   const providers = useFetch(api.providers, []);
   const [choice, setChoice] = useState(choiceFromJob(job));
-  const save = useAction(async () => {
+  const save = useAction({ label: 'Changing the exam', success: 'Exam details updated.' }, async () => {
     await api.updateImportExam(job.id, choiceBody(choice));
     onSaved();
     onClose();

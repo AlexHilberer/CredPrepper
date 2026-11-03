@@ -15,7 +15,7 @@ function ResolveForm({ group, onResolved }) {
   const [note, setNote] = useState('');
   const [retire, setRetire] = useState(group.kind === 'retired');
   const [errors, setErrors] = useState({});
-  const { run, isBusy, error } = useAction(async decision => {
+  const { run, isBusy, error } = useAction({ label: 'Saving the decision', success: 'Decision saved.' }, async decision => {
     await api.resolveFlag(group.exam_slug, group.flag_id, { decision, note: note.trim(), retire: decision === 'accept' && retire });
     onResolved(decision, decision === 'accept' && retire);
   });

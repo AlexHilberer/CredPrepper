@@ -1,14 +1,34 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { failureText, SLOW_AFTER_MS, slowText } from '../notifications.js';
+import { useNotify } from '../notify.jsx';
 import { attempt } from './action.js';
 
 const callTask = task => task();
 
-/** Wraps an async function (default: `run(task)` calls a task) so a failure becomes `error` instead of an unhandled rejection; `run` resolves to true when it worked. */
-export default function useAction(action = callTask) {
+/**
+ * Wraps an async function (default: `run(task)` calls a task) so a failure becomes `error` instead of an unhandled rejection; `run` resolves to true when it worked.
+ * `useAction(options, action)` also reports in a banner: `label` names what is being done (a failure says "<label> failed: <reason>", a slow action says so after `slowAfter` ms) and `success` is the text (or a function of the result) shown when it worked.
+ */
+export default function useAction(...args) {
+  const [action, options] = typeof args[0] === 'object' && args[0] !== null ? [args[1] ?? callTask, args[0]] : [args[0] ?? callTask, {}];
   const [state, setState] = useState({ isBusy: false, error: null });
-  const run = useCallback(async (...args) => {
+  const notify = useNotify();
+  const latest = useRef({ options, notify });
+  latest.current = { options, notify };
+  const run = useCallback(async (...callArgs) => {
+    const { options: current, notify: banners } = latest.current;
+    const isReported = Boolean(current.label || current.success);
+    const id = isReported ? banners.newId() : null;
+    let timer = null;
+    if (current.label) timer = setTimeout(() => banners.show({ id, tone: 'slow', text: slowText(current.label) }), current.slowAfter ?? SLOW_AFTER_MS);
     setState({ isBusy: true, error: null });
-    const result = await attempt(() => action(...args));
+    const result = await attempt(() => action(...callArgs));
+    clearTimeout(timer);
+    if (isReported) {
+      if (!result.ok) banners.show({ id, tone: 'error', text: failureText(current.label, result.error) });
+      else if (current.success) banners.show({ id, tone: 'success', text: typeof current.success === 'function' ? current.success(result.value) : current.success });
+      else banners.dismiss(id);
+    }
     setState({ isBusy: false, error: result.ok ? null : result.error });
     return result.ok;
   }, [action]);

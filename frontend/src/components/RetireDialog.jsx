@@ -8,7 +8,7 @@ import { Field } from './editor/FormBits.jsx';
 /** Retires a question, optionally with the reason users will see. */
 export default function RetireDialog({ question, onRetired, onClose }) {
   const [reason, setReason] = useState('');
-  const retire = useAction(async () => {
+  const retire = useAction({ label: 'Retiring the question', success: 'Question retired.' }, async () => {
     await api.retireQuestion(question.id, true, reason.trim());
     onRetired(question);
     onClose();

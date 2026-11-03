@@ -31,7 +31,7 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange }) {
     summary.reload();
     onChanged();
   }
-  const save = useAction(performSave);
+  const save = useAction({ label: 'Saving the areas', success: 'Areas saved.' }, performSave);
   const edit = change => setDraft(change(rows));
 
   if (!summary.data) return <Status fetch={summary} />;

@@ -44,7 +44,7 @@ export default function Review() {
     if (updatesCounts) refreshUser();
   };
   const problemActions = useProblemActions(text => changed(text));
-  const verify = useAction(async question => {
+  const verify = useAction({ label: 'Verifying the question', success: 'Question verified.' }, async question => {
     await api.verifyQuestion(question.id);
     changed(`Question #${question.number} of ${question.exam_code} verified.`, { updatesCounts: true });
   });

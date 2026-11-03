@@ -11,7 +11,7 @@ from rest_framework.exceptions import ValidationError
 from ..foundry import EmbeddingUnavailable
 from ..store import catalog, files, imports, panels as panel_store
 from ..uploads import CONTENT_TYPES
-from . import archive, duplicates, images, json_format
+from . import archive, duplicates, images, json_format, panel_match
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +79,7 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
     matches = find_matches(job, candidates)
+    note_known_panels(job, candidates)
     twins = find_twins(job, candidates)
     imports.save_items([item_of(job.id, candidate, matches[position] if matches else [], twins.get(position)) for position, candidate in enumerate(candidates)])
     counts = imports.summary(job.id)
@@ -135,6 +136,17 @@ def process_document(job_id):
     for name, content in staged.items():
         files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
     stage_candidates(job, meta, raw, panels, area_names, image_problems, v2=json_format.is_v2(document))
+
+
+def note_known_panels(job, candidates):
+    """Tells the reviewer which candidates come with a case study or scenario the exam already has: that one is used when they are added."""
+    if not job.exam:
+        return
+    known = panel_match.known_panels(job.exam)
+    for candidate in candidates:
+        same = panel_match.find(known, (candidate.data.get("new_panel") or {}).get("markdown")) if candidate.data.get("new_panel") else None
+        if same:
+            candidate.issues.append(f"Its {same.kind.replace('_', ' ')} matches the existing “{same.title}”; that one is used instead of adding a copy.")
 
 
 def find_twins(job, candidates):

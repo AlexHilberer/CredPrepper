@@ -19,7 +19,7 @@ export default function Imports() {
   const [isDragging, setIsDragging] = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [progress, setProgress] = useState(0);
-  const upload = useAction(async file => {
+  const upload = useAction({ label: 'The upload', success: 'Upload finished.', slowAfter: 120000 }, async file => {
     setProgress(0);
     const job = await api.createImport(file.name, file.size);
     try {
@@ -73,6 +73,8 @@ export default function Imports() {
         <ConfirmDialog
           title="Delete this import?"
           message="The file and the unreviewed questions are removed. Questions already added to an exam stay."
+          actionLabel="Deleting the import"
+          successMessage="Import deleted. Its files are removed in the background."
           onConfirm={async () => { await api.deleteImport(deleting.id); jobs.reload(); }}
           onClose={() => setDeleting(null)}
         />

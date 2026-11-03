@@ -9,7 +9,7 @@ import RetireDialog from './RetireDialog.jsx';
 export default function FlagActions({ question, myFlags = [], onFlag, onRetireChange }) {
   const [isRetiring, setIsRetiring] = useState(false);
   const open = myFlags.filter(flag => flag.status === 'open');
-  const reactivate = useAction(async () => {
+  const reactivate = useAction({ label: 'Reactivating the question', success: 'Question reactivated.' }, async () => {
     await api.retireQuestion(question.id, false, '');
     onRetireChange(question);
   });
