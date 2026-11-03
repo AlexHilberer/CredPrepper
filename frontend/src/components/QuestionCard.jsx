@@ -8,7 +8,7 @@ import RichText from './RichText.jsx';
 import { formatDate } from '../format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
 import { RENDERERS } from './questions/renderers.js';
-import { TYPE_LABELS } from '../questionTypes.js';
+import { typeLabel } from '../questionTypes.js';
 
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
@@ -61,7 +61,7 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
     <article className="question-card">
       <header className="question-header">
         <span className="question-number">Question {question.number}</span>
-        <span className="chip">{TYPE_LABELS[question.type]}</span>
+        <span className="chip">{typeLabel(question)}</span>
         {question.area && <span className="chip" title={question.area}>{question.area}</span>}
         {question.retired && <span className="chip chip-warning" title={question.retired_reason ?? undefined}>Retired</span>}
         {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}

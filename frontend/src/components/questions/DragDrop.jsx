@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import RichText from '../RichText.jsx';
 import Template from './Template.jsx';
-import { moveItem, tapAction } from '../../dragDrop.js';
+import { isOrdering, moveItem, tapAction } from '../../dragDrop.js';
 
 const POOL = 'pool';
 
@@ -12,6 +12,7 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
   const [selection, setSelection] = useState(null);
   const usedItems = new Set(Object.values(response));
   const slotsById = Object.fromEntries(slots.map(slot => [slot.id, slot]));
+  const ordered = isOrdering(question.payload);
   const rowSlots = [...slots].sort((a, b) => a.index - b.index).filter(slot => !template?.includes(`{{${slot.id}}}`));
 
   function tap(event) {
@@ -105,11 +106,23 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
         <p className="hint" aria-live="polite">
           {selection
             ? `Selected “${selection.item}”. Tap a target to put it there${selection.fromSlotId ? ', or the item list to take it out' : ''}.`
-            : `Drag items onto the targets, or tap an item and then a target. Tap a placed item to pick it up again.${reuse ? ' Items can be used more than once.' : ''}`}
+            : ordered
+              ? 'Put the actions in order: drag them onto the numbered steps, or tap an action and then a step. Tap a placed action to pick it up again.'
+              : `Drag items onto the targets, or tap an item and then a target. Tap a placed item to pick it up again.${reuse ? ' Items can be used more than once.' : ''}`}
         </p>
       )}
       {template && <Template template={template} mode={templateMode} renderBlank={id => (slotsById[id] ? renderSlot(slotsById[id]) : `{{${id}}}`)} />}
-      {rowSlots.length > 0 && (
+      {ordered && (
+        <ol className="ordering-steps" aria-label="Steps in order">
+          {rowSlots.map((slot, position) => (
+            <li className="ordering-step" key={slot.id}>
+              <span className="ordering-number" aria-hidden="true">{position + 1}</span>
+              {renderSlot(slot)}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!ordered && rowSlots.length > 0 && (
         <div className="answer-rows">
           {rowSlots.map(slot => (
             <div className="answer-row" key={slot.id}>

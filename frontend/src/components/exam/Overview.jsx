@@ -1,6 +1,6 @@
 import { answerState } from '../../examMode.js';
 import { emptyResponse } from '../../grading.js';
-import { TYPE_LABELS } from '../../questionTypes.js';
+import { typeLabel } from '../../questionTypes.js';
 
 const STATE_TEXT = {
   answered: ['Answered', 'success'],
@@ -28,7 +28,7 @@ export default function Overview({ questions, responses, locked, reachable, onOp
               return (
                 <tr key={question.number}>
                   <td>{index + 1}</td>
-                  <td>{TYPE_LABELS[question.type]}{question.panel && <span className="hint"> · {question.panel.kind === 'scenario' ? 'scenario' : 'case study'}</span>}</td>
+                  <td>{typeLabel(question)}{question.panel && <span className="hint"> · {question.panel.kind === 'scenario' ? 'scenario' : 'case study'}</span>}</td>
                   <td><span className={`chip chip-${tone}`}>{text}</span></td>
                   <td className="catalog-actions">{reachable.has(index) && <button type="button" className="card-action" onClick={() => onOpen(index)}>Open</button>}</td>
                 </tr>
