@@ -11,6 +11,8 @@ Runs on your machine with Docker Compose, or on Azure for a few euros a month.
 - **Exam pages** with a description, the official weighting of the skill areas where the provider publishes one, and a link to the official exam page. Provider pages group exams by the provider's own levels (for example Fundamentals, Associate, Expert, Specialty).
 - **Community quality**: anyone can add questions or flag a question as retired or wrong; maintainers review, verify, retire or fix them.
 - **Bulk import** of questions from PDF dumps (read by a multimodal model, up to 600 MB), or scraper JSON and ZIP files: every question is validated, compared with the exam's existing questions (closest three, with scores), reviewed and edited by the uploader, then added as unverified.
+- **Assistants**: connect Claude, ChatGPT or any MCP client (Settings → Assistants shows the address) to practise one question at a time, by voice if you like; sign-in uses OAuth, and progress is shared with the web app.
+- **Random order** in practice mixes the questions and, where it makes sense, the answer options; answers you gave are remembered with your progress.
 - **Offline PDFs** typeset with LaTeX: questions only, with solutions, or with explanations, built in the background.
 - **Admin page** for the catalog, levels, areas, users and roles, PDF builds, statistics and deleted items (every delete can be undone).
 - Dark and light themes, Microsoft Entra sign-in in Azure, username and password locally.
@@ -101,6 +103,10 @@ An exam bank is a folder `exam_questions/<provider>/<exam>/` with `<exam>.json` 
 | `exam_questions/` | Your question banks (git-ignored) |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The short overview; the detail is in `docs/technical-management.md` |
 | [`CLAUDE.md`](CLAUDE.md) | Conventions, commands and the file-by-file map |
+
+## Assistants (MCP)
+
+`docker compose up` also starts the MCP server on http://localhost:8001/mcp with password sign-in (the users from `.env`). In Azure it is a Container App (output `mcp_url`); Settings → Assistants shows the address to add as a custom connector in Claude, ChatGPT or any MCP client.
 
 ## Backup and restore
 

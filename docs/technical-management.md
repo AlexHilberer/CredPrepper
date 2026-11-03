@@ -741,6 +741,10 @@ Files are served behind login at `/api/exports/<provider>/<exam>/<key>.pdf`.
 
 `GET /api/exams/<slug>/questions/` filters by area (repeatable, plus "none"), context (`scenario`, `case_study`, `none`), type, `verified_only`, `retired` (hide, show, only) and pages (10 per page, at most 50). Filters are OR within a key and AND across keys. The state sits in the page's URL query, so a page can be shared and the back button works.
 
+**Random order.** The runner's "Random order" switch adds `?random=<seed>` to the URL, and the list request sends it as `seed`: the server shuffles the filtered questions with that seed (the same seed always gives the same order, so paging works) and "Shuffle again" picks a new one. The browser also mixes the answer options where their order carries no meaning (`shuffleOptions.js`: choices (relabelled A, B, C, with the answers mapped; left alone when a choice points at the others, such as "All of the above"), dropdown options, drag-and-drop items and the order of yes/no statements), with the seed and the question id as the random source. Slots, columns and blanks keep their order.
+
+**Remembered answers.** Checking a question stores the person's selected answer with the result (`PUT .../progress/` with `response`, at most 2,000 characters), and `GET .../progress/answers/` returns them so the runner shows earlier answers as already checked. Random mode neither restores nor stores answers, because the options are in a different order there. The landing page's start button becomes "Continue practicing" and opens the resume page when progress exists.
+
 ### 12.2 Exam mode
 
 ```mermaid
@@ -760,7 +764,32 @@ flowchart TD
 
 Scoring: one point per solution (a dropdown blank, a drag-drop slot, a statement, a correct choice; a reveal question is worth 1 by self-grading). Choices earn a point per correct tick and lose one per wrong tick, never below 0; a blank question counts 0. When the time runs out the exam stops and goes to the self-check. Entering the scenario group first shows a warning; after confirming, a scenario question that is left is locked for good and scenario questions open strictly in order.
 
-### 12.3 What is saved where
+### 12.3 Assistants (MCP server)
+
+Any assistant that supports MCP connectors (Claude, ChatGPT and others) can practise with a person, by voice too. The server (`backend/mcp_server`, run by uvicorn) is a separate scale-to-zero Container App (`app-certprepper-mcp-*`, 0.5 vCPU, own identity: tables, read-only `media` and `uploads` blobs, two Key Vault secrets, image pulls). It implements OAuth 2.1 with dynamic client registration, PKCE and resource binding (the official `mcp` SDK), and one tool set: `list_exams`, `get_exam`, `next_question` (exactly one random question, without its answer), `repeat_question` and `check_answer` (saves progress like the web app, returns the correct answer and the explanation). Reveal-only questions are left out; there is no exam mode.
+
+```mermaid
+sequenceDiagram
+    participant A as Assistant
+    participant M as MCP server
+    participant E as Microsoft Entra
+    participant S as Tables
+    A->>M: POST /mcp without token
+    M-->>A: 401 + where to sign in
+    A->>M: register, authorize (PKCE, resource)
+    M-->>A: redirect to Entra sign-in
+    A->>E: the person signs in
+    E->>M: /oauth/callback (tenant checked, account must exist)
+    M-->>A: consent page: allow this app?
+    A->>M: allow, then the code is exchanged
+    M->>S: tokens stored as hashes
+    A->>M: tools with the bearer token
+    M->>S: every call re-checks the person
+```
+
+Safeguards: nothing works without a valid token (even the handshake); tokens are random, stored only as SHA-256 hashes, expire (access 1 h, refresh with rotation) and are bound to this server and the single scope `practice`; only people who already have a CertPrepper account of the right tenant can sign in; a consent page names the app and where it sends the person, protected by a one-time token and a cookie nonce; codes work once; only https or loopback redirect addresses are registered, with a cap on registered apps; the server checks the host header (DNS rebinding); every call re-checks that the person still exists; question tokens are signed per person. Settings → Assistants shows the connector address and lets a person disconnect an assistant (`GET/DELETE /api/auth/assistants/`). The OAuth records live in the tables `mcpclients`, `mcpstates`, `mcpcodes` and `mcptokens` (not part of backups). Local: compose service `mcp` on port 8001 with `MCP_IDENTITY=local` (password sign-in).
+
+### 12.4 What is saved where
 
 | Data | Where |
 |---|---|
