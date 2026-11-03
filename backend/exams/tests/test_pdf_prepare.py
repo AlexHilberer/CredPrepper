@@ -52,11 +52,11 @@ class PdfPrepareTests(SimpleTestCase):
         with mock.patch.object(pdf_prepare, "tool", return_value=b"Page    1 size: 595.28 x 841.89 pts (A4)\n"):
             pdf_prepare.check_page_sizes("x.pdf", 1)
 
-    def test_windows_overlap_by_one_page_and_cover_everything(self):
-        self.assertEqual(pdf_prepare.plan_windows(25), [(1, 10), (10, 19), (19, 25)])
-        self.assertEqual(pdf_prepare.plan_windows(10), [(1, 10)])
+    def test_windows_of_seven_pages_overlap_by_two_and_cover_everything(self):
+        self.assertEqual(pdf_prepare.plan_windows(25), [(1, 7), (6, 12), (11, 17), (16, 22), (21, 25)])
+        self.assertEqual(pdf_prepare.plan_windows(7), [(1, 7)])
         self.assertEqual(pdf_prepare.plan_windows(1), [(1, 1)])
         covered = {page for first, last in pdf_prepare.plan_windows(899) for page in range(first, last + 1)}
         self.assertEqual(covered, set(range(1, 900)))
         windows = pdf_prepare.plan_windows(899)
-        self.assertTrue(all(windows[index + 1][0] == windows[index][1] for index in range(len(windows) - 1)))
+        self.assertTrue(all(windows[index + 1][0] == windows[index][1] - 1 for index in range(len(windows) - 1)))

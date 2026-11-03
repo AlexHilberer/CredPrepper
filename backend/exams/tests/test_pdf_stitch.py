@@ -20,6 +20,13 @@ class StitchTests(SimpleTestCase):
         self.assertEqual([question["number"] for question in questions], [1, 2, 3])
         self.assertEqual((len(questions[1]["options"]), questions[1]["answer_site"], loose), (2, "B", []))
 
+    def test_a_question_in_three_windows_is_kept_once_in_its_best_copy(self):
+        cut = item(number=4, stem="Which?", completeness="cut_after", options=[option("A")])
+        whole = item(number=4, stem="Which service?", options=[option("A"), option("B")], answer_site="B")
+        questions, _, loose = stitch([[item(number=3, stem="Three"), cut], [whole, item(number=5, stem="Five")], [item(number=4, stem="Which service?", options=[option("A")], completeness="starts_before"), item(number=5, stem="Five")]])
+        self.assertEqual([question["number"] for question in questions], [3, 4, 5])
+        self.assertEqual((len(questions[1]["options"]), questions[1]["answer_site"], loose), (2, "B", []))
+
     def test_a_fragment_without_a_number_is_joined_to_the_question_that_was_cut(self):
         first = [item(number=7, stem="Which two?", completeness="cut_after", options=[option("A"), option("B")])]
         second = [item(stem="more text", options=[option("C"), option("D")], answer_site="AC", completeness="starts_before"), item(number=8, stem="Next")]

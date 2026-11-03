@@ -152,7 +152,7 @@ class PdfJobTests(StorageTestCase):
     def test_a_window_that_cannot_be_read_is_a_warning_and_the_rest_goes_on(self):
         job = self.run_job(Model(fail_for=(11,)), pages=12)
         self.assertEqual(job.status, "review")
-        self.assertTrue(any("Pages 10 to 12 could not be read" in warning for warning in job.warnings))
+        self.assertTrue(any("Pages 6 to 12 could not be read" in warning for warning in job.warnings))
         self.assertEqual(job.counts["total"], 3)
 
     def test_finished_windows_are_not_read_again(self):

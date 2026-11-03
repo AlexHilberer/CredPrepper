@@ -123,7 +123,7 @@ PDFs are parsed by poppler in an isolated container with time, size, page and me
 ## 14b. Spike results (2026-11-02, real `gpt-5.5` calls, `low` reasoning effort)
 | Question | Result |
 |---|---|
-| Window size | 3 pages: 63 s, 70K input tokens, missed one question. 6 pages: 24 s, 45K. **10 pages with 1 page overlap: 20 s, 40K, as complete as 6 and better on hotspots (6 pages lost most of one answer).** Decision: about 10 pages. |
+| Window size | 3 pages: 63 s, 70K input tokens, missed one question. 6 pages: 24 s, 45K. **10 pages with 1 page overlap: 20 s, 40K, as complete as 6 and better on hotspots (6 pages lost most of one answer).** Decision at the time: about 10 pages. Later changed to windows of 7 pages with 2 repeated (5 new pages each): a question that runs over several pages then appears whole in at least one window, which matters more for dumps with long discussions than the slightly better hotspots of larger windows. |
 | Reasoning effort | `minimal` is rejected by the model; `none` is not faster. Latency follows output length. Decision: `low`. |
 | Throughput | 130 DP-100 scan pages: 15 windows, 127 s wall at 8 in parallel, 62 questions numbered 6 to 67, no gaps, no unresolved fragments. Extrapolation: the full 899 pages take about 15 minutes. At the old 50K tokens per minute capacity extra parallelism only queued, so the capacity went to 400K. Some later windows still took 60 to 100 s (request-rate throttling suspected): use a pacer and 6 to 8 windows in parallel. |
 | Few-shot prompt | Needed. Examples for case study panels, page-straddling questions, hotspot, drag and drop, statements and community votes fixed the types and the answers. |

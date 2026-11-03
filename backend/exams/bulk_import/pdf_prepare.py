@@ -7,8 +7,8 @@ import tempfile
 TIMEOUT = 300
 RENDER_WIDTH = 1400
 TEXT_PAGE_CHARS = 200  # fewer characters of text layer on a page means a scan
-WINDOW_PAGES = 10
-WINDOW_OVERLAP = 1
+WINDOW_PAGES = 7
+WINDOW_OVERLAP = 2
 MAX_PAGES = 1200
 MAX_ASPECT = 4
 MAX_PAGE_AREA = 4_000_000  # points squared; A0 is about 2,000,000
