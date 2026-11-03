@@ -35,7 +35,7 @@ export default function ImportJob() {
         <>
           <p className="hint">
             <span className={`chip chip-${STATUS_TONES[data.status] ?? 'neutral'}`}>{STATUS_LABELS[data.status] ?? data.status}</span>
-            {data.exam ? ` Exam ${data.exam}` : (data.new_exam?.code ? ` New exam ${data.new_exam.code}` : '')}
+            {data.exam ? ` Exam ${data.exam}` : (data.new_exam?.code ? ` New exam ${data.new_exam.code}${data.new_exam.provider_name ? ` (new provider ${data.new_exam.provider_name})` : ''}` : '')}
             {data.user ? ` · ${data.user}` : ''}
           </p>
           {data.warnings?.length > 0 && (

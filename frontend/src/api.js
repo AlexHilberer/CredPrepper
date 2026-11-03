@@ -116,6 +116,7 @@ export const api = {
   editImportItem: (id, index, body) => request(`/api/imports/${id}/items/${index}/`, { method: 'PATCH', body }),
   decideImportItem: (id, index, decision) => request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
   bulkImport: (id, action) => request(`/api/imports/${id}/bulk/`, { method: 'POST', body: { action } }),
+  updateImportExam: (id, body) => request(`/api/imports/${id}/exam/`, { method: 'PATCH', body }),
   retryImport: id => request(`/api/imports/${id}/retry/`, { method: 'POST' }),
   commitImport: id => request(`/api/imports/${id}/commit/`, { method: 'POST' }),
   deleteImport: id => request(`/api/imports/${id}/`, { method: 'DELETE' }),

@@ -34,6 +34,10 @@ def post(client, url, data=None):
     return client.post(url, json.dumps(data or {}), content_type="application/json")
 
 
+def patch(client, url, data):
+    return client.patch(url, json.dumps(data), content_type="application/json")
+
+
 @override_settings(FOUNDRY_ENDPOINT="fake")
 class ImportApiTests(StorageTestCase):
     def setUp(self):
@@ -181,6 +185,46 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([area["name"] for area in catalog.get_exam("dp-701").areas], AREAS)
         self.assertEqual(len(questions.scan("dp-701", retired="show")), 15)
+
+    def test_a_proposed_provider_is_created_by_the_admin_who_commits(self):
+        job_id = self.ready(new_exam={"provider_name": "Acme Cloud", "code": "AC-1", "title": "Acme basics"})
+        self.assertEqual(imports.get_job(job_id).new_exam["provider_name"], "Acme Cloud")
+        self.assertIsNone(catalog.get_provider("acme-cloud"))
+        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 403)
+        self.assertIsNone(catalog.get_provider("acme-cloud"))
+        self.logout(), self.login(self.boss)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 200)
+        self.assertEqual((catalog.get_provider("acme-cloud").name, catalog.get_exam("ac-1").provider), ("Acme Cloud", "acme-cloud"))
+
+    def test_naming_an_existing_provider_uses_it_and_a_blank_name_is_refused(self):
+        _, job_id = self.upload()
+        bad = post(self.client, f"/api/imports/{job_id}/start/", {"new_exam": {"provider_name": "  ", "code": "X-1", "title": "T"}})
+        self.assertEqual(bad.status_code, 400)
+        post(self.client, f"/api/imports/{job_id}/start/", {"new_exam": {"provider_name": "Microsoft", "code": "X-1", "title": "T"}})
+        self.assertEqual(imports.get_job(job_id).new_exam["provider"], "microsoft")
+
+    def test_only_an_admin_can_change_the_exam_of_a_reviewed_import(self):
+        job_id = self.ready(new_exam=NEW_EXAM)
+        change = {"new_exam": {"provider_name": "Acme Cloud", "code": "AC-9", "title": "Renamed"}}
+        self.assertEqual(patch(self.client, f"/api/imports/{job_id}/exam/", change).status_code, 403)
+        self.logout(), self.login(self.boss)
+        response = patch(self.client, f"/api/imports/{job_id}/exam/", change)
+        self.assertEqual((response.status_code, response.json()["status"]), (200, "review"))
+        stored = imports.get_job(job_id).new_exam
+        self.assertEqual((stored["code"], stored["provider_name"], stored["areas"]), ("AC-9", "Acme Cloud", AREAS))
+        taken = patch(self.client, f"/api/imports/{job_id}/exam/", {"new_exam": {**NEW_EXAM, "code": "DP-700"}})
+        self.assertEqual(taken.status_code, 400)
+
+    def test_moving_a_reviewed_import_to_an_existing_exam_checks_it_again(self):
+        job_id = self.ready(new_exam=NEW_EXAM)
+        self.logout(), self.login(self.boss)
+        response = patch(self.client, f"/api/imports/{job_id}/exam/", {"exam": "dp-700"})
+        self.assertEqual((response.status_code, response.json()["status"], response.json()["exam"]), (200, "processing", "dp-700"))
+        processing.process_document(job_id)
+        job = imports.get_job(job_id)
+        self.assertEqual((job.status, job.exam, job.new_exam), ("review", "dp-700", {}))
+        self.assertEqual(patch(self.client, f"/api/imports/{job_id}/exam/", {"exam": "nope"}).status_code, 400)
 
     def test_staged_images_are_served_to_the_owner_only(self):
         job_id = self.ready("dp-700")

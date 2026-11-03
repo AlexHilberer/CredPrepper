@@ -86,7 +86,7 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
         stored.status, stored.counts, stored.stage = "review", counts, ""
         stored.warnings = list(warnings) + ([] if matches is not None or not stored.exam else ["Duplicate check was not available."])
         if not stored.exam:
-            stored.new_exam = {**meta, **stored.new_exam, "areas": [area["name"] for area in areas]}
+            stored.new_exam = {**{key: value for key, value in meta.items() if key not in ("provider", "provider_name")}, **stored.new_exam, "areas": [area["name"] for area in areas]}
 
     imports.update_job(job.id, finish)
 

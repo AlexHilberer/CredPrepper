@@ -6,7 +6,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..catalog_serializers import ExamCreateSerializer
+from ..catalog_serializers import ExamCreateSerializer, ProviderCreateSerializer
 from ..inputs import body
 from ..store import catalog, files, imports
 from . import commit as committing
@@ -15,7 +15,6 @@ from .processing import WAITING, source_name
 from .upload_views import create_upload_job, detect_kind
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-NEW_EXAM_KEYS = ("provider", "code", "title", "level", "official_url")
 
 
 class ImportList(APIView):
@@ -58,6 +57,26 @@ def queue_job(job_id):
         raise
 
 
+def text_of(value, limit):
+    return value.strip()[:limit] if isinstance(value, str) else ""
+
+
+def new_provider(new):
+    """{provider: slug} for an existing provider, or {provider_name: name} for a proposed one that an admin creates when the exam is added."""
+    slug, name = text_of(new.get("provider"), 100), text_of(new.get("provider_name"), 100)
+    if slug:
+        if catalog.get_provider(slug) is None:
+            raise ValidationError({"new_exam.provider": "Choose a provider."})
+        return {"provider": slug}
+    if not slugify(name):
+        raise ValidationError({"new_exam.provider": "Choose a provider, or name a new one."})
+    if catalog.get_provider(slugify(name)):
+        return {"provider": slugify(name)}
+    if catalog.get_provider(slugify(name), include_deleted=True):
+        raise ValidationError({"new_exam.provider": "A provider with this name was deleted; an admin can restore it."})
+    return {"provider_name": name}
+
+
 def exam_details(data):
     """(exam slug, new exam dict) from a start request; exactly one of them."""
     if data.get("exam"):
@@ -66,13 +85,14 @@ def exam_details(data):
             raise ValidationError({"exam": "Choose an existing exam."})
         return exam.slug, {}
     new = data.get("new_exam")
-    if not isinstance(new, dict) or not all(isinstance(new.get(key), str) and new[key].strip() for key in ("provider", "code", "title")):
+    if not isinstance(new, dict) or not text_of(new.get("code"), 120) or not text_of(new.get("title"), 255):
         raise ValidationError({"exam": "Choose an exam, or give the provider, code and title of a new one."})
-    if catalog.get_provider(new["provider"]) is None:
-        raise ValidationError({"new_exam.provider": "Choose a provider."})
     if catalog.get_exam(slugify(new["code"]), include_deleted=True):
         raise ValidationError({"new_exam.code": "An exam with this code already exists; choose it instead."})
-    return "", {key: new[key].strip() for key in NEW_EXAM_KEYS if isinstance(new.get(key), str)}
+    details = {**new_provider(new), "code": text_of(new["code"], 120), "title": text_of(new["title"], 255)}
+    if text_of(new.get("official_url"), 500):
+        details["official_url"] = text_of(new["official_url"], 500)
+    return "", details
 
 
 class ImportStart(APIView):
@@ -94,6 +114,26 @@ class ImportRetry(APIView):
         imports.update_job(job.id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING), setattr(stored, "error", "")))
         queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
+
+
+class ImportExam(APIView):
+    """An admin changes which exam (or new exam, provider and code) a reviewed import is for."""
+
+    def patch(self, request, job_id):
+        if not request.user.is_admin:
+            raise PermissionDenied("Only admins can change the exam of an import.")
+        job = load_job(request, job_id)
+        if job.status not in ("review", "failed"):
+            raise ValidationError({"status": "The exam can be changed while an import is in review."})
+        exam, new_exam = exam_details(body(request))
+        if new_exam and job.new_exam.get("areas"):
+            new_exam["areas"] = job.new_exam["areas"]
+        imports.update_job(job.id, lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam)))
+        # the closest questions depend on the exam, so a different target means checking again
+        if exam != job.exam and job.status == "review":
+            imports.update_job(job.id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
+            queue_job(job.id)
+        return Response(job_data(imports.get_job(job.id)))
 
 
 class ImportDetail(APIView):
@@ -127,8 +167,19 @@ class ImportCommit(APIView):
         return Response({"added": numbers, "job": job_data(imports.get_job(job.id))})
 
 
+def ensure_provider(new):
+    """The slug of the exam's provider; a proposed provider is created now (an admin is committing)."""
+    if new.get("provider"):
+        return new["provider"]
+    if catalog.get_provider(slugify(new["provider_name"])):
+        return slugify(new["provider_name"])  # made by an earlier attempt of this commit
+    serializer = ProviderCreateSerializer(data={"name": new["provider_name"]})
+    serializer.is_valid(raise_exception=True)
+    return serializer.save().slug
+
+
 def create_exam(job):
     new = job.new_exam
-    serializer = ExamCreateSerializer(data={"provider": new.get("provider"), "code": new.get("code"), "title": new.get("title"), "official_url": new.get("official_url", ""), "areas": new.get("areas") or []})
+    serializer = ExamCreateSerializer(data={"provider": ensure_provider(new), "code": new.get("code"), "title": new.get("title"), "official_url": new.get("official_url", ""), "areas": new.get("areas") or []})
     serializer.is_valid(raise_exception=True)
     return serializer.save()

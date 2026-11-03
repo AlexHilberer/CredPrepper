@@ -14,6 +14,7 @@ import Status from '../Status.jsx';
 import Tabs, { tabPanelProps } from '../Tabs.jsx';
 import CandidateCard from './CandidateCard.jsx';
 import CandidateEditDialog from './CandidateEditDialog.jsx';
+import ExamChangeDialog from './ExamChangeDialog.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -26,6 +27,7 @@ export default function ImportReview({ job, reloadJob }) {
   const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize: PAGE_SIZE }), [job.id, filter, page, job.counts]);
   const exam = useFetch(() => (job.exam ? api.exam(job.exam) : Promise.resolve(null)), [job.exam]);
   const [editing, setEditing] = useState(null);
+  const [isChangingExam, setIsChangingExam] = useState(false);
   const areas = exam.data ? exam.data.areas.filter(area => area.id !== 'none') : (job.new_exam?.areas ?? []).map((name, position) => ({ id: position + 1, name }));
   const counts = filterCounts(job.counts);
   const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / PAGE_SIZE));
@@ -55,6 +57,7 @@ export default function ImportReview({ job, reloadJob }) {
           <div className="toolbar">
             <button type="button" className="button" disabled={busy || counts.clean === 0} onClick={() => bulk.run('accept_clean')}>Add all clean ({counts.clean})</button>
             <button type="button" className="button button-text" disabled={busy || counts.duplicate === 0} onClick={() => bulk.run('discard_duplicates')}>Discard very likely duplicates</button>
+            {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}>Change exam or provider</button>}
           </div>
         )}
         <ErrorNote error={decide.error ?? bulk.error ?? commit.error} />
@@ -66,6 +69,7 @@ export default function ImportReview({ job, reloadJob }) {
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>
       {editing && <CandidateEditDialog job={job} item={editing} areas={areas} onSaved={changed} onClose={() => setEditing(null)} />}
+      {isChangingExam && <ExamChangeDialog job={job} onSaved={changed} onClose={() => setIsChangingExam(false)} />}
       <div className="import-commit-bar">
         {isDone
           ? <p>Done. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
@@ -74,8 +78,8 @@ export default function ImportReview({ job, reloadJob }) {
               <button type="button" className="button button-primary" disabled={busy || !canCommit(job.counts) || isBlockedByApproval} onClick={commit.run}>
                 {commit.isBusy ? 'Adding…' : commitLabel(job.counts, examCode)}
               </button>
-              {isBlockedByApproval && <span className="hint">An admin has to approve the new exam {examCode}; ask one to open this import.</span>}
-              {needsApproval(job) && user.is_admin && <span className="hint">This creates the exam {examCode} with the areas from the file.</span>}
+              {isBlockedByApproval && <span className="hint">An admin has to approve the new exam {examCode}{job.new_exam?.provider_name ? ` and the new provider ${job.new_exam.provider_name}` : ''}; ask one to open this import.</span>}
+              {needsApproval(job) && user.is_admin && <span className="hint">This creates the exam {examCode}{job.new_exam?.provider_name ? ` and the new provider ${job.new_exam.provider_name}` : ''} with the areas from the file.</span>}
             </>
           )}
       </div>
