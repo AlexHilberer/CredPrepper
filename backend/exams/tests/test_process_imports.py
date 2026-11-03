@@ -32,6 +32,18 @@ class ProcessImportsTests(StorageTestCase):
         self.assertEqual(imports.get_job("j1").status, "review")
         self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
 
+    def test_a_commit_message_adds_the_accepted_questions(self):
+        self.add_question("dp-700", 1)
+        self.make_user("ann")
+        self.job()
+        self.run_once()
+        imports.update_item("j1", 0, lambda item: setattr(item, "decision", "accepted"))
+        imports.update_job("j1", lambda job: (setattr(job, "status", "committing"), setattr(job, "stage", processing.WAITING), setattr(job, "committer", "ann")))
+        imports.enqueue("j1", "commit")
+        self.run_once()
+        job = imports.get_job("j1")
+        self.assertEqual((job.status, job.counts["added"]), ("review", 1))
+
     def test_one_run_takes_one_message(self):
         self.job("a"), self.job("b")
         self.run_once()

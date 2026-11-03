@@ -8,7 +8,7 @@ The site reports to Application Insights (workspace-based, so the data is also i
 |---|---|---|
 | `pageViews` | Path of every screen (`/microsoft/az-104/questions`) | `analytics.trackPage` on every route change |
 | `exceptions` | React render errors (`source` = `react`) | `ErrorBoundary` |
-| `customEvents` | `exam_started` (`questions`), `import_started` (`kind`, `mode`), `import_uploaded` (`megabytes`, `kind`), `import_committed` (`added`) | `analytics.trackEvent` |
+| `customEvents` | `exam_started` (`questions`), `import_started` (`kind`, `mode`), `import_uploaded` (`megabytes`, `kind`), `import_committed` (`accepted`, sent when adding starts) | `analytics.trackEvent` |
 | `requests`, `traces`, `exceptions` (server) | The API's own telemetry from the Function | Functions host |
 
 Add an event by calling `analytics.trackEvent('name', { count: 3 })`; keep names `snake_case` and never pass text a person typed.
@@ -47,8 +47,8 @@ Imports from start to commit, with the size of what was added:
 ```kusto
 customEvents
 | where name in ("import_started", "import_committed")
-| extend added = toint(customMeasurements.added)
-| summarize started = countif(name == "import_started"), committed = countif(name == "import_committed"), questions_added = sum(added)
+| extend added = toint(customMeasurements.accepted)
+| summarize started = countif(name == "import_started"), committed = countif(name == "import_committed"), questions_accepted = sum(added)
 ```
 
 Front-end errors by screen:

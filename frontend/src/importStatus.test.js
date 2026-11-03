@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCommit, candidateQuestion, commitLabel, filterCounts, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
+import { canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -14,8 +14,8 @@ const item = (changes = {}) => ({
 });
 
 describe('filterCounts', () => {
-  it('uses the total for all and the summary for the rest', () => {
-    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ all: 15, attention: 3, duplicate: 2, clean: 10, accepted: 4, discarded: 1, added: 0 });
+  it('reads the summary for every tab and has no all tab', () => {
+    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ attention: 3, duplicate: 2, clean: 10, accepted: 4, discarded: 1, added: 0 });
   });
   it('is all zeros before the job has a summary', () => {
     expect(Object.values(filterCounts(undefined)).every(count => count === 0)).toBe(true);
@@ -67,5 +67,18 @@ describe('commit and progress', () => {
     expect(progressText({ status: 'processing', stage: '' })).toBe('Reading the file');
     expect(needsApproval({ exam: null })).toBe(true);
     expect(needsApproval({ exam: 'dp-700' })).toBe(false);
+  });
+});
+
+describe('firstFilterWithItems', () => {
+  it('opens the first tab that has questions: attention, then duplicates, then clean', () => {
+    expect(firstFilterWithItems({ attention: 2, duplicate: 5, clean: 9 })).toBe('attention');
+    expect(firstFilterWithItems({ attention: 0, duplicate: 5, clean: 9 })).toBe('duplicate');
+    expect(firstFilterWithItems({ attention: 0, duplicate: 0, clean: 9, accepted: 1 })).toBe('clean');
+    expect(firstFilterWithItems({ accepted: 0, discarded: 0, added: 4 })).toBe('added');
+  });
+  it('falls back to needs attention when everything is empty', () => {
+    expect(firstFilterWithItems({})).toBe('attention');
+    expect(firstFilterWithItems(undefined)).toBe('attention');
   });
 });

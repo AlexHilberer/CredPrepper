@@ -33,8 +33,15 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
     onClose();
   });
 
+  const discard = useAction(async () => {
+    await api.decideImportItem(job.id, item.index, 'discarded');
+    onSaved();
+    onClose();
+  });
+  const busy = save.isBusy || discard.isBusy;
+
   return (
-    <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={save.isBusy}>
+    <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={busy}>
       <form onSubmit={event => { event.preventDefault(); save.run(); }} noValidate>
         <div className="dialog-body">
           <TypeSwitcher value={draft.type} onChange={type => update({ type })} onShowExample={() => setIsExampleOpen(true)} />
@@ -50,11 +57,13 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
           {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
           {draft.type === 'answer_reveal' && <MarkdownField id="candidate-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={5} isRequired />}
           <MarkdownField id="candidate-explanation" label="Explanation" value={draft.explanation} onChange={explanation => update({ explanation })} error={errors.explanation} rows={4} />
-          <ErrorNote error={save.error} />
+          <ErrorNote error={save.error ?? discard.error} />
         </div>
         <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-text" onClick={onClose} disabled={save.isBusy}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={save.isBusy}>{save.isBusy ? 'Saving…' : 'Save changes'}</button>
+          <button type="button" className="button button-danger" onClick={discard.run} disabled={busy} title="Leave this question out of the import; you can restore it later">{discard.isBusy ? 'Discarding…' : 'Discard question'}</button>
+          <span className="spacer" />
+          <button type="button" className="button button-text" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className="button button-primary" disabled={busy}>{save.isBusy ? 'Saving…' : 'Save changes'}</button>
         </footer>
       </form>
       {isExampleOpen && <ExampleDialog type={draft.type} onClose={() => setIsExampleOpen(false)} />}

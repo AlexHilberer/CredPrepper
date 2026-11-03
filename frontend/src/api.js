@@ -112,7 +112,7 @@ export const api = {
   sendImportPiece: (id, index, piece) => request(`/api/imports/${id}/pieces/${index}/`, { method: 'PUT', body: piece }),
   completeImport: (id, pieces) => request(`/api/imports/${id}/complete/`, { method: 'POST', body: { pieces } }),
   startImport: (id, body) => request(`/api/imports/${id}/start/`, { method: 'POST', body }),
-  importItems: (id, { filter, page, pageSize = 10 }) => request(`/api/imports/${id}/items/?${new URLSearchParams({ filter, page, page_size: pageSize })}`),
+  importItems: (id, { filter, page, pageSize = 10, type = '', q = '' }) => request(`/api/imports/${id}/items/?${new URLSearchParams({ filter, page, page_size: pageSize, ...(type ? { type } : {}), ...(q ? { q } : {}) })}`),
   editImportItem: (id, index, body) => request(`/api/imports/${id}/items/${index}/`, { method: 'PATCH', body }),
   decideImportItem: (id, index, decision) => request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
   bulkImport: (id, action) => request(`/api/imports/${id}/bulk/`, { method: 'POST', body: { action } }),

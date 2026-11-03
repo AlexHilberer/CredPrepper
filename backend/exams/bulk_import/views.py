@@ -9,12 +9,12 @@ from rest_framework.views import APIView
 from ..catalog_serializers import ExamCreateSerializer, ProviderCreateSerializer
 from ..inputs import body
 from ..store import catalog, files, imports
-from . import commit as committing
 from .access import check_capacity, is_stalled, job_data, load_job
 from .processing import WAITING, source_name
 from .upload_views import create_upload_job, detect_kind
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_GIVEN_AREAS = 60
 
 
 class ImportList(APIView):
@@ -77,6 +77,16 @@ def new_provider(new):
     return {"provider_name": name}
 
 
+def given_areas(value):
+    """The area names an uploader listed for a new exam (blank lines dropped); raises when there are too many, too long or repeated ones."""
+    if value in (None, []):
+        return []
+    names = [text_of(name, 255) for name in value] if isinstance(value, list) else None
+    if names is None or len(names) > MAX_GIVEN_AREAS or len({name.lower() for name in names if name}) != len([name for name in names if name]):
+        raise ValidationError({"new_exam.areas": f"List up to {MAX_GIVEN_AREAS} different area names."})
+    return [name for name in names if name]
+
+
 def exam_details(data):
     """(exam slug, new exam dict) from a start request; exactly one of them."""
     if data.get("exam"):
@@ -90,6 +100,9 @@ def exam_details(data):
     if catalog.get_exam(slugify(new["code"]), include_deleted=True):
         raise ValidationError({"new_exam.code": "An exam with this code already exists; choose it instead."})
     details = {**new_provider(new), "code": text_of(new["code"], 120), "title": text_of(new["title"], 255)}
+    areas = given_areas(new.get("areas"))
+    if areas:
+        details["areas_given"] = areas
     if text_of(new.get("official_url"), 500):
         details["official_url"] = text_of(new["official_url"], 500)
     return "", details
@@ -129,8 +142,8 @@ class ImportExam(APIView):
         if new_exam and job.new_exam.get("areas"):
             new_exam["areas"] = job.new_exam["areas"]
         imports.update_job(job.id, lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam)))
-        # the closest questions depend on the exam, so a different target means checking again
-        if exam != job.exam and job.status == "review":
+        # the closest questions and the areas depend on these, so a change means checking again
+        if (exam != job.exam or new_exam.get("areas_given") != job.new_exam.get("areas_given")) and job.status == "review":
             imports.update_job(job.id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
             queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)))
@@ -155,16 +168,16 @@ class ImportCommit(APIView):
         job = load_job(request, job_id)
         if not job.exam and not request.user.is_admin:
             raise PermissionDenied("An admin has to approve a new exam; ask one to open this import.")
-        begin(job.id, "review", lambda stored: setattr(stored, "status", "committing"))
+        begin(job.id, "review", lambda stored: (setattr(stored, "status", "committing"), setattr(stored, "stage", WAITING), setattr(stored, "committer", request.user.username), setattr(stored, "error", ""), setattr(stored, "done", 0), setattr(stored, "total", 0)))
         try:
             if not job.exam:
                 exam = create_exam(job)
                 imports.update_job(job.id, lambda stored: setattr(stored, "exam", exam.slug))
-            numbers = committing.commit(job.id, request.user)
+            imports.enqueue(job.id, "commit")
         except Exception:
             imports.update_job(job.id, lambda stored: setattr(stored, "status", "review"))
             raise
-        return Response({"added": numbers, "job": job_data(imports.get_job(job.id))})
+        return Response(job_data(imports.get_job(job.id)), status=202)
 
 
 def ensure_provider(new):

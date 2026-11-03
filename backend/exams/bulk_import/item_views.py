@@ -47,6 +47,21 @@ def item_data(job, exam, item, cards):
     }
 
 
+def narrow(job_id, rows, kinds, text):
+    """The rows whose candidate has one of the question types `kinds` and contains `text` (part of its question text, any case); this reads the documents."""
+    if not kinds and not text:
+        return rows
+    kept = []
+    for start in range(0, len(rows), imports.FETCH_SIZE):
+        chunk = rows[start:start + imports.FETCH_SIZE]
+        items = imports.fetch_items(job_id, [row["index"] for row in chunk])
+        for row in chunk:
+            item = items.get(row["index"])
+            if item and (not kinds or item.data.get("type") in kinds) and (not text or text in str(item.data.get("stem", "")).lower()):
+                kept.append(row)
+    return kept
+
+
 class ImportItems(APIView):
     def get(self, request, job_id):
         job = load_job(request, job_id)
@@ -54,6 +69,7 @@ class ImportItems(APIView):
         if name not in FILTERS:
             raise ValidationError({"filter": f"Use one of {sorted(FILTERS)}."})
         rows = [row for row in imports.scan_items(job.id) if FILTERS[name](row)]
+        rows = narrow(job.id, rows, set(request.query_params.getlist("type")), request.query_params.get("q", "").strip().lower())
         envelope, page = paginate(request, rows)
         items = imports.fetch_items(job.id, [row["index"] for row in page])
         exam = exam_of(job)

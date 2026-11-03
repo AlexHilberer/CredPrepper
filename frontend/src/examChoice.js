@@ -1,6 +1,9 @@
 export const NEW_PROVIDER = '__new__';
 
-export const emptyChoice = () => ({ mode: 'existing', exam: '', provider: '', providerName: '', code: '', title: '' });
+export const emptyChoice = () => ({ mode: 'existing', exam: '', provider: '', providerName: '', code: '', title: '', areasText: '' });
+
+/** The areas a person typed, one per line, without blanks. */
+export const areaLines = text => text.split('\n').map(line => line.trim()).filter(Boolean);
 
 /** The form state that describes where an import's questions currently go. */
 export function choiceFromJob(job) {
@@ -13,6 +16,7 @@ export function choiceFromJob(job) {
     providerName: proposed.provider_name ?? '',
     code: proposed.code ?? '',
     title: proposed.title ?? '',
+    areasText: (proposed.areas_given ?? []).join('\n'),
   };
 }
 
@@ -26,7 +30,8 @@ export function isChoiceReady(choice) {
 export function choiceBody(choice) {
   if (choice.mode === 'existing') return { exam: choice.exam };
   const provider = choice.provider === NEW_PROVIDER ? { provider_name: choice.providerName.trim() } : { provider: choice.provider };
-  return { new_exam: { ...provider, code: choice.code.trim(), title: choice.title.trim() } };
+  const areas = areaLines(choice.areasText);
+  return { new_exam: { ...provider, code: choice.code.trim(), title: choice.title.trim(), ...(areas.length ? { areas } : {}) } };
 }
 
 /** Whether saving this choice points the import at another exam, which means checking its questions again. */

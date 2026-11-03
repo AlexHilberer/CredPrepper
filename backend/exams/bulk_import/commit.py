@@ -1,8 +1,10 @@
 """Adds the accepted candidates of an import to their exam as unverified questions."""
-import re
 import hashlib
+import logging
+import re
 from uuid import uuid4
 
+from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
@@ -10,13 +12,14 @@ from .. import embeddings
 from ..exceptions import TemporarilyUnavailable
 from ..question_validation import validate_submission
 from ..permissions import Permissions
-from ..store import catalog, files, imports, lifecycle, panels as panel_store, questions
+from ..store import catalog, files, imports, lifecycle, panels as panel_store, questions, users
 from ..store.records import Panel, Question, now_iso
 from ..submissions import apply_content
 from ..uploads import CONTENT_TYPES
-from .processing import image_prefix
+from .processing import WAITING, image_prefix
 
 NUMBER_ATTEMPTS = 5
+logger = logging.getLogger(__name__)
 
 
 def send_back(item):
@@ -78,7 +81,7 @@ def already_created(exam_slug, item, cleaned, username):
     return None
 
 
-def add_accepted(job, exam, user):
+def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     """Create questions for every accepted candidate; returns [(index, number)]. Candidates that no longer validate are left pending."""
     rows = [row for row in imports.scan_items(job.id) if row["decision"] == "accepted"]
     accepted = [imports.fetch_items(job.id, [row["index"] for row in rows[start:start + imports.FETCH_SIZE]]) for start in range(0, len(rows), imports.FETCH_SIZE)]
@@ -88,7 +91,8 @@ def add_accepted(job, exam, user):
     made_panels, created = {}, []
     may_retire = Permissions(user).can_maintain(exam.slug)
     next_number = questions.next_number(exam.slug)
-    for item in accepted:
+    for position, item in enumerate(accepted):
+        on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
         try:
             cleaned = validate_submission(exam, existing_panels, data)
@@ -121,14 +125,48 @@ def add_accepted(job, exam, user):
     return created
 
 
+class NotWaiting(Exception):
+    pass
+
+
+def claim_commit(job_id):
+    """The job when it is waiting for a worker to add its questions (now marked as started), else None."""
+    def mark(stored):
+        if stored.status != "committing" or stored.stage != WAITING:
+            raise NotWaiting(stored.status)
+        stored.stage = "Adding the questions"
+
+    try:
+        imports.update_job(job_id, mark)
+    except (NotWaiting, ResourceNotFoundError):
+        return None
+    return imports.get_job(job_id)
+
+
+def run_commit(job_id):
+    """Worker entry: add the questions the committing person accepted; a failure puts the job back into review with the reason."""
+    job = claim_commit(job_id)
+    if job is None:
+        return
+    user = users.find_user(job.committer)
+    try:
+        if user is None:
+            raise ValueError("The person who started adding these questions no longer exists.")
+        commit(job.id, user)
+    except Exception as error:
+        logger.exception("Adding the questions of import %s failed", job_id)
+        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "error", f"Adding the questions failed ({error}); try again."), setattr(stored, "done", 0), setattr(stored, "total", 0)))
+
+
 def commit(job_id, user):
     """Add the accepted candidates, recount once, refresh vectors once and update the job and items; returns the added numbers."""
     job = imports.get_job(job_id)
     exam = catalog.get_exam(job.exam)
-    created = add_accepted(job, exam, user)
+    created = add_accepted(job, exam, user, lambda done, total: done % 10 == 0 and imports.set_progress(job_id, f"Adding questions {done} of {total}", done, total))
+    imports.set_progress(job_id, "Updating the duplicate search")
     if created:
         lifecycle.recount(exam.slug)
         embeddings.refresh_exam(exam.slug)
     counts = imports.summary(job_id)
-    imports.update_job(job_id, lambda stored: (setattr(stored, "counts", counts), setattr(stored, "status", "review" if counts["pending"] else "done")))
+    imports.update_job(job_id, lambda stored: (setattr(stored, "counts", counts), setattr(stored, "error", ""), setattr(stored, "done", 0), setattr(stored, "total", 0), setattr(stored, "status", "review" if counts["pending"] else "done")))
     return [number for _, number in created]

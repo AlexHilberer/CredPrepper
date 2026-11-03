@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { analytics } from '../../analytics.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
@@ -6,7 +6,8 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
-import { canCommit, commitLabel, FILTERS, filterCounts, needsApproval } from '../../importStatus.js';
+import { canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES } from '../../importStatus.js';
+import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
 import ErrorNote from '../ErrorNote.jsx';
 import Pagination from '../Pagination.jsx';
@@ -16,28 +17,41 @@ import CandidateCard from './CandidateCard.jsx';
 import CandidateEditDialog from './CandidateEditDialog.jsx';
 import ExamChangeDialog from './ExamChangeDialog.jsx';
 
-const PAGE_SIZE = 10;
 
 /** Step 4: decide per question, then add the accepted ones. */
 export default function ImportReview({ job, reloadJob }) {
   const { user, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const filter = FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all';
+  const filter = FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? firstFilterWithItems(job.counts);
   const page = parsePage(searchParams.get('page'));
-  const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize: PAGE_SIZE }), [job.id, filter, page, job.counts]);
+  const type = Object.hasOwn(TYPE_LABELS, searchParams.get('type')) ? searchParams.get('type') : '';
+  const query = searchParams.get('q') ?? '';
+  const pageSize = PAGE_SIZES.find(size => String(size) === searchParams.get('size')) ?? PAGE_SIZES[0];
+  const [search, setSearch] = useState(query);
+  const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize, type, q: query }), [job.id, filter, page, pageSize, type, query, job.counts]);
   const exam = useFetch(() => (job.exam ? api.exam(job.exam) : Promise.resolve(null)), [job.exam]);
   const [editing, setEditing] = useState(null);
   const [isChangingExam, setIsChangingExam] = useState(false);
   const areas = exam.data ? exam.data.areas.filter(area => area.id !== 'none') : (job.new_exam?.areas ?? []).map((name, position) => ({ id: position + 1, name }));
   const counts = filterCounts(job.counts);
-  const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / pageSize));
   const isDone = job.status === 'done';
   const examCode = job.exam ?? job.new_exam?.code;
-  const show = (nextFilter, nextPage = 1) => setSearchParams({ filter: nextFilter, page: String(nextPage) });
+  const update = changes => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    Object.entries({ filter, page: 1, ...changes }).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
+    return next;
+  }, { replace: changes.page !== undefined && Object.keys(changes).length === 1 });
+  const show = (nextFilter, nextPage = 1) => update({ filter: nextFilter, page: nextPage });
+  useEffect(() => {
+    if (search === query) return undefined;
+    const timer = setTimeout(() => update({ q: search.trim() }), 350);
+    return () => clearTimeout(timer);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => { reloadJob(); items.reload(); };
   const decide = useAction(async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
   const bulk = useAction(async action => { await api.bulkImport(job.id, action); changed(); });
-  const commit = useAction(async () => { const result = await api.commitImport(job.id); analytics.trackEvent('import_committed', { added: result.added?.length ?? 0 }); refreshUser(); changed(); });
+  const commit = useAction(async () => { await api.commitImport(job.id); analytics.trackEvent('import_committed', { accepted: job.counts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
   const busy = decide.isBusy || bulk.isBusy || commit.isBusy;
 
@@ -52,6 +66,22 @@ export default function ImportReview({ job, reloadJob }) {
         activeId={filter}
         onChange={id => show(id)}
       />
+      <div className="import-filters toolbar" role="search">
+        <label className="field-inline">
+          <span className="visually-hidden">Question type</span>
+          <select value={type} onChange={event => update({ type: event.target.value })} aria-label="Question type">
+            <option value="">All types</option>
+            {Object.entries(TYPE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search the question text" aria-label="Search the question text" />
+        <label className="field-inline">
+          <span className="hint">Per page</span>
+          <select value={pageSize} onChange={event => update({ size: event.target.value })} aria-label="Questions per page">
+            {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+      </div>
       <div {...tabPanelProps('import', filter)}>
         {!isDone && (
           <div className="toolbar">
@@ -60,6 +90,7 @@ export default function ImportReview({ job, reloadJob }) {
             {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}>Change exam or provider</button>}
           </div>
         )}
+        {job.error && <p className="message message-error" role="alert">{job.error}</p>}
         <ErrorNote error={decide.error ?? bulk.error ?? commit.error} />
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
@@ -72,9 +103,10 @@ export default function ImportReview({ job, reloadJob }) {
       {isChangingExam && <ExamChangeDialog job={job} onSaved={changed} onClose={() => setIsChangingExam(false)} />}
       <div className="import-commit-bar">
         {isDone
-          ? <p>Done. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
+          ? <p>Done: {job.counts.added ?? 0} questions were added as unverified. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
           : (
             <>
+              {(job.counts.added ?? 0) > 0 && <p className="hint">{job.counts.added} added so far. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open them to verify</Link></p>}
               <button type="button" className="button button-primary" disabled={busy || !canCommit(job.counts) || isBlockedByApproval} onClick={commit.run}>
                 {commit.isBusy ? 'Adding…' : commitLabel(job.counts, examCode)}
               </button>

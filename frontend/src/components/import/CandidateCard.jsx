@@ -19,7 +19,6 @@ export default function CandidateCard({ item, thresholds, isBusy, onDecide, onEd
       <div className="import-item-bar">
         <span className="chip">#{item.index + 1}</span>
         {decisionText && <span className={`chip chip-${decisionTone}`}>{decisionText}{item.decision === 'added' && item.number ? ` as #${item.number}` : ''}</span>}
-        {chips.map(chip => <span key={`${chip.tone}-${chip.text}`} className={`chip chip-${chip.tone}`}>{chip.text}</span>)}
         <span className="import-item-actions">
           {item.decision === 'pending' && (
             <>
@@ -33,6 +32,11 @@ export default function CandidateCard({ item, thresholds, isBusy, onDecide, onEd
           )}
         </span>
       </div>
+      {chips.length > 0 && (
+        <ul className="import-notes" aria-label="What to check">
+          {chips.map(chip => <li key={`${chip.tone}-${chip.text}`} className={`import-note import-note-${chip.tone}`}>{chip.text}</li>)}
+        </ul>
+      )}
       <QuestionCard question={candidateQuestion(item)} isRevealedByDefault />
       {item.matches.length > 0 && (
         <details className="import-matches" open={hasStrongMatch}>

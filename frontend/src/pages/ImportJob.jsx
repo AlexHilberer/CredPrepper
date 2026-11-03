@@ -48,7 +48,8 @@ export default function ImportJob() {
             <div className="card import-progress" role="status">
               <div className="spinner" aria-hidden="true" />
               <p><strong>{progressText(data)}</strong></p>
-              <p className="hint">You can leave this page. The import carries on and stays in your list of imports.</p>
+              {data.progress?.total > 0 && <progress className="upload-progress" max={data.progress.total} value={data.progress.done} aria-label="Progress" />}
+              <p className="hint">You can leave this page. This carries on in the background and stays in your list of imports.</p>
             </div>
           )}
           {data.status === 'uploading' && <p className="message" role="status">The upload was interrupted. Delete this import and upload the file again.</p>}

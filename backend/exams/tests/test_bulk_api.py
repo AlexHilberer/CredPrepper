@@ -7,7 +7,7 @@ from unittest import mock
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 
-from exams.bulk_import import json_format, processing, views
+from exams.bulk_import import commit as committing, json_format, processing, views
 from exams.store import catalog, files, imports, questions
 from exams.store.clients import queue
 from exams.store.records import Provider
@@ -32,6 +32,11 @@ def example_zip():
 
 def post(client, url, data=None):
     return client.post(url, json.dumps(data or {}), content_type="application/json")
+
+
+def work_off_commit(job_id):
+    """What the worker does with the queued commit message of a job."""
+    committing.run_commit(job_id)
 
 
 def patch(client, url, data):
@@ -104,7 +109,7 @@ class ImportApiTests(StorageTestCase):
         response = post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
         self.assertEqual((response.status_code, response.json()["status"]), (202, "processing"))
         messages = [json.loads(message.content) for message in queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)]
-        self.assertEqual(messages, [{"job": job_id}])
+        self.assertEqual(messages, [{"job": job_id, "action": "process"}])
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)
 
     def test_jobs_are_private_to_their_owner_and_visible_to_admins(self):
@@ -169,9 +174,11 @@ class ImportApiTests(StorageTestCase):
     def test_committing_adds_the_accepted_questions_as_the_owner(self):
         job_id = self.ready("dp-700")
         post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
-        response = post(self.client, f"/api/imports/{job_id}/commit/").json()
-        self.assertEqual(response["added"], list(range(2, 17)))
-        self.assertEqual(response["job"]["status"], "done")
+        response = post(self.client, f"/api/imports/{job_id}/commit/")
+        self.assertEqual((response.status_code, response.json()["status"]), (202, "committing"))
+        work_off_commit(job_id)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["status"], "done")
+        self.assertEqual(sorted(questions.get_question("dp-700", n).number for n in range(2, 17)), list(range(2, 17)))
         self.assertEqual(questions.get_question("dp-700", 2).created_by, "ann")
 
     def test_a_new_exam_needs_an_admin_who_then_creates_it_with_the_files_areas(self):
@@ -182,9 +189,21 @@ class ImportApiTests(StorageTestCase):
         self.assertIsNone(catalog.get_exam("dp-701"))
         self.logout(), self.login(self.boss)
         response = post(self.client, f"/api/imports/{job_id}/commit/")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 202)
+        work_off_commit(job_id)
         self.assertEqual([area["name"] for area in catalog.get_exam("dp-701").areas], AREAS)
         self.assertEqual(len(questions.scan("dp-701", retired="show")), 15)
+
+    def test_a_commit_that_fails_puts_the_job_back_into_review_with_the_reason(self):
+        job_id = self.ready("dp-700")
+        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        post(self.client, f"/api/imports/{job_id}/commit/")
+        with mock.patch.object(committing, "commit", side_effect=RuntimeError("storage is down")):
+            work_off_commit(job_id)
+        job = imports.get_job(job_id)
+        self.assertEqual(job.status, "review")
+        self.assertIn("storage is down", job.error)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 0})
 
     def test_a_proposed_provider_is_created_by_the_admin_who_commits(self):
         job_id = self.ready(new_exam={"provider_name": "Acme Cloud", "code": "AC-1", "title": "Acme basics"})
@@ -194,7 +213,8 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 403)
         self.assertIsNone(catalog.get_provider("acme-cloud"))
         self.logout(), self.login(self.boss)
-        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 200)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 202)
+        work_off_commit(job_id)
         self.assertEqual((catalog.get_provider("acme-cloud").name, catalog.get_exam("ac-1").provider), ("Acme Cloud", "acme-cloud"))
 
     def test_naming_an_existing_provider_uses_it_and_a_blank_name_is_refused(self):
@@ -226,6 +246,29 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual((job.status, job.exam, job.new_exam), ("review", "dp-700", {}))
         self.assertEqual(patch(self.client, f"/api/imports/{job_id}/exam/", {"exam": "nope"}).status_code, 400)
 
+    def test_the_list_can_be_narrowed_by_question_type_and_text(self):
+        job_id = self.ready("dp-700")
+        everything = self.client.get(f"/api/imports/{job_id}/items/?filter=all&page_size=50").json()
+        types = {entry["draft"]["type"] for entry in everything["results"]}
+        self.assertGreater(len(types), 2)
+        one = next(iter(types))
+        only = self.client.get(f"/api/imports/{job_id}/items/?filter=all&page_size=50&type={one}").json()
+        self.assertTrue(0 < only["count"] < everything["count"])
+        self.assertEqual({entry["draft"]["type"] for entry in only["results"]}, {one})
+        word = everything["results"][0]["draft"]["stem"].split()[0].lower()
+        found = self.client.get(f"/api/imports/{job_id}/items/?filter=all&q={word}").json()
+        self.assertGreaterEqual(found["count"], 1)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/items/?filter=all&q=zzzqqq").json()["count"], 0)
+
+    def test_areas_listed_by_the_uploader_are_kept_and_validated(self):
+        _, job_id = self.upload()
+        too_many = {"new_exam": {**NEW_EXAM, "areas": [f"Area {n}" for n in range(61)]}}
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", too_many).status_code, 400)
+        repeated = {"new_exam": {**NEW_EXAM, "areas": ["Cloud", "cloud"]}}
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", repeated).status_code, 400)
+        post(self.client, f"/api/imports/{job_id}/start/", {"new_exam": {**NEW_EXAM, "areas": ["Cloud", "", " Security "]}})
+        self.assertEqual(imports.get_job(job_id).new_exam["areas_given"], ["Cloud", "Security"])
+
     def test_staged_images_are_served_to_the_owner_only(self):
         job_id = self.ready("dp-700")
         stem = imports.get_item(job_id, 2).data["stem"]
@@ -247,8 +290,9 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)
         processing.process_document(job_id)
         post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
-        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 200)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 202)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
+        work_off_commit(job_id)
         self.assertEqual(len(questions.scan("dp-700", retired="show")), 1 + 15)
 
 

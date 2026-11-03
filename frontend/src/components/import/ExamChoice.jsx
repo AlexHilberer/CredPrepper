@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { NEW_PROVIDER } from '../../examChoice.js';
 import Segmented from '../Segmented.jsx';
 
+const AREA_EXAMPLE = 'Describe cloud concepts\nDescribe Azure architecture and services\nDescribe Azure management and governance';
+
 /** The fields that say where an import's questions go: an existing exam, or a new exam with a listed or newly named provider. */
 export default function ExamChoice({ value, onChange, exams, providers }) {
   const set = changes => onChange({ ...value, ...changes });
@@ -42,6 +44,14 @@ export default function ExamChoice({ value, onChange, exams, providers }) {
             Exam title
             <input value={value.title} onChange={event => set({ title: event.target.value })} maxLength={255} />
           </label>
+          <label className="field">
+            Areas (one per line, optional)
+            <textarea value={value.areasText} onChange={event => set({ areasText: event.target.value })} rows={5} placeholder={AREA_EXAMPLE} />
+          </label>
+          <p className="hint">
+            The areas are the exam's skills measured, as the provider lists them on the exam's page or in its study guide (Microsoft: "Skills measured"). A PDF's questions are sorted into them by the model.
+            Example, AZ-900: Describe cloud concepts · Describe Azure architecture and services · Describe Azure management and governance. A JSON file brings its own areas.
+          </p>
         </>
       )}
     </>

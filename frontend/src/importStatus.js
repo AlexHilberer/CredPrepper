@@ -15,7 +15,6 @@ export const STATUS_LABELS = {
 export const STATUS_TONES = { done: 'success', failed: 'danger', review: 'primary', uploaded: 'warning' };
 
 export const FILTERS = [
-  { id: 'all', label: 'All' },
   { id: 'attention', label: 'Needs attention' },
   { id: 'duplicate', label: 'Possible duplicates' },
   { id: 'clean', label: 'Clean' },
@@ -28,8 +27,13 @@ export const isRunning = job => job.status === 'processing' || job.status === 'c
 
 /** Counts per filter from the job's summary (categories count only undecided candidates). */
 export function filterCounts(counts = {}) {
-  return Object.fromEntries(FILTERS.map(({ id }) => [id, id === 'all' ? (counts.total ?? 0) : (counts[id] ?? 0)]));
+  return Object.fromEntries(FILTERS.map(({ id }) => [id, counts[id] ?? 0]));
 }
+
+/** The tab to open first: the first one, in the order of the list, that has questions in it. */
+export const firstFilterWithItems = counts => FILTERS.find(({ id }) => (counts?.[id] ?? 0) > 0)?.id ?? FILTERS[0].id;
+
+export const PAGE_SIZES = [10, 25, 50];
 
 const FIELD_LABELS = { stem: 'Question text', area_id: 'Area', type: 'Type', explanation: 'Explanation', answer_text: 'Answer', panel: 'Case study or scenario', images: 'Images', commit: 'Adding' };
 
@@ -84,7 +88,7 @@ export function commitLabel(counts, examCode) {
 /** What the processing step says: the worker's stage, or a plain default per status. */
 export function progressText(job) {
   if (job.status === 'processing') return job.stage || 'Reading the file';
-  if (job.status === 'committing') return 'Adding the accepted questions';
+  if (job.status === 'committing') return job.stage || 'Adding the accepted questions';
   return STATUS_LABELS[job.status] ?? job.status;
 }
 

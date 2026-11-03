@@ -4,7 +4,7 @@ import time
 
 from django.core.management.base import BaseCommand
 
-from exams.bulk_import import processing
+from exams.bulk_import import commit as committing, processing
 from exams.store import imports
 from exams.store.clients import queue
 
@@ -16,12 +16,13 @@ POLL_SECONDS = 5
 def handle_message(message):
     """Process the job a message names; a failure is stored on the job (processing is deterministic, so there is no retry)."""
     try:
-        job_id = json.loads(message.content)["job"]
+        request = json.loads(message.content)
+        job_id, action = request["job"], request.get("action", "process")
     except (ValueError, KeyError, TypeError):
         logger.warning("Dropped a malformed import message: %r", message.content[:200])
         return
     try:
-        processing.process_document(job_id)
+        (committing.run_commit if action == "commit" else processing.process_document)(job_id)
     except Exception as error:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):

@@ -11,7 +11,7 @@ from ..foundry import EmbeddingUnavailable, is_enabled
 from ..question_schema import to_internal
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
-from . import llm, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
+from . import llm, pdf_areas, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
 from .processing import download, fail, stage_candidates
 
 logger = logging.getLogger(__name__)
@@ -21,8 +21,8 @@ MAX_TOPICS = 12
 GENERAL = "General"
 
 
-def set_stage(job_id, text):
-    imports.update_job(job_id, lambda stored: setattr(stored, "stage", text))
+def set_stage(job_id, text, done=0, total=0):
+    imports.set_progress(job_id, text, done, total)
 
 
 def count_tokens(job_id, usage):
@@ -57,7 +57,7 @@ def run_parallel(job_id, label, work, tasks):
             results[position] = result
             done += 1
             if done % 3 == 0 or done == len(tasks):
-                set_stage(job_id, f"{label} {done} of {len(tasks)}")
+                set_stage(job_id, f"{label} {done} of {len(tasks)}", done, len(tasks))
     return results
 
 
@@ -77,23 +77,43 @@ def area_input(raw):
     return text[:500] or "question"
 
 
+def by_embeddings(job, names, raws):
+    """The closest area name for each question, or None when the embedding service is off or fails."""
+    if not names or not is_enabled():
+        return None
+    try:
+        vectors = embeddings.unit_vectors(names + [area_input(raw) for raw in raws])
+    except EmbeddingUnavailable as error:
+        logger.warning("Area matching of import %s failed: %r", job.id, error)
+        return None
+    return [max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0] for vector in vectors[len(names):]]
+
+
+def sort_into_given(job, names, raws):
+    """Sets `area` from the areas the uploader listed: the model decides, embeddings fill in what it skipped."""
+    try:
+        chosen, usage = pdf_areas.classify(names, [area_input(raw) for raw in raws])
+        count_tokens(job.id, usage)
+    except llm.LlmError as error:
+        logger.warning("Sorting import %s into areas failed: %r", job.id, error)
+        chosen = [None] * len(raws)
+    fallback = by_embeddings(job, names, raws) if None in chosen else None
+    for position, (raw, area) in enumerate(zip(raws, chosen)):
+        raw["area"] = area or (fallback[position] if fallback else names[0])
+    return names
+
+
 def assign_areas(job, raws):
     """Sets each question's `area`; returns the area names of a proposed exam ([] for an existing one)."""
     if job.exam:
         exam = catalog.get_exam(job.exam)
-        names = [area["name"] for area in exam.areas] if exam else []
-        for raw in raws:
-            raw["area"] = ""
-        if not names or not is_enabled():
-            return []
-        try:
-            vectors = embeddings.unit_vectors(names + [area_input(raw) for raw in raws])
-        except EmbeddingUnavailable as error:
-            logger.warning("Area matching of import %s failed: %r", job.id, error)
-            return []
-        for raw, vector in zip(raws, vectors[len(names):]):
-            raw["area"] = max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0]
+        found = by_embeddings(job, [area["name"] for area in exam.areas] if exam else [], raws)
+        for raw, area in zip(raws, found or [""] * len(raws)):
+            raw["area"] = area
         return []
+    given = job.new_exam.get("areas_given") or []
+    if given:
+        return sort_into_given(job, given, raws)
     topics = list(dict.fromkeys(raw["area"] for raw in raws if raw["area"]))
     names = topics if 0 < len(topics) <= MAX_TOPICS else [GENERAL]
     for raw in raws:

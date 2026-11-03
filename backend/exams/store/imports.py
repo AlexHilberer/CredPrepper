@@ -34,6 +34,9 @@ class ImportJob(Record):
     error: str = ""
     counts: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
+    committer: str = ""  # username of the person whose commit the worker carries out
+    done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts
+    total: int = 0
     tokens_in: int = 0
     tokens_out: int = 0
     created_at: str = field(default_factory=now_iso)
@@ -159,5 +162,9 @@ def summary(job_id):
     }
 
 
-def enqueue(job_id):
-    queue(QUEUE).send_message(json.dumps({"job": job_id}))
+def enqueue(job_id, action="process"):
+    queue(QUEUE).send_message(json.dumps({"job": job_id, "action": action}))
+
+
+def set_progress(job_id, stage, done=0, total=0):
+    update_job(job_id, lambda stored: (setattr(stored, "stage", stage), setattr(stored, "done", done), setattr(stored, "total", total)))

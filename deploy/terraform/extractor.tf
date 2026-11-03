@@ -1,4 +1,4 @@
-# The extractor reads untrusted PDFs, so it has its own identity: only the import blobs and queue, the tables, the Foundry key and image pulls.
+# The extractor reads untrusted PDFs, so it has its own identity: only the import and upload blobs, the import queue, the tables, the Foundry key and image pulls.
 resource "azurerm_user_assigned_identity" "extractor" {
   name                = "id-certprepper-extract-${local.suffix}"
   resource_group_name = azurerm_resource_group.main.name
@@ -9,6 +9,7 @@ resource "azurerm_user_assigned_identity" "extractor" {
 locals {
   extractor_roles = {
     blobs  = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["imports"].id }
+    adding = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["uploads"].id }
     queue  = { role = "Storage Queue Data Contributor", scope = "${azurerm_storage_account.main.id}/queueServices/default/queues/${azapi_resource.import_requests.name}" }
     tables = { role = "Storage Table Data Contributor", scope = azurerm_storage_account.main.id }
     secret = { role = "Key Vault Secrets User", scope = azurerm_key_vault_secret.secrets["foundry-api-key"].resource_versionless_id }
