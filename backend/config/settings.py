@@ -3,6 +3,8 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from .system_config import setting
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.environ.get("DEBUG", "0") == "1"
@@ -82,9 +84,9 @@ FOUNDRY_EMBEDDINGS_DEPLOYMENT = os.environ.get("FOUNDRY_EMBEDDINGS_DEPLOYMENT", 
 FOUNDRY_CHAT_DEPLOYMENT = os.environ.get("FOUNDRY_CHAT_DEPLOYMENT", "chat")
 FOUNDRY_EXTRACT_DEPLOYMENT = os.environ.get("FOUNDRY_EXTRACT_DEPLOYMENT", "") or FOUNDRY_CHAT_DEPLOYMENT
 FOUNDRY_VERIFY_DEPLOYMENT = os.environ.get("FOUNDRY_VERIFY_DEPLOYMENT", "") or FOUNDRY_CHAT_DEPLOYMENT
-FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", "300000"))
-SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", "0.85"))
-SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", "0.93"))
+FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute")))
+SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", setting("similarity", "threshold")))
+SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", setting("similarity", "strong_threshold")))
 
 # Pieces of a large upload arrive as raw request bodies of up to 8 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 9 * 1024 * 1024

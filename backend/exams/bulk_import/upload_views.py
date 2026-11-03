@@ -5,14 +5,16 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.system_config import setting
+
 from ..inputs import body, is_whole, parse_int
 from ..store import files, imports
 from .access import job_data, load_job
 from .processing import source_name
 
-MAX_UPLOAD_BYTES = 900 * 1024 * 1024
-MAX_JSON_FILE_BYTES = 200 * 1024 * 1024  # a plain JSON file is parsed in memory
-MAX_PIECE_BYTES = 8 * 1024 * 1024
+MAX_UPLOAD_BYTES = setting("imports", "max_upload_mb") * 1024 * 1024
+MAX_JSON_FILE_BYTES = setting("imports", "max_json_file_mb") * 1024 * 1024
+MAX_PIECE_BYTES = setting("imports", "piece_mb") * 1024 * 1024
 MAX_PIECES = MAX_UPLOAD_BYTES // (1024 * 1024) + 1
 
 

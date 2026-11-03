@@ -4,12 +4,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.system_config import setting
+
 from .permissions import IsAppAdmin
 from .store import catalog, questions, users as user_store
 from .store.records import ROLES, STATUS_UNVERIFIED, STATUS_VERIFIED
 
-WEEKS_OF_ACTIVITY = 12
-LEADER_COUNT = 5
+WEEKS_OF_ACTIVITY = setting("stats", "weeks_of_activity")
+LEADER_COUNT = setting("stats", "leader_count")
 
 
 def week_start(iso_text):

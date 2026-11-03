@@ -7,9 +7,11 @@ from posixpath import normpath
 
 from rest_framework.exceptions import ValidationError
 
+from config.system_config import setting
+
 from ..uploads import MAX_IMAGE_BYTES, image_extension
 
-MAX_JSON_BYTES = 200 * 1024 * 1024  # the document is parsed in memory
+MAX_JSON_BYTES = setting("imports", "max_json_document_mb") * 1024 * 1024
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 PANEL_FOLDERS = ("scenarios/", "case_studies/")
 

@@ -1,10 +1,12 @@
 import hashlib
 import re
 
+from config.system_config import setting
+
 from .boilerplate import strip_boilerplate
 from .store.records import full_payload
 
-MAX_CHARS = 6000
+MAX_CHARS = setting("similarity", "text_chars")
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 HTML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 URL = re.compile(r"(?:https?://|www\.)\S+")

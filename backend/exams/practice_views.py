@@ -5,6 +5,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.system_config import setting
+
 from . import exam_mode
 from .inputs import body, is_whole
 from .lookups import load_exam, panels_of
@@ -16,7 +18,7 @@ from .store import attempts as attempt_store, progress as progress_store, questi
 from .store.records import STATUS_VERIFIED, Attempt
 
 FINISHED_BY = ["submitted", "time_up"]
-MAX_WEIGHT = 1000
+MAX_WEIGHT = setting("exam_mode", "max_weight")
 
 
 def is_tracking(user):

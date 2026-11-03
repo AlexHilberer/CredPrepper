@@ -2,10 +2,12 @@
 from django.utils.text import slugify
 from rest_framework.exceptions import ValidationError
 
+from config.system_config import setting
+
 from ..catalog_serializers import ExamCreateSerializer, ProviderCreateSerializer, code_taken_message
 from ..store import catalog
 
-MAX_GIVEN_AREAS = 60
+MAX_GIVEN_AREAS = setting("imports", "max_given_areas")
 
 
 def text_of(value, limit):

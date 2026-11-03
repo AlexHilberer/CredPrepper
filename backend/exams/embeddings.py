@@ -3,15 +3,17 @@ import math
 
 from django.conf import settings
 
+from config.system_config import setting
+
 from .foundry import EmbeddingUnavailable, embed_texts, is_enabled, model_name
 from .similarity_text import has_answers, similarity_text, stem_text, text_hash
 from .store import embeddings as store, questions
 
 logger = logging.getLogger(__name__)
 
-MIN_QUERY_CHARS = 15
-MAX_RESULTS = 8
-BATCH = 64
+MIN_QUERY_CHARS = setting("similarity", "min_query_chars")
+MAX_RESULTS = setting("similarity", "max_results")
+BATCH = setting("similarity", "embedding_batch")
 
 
 def unit_vectors(texts):

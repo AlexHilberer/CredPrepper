@@ -1,12 +1,14 @@
 """Questions of a series repeat one scenario in front of their own part; the shared text becomes a scenario panel, as in the bank."""
 import re
 
+from config.system_config import setting
+
 from .. import boilerplate
 
-MIN_SHARED_BLOCKS = 2
-MIN_SHARED_CHARS = 150
-BLOCK_OVERLAP = 0.9
-TITLE_WORDS = 7
+MIN_SHARED_BLOCKS = setting("pdf", "scenario_min_shared_blocks")
+MIN_SHARED_CHARS = setting("pdf", "scenario_min_shared_chars")
+BLOCK_OVERLAP = setting("pdf", "scenario_block_overlap")
+TITLE_WORDS = setting("pdf", "scenario_title_words")
 
 
 def blocks_of(stem):

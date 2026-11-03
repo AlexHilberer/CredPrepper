@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 from rest_framework.exceptions import NotFound, ValidationError
 
+from config.system_config import setting
+
 from ..store import imports
 
 
@@ -13,7 +15,7 @@ def load_job(request, job_id):
     return job
 
 
-STALE_HOURS = 2
+STALE_HOURS = setting("imports", "stale_hours")
 
 
 def is_stalled(job):
@@ -23,8 +25,8 @@ def is_stalled(job):
     return datetime.now(timezone.utc) - datetime.fromisoformat(job.updated_at) > timedelta(hours=STALE_HOURS)
 
 
-ABANDONED_AFTER = timedelta(minutes=30)  # an upload that received nothing for this long was interrupted
-FOREIGN_ABANDONED_AFTER = timedelta(hours=24)  # someone else's upload is only removed much later, in case it is just paused
+ABANDONED_AFTER = timedelta(minutes=setting("imports", "abandoned_after_minutes"))
+FOREIGN_ABANDONED_AFTER = timedelta(hours=setting("imports", "foreign_abandoned_after_hours"))
 
 
 def is_abandoned(job, username=None):
@@ -66,7 +68,7 @@ def visible_jobs(jobs, username=None):
     return shown
 
 
-MAX_ACTIVE_JOBS = 3
+MAX_ACTIVE_JOBS = setting("imports", "max_active_jobs")
 ACTIVE = ("uploading", "uploaded", "processing", "committing")
 
 

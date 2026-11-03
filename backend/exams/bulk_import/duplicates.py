@@ -3,6 +3,8 @@ import re
 
 from django.conf import settings
 
+from config.system_config import setting
+
 from .. import embeddings
 from ..foundry import is_enabled
 from ..similarity_text import similarity_text, stem_text
@@ -11,12 +13,12 @@ from .. import boilerplate
 from ..store.records import full_payload
 from . import scenario
 
-MATCHES = 3
-ANSWER_OVERLAP = 0.8  # word overlap of the answer texts from which two questions count as the same
-MIN_ANSWER_WORDS = 8  # short lists such as Yes/No say nothing
-SAME_ANSWERS = 0.9  # the score of two questions that have the same set of correct answers
-MIN_CORRECT = 2  # at least this many correct answers, with at least this many words, for that to mean anything
-MIN_CORRECT_WORDS = 4
+MATCHES = setting("duplicates", "matches")
+ANSWER_OVERLAP = setting("duplicates", "answer_overlap")  # word overlap of the answer texts from which two questions count as the same
+MIN_ANSWER_WORDS = setting("duplicates", "min_answer_words")  # short lists such as Yes/No say nothing
+SAME_ANSWERS = setting("duplicates", "same_answers_score")  # the score of two questions that have the same set of correct answers
+MIN_CORRECT = setting("duplicates", "min_correct_answers")  # at least this many correct answers, with at least this many words, for that to mean anything
+MIN_CORRECT_WORDS = setting("duplicates", "min_correct_words")
 
 
 def matrix_of(stored, dimension, position):
@@ -27,8 +29,8 @@ def matrix_of(stored, dimension, position):
     return numpy.stack([numpy.frombuffer(vectors[position], dtype=numpy.float32) if len(vectors[position]) == dimension else zero for vectors in stored.values()])
 
 
-LONG_STEM = 450
-TAIL_PARAGRAPHS = 2
+LONG_STEM = setting("duplicates", "long_stem_chars")
+TAIL_PARAGRAPHS = setting("duplicates", "tail_paragraphs")
 
 
 def tail_of(stem):
@@ -155,7 +157,7 @@ def merge(matches, same, k):
     return [{"number": number, "score": score} for number, score in sorted(merged.items(), key=lambda pair: -pair[1])[:k]]
 
 
-ROWS = 500  # candidates compared per matrix product, which keeps memory flat for very large files
+ROWS = setting("duplicates", "file_rows")  # candidates compared per matrix product, which keeps memory flat for very large files
 
 
 def within_file(drafts):

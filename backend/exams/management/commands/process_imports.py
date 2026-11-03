@@ -8,9 +8,11 @@ from exams.bulk_import import commit as committing, processing
 from exams.store import imports
 from exams.store.clients import queue
 
+from config.system_config import setting
+
 logger = logging.getLogger(__name__)
-VISIBILITY_SECONDS = 22200
-POLL_SECONDS = 5
+VISIBILITY_SECONDS = setting("imports", "queue_visibility_seconds")
+POLL_SECONDS = setting("imports", "queue_poll_seconds")
 
 
 def handle_message(message):

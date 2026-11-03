@@ -15,6 +15,7 @@ from ..uploads import CONTENT_TYPES
 from . import llm, pdf_shots
 from .pdf_extract import page_blob
 from .pdf_prompts import CONVERT_SCHEMA, CONVERT_SYSTEM
+from .prompt_text import prompt
 from .processing import image_prefix
 
 REPAIRS = 2
@@ -115,8 +116,7 @@ def convert_parts(question, figures):
     return parts
 
 
-RESCUE_NOTE = """
-A first attempt could not turn this question into something a learner can answer, or its answer was only a picture. The earlier conversation turns are worked examples: hotspots whose lists and correct selections exist only in pictures, and the question we made of each. Convert this one the same way: read every entry of the lists in the question picture, read the selections in the answer picture, and pick the most interactive type. Use answer_reveal only when no other type can hold it, and then transcribe the answer picture into text."""
+RESCUE_NOTE = "\n" + prompt("convert_rescue_note")
 
 
 def ask(system, parts, shots=(), repairs=0):

@@ -5,6 +5,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from operator import mul
 
+from config.system_config import setting
+
 from .. import embeddings
 from ..boilerplate import strip_boilerplate
 from ..foundry import EmbeddingUnavailable, is_enabled
@@ -16,8 +18,8 @@ from .processing import download, fail, stage_candidates
 
 logger = logging.getLogger(__name__)
 
-WORKERS = 6
-MAX_TOPICS = 12
+WORKERS = setting("pdf", "workers")
+MAX_TOPICS = setting("pdf", "topic_limit")
 GENERAL = "General"
 
 

@@ -1,0 +1,83 @@
+# Tunable limits and thresholds of the system, in one place.
+# Change a value here, or override it without editing the file by setting the environment variable
+# CERTPREPPER_<SECTION>_<KEY> (upper case), e.g. CERTPREPPER_PDF_WINDOW_PAGES=10.
+# The prompts of the PDF importer live in exams/bulk_import/prompts/, the known exam-practice text in exams/data/.
+
+[similarity]  # duplicate detection by meaning (embeddings)
+threshold = 0.85            # a score from which a question counts as a possible duplicate (env also SIMILARITY_THRESHOLD)
+strong_threshold = 0.93     # from which it is very likely a duplicate (env also SIMILARITY_STRONG); "discard very likely duplicates" uses it
+min_query_chars = 15        # a typed stem shorter than this is not searched
+max_results = 8             # similar questions shown while typing
+text_chars = 6000           # characters of a question that are embedded
+embedding_batch = 64        # texts per embedding request
+
+[duplicates]  # comparing a bulk import with the exam and with itself
+matches = 3                 # closest existing questions shown per candidate
+answer_overlap = 0.8        # word overlap of the answer texts from which two questions count as the same
+min_answer_words = 8        # shorter answer lists (Yes/No) say nothing
+same_answers_score = 0.9    # score given to two questions with the same set of correct answers
+min_correct_answers = 2     # at least this many correct answers ...
+min_correct_words = 4       # ... with at least this many words, for the same-answers rule to apply
+long_stem_chars = 450       # a stem longer than this is also compared by its last paragraphs
+tail_paragraphs = 2
+file_rows = 500             # candidates compared per matrix product inside one file (keeps memory flat)
+
+[boilerplate]  # recognising exam-practice text and known case studies by word overlap (Jaccard, ignoring case and punctuation)
+sentence_overlap = 0.75
+paragraph_overlap = 0.6
+min_sentence_words = 5
+min_paragraph_chars = 40
+panel_jaccard = 0.5         # two case studies or scenarios are the same text from this overlap ...
+panel_containment = 0.8     # ... or when the smaller one lies this much inside the other ...
+panel_min_words = 15        # ... (containment only counts for texts of at least this many words)
+
+[pdf]  # reading a PDF dump
+window_pages = 7            # pages the model reads at once
+window_overlap = 2          # pages a window repeats from the previous one
+max_pages = 1200
+render_width = 1400         # pixels wide of a rendered page
+tool_timeout_seconds = 300  # per poppler call
+workers = 6                 # model calls running at once inside one import
+max_page_aspect = 4         # a page more elongated than this is refused
+max_page_area = 4000000     # points squared; A0 is about 2,000,000
+topic_limit = 12            # topics a dump may name before they are no longer used as areas
+areas_batch = 40            # questions per area-sorting call
+areas_snippet_chars = 400   # characters of a question shown to the area sorter
+scenario_min_shared_blocks = 2     # consecutive questions sharing this many opening blocks share a scenario ...
+scenario_min_shared_chars = 150    # ... of at least this many characters
+scenario_block_overlap = 0.9
+scenario_title_words = 7
+
+[imports]  # the import queue and uploads
+max_upload_mb = 900         # any file, sent in pieces
+max_json_file_mb = 200      # a plain JSON file is parsed in memory
+max_json_document_mb = 200  # the JSON inside a ZIP
+multipart_max_mb = 25       # the old single-request upload of small files
+piece_mb = 8                # the largest piece the API accepts (the page sends half of it)
+max_active_jobs = 3         # imports in flight per person (admins are not limited)
+abandoned_after_minutes = 30       # an upload that received nothing for this long was interrupted and is removed
+foreign_abandoned_after_hours = 24 # the same for another person's upload (it may only be paused)
+stale_hours = 2             # a running job nobody touched for this long counts as failed
+max_given_areas = 60        # areas an uploader may list for a new exam
+queue_visibility_seconds = 22200
+queue_poll_seconds = 5
+
+[activity]  # the admin activity log
+group_gap_minutes = 15      # one person's rows in one exam closer than this are one entry
+max_limit = 300
+
+[exam_mode]
+pass_percent = 70
+default_count = 60
+max_weight = 1000           # weight of an area when composing an exam
+
+[pagination]
+default_size = 10
+max_size = 50
+
+[stats]
+weeks_of_activity = 12
+leader_count = 5
+
+[llm]
+chat_tokens_per_minute = 300000  # the pace one worker keeps against the model deployment (env also FOUNDRY_CHAT_TOKENS_PER_MINUTE)

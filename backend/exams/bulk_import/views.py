@@ -5,6 +5,8 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.system_config import setting
+
 from ..inputs import body
 from ..store import files, imports
 from .access import check_capacity, is_stalled, job_data, load_job, start_deleting, visible_jobs
@@ -12,7 +14,7 @@ from .new_exam import create_exam, exam_details, require_areas
 from .processing import WAITING, source_name
 from .upload_views import create_upload_job, detect_kind
 
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_UPLOAD_BYTES = setting("imports", "multipart_max_mb") * 1024 * 1024
 
 
 class ImportList(APIView):

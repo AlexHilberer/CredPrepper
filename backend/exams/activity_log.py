@@ -6,13 +6,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.system_config import setting
+
 from .permissions import IsAppAdmin
 from .store import catalog, exports, flags, imports, questions, users as user_store
 
-GROUP_GAP = timedelta(minutes=15)  # rows of one person in one exam closer together than this are one entry
+GROUP_GAP = timedelta(minutes=setting("activity", "group_gap_minutes"))
 KINDS = ("added", "verified", "import", "flagged", "pdfs")
 DEFAULT_KINDS = ("added", "verified", "import", "flagged")  # PDF builds are many (the weekly rebuild), so they are opt-in
-MAX_LIMIT = 300
+MAX_LIMIT = setting("activity", "max_limit")
 FLAG_LABELS = {"retired": "retired", "wrong_answer": "wrong answer", "other": "other"}
 
 

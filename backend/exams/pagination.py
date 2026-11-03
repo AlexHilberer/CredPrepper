@@ -3,8 +3,10 @@ from math import ceil
 from rest_framework.exceptions import NotFound
 from rest_framework.utils.urls import remove_query_param, replace_query_param
 
-DEFAULT_SIZE = 10
-MAX_SIZE = 50
+from config.system_config import setting
+
+DEFAULT_SIZE = setting("pagination", "default_size")
+MAX_SIZE = setting("pagination", "max_size")
 
 
 def number_param(request, name, default):

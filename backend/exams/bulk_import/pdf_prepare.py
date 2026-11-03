@@ -4,13 +4,15 @@ import re
 import subprocess
 import tempfile
 
-TIMEOUT = 300
-RENDER_WIDTH = 1400
-WINDOW_PAGES = 7
-WINDOW_OVERLAP = 2
-MAX_PAGES = 1200
-MAX_ASPECT = 4
-MAX_PAGE_AREA = 4_000_000  # points squared; A0 is about 2,000,000
+from config.system_config import setting
+
+TIMEOUT = setting("pdf", "tool_timeout_seconds")
+RENDER_WIDTH = setting("pdf", "render_width")
+WINDOW_PAGES = setting("pdf", "window_pages")
+WINDOW_OVERLAP = setting("pdf", "window_overlap")
+MAX_PAGES = setting("pdf", "max_pages")
+MAX_ASPECT = setting("pdf", "max_page_aspect")
+MAX_PAGE_AREA = setting("pdf", "max_page_area")
 
 
 class PdfError(Exception):

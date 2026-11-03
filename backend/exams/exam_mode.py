@@ -1,10 +1,12 @@
 import random
 from collections import defaultdict
 
+from config.system_config import setting
+
 from .store.records import STATUS_VERIFIED
 
-PASS_PERCENT = 70
-DEFAULT_COUNT = 60
+PASS_PERCENT = setting("exam_mode", "pass_percent")
+DEFAULT_COUNT = setting("exam_mode", "default_count")
 CASE_STUDY_QUESTIONS = 5
 
 
