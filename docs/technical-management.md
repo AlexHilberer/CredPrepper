@@ -87,7 +87,7 @@ flowchart LR
             IMP["job: importer<br/>manual (question banks)"]
         end
         subgraph Storage["Storage account (no shared keys)"]
-            T[("12 tables")]
+            T[("16 tables")]
             BL[("blobs: media, uploads, exports,<br/>imports, backups, function-packages")]
             QU[["queues: export-requests,<br/>import-requests"]]
         end
