@@ -13,16 +13,16 @@ export default function useAction(...args) {
   const [action, options] = typeof args[0] === 'object' && args[0] !== null ? [args[1] ?? callTask, args[0]] : [args[0] ?? callTask, {}];
   const [state, setState] = useState({ isBusy: false, error: null });
   const notify = useNotify();
-  const latest = useRef({ options, notify });
-  latest.current = { options, notify };
+  const latest = useRef({ options, notify, action });
+  latest.current = { options, notify, action };
   const run = useCallback(async (...callArgs) => {
-    const { options: current, notify: banners } = latest.current;
+    const { options: current, notify: banners, action: perform } = latest.current;
     const isReported = Boolean(current.label || current.success);
     const id = isReported ? banners.newId() : null;
     let timer = null;
     if (current.label) timer = setTimeout(() => banners.show({ id, tone: 'slow', text: slowText(current.label) }), current.slowAfter ?? SLOW_AFTER_MS);
     setState({ isBusy: true, error: null });
-    const result = await attempt(() => action(...callArgs));
+    const result = await attempt(() => perform(...callArgs));
     clearTimeout(timer);
     if (isReported) {
       if (!result.ok) banners.show({ id, tone: 'error', text: failureText(current.label, result.error) });
@@ -31,7 +31,7 @@ export default function useAction(...args) {
     }
     setState({ isBusy: false, error: result.ok ? null : result.error });
     return result.ok;
-  }, [action]);
+  }, []);
   const clearError = useCallback(() => setState(current => ({ ...current, error: null })), []);
   return { run, clearError, ...state };
 }

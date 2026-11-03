@@ -1,6 +1,8 @@
 """For each candidate, the closest questions already in the exam (no threshold: the reviewer judges)."""
 import re
 
+from django.conf import settings
+
 from .. import embeddings
 from ..foundry import is_enabled
 from ..similarity_text import similarity_text, stem_text
@@ -37,7 +39,7 @@ def tail_of(stem):
     return stem_text("\n\n".join(paragraphs[-TAIL_PARAGRAPHS:])) or None
 
 
-def answer_words(question_type, payload):
+def answer_words(payload):
     """The words of what a learner picks from: choices, dropdown labels and options, statements, items, target labels and template; never the stem and never which answer is correct."""
     payload = full_payload(payload if isinstance(payload, dict) else {})
     texts = [choice.get("text") for choice in payload["choices"]] + [item.get("text") for item in payload["statements"]]
@@ -65,10 +67,10 @@ def answer_matches(exam_slug, drafts):
     rows = questions.scan(exam_slug, retired="show")
     bank = {}
     for question in questions.fetch([(exam_slug, row["number"]) for row in rows]).values():
-        bank[question.number] = (answer_words(question.type, question.payload), correct_answers(question.type, question.payload))
+        bank[question.number] = (answer_words(question.payload), correct_answers(question.type, question.payload))
     found = []
     for draft in drafts:
-        words, correct = answer_words(draft["type"], draft.get("payload")), correct_answers(draft["type"], draft.get("payload"))
+        words, correct = answer_words(draft.get("payload")), correct_answers(draft["type"], draft.get("payload"))
         scores = {}
         for number, (other, other_correct) in bank.items():
             if len(words) >= MIN_ANSWER_WORDS and len(other) >= MIN_ANSWER_WORDS and boilerplate.overlap(words, other) >= ANSWER_OVERLAP:
@@ -158,8 +160,6 @@ ROWS = 500  # candidates compared per matrix product, which keeps memory flat fo
 
 def within_file(drafts):
     """{position: (earlier position, score)} for the drafts that repeat an earlier draft of the same upload (score >= SIMILARITY_STRONG, full text). A draft that is None or too short to compare is skipped. Raises EmbeddingUnavailable when Foundry fails."""
-    from django.conf import settings
-
     texts = [draft_texts(draft) if draft else None for draft in drafts]
     positions = [index for index, parts in enumerate(texts) if parts]
     if not is_enabled() or len(positions) < 2:

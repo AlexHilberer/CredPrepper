@@ -42,9 +42,9 @@ export default function Settings() {
         </section>
         {(user.is_admin || user.maintained_exams.length > 0) && (
           <section className="exam-panel settings-card">
-            <h2 className="panel-title">Review</h2>
+            <h2 className="panel-title">Exam maintenance</h2>
             <p className="setting-hint">{user.review_count} question{user.review_count === 1 ? '' : 's'} waiting for verification in the exams you maintain.</p>
-            <Link to="/review" className="button button-primary settings-link">Open review queue</Link>
+            <Link to="/review" className="button button-primary settings-link">Open exam maintenance</Link>
           </section>
         )}
         <section className="exam-panel settings-card">

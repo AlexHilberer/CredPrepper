@@ -113,6 +113,22 @@ class ImportApiTests(StorageTestCase):
         processing.purge(job_id)
         self.assertIsNone(imports.get_job(job_id))
 
+    def test_changing_the_exam_is_refused_when_the_job_moved_on_meanwhile(self):
+        job_id = self.ready(new_exam=NEW_EXAM)
+        self.logout(), self.login(self.boss)
+        imports.update_job(job_id, lambda stored: setattr(stored, "status", "committing"))
+        self.assertEqual(patch(self.client, f"/api/imports/{job_id}/exam/", {"exam": "dp-700"}).status_code, 400)
+        self.assertEqual((imports.get_job(job_id).status, imports.get_job(job_id).exam), ("committing", ""))
+
+    def test_someone_elses_paused_upload_is_not_removed_by_a_listing_for_a_day(self):
+        job = imports.create_job(imports.ImportJob(id="slow", user="bob", kind="pdf", status="uploading"))
+        self.logout(), self.login(self.boss)
+        with mock.patch.object(access, "ABANDONED_AFTER", timedelta(0)):
+            self.assertEqual([entry["id"] for entry in self.client.get("/api/imports/").json()], ["slow"])
+        with mock.patch.object(access, "ABANDONED_AFTER", timedelta(0)), mock.patch.object(access, "FOREIGN_ABANDONED_AFTER", timedelta(0)):
+            self.assertEqual(self.client.get("/api/imports/").json(), [])
+        self.assertEqual(imports.get_job(job.id).status, "deleting")
+
     def test_a_busy_import_cannot_be_deleted_and_a_stalled_commit_cannot_be_retried(self):
         _, job_id = self.upload()
         post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})

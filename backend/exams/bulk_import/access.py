@@ -24,35 +24,45 @@ def is_stalled(job):
 
 
 ABANDONED_AFTER = timedelta(minutes=30)  # an upload that received nothing for this long was interrupted
+FOREIGN_ABANDONED_AFTER = timedelta(hours=24)  # someone else's upload is only removed much later, in case it is just paused
 
 
-def is_abandoned(job):
-    return job.status == "uploading" and datetime.now(timezone.utc) - datetime.fromisoformat(job.updated_at) > ABANDONED_AFTER
+def is_abandoned(job, username=None):
+    limit = ABANDONED_AFTER if job.user == username else FOREIGN_ABANDONED_AFTER
+    return job.status == "uploading" and datetime.now(timezone.utc) - datetime.fromisoformat(job.updated_at) > limit
 
 
 def start_deleting(job):
     """Hides the job at once and has a worker remove its rows and files; the person does not wait for that."""
-    previous = job.status
+    previous = []
 
     def mark(stored):
+        if stored.status in ("processing", "committing") and not is_stalled(stored):
+            raise ValidationError({"status": "This import is busy; delete it when it has finished."})
+        previous.append(stored.status)
         stored.status = "deleting"
 
     imports.update_job(job.id, mark)
     try:
         imports.enqueue(job.id, "delete")
     except Exception:
-        imports.update_job(job.id, lambda stored: setattr(stored, "status", previous))
+        imports.update_job(job.id, lambda stored: setattr(stored, "status", previous[-1]))
         raise
 
 
-def visible_jobs(jobs):
-    """The jobs to show: interrupted uploads are sent for deletion (nobody has to remove them by hand) and deleted ones are gone."""
+def visible_jobs(jobs, username=None):
+    """The jobs to show: the person's interrupted uploads are sent for deletion (nobody has to remove them by hand) and deleted ones are gone."""
     shown = []
     for job in jobs:
-        if is_abandoned(job):
-            start_deleting(job)
-        elif job.status != "deleting":
-            shown.append(job)
+        if job.status == "deleting":
+            continue
+        if is_abandoned(job, username):
+            try:
+                start_deleting(job)
+                continue
+            except Exception:  # a listing never fails because of the clean-up; the job just stays for now
+                pass
+        shown.append(job)
     return shown
 
 
@@ -64,7 +74,7 @@ def check_capacity(user):
     """A person can have a few imports in flight at once (admins are not limited); each one can cost model tokens."""
     if user.is_admin:
         return
-    active = [job for job in visible_jobs(imports.list_jobs(user.username)) if job.status in ACTIVE and not is_stalled(job)]
+    active = [job for job in visible_jobs(imports.list_jobs(user.username), user.username) if job.status in ACTIVE and not is_stalled(job)]
     if len(active) >= MAX_ACTIVE_JOBS:
         raise ValidationError({"status": f"You have {MAX_ACTIVE_JOBS} imports in progress; finish or delete one first."})
 

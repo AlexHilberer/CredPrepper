@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
-import ErrorNote from '../components/ErrorNote.jsx';
 import FlagReview from '../components/FlagReview.jsx';
 import PanelsManager from '../components/panels/PanelsManager.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -59,8 +58,9 @@ export default function Review() {
   const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
 
   useEffect(() => {
-    if (isProblemEmpty) setSearchParams({ kind }, { replace: true });
-    else if (isExamEmpty) setSearchParams({ kind, ...(problem ? { problem } : {}) }, { replace: true });
+    const keepState = state !== 'open' ? { state } : {};
+    if (isProblemEmpty) setSearchParams({ kind, ...(exam ? { exam } : {}), ...keepState }, { replace: true });
+    else if (isExamEmpty) setSearchParams({ kind, ...(problem ? { problem } : {}), ...keepState }, { replace: true });
   }, [isExamEmpty, isProblemEmpty, kind, problem]);
 
   function show(next, options) {
@@ -74,10 +74,10 @@ export default function Review() {
 
   return (
     <>
-      <h1>Review</h1>
+      <h1>Exam maintenance</h1>
       <Tabs
         idPrefix="review"
-        label="What to review"
+        label="What to maintain"
         tabs={KINDS.map(item => ({ id: item.id, label: tabLabel(item) }))}
         activeId={kind}
         onChange={id => show({ kind: id, exam: '' })}
@@ -86,7 +86,7 @@ export default function Review() {
         <p className="editor-intro">{current.intro}</p>
         {notice && <p className="notice" role="status">{notice}</p>}
         <Status isLoading={review.isLoading && !review.data} error={kind === 'flags' || isCases ? null : review.error} />
-        <ErrorNote error={verify.error ?? problemActions.error} />
+        
         {isCases && <PanelsManager exam={exam} onExamChange={next => show({ exam: next })} />}
         {kind === 'flags' && <FlagReview exam={exam} onExamChange={next => show({ exam: next })} onChanged={review.reload} />}
         {kind !== 'flags' && !isCases && review.data && (

@@ -1,4 +1,5 @@
 """Admins and the maintainers of an exam read and edit its case studies and scenarios; a panel keeps its id, so the questions that use it stay linked."""
+import re
 from collections import Counter
 
 from rest_framework.exceptions import NotFound, ValidationError
@@ -14,6 +15,7 @@ from .store import lifecycle, panels, questions
 from .store.records import PANEL_KINDS
 
 MAX_PANEL_CHARS = MAX_LONG_TEXT * 5
+PANEL_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")  # Table Storage refuses some characters in a row key
 
 
 def panel_data(panel, counts):
@@ -40,7 +42,7 @@ class ExamPanelDetail(APIView):
 
     def patch(self, request, slug, panel_id):
         require_exam_maintainer(request, slug)
-        panel = panels.get_panel(slug, panel_id)
+        panel = panels.get_panel(slug, panel_id) if PANEL_ID.match(panel_id) else None
         if panel is None:
             raise NotFound("Case study or scenario not found.")
         data = body(request)

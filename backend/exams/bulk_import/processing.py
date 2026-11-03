@@ -122,6 +122,7 @@ def process_document(job_id):
         return pdf_job.process_pdf(job)
     handle, path = tempfile.mkstemp(suffix=".upload")
     os.close(handle)
+    found_files = None
     try:
         if not download(job_id, path):
             return fail(job_id, "The uploaded file is missing.")
@@ -130,11 +131,13 @@ def process_document(job_id):
             meta, panels, area_names, raw = json_format.read_document(document)
         except ValidationError as error:
             return fail(job_id, message_of(error))
+        # the images are read one by one from the archive and saved at once, so a big ZIP never sits in memory
+        store = lambda name, content: files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
+        raw, panels, _, image_problems = images.rewrite_all(raw, panels, found_files, image_prefix(job_id), put=store)
     finally:
+        if hasattr(found_files, "close"):
+            found_files.close()
         os.unlink(path)
-    raw, panels, staged, image_problems = images.rewrite_all(raw, panels, found_files, image_prefix(job_id))
-    for name, content in staged.items():
-        files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
     stage_candidates(job, meta, raw, panels, area_names, image_problems, v2=json_format.is_v2(document))
 
 

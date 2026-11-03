@@ -8,7 +8,7 @@ from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
-from .. import embeddings
+from .. import boilerplate, embeddings
 from ..exceptions import TemporarilyUnavailable
 from ..question_validation import validate_submission
 from ..permissions import Permissions
@@ -111,6 +111,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
                 panel_id = hashlib.sha1(f"{job.id}/{key}".encode()).hexdigest()[:16]
                 made_panels[key] = Panel(exam=exam.slug, id=panel_id, ref=f"import/{job.id}/{panel_id}", created_by=user.username, **cleaned["new_panel"])
                 panel_store.save_panel(made_panels[key])
+                known.append((made_panels[key], boilerplate.words(boilerplate.plain(made_panels[key].markdown))))
             panel = made_panels[key]
 
         def build(number, cleaned=cleaned, panel=panel, item=item):

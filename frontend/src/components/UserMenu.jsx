@@ -49,7 +49,7 @@ export default function UserMenu() {
           </Link>
           {canReview && (
             <Link to="/review" role="menuitem" className="user-menu-item">
-              Review{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
+              Exam maintenance{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
             </Link>
           )}
           {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}

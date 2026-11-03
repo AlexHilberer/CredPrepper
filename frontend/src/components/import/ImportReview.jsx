@@ -9,7 +9,6 @@ import useFetch from '../../hooks/useFetch.js';
 import { canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES } from '../../importStatus.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
-import ErrorNote from '../ErrorNote.jsx';
 import Pagination from '../Pagination.jsx';
 import Status from '../Status.jsx';
 import Tabs, { tabPanelProps } from '../Tabs.jsx';
@@ -39,14 +38,15 @@ export default function ImportReview({ job, reloadJob }) {
   const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / pageSize));
   const isDone = job.status === 'done';
   const examCode = job.exam ?? job.new_exam?.code;
-  const update = changes => setSearchParams(previous => {
+  const update = (changes, { replace = false } = {}) => setSearchParams(previous => {
     const next = new URLSearchParams(previous);
-    Object.entries({ filter, page: 1, ...changes }).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
+    Object.entries({ page: 1, ...changes }).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
     return next;
-  }, { replace: changes.page !== undefined && Object.keys(changes).length === 1 });
+  }, { replace });
   const show = (nextFilter, nextPage = 1) => update({ filter: nextFilter, page: nextPage });
+  useEffect(() => setSearch(query), [query]);
   useEffect(() => {
-    if (search === query) return undefined;
+    if (search.trim() === query) return undefined;
     const timer = setTimeout(() => update({ q: search.trim() }), 350);
     return () => clearTimeout(timer);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +58,7 @@ export default function ImportReview({ job, reloadJob }) {
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
   const busy = decide.isBusy || bulk.isBusy || commit.isBusy || isCommitRequested;
 
-  useClampedPage({ page, pageCount, isLoaded: Boolean(items.data), goTo: next => show(filter, next) });
+  useClampedPage({ page, pageCount, isLoaded: Boolean(items.data), goTo: next => update({ filter, page: next }, { replace: true }) });
 
   return (
     <div className="import-review">
@@ -94,7 +94,7 @@ export default function ImportReview({ job, reloadJob }) {
           </div>
         )}
         {job.error && <p className="message message-error" role="alert">{job.error}</p>}
-        <ErrorNote error={decide.error ?? bulk.error ?? commit.error ?? changeArea.error} />
+        
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>

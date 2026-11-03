@@ -33,10 +33,16 @@ class ActivityLogTests(StorageTestCase):
         self.assertEqual(by_kind["added"][0]["link"], "/review?kind=unverified&exam=dp-700")
         self.assertEqual(by_kind["verified"][0]["text"], "Boss verified question #5 of DP-700")
         self.assertEqual(by_kind["verified"][0]["link"], "/microsoft/dp-700/questions/dp-700.5/edit")
-        self.assertEqual(sorted(entry["text"] for entry in by_kind["import"]), ["Ann added 2 questions to DP-700 from dump.pdf", "Ann uploaded dump.pdf for DP-700"])
+        self.assertEqual([entry["text"] for entry in by_kind["import"]], ["Ann uploaded dump.pdf for DP-700"])
         self.assertEqual((by_kind["flagged"][0]["text"], by_kind["flagged"][0]["link"]), ("Ann flagged question #2 of DP-700 (wrong answer)", "/review?kind=flags&exam=dp-700"))
         times = [entry["when"] for entry in body["results"]]
         self.assertEqual(times, sorted(times, reverse=True))
+
+    def test_an_entry_keeps_its_id_while_more_questions_join_it(self):
+        first = {entry["id"] for entry in self.log()[1]["results"] if entry["kind"] == "added"}
+        self.add_question("dp-700", 6, created_by="ann", created_at="2026-11-03T10:12:00+00:00", status="Unverified")
+        second = {entry["id"] for entry in self.log()[1]["results"] if entry["kind"] == "added"}
+        self.assertEqual(first, second)
 
     def test_pdf_builds_are_opt_in_and_grouped(self):
         self.assertNotIn("pdfs", {entry["kind"] for entry in self.log()[1]["results"]})

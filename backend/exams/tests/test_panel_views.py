@@ -43,6 +43,7 @@ class PanelAdminTests(StorageTestCase):
             self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", bad).status_code, 400, bad)
         self.assertEqual(panels.get_panel("dp-700", "p1").title, "Contoso")
         self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/nope/", {"title": "T", "text": "x"}).status_code, 404)
+        self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/a%5Cb/", {"title": "T", "text": "x"}).status_code, 404)
 
     def test_the_maintainer_of_the_exam_can_use_it_and_nobody_else_but_admins(self):
         self.add_exam("other", areas=["One"])

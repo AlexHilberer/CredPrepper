@@ -33,12 +33,46 @@ def safe_name(name):
 
 def read_upload(source):
     """(decoded document, {path: image bytes}) for the path of a JSON or ZIP file, or its bytes."""
-    with io.BytesIO(source) if isinstance(source, bytes) else open(source, "rb") as handle:
+    handle = io.BytesIO(source) if isinstance(source, bytes) else open(source, "rb")
+    try:
         head = handle.read(2)
         handle.seek(0)
         if head != b"PK":
-            return parse_json(handle.read(MAX_JSON_BYTES + 1)), {}
+            with handle:
+                return parse_json(handle.read(MAX_JSON_BYTES + 1)), {}
         return read_zip(handle)
+    except BaseException:
+        handle.close()
+        raise
+
+
+class ZipImages:
+    """The images of a ZIP by path, each read from the archive only when it is asked for; `close()` when done (the archive stays open until then)."""
+
+    def __init__(self, archive, handle, entries):
+        self.archive, self.handle, self.entries = archive, handle, entries
+
+    def __contains__(self, name):
+        return name in self.entries
+
+    def __iter__(self):
+        return iter(self.entries)
+
+    def __len__(self):
+        return len(self.entries)
+
+    def __getitem__(self, name):
+        try:
+            return read_entry(self.archive, self.entries[name], MAX_IMAGE_BYTES)
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error) as error:
+            raise ValidationError({"file": f"The image {name!r} cannot be read: {error}"}) from error
+
+    def get(self, name, default=None):
+        return self[name] if name in self else default
+
+    def close(self):
+        self.archive.close()
+        self.handle.close()
 
 
 def read_zip(handle):
@@ -60,10 +94,13 @@ def read_zip(handle):
         raise ValidationError({"file": f"Put exactly one JSON file in the ZIP (found {len(documents)})."})
     try:
         document = parse_json(read_entry(archive, names[documents[0]], MAX_JSON_BYTES))
-        images = {name: read_entry(archive, entry, MAX_IMAGE_BYTES) for name, entry in names.items() if name.lower().endswith(IMAGE_SUFFIXES)}
+        pictures = {name: entry for name, entry in names.items() if name.lower().endswith(IMAGE_SUFFIXES)}
+        too_big = next((name for name, entry in pictures.items() if entry.file_size > MAX_IMAGE_BYTES), None)
+        if too_big:
+            raise ValidationError({"file": f"{too_big!r} is larger than {MAX_IMAGE_BYTES // 2**20} MB."})
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error) as error:
         raise ValidationError({"file": f"The ZIP cannot be read (damaged, encrypted or unsupported compression): {error}"}) from error
-    return document, images
+    return document, ZipImages(archive, handle, pictures)
 
 
 def common_folder(names):

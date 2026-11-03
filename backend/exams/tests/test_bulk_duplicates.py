@@ -83,7 +83,7 @@ class ClosestTests(StorageTestCase):
     def test_answer_words_ignore_the_stem_and_which_answer_is_correct(self):
         payload = {"choices": [{"label": "A", "text": "one long option text here"}, {"label": "B", "text": "another long option text there"}], "answers": ["A"]}
         flipped = {**payload, "answers": ["B"]}
-        self.assertEqual(duplicates.answer_words("multiple_choice", payload), duplicates.answer_words("multiple_choice", flipped))
+        self.assertEqual(duplicates.answer_words(payload), duplicates.answer_words(flipped))
 
     def test_a_deleted_question_is_not_a_match(self):
         self.change_question("demo", 1, deleted_at="2026-01-01T00:00:00+00:00")
@@ -166,5 +166,8 @@ class WithinFileTests(StorageTestCase):
         from unittest import mock
 
         drafts = [draft(BLOB), draft(SETS), draft(KEYS), draft(BLOB + " now"), draft(SETS + " now")]
+        whole = duplicates.within_file(drafts)
         with mock.patch.object(duplicates, "ROWS", 2):
-            self.assertEqual(sorted(duplicates.within_file(drafts)), [3, 4])
+            blocks = duplicates.within_file(drafts)
+        self.assertEqual({position: twin[0] for position, twin in blocks.items()}, {3: 0, 4: 1})
+        self.assertEqual(blocks, whole)

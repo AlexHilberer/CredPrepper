@@ -29,7 +29,7 @@ def grouped(rows, person, when):
         if last and last["person"] == person(row) and last["exam"] == row["exam"] and stamp - last["stamp"] <= GROUP_GAP:
             last["stamp"], last["count"] = stamp, last["count"] + 1
         else:
-            groups.append({"person": person(row), "exam": row["exam"], "stamp": stamp, "count": 1})
+            groups.append({"person": person(row), "exam": row["exam"], "first": stamp, "stamp": stamp, "count": 1})
     return groups
 
 
@@ -52,7 +52,7 @@ class Feed:
     def questions_added(self):
         rows = [row for row in questions.scan(where="created_by ne ''") if row["exam"] in self.exams]
         for group in grouped(rows, lambda row: row["created_by"], lambda row: row["created_at"]):
-            self.add("added", group["stamp"].isoformat(), group["person"], group["exam"], f"{self.name(group['person'])} added {plural(group['count'], 'question')} to {self.code(group['exam'])}", f"/review?kind=unverified&exam={group['exam']}", f"{group['person']}:{group['exam']}:{group['stamp'].isoformat()}")
+            self.add("added", group["stamp"].isoformat(), group["person"], group["exam"], f"{self.name(group['person'])} added {plural(group['count'], 'question')} to {self.code(group['exam'])}", f"/review?kind=unverified&exam={group['exam']}", f"{group['person']}:{group['exam']}:{group['first'].isoformat()}")
 
     def questions_verified(self):
         for row in questions.scan(where="verified_at ne ''"):
@@ -66,9 +66,6 @@ class Feed:
                 continue
             target = self.code(job.exam) if job.exam else (job.new_exam.get("code") or "a new exam")
             self.add("import", job.created_at, job.user, job.exam, f"{self.name(job.user)} uploaded {job.filename or 'a file'} for {target}", f"/import/{job.id}", f"{job.id}:uploaded")
-            added = job.counts.get("added", 0) if isinstance(job.counts, dict) else 0
-            if added:
-                self.add("import", job.updated_at, job.user, job.exam, f"{self.name(job.user)} added {plural(added, 'question')} to {target} from {job.filename or 'an import'}", f"/review?kind=unverified&exam={job.exam}", f"{job.id}:added")
 
     def flagged(self):
         for flag in flags.query("PartitionKey ne ''", {}):
@@ -78,7 +75,7 @@ class Feed:
     def pdfs(self):
         built = [{"exam": record.exam, "generated_at": record.generated_at} for record in exports.all_exports().values() if record.generated_at and record.exam in self.exams]
         for group in grouped(built, lambda row: "", lambda row: row["generated_at"]):
-            self.add("pdfs", group["stamp"].isoformat(), "", group["exam"], f"{plural(group['count'], 'PDF')} of {self.code(group['exam'])} built", "/admin?tab=pdfs", f"{group['exam']}:{group['stamp'].isoformat()}")
+            self.add("pdfs", group["stamp"].isoformat(), "", group["exam"], f"{plural(group['count'], 'PDF')} of {self.code(group['exam'])} built", "/admin?tab=pdfs", f"{group['exam']}:{group['first'].isoformat()}")
 
 
 class ActivityLog(APIView):

@@ -29,7 +29,7 @@ export default function AreasManager({ onChanged }) {
           {matches.map(item => <option key={item.slug} value={item.slug}>{item.code} · {item.title}</option>)}
         </select>
       </div>
-      <p className="hint">Rename, add, reorder or remove the areas of an exam. Questions without an area are listed under Review, where they can be fixed one by one.</p>
+      <p className="hint">Rename, add, reorder or remove the areas of an exam. Questions without an area are listed under Exam maintenance, where they can be fixed one by one.</p>
       <Status fetch={exams} />
       {exam && <AreaEditor key={exam} exam={exam} onChanged={onChanged} onDirtyChange={setIsDirty} />}
       {pendingExam !== null && (
