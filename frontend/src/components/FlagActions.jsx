@@ -11,7 +11,7 @@ export default function FlagActions({ question, myFlags = [], onFlag, onRetireCh
   const [isRetiring, setIsRetiring] = useState(false);
   const open = myFlags.filter(flag => flag.status === 'open');
   const reactivate = useAction({ label: 'Reactivating the question', success: 'Question reactivated.' }, async () => {
-    await api.retireQuestion(question.id, false, '');
+    await api.retireQuestion(question.id, false, '', question.version);
     onRetireChange(question);
   });
 

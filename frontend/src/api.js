@@ -8,7 +8,10 @@ function csrfToken() {
   return document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='))?.split('=')[1] ?? '';
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+/** The header that says which version of a question the person saw, so a save of a newer one is refused. */
+const seen = version => (version ? { 'If-Match': version } : {});
+
+async function request(path, { method = 'GET', body, headers: extraHeaders = {} } = {}) {
   const isCached = method === 'GET' && isCacheable(path);
   const cached = isCached ? cache.get(path) : undefined;
   if (cached !== undefined) return cached;
@@ -16,7 +19,7 @@ async function request(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData;
   const isBinary = body instanceof Blob;
   const contentType = isForm ? {} : { 'Content-Type': isBinary ? 'application/octet-stream' : 'application/json' };
-  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...contentType };
+  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...contentType, ...extraHeaders };
   const isWrite = invalidates(path, method);
   let response;
   try {
@@ -56,10 +59,10 @@ export const api = {
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),
   question: id => request(`/api/questions/${id}/`),
-  updateQuestion: (id, body) => request(`/api/questions/${id}/`, { method: 'PATCH', body }),
-  deleteQuestion: id => request(`/api/questions/${id}/`, { method: 'DELETE' }),
-  acceptProblem: (questionId, problem, accepted) => request(`/api/questions/${questionId}/accept/`, { method: 'POST', body: { problem, accepted } }),
-  verifyQuestion: id => request(`/api/questions/${id}/verify/`, { method: 'POST' }),
+  updateQuestion: (id, body, version) => request(`/api/questions/${id}/`, { method: 'PATCH', body, headers: seen(version) }),
+  deleteQuestion: (id, version) => request(`/api/questions/${id}/`, { method: 'DELETE', headers: seen(version) }),
+  acceptProblem: (questionId, problem, accepted, version) => request(`/api/questions/${questionId}/accept/`, { method: 'POST', body: { problem, accepted }, headers: seen(version) }),
+  verifyQuestion: (id, version) => request(`/api/questions/${id}/verify/`, { method: 'POST', headers: seen(version) }),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
   review: ({ kind, exam, problem, state, page }) => request(`/api/review/?${new URLSearchParams({ kind, page, page_size: 10, ...(exam ? { exam } : {}), ...(problem ? { problem } : {}), ...(state ? { state } : {}) })}`),
@@ -104,7 +107,7 @@ export const api = {
   withdrawFlag: (exam, id) => request(`/api/flags/${exam}/${id}/`, { method: 'DELETE' }),
   resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
   reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${exam ? `?exam=${exam}` : ''}`),
-  retireQuestion: (id, retired, reason = '') => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason } }),
+  retireQuestion: (id, retired, reason = '', version) => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason }, headers: seen(version) }),
   imports: () => request('/api/imports/'),
   importJob: id => request(`/api/imports/${id}/`),
   createImport: (filename, size) => request('/api/imports/', { method: 'POST', body: { filename, size } }),

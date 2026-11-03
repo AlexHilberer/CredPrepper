@@ -49,7 +49,7 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
   }
 
   async function handleDelete() {
-    await api.deleteQuestion(question.id);
+    await api.deleteQuestion(question.id, question.version);
     onDeleted(question);
   }
 

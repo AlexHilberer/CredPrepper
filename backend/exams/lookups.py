@@ -21,12 +21,15 @@ def parse_id(question_id):
     return exam_slug, number
 
 
-def load_question(question_id):
+def load_question(question_id, request=None):
+    """(question, exam); with `request`, an `If-Match` header says which version the person saw, and a save of a newer one is refused."""
     exam_slug, number = parse_id(question_id)
     question = questions.get_question(exam_slug, number)
     exam = catalog.get_exam(exam_slug)
     if question is None or exam is None or question.deleted_at:
         raise NotFound("Question not found.")
+    if request is not None and request.headers.get("If-Match"):
+        question.version = request.headers["If-Match"]
     return question, exam
 
 

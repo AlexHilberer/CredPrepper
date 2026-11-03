@@ -52,7 +52,7 @@ export default function ExamMaintenance() {
   };
   const problemActions = useProblemActions(text => changed(text));
   const verify = useAction({ label: 'Verifying the question', success: 'Question verified.' }, async question => {
-    await api.verifyQuestion(question.id);
+    await api.verifyQuestion(question.id, question.version);
     changed(`Question #${question.number} of ${question.exam_code} verified.`, { updatesCounts: true });
   });
 

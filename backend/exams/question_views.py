@@ -78,7 +78,7 @@ class QuestionDetail(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), Permissions(request.user)))
 
     def patch(self, request, pk):
-        question, exam = load_question(pk)
+        question, exam = load_question(pk, request)
         permissions = Permissions(request.user)
         if not permissions.can_edit_question(question):
             raise PermissionDenied("You can edit your own unverified questions, or any question of an exam you maintain.")
@@ -87,7 +87,7 @@ class QuestionDetail(APIView):
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 
     def delete(self, request, pk):
-        question, exam = load_question(pk)
+        question, exam = load_question(pk, request)
         require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can delete questions.")
         question.deleted_at, question.deleted_by = now_iso(), request.user.username
         questions.save_question(question)
@@ -97,7 +97,7 @@ class QuestionDetail(APIView):
 
 class QuestionVerify(APIView):
     def post(self, request, pk):
-        question, exam = load_question(pk)
+        question, exam = load_question(pk, request)
         permissions = Permissions(request.user)
         require_maintainer(permissions, exam.slug, "Only maintainers of this exam can verify questions.")
         verify_question(question, request.user)
@@ -108,7 +108,7 @@ class QuestionAccept(APIView):
     """Maintainers accept (or reopen) a problem, e.g. a reveal-only answer that stays as it is, without touching review status or PDFs."""
 
     def post(self, request, pk):
-        question, exam = load_question(pk)
+        question, exam = load_question(pk, request)
         permissions = Permissions(request.user)
         require_maintainer(permissions, exam.slug, "Only maintainers of this exam can accept problems.")
         data = body(request)
@@ -128,7 +128,7 @@ class QuestionAccept(APIView):
 class QuestionRetire(APIView):
 
     def post(self, request, pk):
-        question, exam = load_question(pk)
+        question, exam = load_question(pk, request)
         require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can retire questions.")
         data = body(request)
         retired, reason = data.get("retired"), data.get("reason", "")

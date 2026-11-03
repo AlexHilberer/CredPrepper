@@ -66,7 +66,7 @@ def question_data(question, exam, panels_by_id, permissions):
     can_maintain = permissions.can_maintain(exam.slug)
     sees_people = can_maintain or bool(question.created_by) and question.created_by == permissions.user.username
     return {
-        "id": question.id, "number": question.number, "type": question.type, "status": question.status,
+        "id": question.id, "version": getattr(question, "version", ""), "number": question.number, "type": question.type, "status": question.status,
         "area": area["name"] if area else None, "area_id": area["id"] if area else None,
         "stem": question.stem, "explanation": question.explanation, "answer_text": question.answer_text,
         "retired": question.retired, "retired_reason": question.retired_reason or None,

@@ -10,7 +10,7 @@ export default function useProblemActions(onChanged) {
     onChanged(areaNotice(question));
   });
   const accept = (question, problemId, isAccepted) => run(async () => {
-    await api.acceptProblem(question.id, problemId, isAccepted);
+    await api.acceptProblem(question.id, problemId, isAccepted, question.version);
     onChanged(acceptNotice(question, problemId, isAccepted));
   });
   return { setArea, accept, error, isBusy };

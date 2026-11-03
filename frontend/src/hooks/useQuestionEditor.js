@@ -70,8 +70,8 @@ export default function useQuestionEditor() {
         navigate(landingUrl, { state: { notice: `Question #${question.number} submitted. It stays unverified until a maintainer reviews it.` } });
         return;
       }
-      const question = await api.updateQuestion(questionId, draftToSubmission(draft));
-      if (andVerify) await api.verifyQuestion(questionId);
+      const question = await api.updateQuestion(questionId, draftToSubmission(draft), existing.data?.version);
+      if (andVerify) await api.verifyQuestion(questionId, question.version);
       const outcome = andVerify ? 'saved and verified' : 'saved; it is back in review';
       setIsSaved(true);
       navigate(returnUrl, { state: { notice: `Question #${question.number} ${outcome}.` } });

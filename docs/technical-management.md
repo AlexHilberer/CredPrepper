@@ -326,6 +326,8 @@ A question list therefore scans one exam's partition (a few hundred light rows) 
 
 Rows several people or workers can change (users, progress, flags, import jobs and items) are changed with `concurrency.modify`: read the row with its ETag, apply the change, write only if the ETag is unchanged, retry up to 5 times, else answer 503. This is also what makes the import status changes safe against a double click: a job cannot be started, committed or claimed twice.
 
+**Questions** use the same stamp for a different reason: two people editing one question. Every question the API sends carries a `version` (its row's ETag); the page sends it back as `If-Match` when saving, verifying, retiring or deleting, and a save of a question that someone else saved in the meantime is refused with a 409 and the message to reload. The edit form keeps the person's text so nothing they typed is lost.
+
 ```mermaid
 sequenceDiagram
     participant A as Writer A
@@ -891,7 +893,7 @@ The banner area sits under the app bar above dialogs; a failure is announced at 
 
 ### 14.4 Theme and analytics
 
-- **Theme.** *Auto* (default) follows the browser or system (`prefers-color-scheme`) including live changes; *Dark* and *Light* are remembered choices. A tiny inline script sets the theme before the first paint, so there is no flash.
+- **Theme.** *Auto* (default, set in Settings → Appearance) follows the browser or system (`prefers-color-scheme`) including live changes; the Dark and Light buttons in the app bar are remembered choices and show which theme is applied. A tiny inline script sets the theme before the first paint, so there is no flash.
 - **Analytics.** Application Insights, loaded lazily and only when a connection string was built in. No cookies, no storage, no user or session ids, query strings removed; event properties are limited to numbers and short strings (`analytics.safeProperties`). Events: page views, errors, `exam_started`, `import_started`, `import_uploaded`, `import_committed`.
 - **Icons.** Action buttons (edit, flag, retire, verify, delete, add, discard, restore, view, rebuild) carry a small inline SVG line icon from `components/Icon.jsx`; there is no icon library, and the icons are hidden from screen readers because the text already says what the button does.
 - **Styling.** Plain CSS with tokens in `styles/base.css`; the light theme is its own file (`styles/light.css`). Dark is "terminal" (graphite, amber, IBM Plex), light is "modern" (Inter, indigo).

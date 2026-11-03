@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choiceFrom, resolveTheme } from './theme.js';
+import { choiceFrom, readChoice, resolveTheme, writeChoice } from './theme.js';
 
 describe('theme', () => {
   it('reads a saved choice and falls back to auto for anything else', () => {
@@ -13,5 +13,24 @@ describe('theme', () => {
     expect(resolveTheme('auto', false)).toBe('dark');
     expect(resolveTheme('dark', true)).toBe('dark');
     expect(resolveTheme('light', false)).toBe('light');
+  });
+});
+
+describe('saved choice', () => {
+  const store = () => { const data = new Map(); return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key), data }; };
+
+  it('remembers dark and light and forgets the choice for auto', () => {
+    const storage = store();
+    expect(readChoice(storage)).toBe('auto');
+    writeChoice(storage, 'light');
+    expect(readChoice(storage)).toBe('light');
+    writeChoice(storage, 'auto');
+    expect(storage.data.has('theme')).toBe(false);
+  });
+
+  it('survives a storage that throws', () => {
+    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } };
+    expect(readChoice(blocked)).toBe('auto');
+    expect(() => writeChoice(blocked, 'dark')).not.toThrow();
   });
 });

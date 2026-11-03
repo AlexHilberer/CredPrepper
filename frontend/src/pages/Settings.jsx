@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import useAction from '../hooks/useAction.js';
 import { PAGE_SIZES } from '../pagination.js';
+import Segmented from '../components/Segmented.jsx';
 import Switch from '../components/Switch.jsx';
+import useTheme from '../hooks/useTheme.js';
 import PageTitle from '../components/PageTitle.jsx';
 
 
 export default function Settings() {
   const { user, authMode, savePreferences } = useAuth();
   const preferences = user.preferences;
+  const { choice: themeChoice, select: selectTheme } = useTheme();
   const [isSaved, setIsSaved] = useState(false);
   const saving = useAction({ label: 'Saving the settings', success: 'Settings saved.' }, savePreferences);
 
@@ -28,6 +31,11 @@ export default function Settings() {
         <span className="settings-status" role="status">{saving.isBusy ? 'Saving…' : saving.error ? saving.error.message : isSaved ? 'Saved' : ''}</span>
       </div>
       <div className="settings-grid">
+        <section className="exam-panel settings-card">
+          <h2 className="panel-title">Appearance</h2>
+          <p className="setting-hint">Auto follows the light or dark setting of your browser or system. The Dark and Light buttons at the top of every page set it to one of them.</p>
+          <Segmented label="Color theme" options={[['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']]} value={themeChoice} onChange={selectTheme} />
+        </section>
         <section className="exam-panel settings-card">
           <h2 className="panel-title">Practice defaults</h2>
           <p className="setting-hint">Used when you open an exam. You can still change them per session.</p>

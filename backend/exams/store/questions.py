@@ -1,7 +1,8 @@
 import json
 import re
 
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
+from azure.core import MatchConditions
+from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 
 from .clients import table
 from .documents import decode, encode
@@ -19,6 +20,10 @@ class QuestionNumberTaken(Exception):
     pass
 
 
+class QuestionChanged(Exception):
+    """The question was saved by someone else after this copy was read."""
+
+
 def row_key(number):
     return f"{number:06d}"
 
@@ -30,13 +35,23 @@ def entity_of(question):
 
 def create_question(question):
     try:
-        table(QUESTIONS).create_entity(entity_of(question))
+        result = table(QUESTIONS).create_entity(entity_of(question))
     except ResourceExistsError as error:
         raise QuestionNumberTaken(f"{question.exam} already has question {question.number}") from error
+    question.version = result["etag"]
 
 
 def save_question(question):
-    table(QUESTIONS).upsert_entity(entity_of(question), mode="replace")
+    """Write the question; one that was read from the table (it has a `version`) is only written if nobody saved it since, else QuestionChanged."""
+    version = getattr(question, "version", "")
+    if version:
+        try:
+            result = table(QUESTIONS).update_entity(entity_of(question), mode="replace", etag=version, match_condition=MatchConditions.IfNotModified)
+        except ResourceModifiedError as error:
+            raise QuestionChanged(f"{question.exam}.{question.number} was changed by someone else") from error
+    else:
+        result = table(QUESTIONS).upsert_entity(entity_of(question), mode="replace")
+    question.version = result["etag"]
 
 
 def save_questions(questions):
@@ -95,15 +110,19 @@ def fetch(refs):
             terms.append(f"( PartitionKey eq @e{index} and RowKey eq @r{index} )")
         for entity in table(QUESTIONS).query_entities(" or ".join(terms), parameters=parameters):
             question = Question.from_dict(decode(entity))
+            question.version = entity.metadata["etag"]
             found[(question.exam, question.number)] = question
     return found
 
 
 def get_question(exam_slug, number):
     try:
-        return Question.from_dict(decode(table(QUESTIONS).get_entity(exam_slug, row_key(number))))
+        entity = table(QUESTIONS).get_entity(exam_slug, row_key(number))
     except ResourceNotFoundError:
         return None
+    question = Question.from_dict(decode(entity))
+    question.version = entity.metadata["etag"]
+    return question
 
 
 def next_number(exam_slug):

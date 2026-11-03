@@ -7,3 +7,24 @@ export const choiceFrom = value => (THEME_CHOICES.includes(value) ? value : 'aut
 export const resolveTheme = (choice, prefersLight) => (choice === 'light' || (choice === 'auto' && prefersLight) ? 'light' : 'dark');
 
 export const LIGHT_QUERY = '(prefers-color-scheme: light)';
+
+export const THEME_EVENT = 'theme:change';
+
+/** The saved choice from `storage` (auto when nothing valid is saved or the storage is blocked). */
+export function readChoice(storage) {
+  try {
+    return choiceFrom(storage.getItem('theme'));
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Saves a choice; auto removes it. A blocked storage only means the choice is not remembered. */
+export function writeChoice(storage, choice) {
+  try {
+    if (choice === 'auto') storage.removeItem('theme');
+    else storage.setItem('theme', choice);
+  } catch {
+    // the choice still applies for this visit
+  }
+}
