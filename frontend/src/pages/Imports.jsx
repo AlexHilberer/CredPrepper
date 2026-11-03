@@ -8,16 +8,32 @@ import { formatDateTime } from '../format.js';
 import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
 import { STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
+import { uploadPieces } from '../uploadPieces.js';
 
-const ACCEPT = '.json,.zip,application/json,application/zip';
+const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
+const isPdf = file => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
 export default function Imports() {
   const navigate = useNavigate();
   const jobs = useFetch(api.imports, []);
   const [isDragging, setIsDragging] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [progress, setProgress] = useState(0);
   const upload = useAction(async file => {
-    const job = await api.uploadImport(file);
+    setProgress(0);
+    if (!isPdf(file)) {
+      const job = await api.uploadImport(file);
+      navigate(`/import/${job.id}`);
+      return;
+    }
+    const job = await api.createPdfImport(file.name, file.size);
+    try {
+      const pieces = await uploadPieces(file, { pieceSize: job.piece_size, send: (index, piece) => api.sendImportPiece(job.id, index, piece), onProgress: setProgress });
+      await api.completeImport(job.id, pieces);
+    } catch (error) {
+      await api.deleteImport(job.id).catch(() => {});
+      throw error;
+    }
     navigate(`/import/${job.id}`);
   });
   const take = files => files[0] && upload.run(files[0]);
@@ -25,7 +41,7 @@ export default function Imports() {
   return (
     <>
       <h1>Import questions</h1>
-      <p className="editor-intro">Upload a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked, compared with the exam's existing questions and reviewed by you before it is added as unverified.</p>
+      <p className="editor-intro">Upload a PDF dump, a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked, compared with the exam's existing questions and reviewed by you before it is added as unverified.</p>
       <label
         className={`dropzone ${isDragging ? 'is-dragging' : ''}`}
         onDragOver={event => { event.preventDefault(); setIsDragging(true); }}
@@ -33,9 +49,10 @@ export default function Imports() {
         onDrop={event => { event.preventDefault(); setIsDragging(false); take(event.dataTransfer.files); }}
       >
         <input type="file" accept={ACCEPT} disabled={upload.isBusy} onChange={event => { take(event.target.files); event.target.value = ''; }} />
-        <strong>{upload.isBusy ? 'Uploading…' : 'Drop a file here or choose one'}</strong>
-        <span className="hint">JSON or ZIP, up to 25 MB, at most 2,000 questions</span>
+        <strong>{upload.isBusy ? `Uploading… ${Math.round(progress * 100)}%` : 'Drop a file here or choose one'}</strong>
+        <span className="hint">PDF up to 600 MB, JSON or ZIP up to 25 MB (2,000 questions)</span>
       </label>
+      {upload.isBusy && <progress className="upload-progress" max="1" value={progress} aria-label="Upload progress" />}
       <ErrorNote error={upload.error} />
       <h2>My imports</h2>
       <Status fetch={jobs} />

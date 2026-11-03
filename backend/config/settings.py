@@ -85,3 +85,6 @@ FOUNDRY_VERIFY_DEPLOYMENT = os.environ.get("FOUNDRY_VERIFY_DEPLOYMENT", "") or F
 FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", "300000"))
 SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", "0.85"))
 SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", "0.93"))
+
+# Pieces of a large upload arrive as raw request bodies of up to 8 MB.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 9 * 1024 * 1024

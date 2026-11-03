@@ -2,6 +2,7 @@ import { matchBand, matchLabel } from './similarity.js';
 
 export const STATUS_LABELS = {
   created: 'Uploading',
+  uploading: 'Uploading',
   uploaded: 'Choose the exam',
   processing: 'Processing',
   review: 'Ready to review',

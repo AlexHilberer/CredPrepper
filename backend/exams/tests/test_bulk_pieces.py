@@ -1,0 +1,54 @@
+from unittest import mock
+
+from django.test import override_settings
+
+from ..bulk_import import upload_views
+from ..store import files
+from .support import StorageTestCase
+
+
+def put(client, url, data):
+    return client.put(url, data, content_type="application/octet-stream")
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class PieceUploadTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ann, self.bob = self.make_user("ann"), self.make_user("bob")
+        self.login(self.ann)
+
+    def create(self, size=20):
+        response = self.client.post("/api/imports/", {"filename": "dump.pdf", "size": size}, content_type="application/json")
+        return response, response.json().get("id")
+
+    def test_pieces_become_one_pdf_that_waits_for_its_details(self):
+        response, job_id = self.create()
+        self.assertEqual((response.status_code, response.json()["status"], response.json()["kind"]), (201, "uploading", "pdf"))
+        self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/1/", b"second").status_code, 204)
+        self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7 first ").status_code, 204)
+        done = self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 2}, content_type="application/json")
+        self.assertEqual((done.status_code, done.json()["status"]), (200, "uploaded"))
+        self.assertEqual(files.get("imports", f"{job_id}/source"), b"%PDF-1.7 first second")
+
+    def test_a_missing_piece_or_a_file_that_is_no_pdf_is_refused(self):
+        _, job_id = self.create()
+        put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7")
+        self.assertEqual(self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 2}, content_type="application/json").status_code, 400)
+        _, other = self.create()
+        put(self.client, f"/api/imports/{other}/pieces/0/", b"hello world")
+        refused = self.client.post(f"/api/imports/{other}/complete/", {"pieces": 1}, content_type="application/json")
+        self.assertEqual(refused.status_code, 400)
+        self.assertIsNone(files.get("imports", f"{other}/source"))
+
+    def test_bad_input_and_foreign_jobs_are_refused(self):
+        self.assertEqual(self.client.post("/api/imports/", {"filename": "", "size": 5}, content_type="application/json").status_code, 400)
+        self.assertEqual(self.client.post("/api/imports/", {"filename": "a.pdf", "size": "x"}, content_type="application/json").status_code, 400)
+        with mock.patch.object(upload_views, "MAX_PDF_BYTES", 10):
+            self.assertEqual(self.create(11)[0].status_code, 400)
+        _, job_id = self.create()
+        self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/0/", b"").status_code, 400)
+        with mock.patch.object(upload_views, "MAX_PIECE_BYTES", 3):
+            self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/0/", b"toolong").status_code, 400)
+        self.login(self.bob)
+        self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/0/", b"x").status_code, 404)

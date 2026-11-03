@@ -2,7 +2,7 @@ from uuid import uuid4
 
 from django.utils.text import slugify
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.parsers import MultiPartParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -12,6 +12,7 @@ from ..store import catalog, files, imports
 from . import commit as committing
 from .access import job_data, load_job
 from .processing import WAITING
+from .upload_views import create_pdf_job
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 NEW_EXAM_KEYS = ("provider", "code", "title", "level", "official_url")
@@ -24,17 +25,19 @@ def detect_kind(head):
     if head[:1] == b"{":
         return "json"
     if head[:5] == b"%PDF-":
-        raise ValidationError({"file": "PDF import is not available yet; upload a JSON or ZIP file."})
+        raise ValidationError({"file": "Large PDFs are sent in pieces; use the Import page."})
     raise ValidationError({"file": "Upload a JSON file or a ZIP with a JSON file and an images folder."})
 
 
 class ImportList(APIView):
-    parser_classes = [MultiPartParser]
+    parser_classes = [MultiPartParser, JSONParser]
 
     def get(self, request):
         return Response([job_data(job) for job in imports.list_jobs(None if request.user.is_admin else request.user.username)])
 
     def post(self, request):
+        if request.content_type == "application/json":
+            return create_pdf_job(request)
         upload = request.FILES.get("file")
         if upload is None:
             raise ValidationError({"file": "Attach the file to import."})
