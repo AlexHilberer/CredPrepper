@@ -5,6 +5,7 @@ from .. import embeddings
 from ..foundry import is_enabled
 from ..similarity_text import similarity_text, stem_text
 from ..store import embeddings as store, questions
+from . import scenario
 
 MATCHES = 3
 
@@ -37,11 +38,12 @@ def draft_texts(draft):
     return similarity_text(draft["type"], draft["stem"], draft.get("answer_text") or "", draft.get("payload") or {}), stem, tail_of(draft["stem"])
 
 
-def closest(exam_slug, drafts, k=MATCHES):
-    """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off. Raises EmbeddingUnavailable when Foundry fails."""
+def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
+    """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off. `case_studies` are the texts of the known case studies, whose background is left out of the comparison. Raises EmbeddingUnavailable when Foundry fails."""
     if not is_enabled():
         return None
-    texts = [draft_texts(draft) for draft in drafts]
+    stems = scenario.comparison_stems([draft.get("stem") or "" for draft in drafts], case_studies)
+    texts = [draft_texts({**draft, "stem": stem}) for draft, stem in zip(drafts, stems)]
     results = [[] for _ in drafts]
     todo = [index for index, parts in enumerate(texts) if parts]
     shown = {row["number"] for row in questions.scan(exam_slug, retired="show")}

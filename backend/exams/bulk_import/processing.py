@@ -7,7 +7,7 @@ from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from ..foundry import EmbeddingUnavailable
-from ..store import catalog, files, imports
+from ..store import catalog, files, imports, panels as panel_store
 from ..uploads import CONTENT_TYPES
 from . import archive, duplicates, images, json_format
 
@@ -117,8 +117,10 @@ def find_matches(job, candidates):
     if not job.exam:
         return None
     valid = [candidate for candidate in candidates if not candidate.errors]
+    exam_panels = [panel.markdown or panel.html for panel in panel_store.list_panels(job.exam)]
+    own_panels = [(candidate.data.get("new_panel") or {}).get("markdown", "") for candidate in candidates]
     try:
-        found = duplicates.closest(job.exam, [candidate.data for candidate in valid])
+        found = duplicates.closest(job.exam, [candidate.data for candidate in valid], case_studies=exam_panels + own_panels)
     except EmbeddingUnavailable as error:
         logger.warning("Duplicate check of import %s failed: %r", job.id, error)
         return None
