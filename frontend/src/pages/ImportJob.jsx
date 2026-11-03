@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../api.js';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import ImportDetails from '../components/import/ImportDetails.jsx';
+import ImportReview from '../components/import/ImportReview.jsx';
+import Status from '../components/Status.jsx';
+import useFetch from '../hooks/useFetch.js';
+import { isRunning, progressText, STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
+
+const POLL_MS = 3000;
+
+export default function ImportJob() {
+  const { jobId } = useParams();
+  const navigate = useNavigate();
+  const job = useFetch(() => api.importJob(jobId), [jobId]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const data = job.data;
+
+  useEffect(() => {
+    if (!data || !isRunning(data)) return undefined;
+    const timer = setTimeout(job.reload, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [data, job.reload]);
+
+  return (
+    <>
+      <p className="breadcrumbs"><Link to="/import">Imports</Link></p>
+      <h1>{data?.filename || 'Import'}</h1>
+      <Status fetch={job} />
+      {data && (
+        <>
+          <p className="hint">
+            <span className={`chip chip-${STATUS_TONES[data.status] ?? 'neutral'}`}>{STATUS_LABELS[data.status] ?? data.status}</span>
+            {data.exam ? ` Exam ${data.exam}` : (data.new_exam?.code ? ` New exam ${data.new_exam.code}` : '')}
+            {data.user ? ` · ${data.user}` : ''}
+          </p>
+          {data.status === 'uploaded' && <ImportDetails job={data} onStarted={job.reload} />}
+          {isRunning(data) && (
+            <div className="card import-progress" role="status">
+              <div className="spinner" aria-hidden="true" />
+              <p><strong>{progressText(data)}</strong></p>
+              <p className="hint">You can leave this page. The import carries on and stays in your list of imports.</p>
+            </div>
+          )}
+          {data.status === 'failed' && <p className="message message-error" role="alert">{data.error || 'The import failed.'}</p>}
+          {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} />}
+          <div className="form-actions">
+            <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}>Delete this import</button>
+          </div>
+        </>
+      )}
+      {isDeleting && (
+        <ConfirmDialog
+          title="Delete this import?"
+          message="The file and the unreviewed questions are removed. Questions already added to an exam stay."
+          onConfirm={async () => { await api.deleteImport(jobId); navigate('/import'); }}
+          onClose={() => setIsDeleting(false)}
+        />
+      )}
+    </>
+  );
+}

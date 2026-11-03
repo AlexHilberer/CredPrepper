@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { candidateQuestion, issueChips } from '../../importStatus.js';
+import { MatchCard } from '../editor/SimilarPanel.jsx';
+import QuestionCard from '../QuestionCard.jsx';
+import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+
+const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
+
+/** One question of an import: what it says, what to watch out for, its closest existing questions, and the decision. */
+export default function CandidateCard({ item, thresholds, isBusy, onDecide }) {
+  const [viewed, setViewed] = useState(null);
+  const chips = issueChips(item, thresholds);
+  const [decisionText, decisionTone] = DECISION_CHIPS[item.decision] ?? [];
+  const hasStrongMatch = item.matches.some(match => match.score >= thresholds.threshold);
+  const hasErrors = Object.keys(item.errors).length > 0;
+
+  return (
+    <article className={`import-item is-${item.decision}`} aria-label={`Question ${item.index + 1}`}>
+      <div className="import-item-bar">
+        <span className="chip">#{item.index + 1}</span>
+        {decisionText && <span className={`chip chip-${decisionTone}`}>{decisionText}{item.decision === 'added' && item.number ? ` as #${item.number}` : ''}</span>}
+        {chips.map(chip => <span key={`${chip.tone}-${chip.text}`} className={`chip chip-${chip.tone}`}>{chip.text}</span>)}
+        <span className="import-item-actions">
+          {item.decision === 'pending' && (
+            <>
+              <button type="button" className="button button-primary" disabled={isBusy || hasErrors} title={hasErrors ? 'Fix the problems first' : undefined} onClick={() => onDecide(item, 'accepted')}>Add</button>
+              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'discarded')}>Discard</button>
+            </>
+          )}
+          {(item.decision === 'accepted' || item.decision === 'discarded') && (
+            <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'pending')}>{item.decision === 'accepted' ? 'Undo' : 'Restore'}</button>
+          )}
+        </span>
+      </div>
+      <QuestionCard question={candidateQuestion(item)} isRevealedByDefault />
+      {item.matches.length > 0 && (
+        <details className="import-matches" open={hasStrongMatch}>
+          <summary>Closest existing questions ({item.matches.length})</summary>
+          <ul className="similar-list">
+            {item.matches.map(match => <MatchCard key={match.question.id} match={match} thresholds={thresholds} onView={setViewed} />)}
+          </ul>
+        </details>
+      )}
+      {viewed && <QuestionPreviewDialog question={viewed.question} title={`Question #${viewed.question.number}`} onClose={() => setViewed(null)} />}
+    </article>
+  );
+}

@@ -6,6 +6,8 @@ import UserMenu from './components/UserMenu.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import Admin from './pages/admin/Admin.jsx';
 import Home from './pages/Home.jsx';
+import ImportJob from './pages/ImportJob.jsx';
+import Imports from './pages/Imports.jsx';
 import ExamList from './pages/ExamList.jsx';
 import ExamLanding from './pages/ExamLanding.jsx';
 import ExamMode from './pages/ExamMode.jsx';
@@ -40,6 +42,8 @@ export default function App() {
               <Route path="/:providerSlug/:examSlug/exam" element={<ExamMode />} />
               <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
               <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
+              <Route path="/import" element={<Imports />} />
+              <Route path="/import/:jobId" element={<ImportJob />} />
               <Route path="/review" element={<Review />} />
               <Route path="/flags" element={<MyFlags />} />
               <Route path="/settings" element={<Settings />} />

@@ -104,4 +104,17 @@ export const api = {
   resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
   reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${exam ? `?exam=${exam}` : ''}`),
   retireQuestion: (id, retired, reason = '') => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason } }),
+  imports: () => request('/api/imports/'),
+  importJob: id => request(`/api/imports/${id}/`),
+  uploadImport: file => {
+    const form = new FormData();
+    form.append('file', file);
+    return request('/api/imports/', { method: 'POST', body: form });
+  },
+  startImport: (id, body) => request(`/api/imports/${id}/start/`, { method: 'POST', body }),
+  importItems: (id, { filter, page, pageSize = 10 }) => request(`/api/imports/${id}/items/?${new URLSearchParams({ filter, page, page_size: pageSize })}`),
+  decideImportItem: (id, index, decision) => request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
+  bulkImport: (id, action) => request(`/api/imports/${id}/bulk/`, { method: 'POST', body: { action } }),
+  commitImport: id => request(`/api/imports/${id}/commit/`, { method: 'POST' }),
+  deleteImport: id => request(`/api/imports/${id}/`, { method: 'DELETE' }),
 };

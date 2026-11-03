@@ -1,0 +1,91 @@
+import { matchBand, matchLabel } from './similarity.js';
+
+export const STATUS_LABELS = {
+  created: 'Uploading',
+  uploaded: 'Choose the exam',
+  processing: 'Processing',
+  review: 'Ready to review',
+  committing: 'Adding questions',
+  done: 'Done',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
+
+export const STATUS_TONES = { done: 'success', failed: 'danger', review: 'primary', uploaded: 'warning' };
+
+export const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'attention', label: 'Needs attention' },
+  { id: 'duplicate', label: 'Possible duplicates' },
+  { id: 'clean', label: 'Clean' },
+  { id: 'accepted', label: 'To add' },
+  { id: 'discarded', label: 'Discarded' },
+  { id: 'added', label: 'Added' },
+];
+
+export const isRunning = job => job.status === 'processing' || job.status === 'committing';
+
+/** Counts per filter from the job's summary (categories count only undecided candidates). */
+export function filterCounts(counts = {}) {
+  return Object.fromEntries(FILTERS.map(({ id }) => [id, id === 'all' ? (counts.total ?? 0) : (counts[id] ?? 0)]));
+}
+
+const FIELD_LABELS = { stem: 'Question text', area_id: 'Area', type: 'Type', explanation: 'Explanation', answer_text: 'Answer', panel: 'Case study or scenario', images: 'Images', commit: 'Adding' };
+
+const PART_LABELS = { answers: 'Correct answers', choices: 'Choice', blanks: 'Dropdown', slots: 'Drop target', statements: 'Statement', items: 'Item', template: 'Template', templateMode: 'Template mode', columns: 'Columns' };
+
+/** `payload.blanks.2.options` reads "Dropdown 3 options"; numbers are shown from 1. */
+function fieldLabel(path) {
+  const [head, ...rest] = path.split('.');
+  if (head !== 'payload') return FIELD_LABELS[head] ?? head;
+  return rest.map(part => (/^\d+$/.test(part) ? String(Number(part) + 1) : (PART_LABELS[part] ?? part))).join(' ') || 'Answers';
+}
+
+/** Short labelled chips for what a reviewer should look at: problems, duplicates, notes. */
+export function issueChips(item, thresholds) {
+  const chips = Object.entries(item.errors).map(([path, message]) => ({ text: `${fieldLabel(path)}: ${message}`, tone: 'danger' }));
+  const top = item.matches[0];
+  if (top && top.score >= thresholds.threshold) chips.push({ text: matchLabel(top.score, thresholds), tone: matchBand(top.score, thresholds) === 'strong' ? 'danger' : 'warning' });
+  if (item.retired) chips.push({ text: 'Marked retired in the file', tone: 'warning' });
+  if (item.edited) chips.push({ text: 'Edited', tone: 'neutral' });
+  return [...chips, ...item.issues.map(text => ({ text, tone: 'warning' }))];
+}
+
+/** The candidate in the shape QuestionCard renders; nothing on it can be changed from the card. */
+export function candidateQuestion(item) {
+  const { preview } = item;
+  return {
+    id: `import-${item.index}`,
+    number: item.index + 1,
+    type: preview.type,
+    status: 'Unverified',
+    area: preview.area,
+    stem: preview.stem,
+    explanation: preview.explanation,
+    answer_text: preview.answer_text,
+    payload: preview.payload,
+    flags: {},
+    panel: preview.panel ? { id: `import-panel-${item.index}`, kind: preview.panel.kind, title: preview.panel.title ?? '', html: '', markdown: preview.panel.markdown ?? '' } : null,
+    retired: item.retired,
+    can_edit: false,
+    can_delete: false,
+    can_verify: false,
+  };
+}
+
+export const canCommit = counts => (counts?.accepted ?? 0) > 0;
+
+export function commitLabel(counts, examCode) {
+  const number = counts?.accepted ?? 0;
+  return `Add ${number} ${number === 1 ? 'question' : 'questions'}${examCode ? ` to ${examCode}` : ''}`;
+}
+
+/** What the processing step says: the worker's stage, or a plain default per status. */
+export function progressText(job) {
+  if (job.status === 'processing') return job.stage || 'Reading the file';
+  if (job.status === 'committing') return 'Adding the accepted questions';
+  return STATUS_LABELS[job.status] ?? job.status;
+}
+
+/** A new exam is proposed when the job has no exam yet; only admins can approve it. */
+export const needsApproval = job => !job.exam;

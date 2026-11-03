@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -58,7 +59,7 @@ class ImportItems(APIView):
         exam = exam_of(job)
         shown = [items[row["index"]] for row in page if row["index"] in items]
         cards = match_cards(exam, shown, Permissions(request.user))
-        return Response({**envelope, "results": [item_data(job, exam, item, cards) for item in shown]})
+        return Response({**envelope, "thresholds": {"threshold": settings.SIMILARITY_THRESHOLD, "strong_threshold": settings.SIMILARITY_STRONG}, "results": [item_data(job, exam, item, cards) for item in shown]})
 
 
 def load_item(request, job_id, index):
@@ -113,8 +114,6 @@ class ImportBulk(APIView):
     """Accept every undecided clean candidate, or discard every undecided very likely duplicate."""
 
     def post(self, request, job_id):
-        from django.conf import settings
-
         job = load_job(request, job_id)
         action = body(request).get("action")
         if action == "accept_clean":

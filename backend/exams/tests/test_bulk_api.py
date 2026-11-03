@@ -95,6 +95,7 @@ class ImportApiTests(StorageTestCase):
         job_id = self.ready("dp-700")
         listing = self.client.get(f"/api/imports/{job_id}/items/?page_size=5").json()
         self.assertEqual((listing["count"], len(listing["results"])), (15, 5))
+        self.assertEqual(listing["thresholds"], {"threshold": 0.85, "strong_threshold": 0.93})
         first = listing["results"][0]
         self.assertEqual((first["index"], first["preview"]["type"], first["category"], first["decision"]), (0, "multiple_choice", "clean", "pending"))
         self.assertEqual(first["preview"]["payload"]["choices"][0]["label"], "A")

@@ -29,6 +29,9 @@ describe('invalidates', () => {
   it('keeps it for reads and for writes that change nothing it holds', () => {
     expect(invalidates('/api/exams/az-900/', 'GET')).toBe(false);
     expect(invalidates('/api/exams/az-900/progress/', 'PUT')).toBe(false);
+    for (const path of ['/api/imports/', '/api/imports/ab12/start/', '/api/imports/ab12/bulk/', '/api/imports/ab12/items/3/decision/']) expect(invalidates(path, 'POST')).toBe(false);
+    for (const path of ['/api/imports/ab12/commit/']) expect(invalidates(path, 'POST')).toBe(true);
+    expect(invalidates('/api/imports/ab12/', 'DELETE')).toBe(true);
     expect(invalidates('/api/exams/az-900/attempts/', 'POST')).toBe(false);
     expect(invalidates('/api/exams/az-900/exam/', 'POST')).toBe(false);
     expect(invalidates('/api/exams/az-900/exports/', 'POST')).toBe(false);
