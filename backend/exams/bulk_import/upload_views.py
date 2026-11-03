@@ -72,7 +72,7 @@ class ImportComplete(APIView):
         try:
             files.commit_blocks("imports", name, pieces, "application/pdf")
         except ValueError as error:
-            raise ValidationError({"pieces": str(error)})
+            raise ValidationError({"pieces": str(error)}) from error
         try:
             kind = detect_kind(files.read_range("imports", name, 0, 16))
             size = files.size_of("imports", name)

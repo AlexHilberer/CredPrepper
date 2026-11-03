@@ -142,7 +142,8 @@ def run_commit(job_id):
         commit(job.id, user)
     except Exception as error:
         logger.exception("Adding the questions of import %s failed", job_id)
-        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "error", f"Adding the questions failed ({error}); try again."), setattr(stored, "done", 0), setattr(stored, "total", 0)))
+        message = f"Adding the questions failed ({error}); try again."
+        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "error", message), setattr(stored, "done", 0), setattr(stored, "total", 0)))
 
 
 def commit(job_id, user):

@@ -2,7 +2,6 @@
 import os
 import re
 import subprocess
-import tempfile
 
 from config.system_config import setting
 

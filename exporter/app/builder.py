@@ -1,11 +1,10 @@
 import hashlib
 import json
-import random
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .compile import compile_pdf
-from .fetch import BackendError, download_images, fetch_exam, fetch_questions, image_urls
+from .fetch import download_images, fetch_exam, fetch_questions, image_urls
 from .model import build_models, payload_of
 from .render import render_document
 

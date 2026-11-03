@@ -3,7 +3,6 @@ import io
 import json
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
 
 from django.test import SimpleTestCase
 from rest_framework.exceptions import ValidationError

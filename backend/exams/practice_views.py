@@ -45,8 +45,8 @@ class ProgressView(APIView):
         load_exam(slug)
         try:
             size = min(max(int(request.query_params.get("size", DEFAULT_SIZE)), 1), MAX_SIZE)
-        except ValueError:
-            raise ValidationError({"size": "Send a whole number."})
+        except ValueError as error:
+            raise ValidationError({"size": "Send a whole number."}) from error
         rows = questions.scan(slug)
         if request.query_params.get("verified_only") == "1":
             rows = [row for row in rows if row["status"] == STATUS_VERIFIED]
