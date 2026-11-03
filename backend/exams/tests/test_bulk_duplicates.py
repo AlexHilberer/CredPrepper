@@ -52,6 +52,25 @@ class ClosestTests(StorageTestCase):
         self.assertEqual(duplicates.tail_of(stem), "you need to do the first thing what should you do")
         self.assertEqual(duplicates.tail_of(stem + "\n\nNOTE: Each correct selection is worth one point."), "you need to do the first thing what should you do")
 
+    def test_the_same_answers_make_a_match_whatever_the_stem_says(self):
+        options = ["Runtime logs", "Data insights", "Windows event log", "Azure Monitor metrics", "Activity log", "Diagnostic settings"]
+        payload = {"blanks": [{"id": "b1", "label": "To find the error details", "options": options, "answer": "Runtime logs"}, {"id": "b2", "label": "To find the total number", "options": options, "answer": "Data insights"}], "template": "", "templateMode": ""}
+        self.add_question("demo", 4, type="dropdown", stem="You have an eventstream named EventStream1 and a transformation fails. You need to find the following error information.", payload=payload)
+        (matches,) = duplicates.closest("demo", [{"type": "dropdown", "stem": "The total number of errors - What should you use?", "answer_text": "", "payload": payload}])
+        self.assertEqual(matches[0]["number"], 4)
+        self.assertGreaterEqual(matches[0]["score"], 0.99)
+
+    def test_short_answer_lists_such_as_yes_and_no_do_not_make_a_match(self):
+        payload = {"columns": ["Yes", "No"], "statements": [{"text": "A", "answer": "Yes"}, {"text": "B", "answer": "No"}]}
+        self.add_question("demo", 5, type="statements", stem="A statement question about something quite different from the others here", payload=payload)
+        (matches,) = duplicates.closest("demo", [{"type": "statements", "stem": "Another statement question that asks about quite another subject entirely", "answer_text": "", "payload": payload}])
+        self.assertLess(max((m["score"] for m in matches if m["number"] == 5), default=0.0), 0.8)
+
+    def test_answer_words_ignore_the_stem_and_which_answer_is_correct(self):
+        payload = {"choices": [{"label": "A", "text": "one long option text here"}, {"label": "B", "text": "another long option text there"}], "answers": ["A"]}
+        flipped = {**payload, "answers": ["B"]}
+        self.assertEqual(duplicates.answer_words("multiple_choice", payload), duplicates.answer_words("multiple_choice", flipped))
+
     def test_a_deleted_question_is_not_a_match(self):
         self.change_question("demo", 1, deleted_at="2026-01-01T00:00:00+00:00")
         (matches,) = duplicates.closest("demo", [draft(BLOB)])
