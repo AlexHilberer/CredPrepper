@@ -12,7 +12,9 @@ from . import scenario
 MATCHES = 3
 ANSWER_OVERLAP = 0.8  # word overlap of the answer texts from which two questions count as the same
 MIN_ANSWER_WORDS = 8  # short lists such as Yes/No say nothing
-PANEL_OVERLAP = 0.5  # word overlap from which two case studies or scenarios are the same one
+SAME_ANSWERS = 0.9  # the score of two questions that have the same set of correct answers
+MIN_CORRECT = 2  # at least this many correct answers, with at least this many words, for that to mean anything
+MIN_CORRECT_WORDS = 4
 
 
 def matrix_of(stored, dimension, position):
@@ -45,18 +47,35 @@ def answer_words(question_type, payload):
     return boilerplate.words(" ".join(text for text in texts if isinstance(text, str)))
 
 
+def correct_answers(question_type, payload):
+    """The correct answers of a dropdown, matching or ordering question as a set of normalized texts, or None when they say too little."""
+    payload = full_payload(payload if isinstance(payload, dict) else {})
+    if question_type == "dropdown":
+        answers = [blank.get("answer") for blank in payload["blanks"]]
+    elif question_type == "drag_drop":
+        answers = [slot.get("answer") for slot in payload["slots"]]
+    else:
+        return None
+    found = {" ".join(answer.lower().split()) for answer in answers if isinstance(answer, str) and answer.strip()}
+    return found if len(found) >= MIN_CORRECT and len(boilerplate.words(" ".join(found))) >= MIN_CORRECT_WORDS else None
+
+
 def answer_matches(exam_slug, drafts):
-    """[{number: overlap}] per draft: bank questions of the same exam whose answer texts are (nearly) the same, whatever their stems say."""
+    """[{number: score}] per draft: bank questions of the same exam that offer (nearly) the same answer texts, or have exactly the same correct answers, whatever their stems say."""
     rows = questions.scan(exam_slug, retired="show")
     bank = {}
     for question in questions.fetch([(exam_slug, row["number"]) for row in rows]).values():
-        words = answer_words(question.type, question.payload)
-        if len(words) >= MIN_ANSWER_WORDS:
-            bank[question.number] = words
+        bank[question.number] = (answer_words(question.type, question.payload), correct_answers(question.type, question.payload))
     found = []
     for draft in drafts:
-        words = answer_words(draft["type"], draft.get("payload"))
-        found.append({number: round(boilerplate.overlap(words, other), 4) for number, other in bank.items() if len(words) >= MIN_ANSWER_WORDS and boilerplate.overlap(words, other) >= ANSWER_OVERLAP})
+        words, correct = answer_words(draft["type"], draft.get("payload")), correct_answers(draft["type"], draft.get("payload"))
+        scores = {}
+        for number, (other, other_correct) in bank.items():
+            if len(words) >= MIN_ANSWER_WORDS and len(other) >= MIN_ANSWER_WORDS and boilerplate.overlap(words, other) >= ANSWER_OVERLAP:
+                scores[number] = round(boilerplate.overlap(words, other), 4)
+            if correct and correct == other_correct:
+                scores[number] = max(scores.get(number, 0.0), SAME_ANSWERS)
+        found.append(scores)
     return found
 
 
@@ -119,7 +138,7 @@ def queries_of(exam_slug, drafts, stems):
             queries.append((index, stem, None))
             continue
         words = boilerplate.words(boilerplate.plain(text))
-        same = [panel_id for panel_id, other in known if boilerplate.overlap(words, other) >= PANEL_OVERLAP]
+        same = [panel_id for panel_id, other in known if boilerplate.same_text(words, other)]
         if same:
             queries.append((index, stem, set().union(*(by_panel.get(panel_id, set()) for panel_id in same))))
         queries.append((index, f"{text}\n\n{stem}", by_panel.get("", set())))

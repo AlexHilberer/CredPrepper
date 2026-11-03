@@ -61,6 +61,16 @@ class BoilerplateTests(SimpleTestCase):
         self.assertEqual(boilerplate.drop_known(text, known, keep_last=2), text)
         self.assertEqual(boilerplate.drop_known(SCENARIO, known), SCENARIO)
 
+    def test_a_scenario_with_its_tables_written_out_is_the_same_as_one_that_shows_them_as_pictures(self):
+        prose = boilerplate.words("You have a KQL database that contains two tables named Stream and Reference. Stream contains streaming data in the following format. Reference contains reference data. Both tables contain millions of rows. You need to reduce how long it takes to run the queryset.")
+        written_out = boilerplate.words("You have a KQL database that contains two tables named Stream and Reference. Stream contains streaming data in the following format. | Column name | Data type | Timestamp Datetime GeoLocation Dynamic Temperature Decimal DeviceId Int DeviceName String. Reference contains reference data. Both tables contain millions of rows. You need to reduce how long it takes to run the queryset.")
+        self.assertLess(boilerplate.overlap(prose, written_out), 0.8)
+        self.assertTrue(boilerplate.same_text(prose, written_out))
+        self.assertFalse(boilerplate.same_text(prose, boilerplate.words("Fabrikam runs a pipeline that copies files from storage every night and must retry failed copies and alert the team when two runs fail in a row.")))
+
+    def test_a_short_text_inside_a_long_one_does_not_count(self):
+        self.assertFalse(boilerplate.same_text(boilerplate.words("a short scenario text"), boilerplate.words("a short scenario text that sits inside a much longer text with many other words in it")))
+
     def test_html_case_studies_are_read_as_text(self):
         known = boilerplate.known_paragraphs(["<p>" + CASE_STUDY.split("\n\n")[0] + "</p>"])
         self.assertEqual(boilerplate.drop_known(CASE_STUDY.split("\n\n")[0], known), "")

@@ -2,6 +2,7 @@ from django.test import SimpleTestCase
 
 from exams.question_schema import check_question, from_internal, to_internal, v2_path
 from exams.question_schema.canonical import canonical
+from exams.question_schema.strict import compact, to_strict
 from exams.question_validation import VALIDATORS, Errors
 
 
@@ -133,3 +134,25 @@ class PathTests(SimpleTestCase):
             with self.subTest(internal):
                 self.assertEqual(v2_path(kind, internal), expected)
         self.assertEqual(v2_path("dropdown", "payload.blanks.1.answer", "questions[7]"), "questions[7].blanks[1].correct")
+
+
+class StrictFormTests(SimpleTestCase):
+    def test_the_strict_form_has_every_field_of_its_type_and_the_compact_form_gets_back_what_was_written(self):
+        for question in ALL:
+            with self.subTest(question["type"]):
+                strict = to_strict(question)
+                self.assertEqual(compact(strict), compact(to_strict(compact(strict))))
+                self.assertEqual(check_question(compact(strict)), {})
+                self.assertEqual(canonical(*internal_of(compact(strict))), canonical(*internal_of(question)))
+
+    def test_fields_that_hold_nothing_are_left_out_of_the_compact_form(self):
+        strict = to_strict({"type": "dropdown", "text": "x", "blanks": [{"label": "L", "options": ["a", "b"], "correct": "a"}]})
+        self.assertEqual(strict["layout"], "rows")
+        self.assertEqual(strict["blanks"][0]["id"], "")
+        self.assertEqual(compact(strict), {"type": "dropdown", "text": "x", "blanks": [{"label": "L", "options": ["a", "b"], "correct": "a"}]})
+        choice = compact(to_strict({"type": "choice", "text": "x", "choices": [{"text": "a", "correct": True}, {"text": "b"}]}))
+        self.assertEqual(choice["choices"], [{"text": "a", "correct": True}, {"text": "b"}])
+
+    def test_a_template_keeps_its_layout_and_ids(self):
+        compacted = compact(to_strict(DROPDOWN_CODE))
+        self.assertEqual((compacted["layout"], compacted["blanks"][0]["id"]), ("code", "a"))

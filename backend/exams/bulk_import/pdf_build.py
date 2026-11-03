@@ -1,4 +1,4 @@
-"""Turns stitched PDF questions into questions of the import format: plain choices directly, the rest through the converter."""
+"""Turns stitched PDF questions into questions of the public format v2: plain choices directly, the rest through the converter."""
 import hashlib
 import io
 import json
@@ -7,6 +7,8 @@ import re
 from django.conf import settings
 
 from ..boilerplate import strip_boilerplate
+from ..question_schema import check_question, to_internal, v2_path
+from ..question_schema.strict import compact
 from ..question_validation import VALIDATORS, Errors
 from ..store import files
 from ..uploads import CONTENT_TYPES
@@ -78,28 +80,31 @@ def answer_letters(question):
 
 
 def direct_choice(question, figures):
-    """The question as a plain multiple choice, or None when it has no usable options or answer."""
+    """The question as a plain `choice` question, or None when it has no usable options or answer."""
     options = [option for option in question["options"] if option["text"].strip()]
-    position = {option["label"].strip().upper()[:1]: chr(ord("A") + index) for index, option in enumerate(options)}
+    position = {option["label"].strip().upper()[:1]: index for index, option in enumerate(options)}
     letters, notes = answer_letters(question)
-    answers = sorted(position[letter] for letter in letters if letter in position)
-    if len(options) < 2 or not answers:
+    correct = {position[letter] for letter in letters if letter in position}
+    if len(options) < 2 or not correct:
         return None
     exhibits = [link for role, _, link in figures if role == "exhibit"]
-    return {
-        "type": "multiple_choice", "stem": with_images(question["stem"], exhibits, "Exhibit"), "explanation": question["explanation"],
-        "payload": {"choices": [{"text": option["text"]} for option in options], "answers": answers}, "issues": notes,
-    }
+    return {"type": "choice", "text": with_images(question["stem"], exhibits, "Exhibit"), "choices": [{"text": option["text"], **({"correct": True} if index in correct else {})} for index, option in enumerate(options)], **({"explanation": question["explanation"]} if question["explanation"] else {}), "notes": notes}
 
 
 def problems_of(result):
+    """{path in the question format: message} for what is wrong with the model's answer; empty when it is a valid question."""
+    question = compact(result["question"])
+    shape = check_question(question)
+    if shape:
+        return shape
+    converted = to_internal(question)
     errors = Errors()
-    if not result["stem"].strip():
+    if not converted["stem"].strip():
         errors.add("stem", "The question text is empty.")
-    if result["type"] == "answer_reveal" and not result["answer_text"].strip():
+    if converted["type"] == "answer_reveal" and not converted["answer_text"].strip():
         errors.add("answer_text", "The answer is empty.")
-    VALIDATORS[result["type"]](result["payload"], errors)
-    return errors.messages
+    VALIDATORS[converted["type"]](converted["payload"], errors)
+    return {v2_path(question["type"], path): message for path, message in errors.messages.items()}
 
 
 def convert_parts(question, figures):
@@ -130,11 +135,15 @@ def ask(system, parts, shots=(), repairs=0):
 
 
 def feedback(result, problems):
-    return f"Your previous answer:\n{json.dumps(result, ensure_ascii=False)}\n" + (f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else." if problems else "It is reveal-only; try to express it as one of the other types.")
+    return f"Your previous answer:\n{json.dumps(result['question'], ensure_ascii=False)}\n" + (f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else." if problems else "It is reveal-only; try to express it as one of the other types.")
+
+
+def is_reveal(result):
+    return result["question"]["type"] == "reveal"
 
 
 def needs_rescue(result):
-    return result["type"] == "answer_reveal" or bool(problems_of(result))
+    return is_reveal(result) or bool(problems_of(result))
 
 
 def better(first, second):
@@ -142,7 +151,7 @@ def better(first, second):
     first_valid, second_valid = not problems_of(first), not problems_of(second)
     if first_valid != second_valid:
         return first if first_valid else second
-    if first_valid and first["type"] == "answer_reveal" and (second["type"] != "answer_reveal" or not first["answer_text"].strip()):
+    if first_valid and is_reveal(first) and (not is_reveal(second) or not first["question"]["answer"].strip()):
         return second
     return first
 
@@ -160,18 +169,22 @@ def convert(question, figures):
 
 
 def converted(question, figures, result):
-    """The converter's result as a question of the import format, with the pictures it asked to keep."""
+    """The model's answer as a public-format question, with the pictures it asked to keep."""
+    public = compact(result["question"])
     kept = [figures[number - 1][2] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures) and figures[number - 1][0] == "exhibit"]
     answers = [link for role, _, link in figures if role == "answer"]
-    answer_text, notes = result["answer_text"], list(result["notes"])
-    if result["type"] == "answer_reveal" and not answer_text.strip() and answers:
-        answer_text = with_images("", answers, "Answer").strip()
+    notes = list(result["notes"])
+    if public["type"] == "reveal" and not public.get("answer", "").strip() and answers:
+        public["answer"] = with_images("", answers, "Answer").strip()
         notes.append("The answer is only an image; transcribe it into text if you can.")
-    return {"type": result["type"], "stem": with_images(result["stem"], kept, "Exhibit"), "explanation": result["explanation"] or question["explanation"], "answer_text": answer_text, "payload": result["payload"], "issues": notes}
+    public["text"] = with_images(public["text"], kept, "Exhibit")
+    if not public.get("explanation") and question["explanation"]:
+        public["explanation"] = question["explanation"]
+    return {**public, "notes": notes}
 
 
 def build_question(job_id, question):
-    """(question of the import format, Usage) for one stitched question."""
+    """(question of the public format, Usage) for one stitched question."""
     figures = figures_of(job_id, question)
     built, usage = (direct_choice(question, figures) if question["question_type"] == "multiple_choice" else None), llm.Usage()
     if built is None:
@@ -180,9 +193,11 @@ def build_question(job_id, question):
     notes = [issue for issue in question["issues"] if not issue.lower().startswith("panel:")]
     if question["confidence"] < LOW_CONFIDENCE:
         notes.append("Low confidence reading; check the whole question.")
-    built["issues"] = list(dict.fromkeys(built["issues"] + notes))
+    built["notes"] = list(dict.fromkeys(built["notes"] + notes))
     if question["panel"]:
-        built["panel"] = question["panel"]
+        built["case_study"] = question["panel"]
     built["area"] = question["topic"].strip()
-    built["stem"] = strip_boilerplate(built["stem"])
+    if question["number"]:
+        built["source_number"] = question["number"]
+    built["text"] = strip_boilerplate(built["text"])
     return built, usage

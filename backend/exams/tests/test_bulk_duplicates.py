@@ -61,6 +61,19 @@ class ClosestTests(StorageTestCase):
         self.assertEqual(matches[0]["number"], 4)
         self.assertGreaterEqual(matches[0]["score"], 0.99)
 
+    def test_the_same_correct_answers_make_a_match_even_with_short_option_lists_and_another_type(self):
+        blanks = {"blanks": [{"id": "b1", "label": "", "options": ["queryinsights.frequently_run", "queryinsights.long_running"], "answer": "queryinsights.frequently_run"}, {"id": "b2", "label": "", "options": ["number_of_failed_runs > 1", "number_of_runs > 1"], "answer": "number_of_failed_runs > 1"}], "template": "", "templateMode": ""}
+        self.add_question("demo", 6, type="dropdown", stem="Complete the statement to troubleshoot the ad-hoc query problem.", payload=blanks)
+        slots = {"items": ["number_of_failed_runs > 1", "queryinsights.frequently_run", "other"], "slots": [{"id": "s1", "label": "FROM", "answer": "queryinsights.frequently_run", "index": 0}, {"id": "s2", "label": "AND", "answer": "number_of_failed_runs > 1", "index": 1}], "reuse": False, "template": "", "templateMode": ""}
+        (matches,) = duplicates.closest("demo", [{"type": "drag_drop", "stem": "A different wording that says nothing alike about anything", "answer_text": "", "payload": slots}])
+        self.assertEqual((matches[0]["number"], matches[0]["score"]), (6, 0.9))
+
+    def test_correct_answers_that_say_too_little_do_not_make_a_match(self):
+        self.assertIsNone(duplicates.correct_answers("dropdown", {"blanks": [{"answer": "Yes"}, {"answer": "No"}]}))
+        self.assertIsNone(duplicates.correct_answers("dropdown", {"blanks": [{"answer": "a long single answer with many words in it"}]}))
+        self.assertIsNone(duplicates.correct_answers("multiple_choice", {"choices": [{"label": "A", "text": "x y z w"}], "answers": ["A"]}))
+        self.assertEqual(duplicates.correct_answers("drag_drop", {"slots": [{"answer": "Run  ssh-keygen"}, {"answer": "Copy the key"}]}), {"run ssh-keygen", "copy the key"})
+
     def test_short_answer_lists_such_as_yes_and_no_do_not_make_a_match(self):
         payload = {"columns": ["Yes", "No"], "statements": [{"text": "A", "answer": "Yes"}, {"text": "B", "answer": "No"}]}
         self.add_question("demo", 5, type="statements", stem="A statement question about something quite different from the others here", payload=payload)

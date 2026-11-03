@@ -32,6 +32,14 @@ def overlap(first, second):
     return len(first & second) / len(first | second) if first and second else 0.0
 
 
+def same_text(first, second, jaccard=0.5, containment=0.8, min_words=15):
+    """Whether two word sets are the same text: close by Jaccard, or the smaller one almost entirely inside the other (a scenario with its tables written out against one that shows them as pictures). Short texts only count by Jaccard."""
+    if overlap(first, second) >= jaccard:
+        return True
+    smaller = min(len(first), len(second))
+    return smaller >= min_words and len(first & second) / smaller >= containment
+
+
 def sentences_of(text):
     return [sentence for sentence in SENTENCES.split(" ".join(text.split())) if sentence]
 

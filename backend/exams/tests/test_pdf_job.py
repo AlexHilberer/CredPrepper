@@ -5,6 +5,7 @@ from django.test import override_settings
 
 from exams.bulk_import import llm, processing
 from exams.bulk_import.pdf_prompts import CONVERT_SCHEMA, WINDOW_SCHEMA
+from exams.question_schema.strict import to_strict
 from exams.store import files, imports
 
 from .pdf_samples import make_pdf
@@ -29,8 +30,11 @@ WINDOW_ITEMS = [
     item(number=2, stem="HOTSPOT: complete the settings.", question_type="dropdown", answer_site="Box 1: Create", figures=[{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}]),
     item(number=3, stem="Which feature rotates the encryption keys automatically?", options=options("Key rotation policy", "Soft delete"), answer_site="A", answer_community="B", community_share=0.85),
 ]
-DROPDOWN = {"type": "dropdown", "stem": "Complete the settings.", "explanation": "", "answer_text": "", "notes": ["options read from the picture"], "payload": {
-    "choices": [], "answers": [], "blanks": [{"id": "blank1", "label": "Vocabulary mode", "options": ["Create", "Update"], "answer": "Create"}], "statements": [], "columns": [], "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False}}
+def strict_result(question, notes=(), keep=()):
+    return {"question": to_strict(question), "keep_images": list(keep), "notes": list(notes)}
+
+
+DROPDOWN = strict_result({"type": "dropdown", "text": "Complete the settings.", "blanks": [{"id": "blank1", "label": "Vocabulary mode", "options": ["Create", "Update"], "correct": "Create"}]}, notes=["options read from the picture"])
 
 
 class Model:
@@ -162,14 +166,14 @@ class PdfJobTests(StorageTestCase):
 
     def test_a_converter_answer_that_fails_the_checks_is_sent_back(self):
         broken = json.loads(json.dumps(DROPDOWN))
-        broken["payload"]["blanks"][0]["answer"] = "Delete"
+        broken["question"]["blanks"][0]["correct"] = "Delete"
         model = Model(converts=(broken, DROPDOWN))
         self.run_job(model)
         self.assertEqual(model.convert_calls, 2)
         self.assertEqual(self.items()[1].errors, {})
 
     def test_a_reveal_only_result_gets_a_second_pass_with_worked_examples(self):
-        reveal = {**DROPDOWN, "type": "answer_reveal", "answer_text": "", "notes": ["only a picture"], "payload": {**DROPDOWN["payload"], "blanks": []}}
+        reveal = strict_result({"type": "reveal", "text": "Complete the settings.", "answer": ""}, notes=["only a picture"])
         model = Model(converts=(reveal, DROPDOWN))
         self.run_job(model)
         self.assertEqual(model.convert_calls, 2)
@@ -183,8 +187,8 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(model.convert_calls, 1)
 
     def test_a_text_answer_is_kept_when_the_second_pass_does_not_improve_it(self):
-        transcribed = {**DROPDOWN, "type": "answer_reveal", "answer_text": "Box 1: Create", "payload": {**DROPDOWN["payload"], "blanks": []}}
-        model = Model(converts=(transcribed, {**transcribed, "answer_text": ""}))
+        transcribed = strict_result({"type": "reveal", "text": "Complete the settings.", "answer": "Box 1: Create"})
+        model = Model(converts=(transcribed, strict_result({"type": "reveal", "text": "Complete the settings.", "answer": ""})))
         self.run_job(model)
         self.assertGreaterEqual(model.convert_calls, 2)
         self.assertEqual((self.items()[1].data["type"], self.items()[1].data["answer_text"]), ("answer_reveal", "Box 1: Create"))

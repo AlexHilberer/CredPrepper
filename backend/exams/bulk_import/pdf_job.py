@@ -9,6 +9,7 @@ from operator import mul
 from .. import embeddings
 from ..boilerplate import strip_boilerplate
 from ..foundry import EmbeddingUnavailable, is_enabled
+from ..question_schema import to_internal
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
 from . import llm, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
@@ -76,8 +77,14 @@ def dot(first, second):
 
 
 def area_input(raw):
-    """The text an area is chosen by: the cleaned stem, else the whole question's text; never empty, which the embedding service rejects."""
-    text = stem_text(raw["stem"]) or similarity_text(raw["type"], raw["stem"], raw.get("answer_text", ""), raw.get("payload") or {})
+    """The text an area is chosen by: the cleaned question text, else the whole question's text; never empty, which the embedding service rejects."""
+    text = stem_text(raw["text"])
+    if not text:
+        try:
+            converted = to_internal(raw)
+            text = similarity_text(converted["type"], converted["stem"], converted["answer_text"], converted["payload"])
+        except (KeyError, TypeError, AttributeError):
+            text = ""
     return text[:500] or "question"
 
 
@@ -110,7 +117,7 @@ def panels_of(stitched_panels):
 
 
 def unreadable(question, error):
-    return {"type": "answer_reveal", "stem": question["stem"], "answer_text": "", "issues": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
+    return {"type": "reveal", "text": question["stem"], "answer": "", "notes": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
 
 
 def numberless(item):
@@ -119,7 +126,7 @@ def numberless(item):
 
 
 def fragment(item):
-    return {"type": "answer_reveal", "stem": item["stem"], "answer_text": "", "issues": ["Text without a question number that could not be joined to a question."], "area": ""}
+    return {"type": "reveal", "text": item["stem"], "answer": "", "notes": ["Text without a question number that could not be joined to a question."], "area": ""}
 
 
 def read_pages(job, pdf_path, pages):
@@ -177,7 +184,7 @@ def process_pdf(job):
         raws = build_questions(job, questions) + [fragment(item) for item in loose if not pdf_stitch.looks_like_question(item)]
         set_stage(job.id, "Checking the questions")
         area_names = assign_areas(job, raws)
-        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings)
+        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings, v2=True)
     except (pdf_prepare.PdfError, llm.LlmError) as error:
         fail(job.id, str(error))
     finally:
