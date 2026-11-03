@@ -20,13 +20,20 @@ def panel_title(item, taken):
     return " ".join(words) if len(words) >= 3 else f"{kind} {taken + 1}"
 
 
+def find_panel(wanted, panels):
+    """The panel whose title is `wanted` (ignoring case, or one contains the other), or None."""
+    wanted = wanted.strip().lower()
+    return next((panel for panel in panels if wanted and (panel["title"].lower() == wanted or wanted in panel["title"].lower() or panel["title"].lower() in wanted)), None) if wanted else None
+
+
 def mentioned_panel(item, panels):
-    """The panel an item names in its issues ('panel: <title>'), matched ignoring case."""
+    """The panel a question names in its case_study field (older reads: a 'panel: <title>' note in its issues)."""
+    if item.get("case_study", "").strip():
+        return find_panel(item["case_study"], panels)
     for issue in item["issues"]:
         found = re.match(r"\s*panel:\s*(.+)", issue, re.I)
         if found:
-            wanted = found.group(1).strip().lower()
-            return next((panel for panel in panels if panel["title"].lower() == wanted or wanted in panel["title"].lower() or panel["title"].lower() in wanted), None)
+            return find_panel(found.group(1), panels)
     return None
 
 

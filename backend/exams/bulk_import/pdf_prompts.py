@@ -15,6 +15,8 @@ WINDOW_ITEM = strict({
     "kind": {"type": "string", "enum": ["question", "panel", "noise"]},
     "number": {"type": ["integer", "null"]},
     "title": STR,
+    "case_study": STR,
+    "boilerplate": STR,
     "stem": STR,
     "options": array_of(strict({"label": STR, "text": STR})),
     "answer_site": STR,
@@ -56,8 +58,8 @@ EXTRACT_SYSTEM = """You transcribe exam-dump documents into structured items. Th
 You get consecutive pages (page images, sometimes with extracted text). Return every question, case study or scenario that STARTS or CONTINUES on these pages, in order. Ignore ads, navigation, prices, branding and discussion noise (kind=noise only if it is a block you want to flag).
 Rules:
 - Copy question text, option texts and explanations faithfully as Markdown; do not paraphrase or fix content. Keep code in fenced blocks.
-- A question that belongs to a case study or scenario keeps only its own text: the task, the requirements, options, code or tables printed inside that question. Never copy or summarize the background of the case study into a question (the panel carries it), and do not add issues about text you left out.
-- number is the question number printed in the source. A case study or scenario is kind=panel with a specific title (its name, e.g. "Litware, Inc." or "Contoso data platform", never just "Case study") and its full text in stem; questions that follow it belong to it (mention in issues: 'panel: <title>').
+- Each question has separate fields. boilerplate = text of the exam practice material that is not part of the question: the "Note: This question is part of a series of questions..." preamble, "After you answer a question in this section...", navigation and similar; put it there and keep it out of stem. case_study = the title of the case study this question belongs to (the same title as its panel), else an empty string. stem = only the question: the scenario sentences, requirements, code, tables and the task printed inside that question. Never copy or summarize the background of the case study into stem (the panel carries it), and do not add issues about text you left out.
+- number is the question number printed in the source. A case study or scenario is kind=panel with a specific title (its name, e.g. "Litware, Inc." or "Contoso data platform", never just "Case study") and its full text in stem; questions that follow it belong to it (set case_study on each of its questions to that title).
 - answer_site is the answer the source marks as correct (letters, e.g. 'C' or 'AC'; for hotspot/drag-drop write the mapping as printed). answer_community and community_share (0..1) only if the page shows a most-voted community answer; else empty string and null.
 - question_type: multiple_choice, dropdown (hotspot with dropdown choices in text), drag_drop, statements (Yes/No grid), hotspot (answer only visible as an image or free text), other.
 - completeness: starts_before if the question began on an earlier page than the first page given, cut_after if it continues past the last page given, both, else complete. Never invent missing text.
@@ -72,8 +74,8 @@ Page 3: "Case Study 1 - Contoso. Overview: Contoso has two Azure regions. Requir
 Page 4: "Question #2 Topic 1 You need to restrict access. What should you configure? A. NSG B. UDR C. Firewall  Correct Answer: C"
 Return: [
  {"kind":"panel","number":null,"title":"Case Study 1 - Contoso","stem":"**Overview**\nContoso has two Azure regions.\n\n**Requirements**\nAll VMs must be backed up daily.\n\n| VM | Region |\n|---|---|\n| VM1 | East |\n| VM2 | West |","question_type":"case_study","completeness":"complete"},
- {"kind":"question","number":1,"stem":"Which service should you use?","options":[{"label":"A","text":"Azure Backup"},{"label":"B","text":"Azure Monitor"}],"answer_site":"A","question_type":"multiple_choice","completeness":"complete","issues":["panel: Case Study 1 - Contoso"]},
- {"kind":"question","number":2,"stem":"You need to restrict access. What should you configure?","options":[{"label":"A","text":"NSG"},{"label":"B","text":"UDR"},{"label":"C","text":"Firewall"}],"answer_site":"C","question_type":"multiple_choice","completeness":"complete","issues":["panel: Case Study 1 - Contoso"]}]
+ {"kind":"question","number":1,"stem":"Which service should you use?","options":[{"label":"A","text":"Azure Backup"},{"label":"B","text":"Azure Monitor"}],"answer_site":"A","question_type":"multiple_choice","completeness":"complete","case_study":"Case Study 1 - Contoso","issues":[]},
+ {"kind":"question","number":2,"stem":"You need to restrict access. What should you configure?","options":[{"label":"A","text":"NSG"},{"label":"B","text":"UDR"},{"label":"C","text":"Firewall"}],"answer_site":"C","question_type":"multiple_choice","completeness":"complete","case_study":"Case Study 1 - Contoso","issues":[]}]
 Notes: a panel is returned once, where it starts; questions after it keep following it until a new panel or a topic change. A scenario ("Overview/Scenario ... Question set") is kind=panel with question_type=scenario.
 
 Example 2 - question split across a page boundary
@@ -91,6 +93,10 @@ Return question_type "drag_drop", options [] , items and targets described in th
 Example 5 - Yes/No statements
 "Question #20 For each statement select Yes or No. Statements: The VM can reach the internet. | The disk is encrypted. Answer: Yes, No"
 Return question_type "statements", stem including the statement list, answer_site "The VM can reach the internet: Yes; The disk is encrypted: No".
+
+Example 7 - exam practice preamble in front of a scenario question
+Page: "Note: This question is part of a series of questions that present the same scenario. Each question in the series contains a unique solution that might meet the stated goals. Some question sets might have more than one correct solution, while others might not have a correct solution.  After you answer a question in this section, you will NOT be able to return to it. As a result, these questions will not appear in the review screen.  Question: 33  You have a Fabric eventstream that loads data into a table named Bike_Location. You need to filter the data. Solution: You use the following code segment: ... Does this meet the goal? A. Yes B. No  Answer: B"
+Return boilerplate "Note: This question is part of a series of questions that present the same scenario. Each question in the series contains a unique solution that might meet the stated goals. Some question sets might have more than one correct solution, while others might not have a correct solution. After you answer a question in this section, you will NOT be able to return to it. As a result, these questions will not appear in the review screen." and stem "You have a Fabric eventstream that loads data into a table named Bike_Location. You need to filter the data.\n\nSolution: You use the following code segment: ...\n\nDoes this meet the goal?" (the scenario and the task stay in stem; only the preamble goes to boilerplate).
 
 Example 6 - discussion noise and community votes
 After a question the page shows comments and "Community vote distribution: B (85%) C (15%)" while the site says "Correct Answer: C".

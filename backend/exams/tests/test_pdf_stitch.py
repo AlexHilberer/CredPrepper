@@ -4,7 +4,7 @@ from exams.bulk_import.pdf_stitch import stitch
 
 
 def item(kind="question", number=None, stem="", completeness="complete", **fields):
-    base = {"kind": kind, "number": number, "title": "", "stem": stem, "options": [], "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "topic": "", "question_type": "multiple_choice", "completeness": completeness, "figures": [], "confidence": 0.9, "issues": []}
+    base = {"kind": kind, "number": number, "title": "", "case_study": "", "boilerplate": "", "stem": stem, "options": [], "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "topic": "", "question_type": "multiple_choice", "completeness": completeness, "figures": [], "confidence": 0.9, "issues": []}
     return {**base, **fields}
 
 
@@ -60,12 +60,19 @@ class StitchTests(SimpleTestCase):
     def test_a_case_study_is_kept_once_with_a_specific_title_and_linked_by_mention(self):
         panel = item("panel", title="Litware, Inc.", stem="Litware is a company with many offices and users", question_type="case_study")
         again = item("panel", title="Litware, Inc.", stem="Litware is a company with many offices and users. More detail.", question_type="case_study")
-        first = [panel, item(number=1, stem="Q1", issues=["panel: Litware, Inc."])]
-        second = [again, item(number=2, stem="Q2", issues=["panel: litware"]), item(number=3, stem="Q3")]
+        first = [panel, item(number=1, stem="Q1", case_study="Litware, Inc.")]
+        second = [again, item(number=2, stem="Q2", case_study="litware"), item(number=3, stem="Q3")]
         questions, panels, _ = stitch([first, second])
         self.assertEqual(len(panels), 1)
         self.assertIn("More detail", panels[0]["stem"])
         self.assertEqual([question["panel"] for question in questions], ["Litware, Inc.", "Litware, Inc.", None])
+
+    def test_older_reads_name_the_case_study_in_the_issues(self):
+        panel = item("panel", title="Litware, Inc.", stem="Litware has many offices.", question_type="case_study")
+        old = item(number=1, stem="Q1", issues=["panel: Litware, Inc."])
+        old.pop("case_study")
+        questions, _, _ = stitch([[panel, old]])
+        self.assertEqual(questions[0]["panel"], "Litware, Inc.")
 
     def test_generic_or_empty_titles_become_specific(self):
         text = item("panel", title="Case study", stem="Fabrikam Inc plans two lakehouses and a warehouse", question_type="case_study")

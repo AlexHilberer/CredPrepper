@@ -15,7 +15,7 @@ PAGE_TEXT = "Question text of this page of the practice exam dump with enough wo
 
 
 def item(kind="question", number=None, stem="", **fields):
-    base = {"kind": kind, "number": number, "title": "", "stem": stem, "options": [], "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "topic": "", "question_type": "multiple_choice", "completeness": "complete", "figures": [], "confidence": 0.9, "issues": []}
+    base = {"kind": kind, "number": number, "title": "", "case_study": "", "boilerplate": "", "stem": stem, "options": [], "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "topic": "", "question_type": "multiple_choice", "completeness": "complete", "figures": [], "confidence": 0.9, "issues": []}
     return {**base, **fields}
 
 
@@ -25,7 +25,7 @@ def options(*texts):
 
 WINDOW_ITEMS = [
     item("panel", title="Contoso data platform", stem="Contoso plans two lakehouses and uses Azure Repos.", question_type="case_study"),
-    item(number=1, stem="Which item should you use to copy data from an on-premises SQL Server?", options=options("a dataflow", "a data pipeline", "a notebook"), answer_site="B", issues=["panel: Contoso data platform"]),
+    item(number=1, stem="Which item should you use to copy data from an on-premises SQL Server?", options=options("a dataflow", "a data pipeline", "a notebook"), answer_site="B", case_study="Contoso data platform"),
     item(number=2, stem="HOTSPOT: complete the settings.", question_type="dropdown", answer_site="Box 1: Create", figures=[{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}]),
     item(number=3, stem="Which feature rotates the encryption keys automatically?", options=options("Key rotation policy", "Soft delete"), answer_site="A", answer_community="B", community_share=0.85),
 ]
