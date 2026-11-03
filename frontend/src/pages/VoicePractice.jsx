@@ -17,6 +17,7 @@ export default function VoicePractice() {
   const [log, setLog] = useState([]);
   const [error, setError] = useState('');
   const history = useRef([]);
+  const chatEnd = useRef(null);
   const session = useRef({ isActive: false, token: '', listener: null, wakeLock: null, slug: '' });
 
   async function keepAwake() {
@@ -110,8 +111,9 @@ export default function VoicePractice() {
     return () => { document.removeEventListener('visibilitychange', resume); stop(); };
   }, []);
 
+  useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [log.length, phase]);
+
   const isRunning = phase !== 'idle';
-  const lastAgent = [...log].reverse().find(entry => entry.from === 'agent');
   const missing = ['listens', 'speaks'].filter(key => !support[key]);
 
   return (
@@ -139,10 +141,11 @@ export default function VoicePractice() {
             </div>
           )}
           {error && <p className="error" role="alert">{error}</p>}
-          {lastAgent && <p className="voice-say">{lastAgent.text}</p>}
-          <ul className="voice-log">
-            {log.slice(0, -1).reverse().map((entry, index) => <li key={index} className={`voice-${entry.from}`}>{entry.from === 'you' ? 'You: ' : ''}{entry.text}</li>)}
-          </ul>
+          <ol className="voice-chat" aria-label="Conversation" aria-live="polite">
+            {log.map((entry, index) => <li key={index} className={`voice-bubble voice-${entry.from}`}>{entry.text}</li>)}
+            {phase === 'thinking' && <li className="voice-bubble voice-agent voice-pending" aria-hidden="true">…</li>}
+            <li ref={chatEnd} aria-hidden="true" />
+          </ol>
         </div>
       )}
     </>
