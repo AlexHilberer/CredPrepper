@@ -6,7 +6,12 @@
   <title>CertPrepper</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (error) { saved = null; }
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = saved === 'light' || (saved !== 'dark' && prefersLight) ? 'light' : 'dark';
+    })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap">
