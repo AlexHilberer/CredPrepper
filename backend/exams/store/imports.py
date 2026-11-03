@@ -33,6 +33,7 @@ class ImportJob(Record):
     stage: str = ""
     error: str = ""
     counts: dict = field(default_factory=dict)
+    warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
     tokens_in: int = 0
     tokens_out: int = 0
     created_at: str = field(default_factory=now_iso)

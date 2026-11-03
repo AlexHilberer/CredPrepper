@@ -53,18 +53,51 @@ def exam_areas(job, meta, area_names, raw):
     return [{"id": position, "name": name} for position, name in enumerate(names, 1)]
 
 
-def process_document(job_id):
-    """Read the job's source, stage candidates and images and leave the job in review (or failed with the reason)."""
-    def claim(stored):
+def claim(job_id):
+    """The job when it was waiting for a worker (now marked as started), else None; two workers cannot both get it."""
+    def mark(stored):
         if stored.status != "processing" or stored.stage != WAITING:
             raise NotWaiting(stored.status)
         stored.stage = "Reading the file"
 
     try:
-        imports.update_job(job_id, claim)
+        imports.update_job(job_id, mark)
     except (NotWaiting, ResourceNotFoundError):
+        return None
+    return imports.get_job(job_id)
+
+
+def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=()):
+    """Validate the questions (import format), find matches, store one row per candidate and leave the job in review."""
+    areas = exam_areas(job, meta, area_names, raw)
+    if areas is None:
+        return fail(job.id, f"The exam {job.exam} no longer exists.")
+    candidates = json_format.translate(raw, areas, panels)
+    for index, message in (image_problems or {}).items():
+        candidates[index].errors["images"] = message
+        candidates[index].cleaned = None
+    matches = find_matches(job, candidates)
+    imports.save_items([item_of(job.id, candidate, matches[position] if matches else []) for position, candidate in enumerate(candidates)])
+    counts = imports.summary(job.id)
+
+    def finish(stored):
+        stored.status, stored.counts, stored.stage = "review", counts, ""
+        stored.warnings = list(warnings) + ([] if matches is not None or not stored.exam else ["Duplicate check was not available."])
+        if not stored.exam:
+            stored.new_exam = {**meta, **stored.new_exam, "areas": [area["name"] for area in areas]}
+
+    imports.update_job(job.id, finish)
+
+
+def process_document(job_id):
+    """Read the job's source, stage candidates and images and leave the job in review (or failed with the reason)."""
+    job = claim(job_id)
+    if job is None:
         return
-    job = imports.get_job(job_id)
+    if job.kind == "pdf":
+        from . import pdf_job
+
+        return pdf_job.process_pdf(job)
     data = files.get("imports", source_name(job_id))
     if data is None:
         return fail(job_id, "The uploaded file is missing.")
@@ -73,27 +106,10 @@ def process_document(job_id):
         meta, panels, area_names, raw = json_format.read_document(document)
     except ValidationError as error:
         return fail(job_id, message_of(error))
-    areas = exam_areas(job, meta, area_names, raw)
-    if areas is None:
-        return fail(job_id, f"The exam {job.exam} no longer exists.")
     raw, panels, staged, image_problems = images.rewrite_all(raw, panels, found_files, image_prefix(job_id))
     for name, content in staged.items():
         files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
-    candidates = json_format.translate(raw, areas, panels)
-    for index, message in image_problems.items():
-        candidates[index].errors["images"] = message
-        candidates[index].cleaned = None
-    matches = find_matches(job, candidates)
-    items = [item_of(job_id, candidate, matches[position] if matches else []) for position, candidate in enumerate(candidates)]
-    imports.save_items(items)
-    counts = imports.summary(job_id)
-
-    def finish(stored):
-        stored.status, stored.counts, stored.stage = "review", counts, "" if matches is not None else "Duplicate check was not available."
-        if not stored.exam:
-            stored.new_exam = {**meta, **stored.new_exam, "areas": [area["name"] for area in areas]}
-
-    imports.update_job(job_id, finish)
+    stage_candidates(job, meta, raw, panels, area_names, image_problems)
 
 
 def find_matches(job, candidates):

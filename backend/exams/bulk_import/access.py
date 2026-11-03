@@ -27,6 +27,6 @@ def job_data(job):
     stalled = is_stalled(job)
     return {
         "id": job.id, "user": job.user, "kind": job.kind, "filename": job.filename, "status": "failed" if stalled else job.status, "exam": job.exam or None,
-        "new_exam": job.new_exam or None, "stage": job.stage, "error": "Processing stopped unexpectedly; delete this import and upload the file again." if stalled else job.error, "counts": job.counts,
+        "new_exam": job.new_exam or None, "stage": job.stage, "error": "Processing stopped unexpectedly; delete this import and upload the file again." if stalled else job.error, "counts": job.counts, "warnings": job.warnings,
         "created_at": job.created_at, "updated_at": job.updated_at,
     }
