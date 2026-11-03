@@ -27,6 +27,7 @@ up() {
   fi
   local registry; registry="$(output registry_name)"
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
+  az acr build --registry "$registry" --image "certprepper-extractor:$tag" --file deploy/extractor.Dockerfile .
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
@@ -37,7 +38,10 @@ up() {
 prune_images() {
   local old tag_name
   old="$(az acr repository show-tags --name "$1" --repository certprepper-exporter --orderby time_desc --query '[3:]' -o tsv)"
-  for tag_name in $old; do az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes; done
+  for tag_name in $old; do
+    az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes
+    az acr repository delete --name "$1" --image "certprepper-extractor:$tag_name" --yes || true
+  done
 }
 
 api() {

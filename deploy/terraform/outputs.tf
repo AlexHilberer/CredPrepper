@@ -53,6 +53,7 @@ output "foundry_deployments" {
 
 output "appinsights_connection_string" {
   value       = azurerm_application_insights.api.connection_string
+  sensitive   = true # printed on purpose by `terraform output -raw` for the frontend build
   description = "Built into the frontend for page views and error reports (not a secret: browsers see it)."
 }
 

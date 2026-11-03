@@ -9,7 +9,7 @@ from exams.store import imports
 from exams.store.clients import queue
 
 logger = logging.getLogger(__name__)
-VISIBILITY_SECONDS = 3600
+VISIBILITY_SECONDS = 7500
 POLL_SECONDS = 5
 
 
