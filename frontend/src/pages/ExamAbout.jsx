@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { Field } from '../components/editor/FormBits.jsx';
 import MarkdownField from '../components/editor/MarkdownField.jsx';
 import RichText from '../components/RichText.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function ExamAbout({ exam, onSaved }) {
   const [form, setForm] = useState(null);
@@ -28,7 +29,7 @@ export default function ExamAbout({ exam, onSaved }) {
       <div className="panel-heading">
         <h2 className="panel-title">About{exam.level && <span className="chip about-level">{exam.level}</span>}</h2>
         {exam.can_maintain && !form && (
-          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description ?? '', official_url: exam.official_url ?? '' })}>Edit</button>
+          <button type="button" className="card-action" onClick={() => setForm({ description: exam.description ?? '', official_url: exam.official_url ?? '' })}><Icon name="edit" />Edit</button>
         )}
       </div>
       {form ? (

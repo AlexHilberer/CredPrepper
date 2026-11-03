@@ -15,6 +15,7 @@ import Tabs, { tabPanelProps } from '../Tabs.jsx';
 import CandidateCard from './CandidateCard.jsx';
 import CandidateEditDialog from './CandidateEditDialog.jsx';
 import ExamChangeDialog from './ExamChangeDialog.jsx';
+import Icon from '../Icon.jsx';
 
 
 /** Step 4: decide per question, then add the accepted ones. */
@@ -88,9 +89,9 @@ export default function ImportReview({ job, reloadJob }) {
       <div {...tabPanelProps('import', filter)}>
         {!isDone && (
           <div className="toolbar">
-            <button type="button" className="button" disabled={busy || counts.clean === 0} onClick={() => bulk.run('accept_clean')}>Add all clean ({counts.clean})</button>
-            <button type="button" className="button button-text" disabled={busy || counts.duplicate === 0} onClick={() => bulk.run('discard_duplicates')}>Discard very likely duplicates</button>
-            {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}>Change exam or provider</button>}
+            <button type="button" className="button" disabled={busy || counts.clean === 0} onClick={() => bulk.run('accept_clean')}><Icon name="check" />Add all clean ({counts.clean})</button>
+            <button type="button" className="button button-text" disabled={busy || counts.duplicate === 0} onClick={() => bulk.run('discard_duplicates')}><Icon name="close" />Discard very likely duplicates</button>
+            {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}><Icon name="swap" />Change exam or provider</button>}
           </div>
         )}
         {job.error && <p className="message message-error" role="alert">{job.error}</p>}

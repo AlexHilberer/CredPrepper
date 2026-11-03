@@ -170,3 +170,6 @@
 .flag-reason { margin: 0; white-space: pre-wrap; }
 .flag-resolve { display: grid; gap: 10px; }
 .flag-resolve-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.icon { flex: none; width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.17em; }
+.icon:only-child { margin-right: 0; }

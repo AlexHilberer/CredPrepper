@@ -9,6 +9,7 @@ import { formatDate } from '../format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
 import { RENDERERS } from './questions/renderers.js';
 import { typeLabel } from '../questionTypes.js';
+import Icon from './Icon.jsx';
 
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
@@ -68,8 +69,8 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
-          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">Edit</Link>}
-          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>Delete</button>}
+          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action"><Icon name="edit" />Edit</Link>}
+          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}><Icon name="trash" />Delete</button>}
         </span>
       </header>
       {question.retired && <p className="note">This question is retired and not used in practice or exams{question.retired_reason ? `: ${question.retired_reason}` : '.'}</p>}

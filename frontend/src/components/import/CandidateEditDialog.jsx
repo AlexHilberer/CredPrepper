@@ -14,6 +14,7 @@ import { Field } from '../editor/FormBits.jsx';
 import MarkdownField from '../editor/MarkdownField.jsx';
 import StatementsEditor from '../editor/StatementsEditor.jsx';
 import TypeSwitcher from '../editor/TypeSwitcher.jsx';
+import Icon from '../Icon.jsx';
 
 const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor, drag_drop: DragDropEditor, statements: StatementsEditor };
 
@@ -60,7 +61,7 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
           <ErrorNote error={save.error ?? discard.error} />
         </div>
         <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-danger" onClick={discard.run} disabled={busy} title="Leave this question out of the import; you can restore it later">{discard.isBusy ? 'Discarding…' : 'Discard question'}</button>
+          <button type="button" className="button button-danger" onClick={discard.run} disabled={busy} title="Leave this question out of the import; you can restore it later"><Icon name="close" />{discard.isBusy ? 'Discarding…' : 'Discard question'}</button>
           <span className="spacer" />
           <button type="button" className="button button-text" onClick={onClose} disabled={busy}>Cancel</button>
           <button type="submit" className="button button-primary" disabled={busy}>{save.isBusy ? 'Saving…' : 'Save changes'}</button>

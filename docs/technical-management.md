@@ -891,6 +891,7 @@ The banner area sits under the app bar above dialogs; a failure is announced at 
 
 - **Theme.** *Auto* (default) follows the browser or system (`prefers-color-scheme`) including live changes; *Dark* and *Light* are remembered choices. A tiny inline script sets the theme before the first paint, so there is no flash.
 - **Analytics.** Application Insights, loaded lazily and only when a connection string was built in. No cookies, no storage, no user or session ids, query strings removed; event properties are limited to numbers and short strings (`analytics.safeProperties`). Events: page views, errors, `exam_started`, `import_started`, `import_uploaded`, `import_committed`.
+- **Icons.** Action buttons (edit, flag, retire, verify, delete, add, discard, restore, view, rebuild) carry a small inline SVG line icon from `components/Icon.jsx`; there is no icon library, and the icons are hidden from screen readers because the text already says what the button does.
 - **Styling.** Plain CSS with tokens in `styles/base.css`; the light theme is its own file (`styles/light.css`). Dark is "terminal" (graphite, amber, IBM Plex), light is "modern" (Inter, indigo).
 
 ## 15. Configuration

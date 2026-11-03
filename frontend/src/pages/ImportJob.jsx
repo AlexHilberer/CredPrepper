@@ -9,6 +9,7 @@ import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
 import ErrorNote from '../components/ErrorNote.jsx';
 import { isRunning, progressText, STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
+import Icon from '../components/Icon.jsx';
 
 const POLL_MS = 3000;
 
@@ -64,7 +65,7 @@ export default function ImportJob() {
           )}
           {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} />}
           <div className="form-actions">
-            <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}>Delete this import</button>
+            <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}><Icon name="trash" />Delete this import</button>
           </div>
         </>
       )}

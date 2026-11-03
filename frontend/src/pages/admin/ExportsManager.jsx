@@ -7,6 +7,7 @@ import { formatDateTime } from '../../format.js';
 import useRebuildQueue from '../../hooks/useRebuildQueue.js';
 import { finishedMessage } from '../../rebuildProgress.js';
 import { searchExams } from '../../search.js';
+import Icon from '../../components/Icon.jsx';
 
 const CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
 const CONTENT_LABELS = { questions: 'Questions only', solutions: 'With solutions', explained: 'With explanations' };
@@ -26,8 +27,8 @@ function ExamExports({ exam, isBusy, onRebuild, onBuildOne }) {
         <span className="catalog-provider-name"><span className="exam-code">{exam.code}</span> <span className="catalog-title">{exam.title}</span></span>
         <Summary variants={exam.variants} />
         <span className="catalog-actions">
-          <button type="button" className="card-action" disabled={isBusy} onClick={event => { event.preventDefault(); onRebuild('outdated', exam.slug); }}>Build outdated</button>
-          <button type="button" className="card-action" disabled={isBusy} onClick={event => { event.preventDefault(); onRebuild('all', exam.slug); }}>Rebuild all</button>
+          <button type="button" className="card-action" disabled={isBusy} onClick={event => { event.preventDefault(); onRebuild('outdated', exam.slug); }}><Icon name="refresh" />Build outdated</button>
+          <button type="button" className="card-action" disabled={isBusy} onClick={event => { event.preventDefault(); onRebuild('all', exam.slug); }}><Icon name="refresh" />Rebuild all</button>
         </span>
       </summary>
       <table className="data-table">
@@ -44,7 +45,7 @@ function ExamExports({ exam, isBusy, onRebuild, onBuildOne }) {
               </td>
               <td>{formatDateTime(variant.generated_at)}</td>
               <td className="catalog-actions">
-                {variant.state !== 'building' && <button type="button" className="card-action" onClick={() => onBuildOne(exam.slug, variant.key)}>{variant.url ? 'Rebuild' : 'Build'}</button>}
+                {variant.state !== 'building' && <button type="button" className="card-action" onClick={() => onBuildOne(exam.slug, variant.key)}><Icon name="refresh" />{variant.url ? 'Rebuild' : 'Build'}</button>}
               </td>
             </tr>
           ))}

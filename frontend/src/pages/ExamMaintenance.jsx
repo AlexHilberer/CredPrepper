@@ -14,6 +14,7 @@ import useClampedPage from '../hooks/useClampedPage.js';
 import useFetch from '../hooks/useFetch.js';
 import useProblemActions from '../hooks/useProblemActions.js';
 import { parsePage } from '../pagination.js';
+import Icon from '../components/Icon.jsx';
 
 const PAGE_SIZE = 10;
 const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
@@ -126,7 +127,7 @@ export default function ExamMaintenance() {
                     <span className="review-labels">
                       <Link to={`/${question.provider_slug}/${question.exam_slug}`} className="exam-code">{question.exam_code}</Link>
                     </span>
-                    {kind === 'unverified' && <button type="button" className="button button-primary" disabled={verify.isBusy} onClick={() => verify.run(question)}>Verify</button>}
+                    {kind === 'unverified' && <button type="button" className="button button-primary" disabled={verify.isBusy} onClick={() => verify.run(question)}><Icon name="verify" />Verify</button>}
                   </div>
                   {question.problems.length > 0 && <ProblemList question={question} areas={areasOf(question.exam_slug)} isBusy={problemActions.isBusy} onSetArea={problemActions.setArea} onAccept={problemActions.accept} />}
                   <QuestionCard

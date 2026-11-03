@@ -4,6 +4,7 @@ import { FLAG_KINDS, flagKindLabel } from '../flags.js';
 import useAction from '../hooks/useAction.js';
 import ErrorNote from './ErrorNote.jsx';
 import RetireDialog from './RetireDialog.jsx';
+import Icon from './Icon.jsx';
 
 /** Flag, retire and reactivate buttons of a question card, plus the state of the user's own open flags. */
 export default function FlagActions({ question, myFlags = [], onFlag, onRetireChange }) {
@@ -17,9 +18,9 @@ export default function FlagActions({ question, myFlags = [], onFlag, onRetireCh
   return (
     <>
       {open.map(flag => <span key={flag.id} className="chip" title="A maintainer will answer; see My flags">You flagged this: {flagKindLabel(flag.kind).toLowerCase()}</span>)}
-      {onFlag && !question.retired && open.length < Object.keys(FLAG_KINDS).length && <button type="button" className="card-action" onClick={onFlag}>Flag</button>}
+      {onFlag && !question.retired && open.length < Object.keys(FLAG_KINDS).length && <button type="button" className="card-action" onClick={onFlag}><Icon name="flag" />Flag</button>}
       {onRetireChange && question.can_verify && (
-        <button type="button" className="card-action" onClick={question.retired ? reactivate.run : () => setIsRetiring(true)} disabled={reactivate.isBusy}>{question.retired ? 'Reactivate' : 'Retire'}</button>
+        <button type="button" className="card-action" onClick={question.retired ? reactivate.run : () => setIsRetiring(true)} disabled={reactivate.isBusy}>{question.retired ? <><Icon name="undo" />Reactivate</> : <><Icon name="retire" />Retire</>}</button>
       )}
       <ErrorNote error={reactivate.error} />
       {isRetiring && <RetireDialog question={question} onRetired={onRetireChange} onClose={() => setIsRetiring(false)} />}

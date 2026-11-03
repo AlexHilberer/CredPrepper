@@ -3,6 +3,7 @@ import { candidateQuestion, issueChips } from '../../importStatus.js';
 import { MatchCard } from '../editor/SimilarPanel.jsx';
 import QuestionCard from '../QuestionCard.jsx';
 import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+import Icon from '../Icon.jsx';
 
 const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
 
@@ -28,13 +29,13 @@ export default function CandidateCard({ item, thresholds, areas = [], isBusy, on
         <span className="import-item-actions">
           {item.decision === 'pending' && (
             <>
-              <button type="button" className="button button-primary" disabled={isBusy || hasErrors} title={hasErrors ? 'Fix the problems first' : undefined} onClick={() => onDecide(item, 'accepted')}>Add</button>
-              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onEdit(item)}>Edit</button>
-              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'discarded')}>Discard</button>
+              <button type="button" className="button button-primary" disabled={isBusy || hasErrors} title={hasErrors ? 'Fix the problems first' : undefined} onClick={() => onDecide(item, 'accepted')}><Icon name="plus" />Add</button>
+              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onEdit(item)}><Icon name="edit" />Edit</button>
+              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'discarded')}><Icon name="close" />Discard</button>
             </>
           )}
           {(item.decision === 'accepted' || item.decision === 'discarded') && (
-            <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'pending')}>{item.decision === 'accepted' ? 'Undo' : 'Restore'}</button>
+            <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'pending')}><Icon name="undo" />{item.decision === 'accepted' ? 'Undo' : 'Restore'}</button>
           )}
         </span>
       </div>

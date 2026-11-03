@@ -6,6 +6,7 @@ import { searchExams } from '../../search.js';
 import RichText from '../RichText.jsx';
 import Status from '../Status.jsx';
 import PanelEditDialog from './PanelEditDialog.jsx';
+import Icon from '../Icon.jsx';
 
 const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
@@ -41,7 +42,7 @@ export default function PanelsManager({ exam, onExamChange }) {
               <span className="chip">{KIND_LABELS[panel.kind] ?? panel.kind}</span>
               <strong>{panel.title}</strong>
               <span className="hint">{panel.questions} question{panel.questions === 1 ? '' : 's'}</span>
-              <button type="button" className="button" onClick={() => setEditing(panel)}>Edit</button>
+              <button type="button" className="button" onClick={() => setEditing(panel)}><Icon name="edit" />Edit</button>
             </div>
             <details>
               <summary>Show the text</summary>

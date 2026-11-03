@@ -10,6 +10,7 @@ import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
 import { STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
 import { uploadPieces } from '../uploadPieces.js';
+import Icon from '../components/Icon.jsx';
 
 const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
 
@@ -65,7 +66,7 @@ export default function Imports() {
               </p>
             </div>
             <span className={`chip chip-${STATUS_TONES[job.status] ?? 'neutral'}`}>{STATUS_LABELS[job.status] ?? job.status}</span>
-            <button type="button" className="button button-text" onClick={() => setDeleting(job)}>Delete</button>
+            <button type="button" className="button button-text" onClick={() => setDeleting(job)}><Icon name="trash" />Delete</button>
           </li>
         ))}
       </ul>

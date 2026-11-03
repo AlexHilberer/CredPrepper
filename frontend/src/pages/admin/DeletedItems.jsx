@@ -10,6 +10,7 @@ import useAction from '../../hooks/useAction.js';
 import useFetch from '../../hooks/useFetch.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { preview } from '../../textPreview.js';
+import Icon from '../../components/Icon.jsx';
 
 export default function DeletedItems({ onChanged }) {
   const [dialog, setDialog] = useState(null);
@@ -45,8 +46,8 @@ export default function DeletedItems({ onChanged }) {
                 <tr key={provider.slug}>
                   <td><strong>{provider.name}</strong> <span className="hint">{provider.exam_count} exams · deleted {formatDateTime(provider.deleted_at)}</span></td>
                   <td className="catalog-actions">
-                    <button type="button" className="card-action" onClick={() => run('provider', provider.slug, `${provider.name} restored with its exams.`)}>Restore</button>
-                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'provider', id: provider.slug, name: provider.name, text: `${provider.name} and its ${provider.exam_count} exams` })}>Delete for good</button>
+                    <button type="button" className="card-action" onClick={() => run('provider', provider.slug, `${provider.name} restored with its exams.`)}><Icon name="undo" />Restore</button>
+                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'provider', id: provider.slug, name: provider.name, text: `${provider.name} and its ${provider.exam_count} exams` })}><Icon name="trash" />Delete for good</button>
                   </td>
                 </tr>
               ))}
@@ -63,8 +64,8 @@ export default function DeletedItems({ onChanged }) {
                 <tr key={exam.slug}>
                   <td><span className="exam-code">{exam.code}</span> {exam.title} <span className="hint">{exam.question_count} questions · deleted {formatDateTime(exam.deleted_at)}</span></td>
                   <td className="catalog-actions">
-                    <button type="button" className="card-action" onClick={() => run('exam', exam.slug, `${exam.code} restored.`)}>Restore</button>
-                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'exam', id: exam.slug, name: exam.code, text: `${exam.title} with all its questions` })}>Delete for good</button>
+                    <button type="button" className="card-action" onClick={() => run('exam', exam.slug, `${exam.code} restored.`)}><Icon name="undo" />Restore</button>
+                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'exam', id: exam.slug, name: exam.code, text: `${exam.title} with all its questions` })}><Icon name="trash" />Delete for good</button>
                   </td>
                 </tr>
               ))}
@@ -84,9 +85,9 @@ export default function DeletedItems({ onChanged }) {
                     <div className="problem-preview">{preview(question.stem)}</div>
                   </td>
                   <td className="catalog-actions">
-                    <button type="button" className="card-action" onClick={() => view(question)}>View</button>
-                    <button type="button" className="card-action" onClick={() => run('question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)}>Restore</button>
-                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'question', id: question.id, name: `question ${question.number} of ${question.exam_code}`, text: `question ${question.number} of ${question.exam_code}`, isLight: true })}>Delete for good</button>
+                    <button type="button" className="card-action" onClick={() => view(question)}><Icon name="eye" />View</button>
+                    <button type="button" className="card-action" onClick={() => run('question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)}><Icon name="undo" />Restore</button>
+                    <button type="button" className="card-action is-danger" onClick={() => setDialog({ kind: 'question', id: question.id, name: `question ${question.number} of ${question.exam_code}`, text: `question ${question.number} of ${question.exam_code}`, isLight: true })}><Icon name="trash" />Delete for good</button>
                   </td>
                 </tr>
               ))}
@@ -96,7 +97,7 @@ export default function DeletedItems({ onChanged }) {
       )}
       {viewing && (
         <QuestionPreviewDialog question={viewing.full} title={`${viewing.exam_code} #${viewing.number} (deleted)`} onClose={() => setViewing(null)}>
-          <button type="button" className="button button-primary" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('question', id, `Question ${number} of ${code} restored.`); }}>Restore</button>
+          <button type="button" className="button button-primary" onClick={() => { const { id, number, exam_code: code } = viewing; setViewing(null); run('question', id, `Question ${number} of ${code} restored.`); }}><Icon name="undo" />Restore</button>
         </QuestionPreviewDialog>
       )}
       {dialog?.isLight && (
