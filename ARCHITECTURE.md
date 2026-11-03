@@ -61,6 +61,10 @@ Table Storage has no joins, counts or offsets, so a question list scans one exam
 
 Every question has a vector of its cleaned text (and one of its stem alone) from the Foundry `embeddings` deployment, kept in the table `embeddings`. When someone writes a question, the editor searches the same exam while they type (stem alone first, full text once answers exist), only within the same case study or scenario or among standalone questions, and shows matches above a threshold, with a stronger band for near-certain duplicates. Vectors are refreshed after saves and imports and never block them; `embed_questions` backfills, `similar_report` helps calibrate the threshold. Search is a dot product in Python over one exam's vectors.
 
+## Bulk import
+
+Users upload a JSON file or a ZIP (JSON plus an `images/` folder; format and a full example in `backend/exams/bulk_import/example.json`, design in `docs/bulk-upload.md`) at `/import`. The file lands in the `imports` blob container, the user picks an existing exam or proposes a new one, and a queue message (`import-requests`) starts a worker (`process_imports`, a compose service locally). The worker validates every question with the editor's own rules, stages the images, finds the closest three existing questions per candidate (one NumPy matrix product over the exam's vectors) and stores one row per candidate in `importitems`. The uploader (admins see every job) accepts, discards or edits candidates; committing adds the accepted ones as unverified questions in one pass (numbers reserved once, panels created once, images copied to `uploads`, counts and vectors refreshed once). A new exam is created by an admin at commit. Status changes (start, commit) are ETag-protected so a double click cannot run twice. PDF dumps (page windows read by a multimodal model) are designed in the doc and not built yet.
+
 ## Features
 
 - **Practice runner** with filters (area, question type, verified only, retired), paging and progress tracking; **exam mode** (random case study first, spread over areas, scenario last, timer, scenario lock, 70% pass mark, history).

@@ -10,6 +10,7 @@ Runs on your machine with Docker Compose, or on Azure for a few euros a month.
 - **Exam mode**: a timed mock exam with a case study first and a scenario last, a pass mark, scoring per area and a history of attempts.
 - **Exam pages** with a description, the official weighting of the skill areas where the provider publishes one, and a link to the official exam page. Provider pages group exams by the provider's own levels (for example Fundamentals, Associate, Expert, Specialty).
 - **Community quality**: anyone can add questions or flag a question as retired or wrong; maintainers review, verify, retire or fix them.
+- **Bulk import** of questions from scraper JSON or ZIP files: every question is validated, compared with the exam's existing questions (closest three, with scores), reviewed and edited by the uploader, then added as unverified.
 - **Offline PDFs** typeset with LaTeX: questions only, with solutions, or with explanations, built in the background.
 - **Admin page** for the catalog, levels, areas, users and roles, PDF builds, statistics and deleted items (every delete can be undone).
 - Dark and light themes, Microsoft Entra sign-in in Azure, username and password locally.
@@ -95,6 +96,7 @@ An exam bank is a folder `exam_questions/<provider>/<exam>/` with `<exam>.json` 
 | `backend/` | Django + DRF API (`exams/` with the storage layer, views, importer), Azure Functions entry point |
 | `frontend/` | React 18 + Vite app, Vitest tests |
 | `exporter/` | PDF worker (pandoc + LuaLaTeX) |
+| `docs/` | Design of the bulk import (`bulk-upload.md`) |
 | `deploy/` | `deploy.sh`, Dockerfiles, Terraform |
 | `exam_questions/` | Your question banks (git-ignored) |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | How the system fits together |
