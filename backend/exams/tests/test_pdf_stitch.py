@@ -132,3 +132,11 @@ class ScenarioTests(SimpleTestCase):
         questions, panels, _ = stitch([same])
         self.assertEqual(panels, [])
         self.assertIn("You have a KQL database", questions[0]["stem"])
+
+
+class UniqueTitleTests(SimpleTestCase):
+    def test_a_taken_title_gets_a_number(self):
+        from exams.bulk_import.pdf_scenario import unique_title
+
+        self.assertEqual(unique_title("Scenario: You have", []), "Scenario: You have")
+        self.assertEqual(unique_title("Scenario: You have", [{"title": "Scenario: You have"}, {"title": "Scenario: You have (2)"}]), "Scenario: You have (3)")

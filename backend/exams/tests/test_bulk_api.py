@@ -67,6 +67,32 @@ class ImportApiTests(StorageTestCase):
         with mock.patch.object(views, "MAX_UPLOAD_BYTES", 10):
             self.assertEqual(self.upload()[0].status_code, 400)
 
+    def test_a_failed_import_can_be_tried_again_and_nothing_else_can(self):
+        _, job_id = self.upload()
+        post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 400)
+        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "failed"), setattr(stored, "error", "boom")))
+        response = post(self.client, f"/api/imports/{job_id}/retry/", {})
+        self.assertEqual((response.status_code, response.json()["status"], response.json()["error"]), (202, "processing", ""))
+        processing.process_document(job_id)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["status"], "review")
+        self.login(self.bob)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 404)
+
+    def test_a_busy_import_cannot_be_deleted_and_a_stalled_commit_cannot_be_retried(self):
+        _, job_id = self.upload()
+        post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
+        self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 400)
+        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "committing"), setattr(stored, "updated_at", "2020-01-01T00:00:00+00:00")))
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 400)
+
+    def test_a_person_has_a_few_imports_in_flight_at_most(self):
+        for _ in range(3):
+            self.assertEqual(self.upload()[0].status_code, 201)
+        self.assertEqual(self.upload()[0].status_code, 400)
+        self.login(self.boss)
+        self.assertEqual(self.upload()[0].status_code, 201)
+
     def test_starting_needs_an_exam_or_a_new_one_and_queues_the_job(self):
         _, job_id = self.upload()
         for bad in ({}, {"exam": "nope"}, {"new_exam": {"provider": "microsoft"}}, {"new_exam": {**NEW_EXAM, "provider": "nope"}}, {"new_exam": {**NEW_EXAM, "code": "DP-700"}}):

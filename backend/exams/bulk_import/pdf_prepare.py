@@ -10,6 +10,8 @@ TEXT_PAGE_CHARS = 200  # fewer characters of text layer on a page means a scan
 WINDOW_PAGES = 10
 WINDOW_OVERLAP = 1
 MAX_PAGES = 1200
+MAX_ASPECT = 4
+MAX_PAGE_AREA = 4_000_000  # points squared; A0 is about 2,000,000
 
 
 class PdfError(Exception):
@@ -39,7 +41,16 @@ def page_count(path):
     pages = int(found.group(1))
     if pages > MAX_PAGES:
         raise PdfError(f"The PDF has {pages} pages; the limit is {MAX_PAGES}.")
+    check_page_sizes(path, pages)
     return pages
+
+
+def check_page_sizes(path, pages):
+    """Refuses pages so large or so elongated that rendering them to 1400 px wide would exhaust memory."""
+    sizes = re.findall(r"^Page\s+\d+ size:\s+([\d.]+) x ([\d.]+)", tool(["pdfinfo", "-f", "1", "-l", str(pages), path]).decode(errors="replace"), re.M)
+    for width, height in ((float(w), float(h)) for w, h in sizes):
+        if min(width, height) < 1 or max(width, height) / min(width, height) > MAX_ASPECT or width * height > MAX_PAGE_AREA:
+            raise PdfError("The PDF has a page with an unusual size and cannot be read.")
 
 
 def page_text(path, page):
@@ -67,8 +78,3 @@ def plan_windows(pages, size=WINDOW_PAGES, overlap=WINDOW_OVERLAP):
             return windows
         first = last - overlap + 1
 
-
-def temp_pdf_path():
-    handle = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False)
-    handle.close()
-    return handle.name

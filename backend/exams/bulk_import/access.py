@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 
 from ..store import imports
 
@@ -18,15 +18,28 @@ STALE_HOURS = 2
 
 def is_stalled(job):
     """A running job nobody has touched for hours: its worker is gone."""
-    if job.status not in ("processing", "committing"):
+    if job.status not in ("uploading", "processing", "committing"):
         return False
     return datetime.now(timezone.utc) - datetime.fromisoformat(job.updated_at) > timedelta(hours=STALE_HOURS)
+
+
+MAX_ACTIVE_JOBS = 3
+ACTIVE = ("uploading", "uploaded", "processing", "committing")
+
+
+def check_capacity(user):
+    """A person can have a few imports in flight at once (admins are not limited); each one can cost model tokens."""
+    if user.is_admin:
+        return
+    active = [job for job in imports.list_jobs(user.username) if job.status in ACTIVE and not is_stalled(job)]
+    if len(active) >= MAX_ACTIVE_JOBS:
+        raise ValidationError({"status": f"You have {MAX_ACTIVE_JOBS} imports in progress; finish or delete one first."})
 
 
 def job_data(job):
     stalled = is_stalled(job)
     return {
         "id": job.id, "user": job.user, "kind": job.kind, "filename": job.filename, "status": "failed" if stalled else job.status, "exam": job.exam or None,
-        "new_exam": job.new_exam or None, "stage": job.stage, "error": "Processing stopped unexpectedly; delete this import and upload the file again." if stalled else job.error, "counts": job.counts, "warnings": job.warnings,
+        "new_exam": job.new_exam or None, "stage": job.stage, "error": "This import stopped unexpectedly; delete it and upload the file again." if stalled else job.error, "counts": job.counts, "warnings": job.warnings,
         "created_at": job.created_at, "updated_at": job.updated_at,
     }

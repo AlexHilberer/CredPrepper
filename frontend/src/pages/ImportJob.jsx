@@ -5,7 +5,9 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ImportDetails from '../components/import/ImportDetails.jsx';
 import ImportReview from '../components/import/ImportReview.jsx';
 import Status from '../components/Status.jsx';
+import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
+import ErrorNote from '../components/ErrorNote.jsx';
 import { isRunning, progressText, STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
 
 const POLL_MS = 3000;
@@ -16,6 +18,7 @@ export default function ImportJob() {
   const job = useFetch(() => api.importJob(jobId), [jobId]);
   const [isDeleting, setIsDeleting] = useState(false);
   const data = job.data;
+  const retry = useAction(async () => { await api.retryImport(jobId); job.reload(); });
 
   useEffect(() => {
     if (!data || !isRunning(data)) return undefined;
@@ -48,7 +51,16 @@ export default function ImportJob() {
               <p className="hint">You can leave this page. The import carries on and stays in your list of imports.</p>
             </div>
           )}
-          {data.status === 'failed' && <p className="message message-error" role="alert">{data.error || 'The import failed.'}</p>}
+          {data.status === 'uploading' && <p className="message" role="status">The upload was interrupted. Delete this import and upload the file again.</p>}
+          {data.status === 'failed' && (
+            <>
+              <p className="message message-error" role="alert">{data.error || 'The import failed.'}</p>
+              <div className="form-actions">
+                <button type="button" className="button" disabled={retry.isBusy} onClick={retry.run}>Try again</button>
+              </div>
+              <ErrorNote error={retry.error} />
+            </>
+          )}
           {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} />}
           <div className="form-actions">
             <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}>Delete this import</button>

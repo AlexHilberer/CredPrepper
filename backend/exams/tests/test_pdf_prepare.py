@@ -45,6 +45,13 @@ class PdfPrepareTests(SimpleTestCase):
             pdf_prepare.page_count(self.pdf([LONG, LONG, LONG]))
         self.assertIn("limit", str(error.exception))
 
+    def test_unusually_shaped_pages_are_refused(self):
+        sizes = b"Page    1 size: 595.28 x 841.89 pts (A4)\nPage    2 size: 1 x 100000 pts\n"
+        with mock.patch.object(pdf_prepare, "tool", return_value=sizes), self.assertRaises(pdf_prepare.PdfError):
+            pdf_prepare.check_page_sizes("x.pdf", 2)
+        with mock.patch.object(pdf_prepare, "tool", return_value=b"Page    1 size: 595.28 x 841.89 pts (A4)\n"):
+            pdf_prepare.check_page_sizes("x.pdf", 1)
+
     def test_windows_overlap_by_one_page_and_cover_everything(self):
         self.assertEqual(pdf_prepare.plan_windows(25), [(1, 10), (10, 19), (19, 25)])
         self.assertEqual(pdf_prepare.plan_windows(10), [(1, 10)])

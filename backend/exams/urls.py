@@ -54,6 +54,7 @@ urlpatterns = [
     path("imports/<str:job_id>/pieces/<str:index>/", import_uploads.ImportPiece.as_view()),
     path("imports/<str:job_id>/complete/", import_uploads.ImportComplete.as_view()),
     path("imports/<str:job_id>/start/", import_views.ImportStart.as_view()),
+    path("imports/<str:job_id>/retry/", import_views.ImportRetry.as_view()),
     path("imports/<str:job_id>/commit/", import_views.ImportCommit.as_view()),
     path("imports/<str:job_id>/items/", import_items.ImportItems.as_view()),
     path("imports/<str:job_id>/items/<str:index>/", import_items.ImportItemDetail.as_view()),

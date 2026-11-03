@@ -10,8 +10,8 @@ from ..catalog_serializers import ExamCreateSerializer
 from ..inputs import body
 from ..store import catalog, files, imports
 from . import commit as committing
-from .access import job_data, load_job
-from .processing import WAITING
+from .access import check_capacity, is_stalled, job_data, load_job
+from .processing import WAITING, source_name
 from .upload_views import create_pdf_job
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -36,6 +36,7 @@ class ImportList(APIView):
         return Response([job_data(job) for job in imports.list_jobs(None if request.user.is_admin else request.user.username)])
 
     def post(self, request):
+        check_capacity(request.user)
         if request.content_type == "application/json":
             return create_pdf_job(request)
         upload = request.FILES.get("file")
@@ -57,6 +58,15 @@ def begin(job_id, expected, change):
         change(stored)
 
     imports.update_job(job_id, guarded)
+
+
+def queue_job(job_id):
+    """Queues the job for a worker; when that fails the job is marked failed, not left waiting for a worker that was never told."""
+    try:
+        imports.enqueue(job_id)
+    except Exception:
+        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "failed"), setattr(stored, "error", "The import could not be queued; try again.")))
+        raise
 
 
 def exam_details(data):
@@ -81,7 +91,19 @@ class ImportStart(APIView):
         job = load_job(request, job_id)
         exam, new_exam = exam_details(body(request))
         begin(job.id, "uploaded", lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam), setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
-        imports.enqueue(job.id)
+        queue_job(job.id)
+        return Response(job_data(imports.get_job(job.id)), status=202)
+
+
+class ImportRetry(APIView):
+    def post(self, request, job_id):
+        job = load_job(request, job_id)
+        if job.status != "failed" and not (job.status == "processing" and is_stalled(job)):
+            raise ValidationError({"status": "Only a failed import can be tried again."})
+        if files.size_of("imports", source_name(job.id)) is None or not (job.exam or job.new_exam):
+            raise ValidationError({"status": "The file or the exam is missing; delete this import and upload it again."})
+        imports.update_job(job.id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING), setattr(stored, "error", "")))
+        queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
 
@@ -92,6 +114,8 @@ class ImportDetail(APIView):
 
     def delete(self, request, job_id):
         job = load_job(request, job_id)
+        if job.status in ("processing", "committing") and not is_stalled(job):
+            raise ValidationError({"status": "This import is busy; delete it when it has finished."})
         imports.delete_job(job.id)
         files.delete_prefix("imports", f"{job.id}/")
         return Response(status=204)

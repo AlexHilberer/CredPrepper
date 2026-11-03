@@ -56,6 +56,7 @@ export default function Imports() {
       </label>
       {upload.isBusy && <progress className="upload-progress" max="1" value={progress} aria-label="Upload progress" />}
       <ErrorNote error={upload.error} />
+      <p className="hint">Writing your own file? <a href="/certprepper-questions-example.json" download>Download an example</a> with every question type.</p>
       <h2>My imports</h2>
       <Status fetch={jobs} />
       {jobs.data?.length === 0 && <p className="message">No imports yet.</p>}

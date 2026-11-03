@@ -5,7 +5,6 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from operator import mul
 
-
 from .. import embeddings
 from ..boilerplate import strip_boilerplate
 from ..foundry import EmbeddingUnavailable, is_enabled
