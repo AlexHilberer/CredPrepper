@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { analytics } from '../analytics.js';
 import useFetch from '../hooks/useFetch.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Status from './Status.jsx';
@@ -32,7 +33,7 @@ export default function ConnectedAssistants() {
           title={`Disconnect ${disconnecting.name}?`}
           message="It can no longer practice for you until you connect it again."
           confirmLabel="Disconnect"
-          onConfirm={async () => { await api.disconnectAssistant(disconnecting.id); assistants.reload(); }}
+          onConfirm={async () => { await api.disconnectAssistant(disconnecting.id); analytics.trackEvent('assistant_disconnected'); assistants.reload(); }}
           onClose={() => setDisconnecting(null)}
         />
       )}

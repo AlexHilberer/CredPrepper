@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { analytics } from '../analytics.js';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
 import ExportDialog from '../components/ExportDialog.jsx';
 import FlagDialog from '../components/FlagDialog.jsx';
@@ -87,7 +88,7 @@ export default function ExamRunner() {
               </select>
             </label>
           )}
-          <Switch checked={Boolean(random)} onChange={isOn => goTo({ page: 1, random: isOn ? String(Math.floor(Math.random() * 1e9)) : '' })}>Random order</Switch>
+          <Switch checked={Boolean(random)} onChange={isOn => { if (isOn) analytics.trackEvent('random_practice_started'); goTo({ page: 1, random: isOn ? String(Math.floor(Math.random() * 1e9)) : '' }); }}>Random order</Switch>
           {random && <button type="button" className="button button-text" onClick={() => goTo({ page: 1, random: String(Math.floor(Math.random() * 1e9)) })}>Shuffle again</button>}
           <Switch checked={isVerifiedOnly} onChange={verifiedOnly => goTo({ page: 1, verifiedOnly })}>Verified only</Switch>
           <Switch checked={isRevealedByDefault} onChange={setIsRevealedByDefault}>Show solutions immediately</Switch>
