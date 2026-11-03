@@ -7,6 +7,7 @@ from operator import mul
 
 
 from .. import embeddings
+from ..boilerplate import strip_boilerplate
 from ..foundry import EmbeddingUnavailable, is_enabled
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
@@ -105,7 +106,7 @@ def assign_areas(job, raws):
 
 
 def panels_of(stitched_panels):
-    return {panel["title"]: {"kind": "case_study" if panel["question_type"] == "case_study" else "scenario", "title": panel["title"], "markdown": panel["stem"]} for panel in stitched_panels}
+    return {panel["title"]: {"kind": "case_study" if panel["question_type"] == "case_study" else "scenario", "title": panel["title"], "markdown": strip_boilerplate(panel["stem"])} for panel in stitched_panels}
 
 
 def unreadable(question, error):

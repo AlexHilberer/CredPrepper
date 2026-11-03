@@ -127,6 +127,16 @@ class PdfJobTests(StorageTestCase):
             self.run_job(Model(items))
         self.assertEqual(self.items()[2].data["area_id"] in (1, 2), True)
 
+    def test_the_exam_practice_preamble_is_not_stored_with_the_question_or_the_case_study(self):
+        preamble = "Note: This question is part of a series of questions that present the same scenario. Each question in the series contains a unique solution that might meet the stated goals. Some question sets might have more than one correct solution, while others might not have a correct solution.\n\nAfter you answer a question in this section, you will NOT be able to return to it. As a result, these questions will not appear in the review screen.\n\n"
+        intro = "This is a case study. Case studies are not timed separately. You can use as much exam time as you would like to complete each case.\n\n"
+        items = [dict(entry, stem=intro + entry["stem"]) if entry["kind"] == "panel" else dict(entry, stem=preamble + entry["stem"]) for entry in WINDOW_ITEMS]
+        self.run_job(Model(items))
+        first = self.items()[0]
+        self.assertNotIn("series of questions", first.data["stem"])
+        self.assertTrue(first.data["stem"].startswith("Which item should you use"))
+        self.assertEqual(first.data["new_panel"]["markdown"], "Contoso plans two lakehouses and uses Azure Repos.")
+
     def test_the_exhibit_crop_is_staged_for_the_reviewer(self):
         items = [dict(entry, figures=[{"page": 1, "box": [0.1, 0.1, 0.6, 0.4], "role": "exhibit"}]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
         self.run_job(Model(items))

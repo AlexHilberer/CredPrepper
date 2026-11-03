@@ -6,6 +6,7 @@ import re
 
 from django.conf import settings
 
+from ..boilerplate import strip_boilerplate
 from ..question_validation import VALIDATORS, Errors
 from ..store import files
 from ..uploads import CONTENT_TYPES
@@ -183,4 +184,5 @@ def build_question(job_id, question):
     if question["panel"]:
         built["panel"] = question["panel"]
     built["area"] = question["topic"].strip()
+    built["stem"] = strip_boilerplate(built["stem"])
     return built, usage
