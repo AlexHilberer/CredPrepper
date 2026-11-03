@@ -206,6 +206,7 @@ class EmbeddingStoreTests(StorageTestCase):
             self.assertEqual(embeddings.refresh_exam("demo"), {"embedded": 0, "failed": 1})
 
 
+@override_settings(FOUNDRY_ENDPOINT="")
 class EveryPathEmbedsTests(StorageTestCase):
     def setUp(self):
         super().setUp()
