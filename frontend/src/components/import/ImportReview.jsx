@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
@@ -11,6 +12,7 @@ import Pagination from '../Pagination.jsx';
 import Status from '../Status.jsx';
 import Tabs, { tabPanelProps } from '../Tabs.jsx';
 import CandidateCard from './CandidateCard.jsx';
+import CandidateEditDialog from './CandidateEditDialog.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -21,6 +23,9 @@ export default function ImportReview({ job, reloadJob }) {
   const filter = FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all';
   const page = parsePage(searchParams.get('page'));
   const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize: PAGE_SIZE }), [job.id, filter, page, job.counts]);
+  const exam = useFetch(() => (job.exam ? api.exam(job.exam) : Promise.resolve(null)), [job.exam]);
+  const [editing, setEditing] = useState(null);
+  const areas = exam.data ? exam.data.areas.filter(area => area.id !== 'none') : (job.new_exam?.areas ?? []).map((name, position) => ({ id: position + 1, name }));
   const counts = filterCounts(job.counts);
   const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / PAGE_SIZE));
   const isDone = job.status === 'done';
@@ -55,10 +60,11 @@ export default function ImportReview({ job, reloadJob }) {
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={busy || isDone} onDecide={decide.run} />)}
+          {items.data?.results.map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={busy || isDone} onDecide={decide.run} onEdit={setEditing} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>
+      {editing && <CandidateEditDialog job={job} item={editing} areas={areas} onSaved={changed} onClose={() => setEditing(null)} />}
       <div className="import-commit-bar">
         {isDone
           ? <p>Done. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>

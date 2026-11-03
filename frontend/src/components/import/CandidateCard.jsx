@@ -7,7 +7,7 @@ import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
 const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
 
 /** One question of an import: what it says, what to watch out for, its closest existing questions, and the decision. */
-export default function CandidateCard({ item, thresholds, isBusy, onDecide }) {
+export default function CandidateCard({ item, thresholds, isBusy, onDecide, onEdit }) {
   const [viewed, setViewed] = useState(null);
   const chips = issueChips(item, thresholds);
   const [decisionText, decisionTone] = DECISION_CHIPS[item.decision] ?? [];
@@ -24,6 +24,7 @@ export default function CandidateCard({ item, thresholds, isBusy, onDecide }) {
           {item.decision === 'pending' && (
             <>
               <button type="button" className="button button-primary" disabled={isBusy || hasErrors} title={hasErrors ? 'Fix the problems first' : undefined} onClick={() => onDecide(item, 'accepted')}>Add</button>
+              <button type="button" className="button button-text" disabled={isBusy} onClick={() => onEdit(item)}>Edit</button>
               <button type="button" className="button button-text" disabled={isBusy} onClick={() => onDecide(item, 'discarded')}>Discard</button>
             </>
           )}
