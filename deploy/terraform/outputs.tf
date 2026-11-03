@@ -50,3 +50,9 @@ output "foundry_endpoint" {
 output "foundry_deployments" {
   value = { embeddings = azurerm_cognitive_deployment.embeddings.name, chat = azurerm_cognitive_deployment.chat.name }
 }
+
+output "appinsights_connection_string" {
+  value       = azurerm_application_insights.api.connection_string
+  description = "Built into the frontend for page views and error reports (not a secret: browsers see it)."
+}
+

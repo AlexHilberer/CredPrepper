@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { analytics } from './analytics.js';
 import { useAuth } from './auth.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Status from './components/Status.jsx';
@@ -21,6 +23,7 @@ import Settings from './pages/Settings.jsx';
 export default function App() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  useEffect(() => { analytics.trackPage(pathname); }, [pathname]);
   return (
     <>
       <header className="app-bar">

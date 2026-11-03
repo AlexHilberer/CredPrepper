@@ -68,7 +68,7 @@ api() {
 
 frontend() {
   npm ci --prefix frontend
-  npm run build --prefix frontend
+  VITE_APPINSIGHTS_CONNECTION_STRING="$(output appinsights_connection_string 2>/dev/null || true)" npm run build --prefix frontend
   sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
   local url; url="$(output site_url)"
