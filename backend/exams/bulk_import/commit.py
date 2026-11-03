@@ -69,6 +69,15 @@ def reserve_and_create(exam_slug, build, first_number):
     raise TemporarilyUnavailable(f"Could not reserve question numbers in {exam_slug}; try again.")
 
 
+def already_created(exam_slug, item, cleaned, username):
+    """The question an earlier, interrupted commit already made for this item (same author, type and stem near the number it had reserved), else None."""
+    for number in range(item.number, item.number + NUMBER_ATTEMPTS):
+        found = questions.get_question(exam_slug, number)
+        if found and found.created_by == username and found.type == cleaned["type"] and found.stem == cleaned["stem"]:
+            return found
+    return None
+
+
 def add_accepted(job, exam, user):
     """Create questions for every accepted candidate; returns [(index, number)]. Candidates that no longer validate are left pending."""
     rows = [row for row in imports.scan_items(job.id) if row["decision"] == "accepted"]
@@ -102,8 +111,11 @@ def add_accepted(job, exam, user):
                 question.retired, question.retired_by, question.retired_at, question.retired_reason = True, user.username, now_iso(), "Marked retired in the import file."
             return question
 
-        question = reserve_and_create(exam.slug, build, next_number)
-        next_number = question.number + 1
+        question = already_created(exam.slug, item, cleaned, user.username) if item.number else None
+        if question is None:
+            imports.update_item(job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number))
+            question = reserve_and_create(exam.slug, build, next_number)
+        next_number = max(next_number, question.number + 1)
         imports.update_item(job.id, item.index, lambda stored, number=question.number: (setattr(stored, "decision", "added"), setattr(stored, "number", number)))
         created.append((item.index, question.number))
     return created

@@ -57,6 +57,14 @@ class CommitTests(StorageTestCase):
         job = imports.get_job("job1")
         self.assertEqual((job.status, job.counts["added"], job.counts["pending"]), ("review", 2, 13))
 
+    def test_a_commit_that_died_before_marking_an_item_does_not_add_it_twice(self):
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        imports.update_item("job1", 0, lambda item: setattr(item, "decision", "accepted"))
+        before = questions.next_number("dp-700")
+        commit.commit("job1", self.ann)
+        self.assertEqual((questions.next_number("dp-700"), imports.get_item("job1", 0).decision, imports.get_item("job1", 0).number), (before, "added", 4))
+
     def test_a_job_with_nothing_left_pending_is_done(self):
         self.accept()
         commit.commit("job1", self.ann)
