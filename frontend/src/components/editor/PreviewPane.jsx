@@ -8,7 +8,7 @@ export default function PreviewPane({ question }) {
   return (
     <div className="preview-pane">
       <Switch checked={isShowingAnswers} onChange={setIsShowingAnswers}>Show answers</Switch>
-      <QuestionCard key={`${question.type}-${isShowingAnswers}`} question={question} isRevealedByDefault={isShowingAnswers} />
+      <QuestionCard key={`${question.type}-${isShowingAnswers}`} question={question} isRevealedByDefault={isShowingAnswers} isExplanationOpen />
     </div>
   );
 }

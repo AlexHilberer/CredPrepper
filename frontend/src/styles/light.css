@@ -45,7 +45,7 @@
 [data-theme='light'] .editor-intro::before,
 [data-theme='light'] .section-card-title::before,
 [data-theme='light'] .hint::before,
-[data-theme='light'] .explanation h3::before,
+[data-theme='light'] .explanation summary::before,
 [data-theme='light'] .drop-placeholder::before,
 [data-theme='light'] .question-header::before { content: none; }
 [data-theme='light'] :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }

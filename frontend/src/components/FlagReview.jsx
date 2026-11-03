@@ -95,7 +95,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
                   ))}
                 </ul>
                 <ResolveForm group={group} onResolved={(decision, isRetired) => resolved(group, decision, isRetired)} />
-                <QuestionCard question={group.question} isRevealedByDefault editUrl={`/${group.provider_slug}/${group.exam_slug}/questions/${group.question.id}/edit?review=1`} />
+                <QuestionCard question={group.question} isRevealedByDefault isExplanationOpen editUrl={`/${group.provider_slug}/${group.exam_slug}/questions/${group.question.id}/edit?review=1`} />
               </div>
             ))}
           </div>

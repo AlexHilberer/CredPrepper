@@ -9,7 +9,7 @@ export default function ExampleDialog({ type, onClose }) {
     <Dialog title={`Example: ${TYPE_LABELS[type].toLowerCase()} question`} onClose={onClose}>
       <div className="dialog-body">
         <p className="hint">This is only a sample, nothing is saved. Try it, then write your own question.</p>
-        <QuestionCard question={{ ...exampleQuestion(type), can_edit: false, can_delete: false }} isRevealedByDefault={false} />
+        <QuestionCard question={{ ...exampleQuestion(type), can_edit: false, can_delete: false }} isRevealedByDefault={false} isExplanationOpen />
       </div>
       <div className="dialog-footer dialog-footer-end">
         <button type="button" className="button button-text" onClick={onClose}>Close</button>

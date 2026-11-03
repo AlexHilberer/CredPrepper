@@ -44,7 +44,7 @@ export default function CandidateCard({ item, thresholds, areas = [], isBusy, on
           {chips.map(chip => <li key={`${chip.tone}-${chip.text}`} className={`import-note import-note-${chip.tone}`}>{chip.text}</li>)}
         </ul>
       )}
-      <QuestionCard question={candidateQuestion(item)} isRevealedByDefault />
+      <QuestionCard question={candidateQuestion(item)} isRevealedByDefault isExplanationOpen />
       {item.matches.length > 0 && (
         <details className="import-matches" open={hasStrongMatch}>
           <summary>Closest existing questions ({item.matches.length})</summary>

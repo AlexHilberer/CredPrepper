@@ -21,7 +21,7 @@ function provenance(question) {
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, editUrl, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
+export default function QuestionCard({ question, isRevealedByDefault, isExplanationOpen = false, editUrl, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
@@ -98,12 +98,12 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
         )}
       </div>
       {isRevealed && (
-        <section className="explanation">
-          <h3>Explanation</h3>
+        <details className="explanation" open={isExplanationOpen}>
+          <summary>Explanation</summary>
           {question.flags.source_explanation_missing || !question.explanation
             ? <p>No explanation was provided for this question.</p>
             : <RichText markdown={question.explanation} />}
-        </section>
+        </details>
       )}
       {isConfirmingDelete && (
         <ConfirmDialog

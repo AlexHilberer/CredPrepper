@@ -134,6 +134,7 @@ export default function ExamMaintenance() {
                   <QuestionCard
                     question={question}
                     isRevealedByDefault
+                    isExplanationOpen
                     editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
                     onRetireChange={() => changed(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`, { updatesCounts: true })}
                     onDeleted={() => changed(`Question #${question.number} of ${question.exam_code} deleted.`, { updatesCounts: true })}

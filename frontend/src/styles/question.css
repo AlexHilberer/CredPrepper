@@ -147,7 +147,13 @@
 .result.is-correct { color: var(--color-success); }
 .result.is-wrong { color: var(--color-danger); }
 .explanation { margin: 20px -24px -24px; padding: 18px 24px; border-top: 1px solid var(--color-border); background: var(--color-surface-2); }
-.explanation h3::before { content: '## '; color: var(--color-primary); }
+.explanation summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font: 600 0.85rem var(--font-mono); color: var(--color-text-muted); min-height: 32px; }
+.explanation summary::-webkit-details-marker { display: none; }
+.explanation summary::before { content: '## '; color: var(--color-primary); margin-right: -4px; }
+.explanation summary::after { content: '▸'; margin-left: auto; color: var(--color-primary); transition: transform 0.15s; }
+.explanation[open] summary::after { transform: rotate(90deg); }
+.explanation[open] summary { margin-bottom: 10px; color: var(--color-text); }
+@media (prefers-reduced-motion: reduce) { .explanation summary::after { transition: none; } }
 
 @media (max-width: 640px) {
   .question-card { padding: 0 16px 16px; }
