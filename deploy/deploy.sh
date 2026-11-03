@@ -10,6 +10,7 @@ done
 export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
 export TF_VAR_entra_client_id="$ENTRA_BACKEND_CLIENT_ID"
 export TF_VAR_entra_client_secret="$ENTRA_BACKEND_CLIENT_SECRET"
+export TF_VAR_entra_tenant_id="$ENTRA_TENANT_ID"
 terraform="terraform -chdir=deploy/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
@@ -28,6 +29,7 @@ up() {
   local registry; registry="$(output registry_name)"
   az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
   az acr build --registry "$registry" --image "certprepper-extractor:$tag" --file deploy/extractor.Dockerfile .
+  az acr build --registry "$registry" --image "certprepper-mcp:$tag" --file deploy/mcp.Dockerfile .
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
@@ -41,6 +43,7 @@ prune_images() {
   for tag_name in $old; do
     az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes
     az acr repository delete --name "$1" --image "certprepper-extractor:$tag_name" --yes || true
+    az acr repository delete --name "$1" --image "certprepper-mcp:$tag_name" --yes || true
   done
 }
 

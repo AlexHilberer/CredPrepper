@@ -66,3 +66,7 @@ output "backup_location" {
   value       = var.backup_storage_account_id == "" ? "${azurerm_storage_account.main.name}/backups" : "${local.backup_account}/backups"
   description = "Storage account and container that hold the backups"
 }
+
+output "mcp_url" {
+  value = "${local.mcp_url}/mcp"
+}

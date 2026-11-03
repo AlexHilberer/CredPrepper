@@ -62,3 +62,9 @@ variable "backup_schedule" {
   type        = string
   default     = "0 3 * * 6"
 }
+
+variable "entra_tenant_id" {
+  description = "Tenant of the Entra app registration when it differs from the subscription's tenant"
+  type        = string
+  default     = ""
+}

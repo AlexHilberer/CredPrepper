@@ -7,6 +7,7 @@ import Segmented from '../components/Segmented.jsx';
 import Switch from '../components/Switch.jsx';
 import useTheme from '../hooks/useTheme.js';
 import PageTitle from '../components/PageTitle.jsx';
+import ConnectedAssistants from '../components/ConnectedAssistants.jsx';
 
 
 export default function Settings() {
@@ -54,6 +55,7 @@ export default function Settings() {
             <Link to="/review" className="button button-primary settings-link">Open exam maintenance</Link>
           </section>
         )}
+        <ConnectedAssistants />
         <section className="exam-panel settings-card">
           <h2 className="panel-title">Account</h2>
           <p className="setting-hint">Signed in as <strong>{user.display_name}</strong>{user.display_name !== user.username && ` (${user.username})`}, {user.role}.{authMode === 'entra' && ' Your profile and password are managed in Microsoft Entra.'}</p>

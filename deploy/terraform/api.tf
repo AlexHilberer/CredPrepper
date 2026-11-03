@@ -69,6 +69,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     DEBUG                            = "0"
     ALLOWED_HOSTS                    = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
     AUTH_MODE                        = "swa"
+    MCP_PUBLIC_URL                   = local.mcp_url
     ENTRA_ADMIN_EMAILS               = join(",", var.entra_admin_emails)
     STORAGE_ACCOUNT_NAME             = azurerm_storage_account.main.name
     AZURE_CLIENT_ID                  = azurerm_user_assigned_identity.api.client_id

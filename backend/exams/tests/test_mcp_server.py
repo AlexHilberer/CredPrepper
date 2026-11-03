@@ -246,3 +246,31 @@ class McpServerTests(StorageTestCase):
         stored = json.dumps([dict(row) for row in table(vault.TOKENS).query_entities("PartitionKey ne ''")], default=str)
         self.assertNotIn(tokens["access_token"], stored)
         self.assertNotIn(tokens["refresh_token"], stored)
+
+
+@unittest.skipIf(TestClient is None, "needs the mcp package (backend/requirements-mcp.txt)")
+class ConnectedAssistantsApiTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.ann, self.bob = self.make_user("ann"), self.make_user("bob")
+        self.client_info = {"client_name": "Voice App"}
+        vault.put(vault.CLIENTS, "app1", {"client": self.client_info})
+        for user in (self.ann, self.bob):
+            for kind in ("access", "refresh"):
+                vault.put(vault.TOKENS, vault.digest(f"{user.id}{kind}"), {"kind": kind, "client_id": "app1", "user": user.id, "created_at": 100.0}, 600, user=user.id, kind=kind, client="app1")
+
+    def test_a_person_sees_only_their_own_connections_and_the_address(self):
+        self.login(self.ann)
+        with self.settings(MCP_PUBLIC_URL="https://mcp.example"):
+            body = self.client.get("/api/auth/assistants/").json()
+        self.assertEqual(body, {"url": "https://mcp.example/mcp", "connections": [{"id": "app1", "name": "Voice App", "connected_at": 100.0}]})
+        with self.settings(MCP_PUBLIC_URL=""):
+            self.assertEqual(self.client.get("/api/auth/assistants/").json()["url"], "")
+
+    def test_disconnecting_removes_only_that_persons_tokens(self):
+        self.login(self.ann)
+        self.assertEqual(self.client.delete("/api/auth/assistants/app1/").status_code, 204)
+        self.assertEqual(self.client.get("/api/auth/assistants/").json()["connections"], [])
+        self.assertIsNone(vault.fetch(vault.TOKENS, vault.digest(f"{self.ann.id}access")))
+        self.assertIsNotNone(vault.fetch(vault.TOKENS, vault.digest(f"{self.bob.id}access")))
+        self.assertEqual(self.client.delete("/api/auth/assistants/app1/").status_code, 404)

@@ -1,8 +1,8 @@
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DEBUG=0
 WORKDIR /app
-COPY requirements.txt requirements-mcp.txt ./
+COPY backend/requirements.txt backend/requirements-mcp.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-mcp.txt
-COPY . .
+COPY backend/ .
 EXPOSE 8001
 CMD ["uvicorn", "mcp_server.asgi:application", "--host", "0.0.0.0", "--port", "8001"]
