@@ -124,7 +124,8 @@ run_manage_command() {
   image="$(az containerapp job show --resource-group "$group" --name "$job" --query 'properties.template.containers[0].image' -o tsv)"
   env="$(az containerapp job show --resource-group "$group" --name "$job" --query "properties.template.containers[0].env[].join('=', [name, secretRef && join('', ['secretref:', secretRef]) || value])" -o tsv | tr '\n' ' ')"
   # shellcheck disable=SC2086
-  run_import_job --container-name importer --image "$image" --env-vars $env --command python --args manage.py "$@"
+  # Workaround: az reads arguments that start with -- as its own options, so the command goes through sh -c. See CLAUDE.md#pitfalls
+  run_import_job --container-name importer --image "$image" --env-vars $env --command sh --args -c "python manage.py $*"
 }
 
 # Applies the checked-in question edits and exam info (no re-import, so changes made in the app stay).
