@@ -99,7 +99,7 @@ def presentation(user, exam, question):
     return present.present(question, exam, panel, sign(user, exam.slug, question.number))
 
 
-def next_question(user, reference, areas=None, focus="unanswered", rng=random):
+def next_question(user, reference, areas=None, focus="unanswered", rng=random, avoid=None):
     """A random question of the choice the person has not answered (or got wrong, or any), shown without its answer."""
     if focus not in FOCUSES:
         raise AssistantError(f"focus must be one of {', '.join(FOCUSES)}.")
@@ -111,7 +111,7 @@ def next_question(user, reference, areas=None, focus="unanswered", rng=random):
     if not left:
         hint = {"unanswered": "You have answered every question here. Ask for focus 'mistakes' to repeat the ones you got wrong, or 'any' to go through them again.", "mistakes": "You have no mistakes to repeat here.", "any": "There are no questions in this selection."}[focus]
         return {"finished": True, "message": hint}
-    others = [row for row in left if row["number"] != saved.last_number] or left
+    others = [row for row in left if row["number"] not in (saved.last_number, avoid)] or left
     question = questions.get_question(exam.slug, rng.choice(others)["number"])
     return {"finished": False, "left_in_selection": len(left), **presentation(user, exam, question)}
 

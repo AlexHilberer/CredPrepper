@@ -83,6 +83,7 @@ export const api = {
   progress: (examSlug, { size, verifiedOnly }) => request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
   saveProgress: (examSlug, number, result, response) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total, ...(response === undefined ? {} : { response }) } }),
   progressAnswers: examSlug => request(`/api/exams/${examSlug}/progress/answers/`),
+  voiceTurn: body => request('/api/voice/turn/', { method: 'POST', body }),
   assistants: () => request('/api/auth/assistants/'),
   disconnectAssistant: id => request(`/api/auth/assistants/${encodeURIComponent(id)}/`, { method: 'DELETE' }),
   resetProgress: examSlug => request(`/api/exams/${examSlug}/progress/`, { method: 'DELETE' }),

@@ -20,6 +20,7 @@ import MyFlags from './pages/MyFlags.jsx';
 import ExamMaintenance from './pages/ExamMaintenance.jsx';
 import QuestionEditor from './pages/QuestionEditor.jsx';
 import Settings from './pages/Settings.jsx';
+import VoicePractice from './pages/VoicePractice.jsx';
 
 export default function App() {
   const { user } = useAuth();
@@ -52,6 +53,7 @@ export default function App() {
               <Route path="/flags" element={<MyFlags />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />
+              <Route path="/voice" element={user.is_admin ? <VoicePractice /> : <p className="message">Only admins can open voice practice.</p>} />
               <Route path="/panel" element={<Navigate to="/admin" replace />} />
               <Route path="*" element={<p className="message">Page not found.</p>} />
             </Routes>

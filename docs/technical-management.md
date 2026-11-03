@@ -789,7 +789,11 @@ sequenceDiagram
 
 Safeguards: nothing works without a valid token (even the handshake); tokens are random, stored only as SHA-256 hashes, expire (access 1 h, refresh with rotation) and are bound to this server and the single scope `practice`; only people who already have a CertPrepper account of the right tenant can sign in; a consent page names the app and where it sends the person, protected by a one-time token and a cookie nonce; codes work once; only https or loopback redirect addresses are registered, with a cap on registered apps; the server checks the host header (DNS rebinding); every call re-checks that the person still exists; question tokens are signed per person. Settings → Assistants shows the connector address and lets a person disconnect an assistant (`GET/DELETE /api/auth/assistants/`). The OAuth records live in the tables `mcpclients`, `mcpstates`, `mcpcodes` and `mcptokens` (not part of backups). Local: compose service `mcp` on port 8001 with `MCP_IDENTITY=local` (password sign-in).
 
-### 12.4 What is saved where
+### 12.4 Voice practice (admin prototype)
+
+An admin-only page (`/voice`) for practising by speech on a phone without a third-party app. The browser listens (speech recognition), speaks (speech synthesis) and keeps the screen on (Wake Lock); the server holds no session. Each turn calls `POST /api/voice/turn/`: without a token it returns a random practisable question as speakable text (`voice.say_question`); with one, a spoken command (repeat, skip, stop) is handled directly, anything else goes to the chat deployment, which decides between answer, repeat, skip, stop and other, and turns a spoken answer into the shape the question asks for. The answer is graded and saved like in the MCP server (`service.check_answer`), the reply says whether it was right with the correct answer and a short explanation, and the next question follows. Limits: browsers stop recognition when the screen locks, so the phone must stay on and unlocked; recognition sends audio to the browser vendor; questions with pictures are only announced.
+
+### 12.5 What is saved where
 
 | Data | Where |
 |---|---|

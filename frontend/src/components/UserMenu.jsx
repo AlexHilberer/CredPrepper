@@ -52,6 +52,7 @@ export default function UserMenu() {
               Exam maintenance{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
             </Link>
           )}
+          {user.is_admin && <Link to="/voice" role="menuitem" className="user-menu-item">Voice practice</Link>}
           {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}
           <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={signOut.run} disabled={signOut.isBusy}>Log out</button>
           <ErrorNote error={signOut.error} />
