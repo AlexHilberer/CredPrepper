@@ -260,6 +260,32 @@ class ImportApiTests(StorageTestCase):
         self.assertGreaterEqual(found["count"], 1)
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/items/?filter=all&q=zzzqqq").json()["count"], 0)
 
+    def test_a_new_exam_for_a_pdf_needs_its_areas_listed(self):
+        imports.create_job(imports.ImportJob(id="pdfjob", user="ann", kind="pdf", status="uploaded"))
+        bad = post(self.client, "/api/imports/pdfjob/start/", {"new_exam": NEW_EXAM})
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("new_exam.areas", bad.json())
+        self.assertEqual(post(self.client, "/api/imports/pdfjob/start/", {"new_exam": {**NEW_EXAM, "areas": ["Cloud", "Security"]}}).status_code, 202)
+
+    def test_reveal_only_questions_have_their_own_filter_and_count(self):
+        job_id = self.ready("dp-700")
+        everything = self.client.get(f"/api/imports/{job_id}/items/?filter=attention&page_size=50").json()["results"] + self.client.get(f"/api/imports/{job_id}/items/?filter=clean&page_size=50").json()["results"]
+        expected = sum(entry["draft"]["type"] == "answer_reveal" for entry in everything)
+        self.assertGreater(expected, 0)
+        shown = self.client.get(f"/api/imports/{job_id}/items/?filter=reveal&page_size=50").json()
+        self.assertEqual((shown["count"], {entry["draft"]["type"] for entry in shown["results"]}), (expected, {"answer_reveal"}))
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["counts"]["reveal"], expected)
+
+    def test_items_saved_before_the_type_column_get_it_when_listed(self):
+        job_id = self.ready("dp-700")
+        from exams.store.clients import table
+
+        entity = table("importitems").get_entity(job_id, "000000")
+        entity.pop("type", None)
+        table("importitems").update_entity(entity, mode="replace")
+        self.assertTrue(all(row["type"] is not None for row in imports.scan_items(job_id)))
+        self.assertTrue(imports.scan_items(job_id)[0]["type"])
+
     def test_areas_listed_by_the_uploader_are_kept_and_validated(self):
         _, job_id = self.upload()
         too_many = {"new_exam": {**NEW_EXAM, "areas": [f"Area {n}" for n in range(61)]}}

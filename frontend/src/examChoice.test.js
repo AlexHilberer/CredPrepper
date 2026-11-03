@@ -25,6 +25,14 @@ describe('examChoice', () => {
     expect(choiceBody({ ...fresh, provider: NEW_PROVIDER, providerName: ' Acme ' })).toEqual({ new_exam: { provider_name: 'Acme', code: 'AC-1', title: 'Basics' } });
   });
 
+  it('needs the areas of a new exam when asked to, as for a PDF', () => {
+    const fresh = { ...emptyChoice(), mode: 'new', provider: 'microsoft', code: 'AZ-900', title: 'Azure Fundamentals' };
+    expect(isChoiceReady(fresh)).toBe(true);
+    expect(isChoiceReady(fresh, true)).toBe(false);
+    expect(isChoiceReady({ ...fresh, areasText: 'Describe cloud concepts' }, true)).toBe(true);
+    expect(isChoiceReady({ ...emptyChoice(), exam: 'dp-700' }, true)).toBe(true);
+  });
+
   it('sends the listed areas, one per line, and reads them back from a job', () => {
     const fresh = { ...emptyChoice(), mode: 'new', provider: 'microsoft', code: 'AZ-900', title: 'Azure Fundamentals', areasText: ' Describe cloud concepts \n\nDescribe Azure architecture and services\n' };
     expect(areaLines(fresh.areasText)).toEqual(['Describe cloud concepts', 'Describe Azure architecture and services']);

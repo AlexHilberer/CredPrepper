@@ -89,8 +89,8 @@ def by_embeddings(job, names, raws):
     return [max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0] for vector in vectors[len(names):]]
 
 
-def sort_into_given(job, names, raws):
-    """Sets `area` from the areas the uploader listed: the model decides, embeddings fill in what it skipped."""
+def sort_into_given(job, names, raws, default=""):
+    """Sets `area` from a list of area names (the exam's own, or the ones the uploader listed): the model decides, embeddings fill in what it skipped, `default` is the last resort."""
     try:
         chosen, usage = pdf_areas.classify(names, [area_input(raw) for raw in raws])
         count_tokens(job.id, usage)
@@ -99,7 +99,7 @@ def sort_into_given(job, names, raws):
         chosen = [None] * len(raws)
     fallback = by_embeddings(job, names, raws) if None in chosen else None
     for position, (raw, area) in enumerate(zip(raws, chosen)):
-        raw["area"] = area or (fallback[position] if fallback else names[0])
+        raw["area"] = area or (fallback[position] if fallback else default)
     return names
 
 
@@ -107,13 +107,16 @@ def assign_areas(job, raws):
     """Sets each question's `area`; returns the area names of a proposed exam ([] for an existing one)."""
     if job.exam:
         exam = catalog.get_exam(job.exam)
-        found = by_embeddings(job, [area["name"] for area in exam.areas] if exam else [], raws)
-        for raw, area in zip(raws, found or [""] * len(raws)):
-            raw["area"] = area
+        names = [area["name"] for area in exam.areas] if exam else []
+        if names:
+            sort_into_given(job, names, raws)
+        else:
+            for raw in raws:
+                raw["area"] = ""
         return []
     given = job.new_exam.get("areas_given") or []
     if given:
-        return sort_into_given(job, given, raws)
+        return sort_into_given(job, given, raws, default=given[0])
     topics = list(dict.fromkeys(raw["area"] for raw in raws if raw["area"]))
     names = topics if 0 < len(topics) <= MAX_TOPICS else [GENERAL]
     for raw in raws:

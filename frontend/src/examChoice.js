@@ -20,10 +20,10 @@ export function choiceFromJob(job) {
   };
 }
 
-export function isChoiceReady(choice) {
+export function isChoiceReady(choice, areNeededAreas = false) {
   if (choice.mode === 'existing') return Boolean(choice.exam);
   const hasProvider = choice.provider === NEW_PROVIDER ? Boolean(choice.providerName.trim()) : Boolean(choice.provider);
-  return hasProvider && Boolean(choice.code.trim()) && Boolean(choice.title.trim());
+  return hasProvider && Boolean(choice.code.trim()) && Boolean(choice.title.trim()) && (!areNeededAreas || areaLines(choice.areasText).length > 0);
 }
 
 /** The request body for starting an import or changing its exam. */

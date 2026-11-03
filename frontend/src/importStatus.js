@@ -18,6 +18,7 @@ export const FILTERS = [
   { id: 'attention', label: 'Needs attention' },
   { id: 'duplicate', label: 'Possible duplicates' },
   { id: 'clean', label: 'Clean' },
+  { id: 'reveal', label: 'Reveal only' },
   { id: 'accepted', label: 'To add' },
   { id: 'discarded', label: 'Discarded' },
   { id: 'added', label: 'Added' },
@@ -30,8 +31,8 @@ export function filterCounts(counts = {}) {
   return Object.fromEntries(FILTERS.map(({ id }) => [id, counts[id] ?? 0]));
 }
 
-/** The tab to open first: the first one, in the order of the list, that has questions in it. */
-export const firstFilterWithItems = counts => FILTERS.find(({ id }) => (counts?.[id] ?? 0) > 0)?.id ?? FILTERS[0].id;
+/** The tab to open first: the first one, in the order of the list, that has questions in it (the reveal-only tab cuts across the others, so it is never the first). */
+export const firstFilterWithItems = counts => FILTERS.find(({ id }) => id !== 'reveal' && (counts?.[id] ?? 0) > 0)?.id ?? FILTERS[0].id;
 
 export const PAGE_SIZES = [10, 25, 50];
 

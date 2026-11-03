@@ -15,7 +15,7 @@ const item = (changes = {}) => ({
 
 describe('filterCounts', () => {
   it('reads the summary for every tab and has no all tab', () => {
-    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ attention: 3, duplicate: 2, clean: 10, accepted: 4, discarded: 1, added: 0 });
+    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ attention: 3, duplicate: 2, clean: 10, reveal: 0, accepted: 4, discarded: 1, added: 0 });
   });
   it('is all zeros before the job has a summary', () => {
     expect(Object.values(filterCounts(undefined)).every(count => count === 0)).toBe(true);
@@ -76,6 +76,10 @@ describe('firstFilterWithItems', () => {
     expect(firstFilterWithItems({ attention: 0, duplicate: 5, clean: 9 })).toBe('duplicate');
     expect(firstFilterWithItems({ attention: 0, duplicate: 0, clean: 9, accepted: 1 })).toBe('clean');
     expect(firstFilterWithItems({ accepted: 0, discarded: 0, added: 4 })).toBe('added');
+  });
+  it('never opens on the reveal-only tab', () => {
+    expect(firstFilterWithItems({ reveal: 7, clean: 2 })).toBe('clean');
+    expect(firstFilterWithItems({ reveal: 7 })).toBe('attention');
   });
   it('falls back to needs attention when everything is empty', () => {
     expect(firstFilterWithItems({})).toBe('attention');

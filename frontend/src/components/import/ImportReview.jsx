@@ -50,6 +50,7 @@ export default function ImportReview({ job, reloadJob }) {
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => { reloadJob(); items.reload(); };
   const decide = useAction(async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
+  const changeArea = useAction(async (item, areaId) => { await api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }); changed(); });
   const bulk = useAction(async action => { await api.bulkImport(job.id, action); changed(); });
   const commit = useAction(async () => { await api.commitImport(job.id); analytics.trackEvent('import_committed', { accepted: job.counts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
@@ -91,11 +92,11 @@ export default function ImportReview({ job, reloadJob }) {
           </div>
         )}
         {job.error && <p className="message message-error" role="alert">{job.error}</p>}
-        <ErrorNote error={decide.error ?? bulk.error ?? commit.error} />
+        <ErrorNote error={decide.error ?? bulk.error ?? commit.error ?? changeArea.error} />
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={busy || isDone} onDecide={decide.run} onEdit={setEditing} />)}
+          {items.data?.results.map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={busy || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>

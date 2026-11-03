@@ -7,7 +7,7 @@ import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
 const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
 
 /** One question of an import: what it says, what to watch out for, its closest existing questions, and the decision. */
-export default function CandidateCard({ item, thresholds, isBusy, onDecide, onEdit }) {
+export default function CandidateCard({ item, thresholds, areas = [], isBusy, onDecide, onEdit, onAreaChange }) {
   const [viewed, setViewed] = useState(null);
   const chips = issueChips(item, thresholds);
   const [decisionText, decisionTone] = DECISION_CHIPS[item.decision] ?? [];
@@ -19,6 +19,12 @@ export default function CandidateCard({ item, thresholds, isBusy, onDecide, onEd
       <div className="import-item-bar">
         <span className="chip">#{item.index + 1}</span>
         {decisionText && <span className={`chip chip-${decisionTone}`}>{decisionText}{item.decision === 'added' && item.number ? ` as #${item.number}` : ''}</span>}
+        {areas.length > 0 && (item.decision === 'pending' || item.decision === 'accepted') && (
+          <select className="import-area" aria-label={`Area of question ${item.index + 1}`} value={item.draft.area_id || ''} disabled={isBusy} onChange={event => onAreaChange(item, Number(event.target.value))}>
+            <option value="" disabled>No area</option>
+            {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+          </select>
+        )}
         <span className="import-item-actions">
           {item.decision === 'pending' && (
             <>

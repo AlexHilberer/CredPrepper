@@ -15,7 +15,8 @@ export default function ImportDetails({ job, onStarted }) {
   const exams = useFetch(api.allExams, []);
   const providers = useFetch(api.providers, []);
   const [choice, setChoice] = useState(emptyChoice());
-  const isReady = isChoiceReady(choice);
+  const isPdf = job.kind === 'pdf';
+  const isReady = isChoiceReady(choice, isPdf);
   const start = useAction(async () => {
     analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
     await api.startImport(job.id, choiceBody(choice));
@@ -26,7 +27,7 @@ export default function ImportDetails({ job, onStarted }) {
     <form className="card import-details" onSubmit={event => { event.preventDefault(); if (isReady) start.run(); }}>
       <h2>Which exam are these questions for?</h2>
       <Status fetch={choice.mode === 'existing' ? exams : providers} />
-      <ExamChoice value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} />
+      <ExamChoice value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} areAreasRequired={isPdf} />
       {choice.mode === 'new' && (
         <p className="hint">{user.is_admin ? 'You are an admin, so you can add the exam (and a new provider) yourself after the review.' : 'An admin approves a new exam, and a new provider, before its questions are added. You can still review everything first.'}</p>
       )}

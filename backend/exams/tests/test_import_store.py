@@ -36,7 +36,7 @@ class ImportStoreTests(StorageTestCase):
 
     def test_the_summary_counts_categories_of_the_undecided_and_all_decisions(self):
         imports.save_items([item("j1", 0), item("j1", 1, "attention"), item("j1", 2, "duplicate"), item("j1", 3, "clean", "accepted"), item("j1", 4, "attention", "discarded")])
-        self.assertEqual(imports.summary("j1"), {"total": 5, "clean": 1, "attention": 1, "duplicate": 1, "pending": 3, "accepted": 1, "discarded": 1, "added": 0})
+        self.assertEqual(imports.summary("j1"), {"total": 5, "clean": 1, "attention": 1, "duplicate": 1, "pending": 3, "accepted": 1, "discarded": 1, "added": 0, "reveal": 0})
 
     def test_updating_an_item_updates_its_light_columns(self):
         imports.save_items([item("j1", 0, "attention")])

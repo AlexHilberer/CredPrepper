@@ -18,6 +18,7 @@ FILTERS = {
     "attention": lambda row: row["category"] == "attention" and row["decision"] == "pending",
     "duplicate": lambda row: row["category"] == "duplicate" and row["decision"] == "pending",
     "clean": lambda row: row["category"] == "clean" and row["decision"] == "pending",
+    "reveal": lambda row: row["type"] == "answer_reveal" and row["decision"] in ("pending", "accepted"),
     "accepted": lambda row: row["decision"] == "accepted",
     "discarded": lambda row: row["decision"] == "discarded",
     "added": lambda row: row["decision"] == "added",

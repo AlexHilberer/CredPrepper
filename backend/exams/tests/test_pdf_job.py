@@ -43,6 +43,7 @@ class Model:
     def __init__(self, items=WINDOW_ITEMS, converts=(DROPDOWN,), fail_for=()):
         self.items, self.converts, self.fail_for, self.window_calls, self.convert_calls = items, list(converts), fail_for, 0, 0
         self.systems = []
+        self.area_calls = 0
 
     def __call__(self, system, parts, schema):
         if schema is WINDOW_SCHEMA:
@@ -50,6 +51,11 @@ class Model:
             if any(f"page {page} ---" in part.get("text", "") for part in parts for page in self.fail_for):
                 raise llm.LlmError("the model is down")
             return {"items": self.items}
+        if "areas" in schema["properties"]:
+            self.area_calls += 1
+            names = schema["properties"]["areas"]["items"]["properties"]["area"]["enum"]
+            count = sum(part.get("text", "").count("\n[") for part in parts)
+            return {"areas": [{"index": index, "area": names[-1]} for index in range(count)]}
         assert schema is CONVERT_SCHEMA
         self.systems.append(system)
         self.convert_calls += 1
@@ -80,6 +86,12 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(job.counts["total"], 3)
         self.assertGreater(job.tokens_in, 0)
         self.assertEqual((model.window_calls, model.convert_calls), (1, 1))
+
+    def test_the_model_sorts_pdf_questions_into_the_exams_own_areas(self):
+        model = Model()
+        self.run_job(model)
+        self.assertEqual(model.area_calls, 1)
+        self.assertEqual({item.data["area_id"] for item in self.items().values()}, {2})
 
     def test_a_plain_choice_needs_no_conversion_and_belongs_to_its_case_study(self):
         job = self.run_job(Model())

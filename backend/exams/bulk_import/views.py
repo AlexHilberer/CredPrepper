@@ -87,6 +87,12 @@ def given_areas(value):
     return [name for name in names if name]
 
 
+def require_areas(job, new_exam):
+    """A PDF has no areas of its own, so a new exam for one needs the uploader's list; a JSON file brings its own."""
+    if new_exam and job.kind == "pdf" and not new_exam.get("areas_given"):
+        raise ValidationError({"new_exam.areas": "List the areas of the new exam, one per line; the questions are sorted into them."})
+
+
 def exam_details(data):
     """(exam slug, new exam dict) from a start request; exactly one of them."""
     if data.get("exam"):
@@ -112,6 +118,7 @@ class ImportStart(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
         exam, new_exam = exam_details(body(request))
+        require_areas(job, new_exam)
         begin(job.id, "uploaded", lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam), setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
         queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
@@ -139,6 +146,7 @@ class ImportExam(APIView):
         if job.status not in ("review", "failed"):
             raise ValidationError({"status": "The exam can be changed while an import is in review."})
         exam, new_exam = exam_details(body(request))
+        require_areas(job, new_exam)
         if new_exam and job.new_exam.get("areas"):
             new_exam["areas"] = job.new_exam["areas"]
         imports.update_job(job.id, lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam)))

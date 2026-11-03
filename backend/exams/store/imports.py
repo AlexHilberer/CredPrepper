@@ -12,7 +12,8 @@ QUEUE = "import-requests"
 ITEMS = "importitems"
 JOBS = "job"
 JOB_COLUMNS = ["user", "status", "exam", "created_at"]
-ITEM_COLUMNS = ["category", "decision", "top_score"]
+ITEM_COLUMNS = ["category", "decision", "top_score", "type"]
+REVEAL = "answer_reveal"
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
 CATEGORIES = ["clean", "attention", "duplicate"]
@@ -74,9 +75,12 @@ def item_key(index):
     return f"{index:06d}"
 
 
+def item_columns(item):
+    return {"category": item.category, "decision": item.decision, "top_score": float(item.top_score), "type": str(item.data.get("type") or "")}
+
+
 def item_entity(item):
-    columns = {"category": item.category, "decision": item.decision, "top_score": float(item.top_score)}
-    return encode(item.job, item_key(item.index), item.to_dict(), columns)
+    return encode(item.job, item_key(item.index), item.to_dict(), item_columns(item))
 
 
 def create_job(job):
@@ -129,13 +133,22 @@ def get_item(job_id, index):
 
 
 def update_item(job_id, index, change):
-    return modify_record(table(ITEMS), job_id, item_key(index), ImportItem, change, columns=lambda item: {"category": item.category, "decision": item.decision, "top_score": float(item.top_score)})
+    return modify_record(table(ITEMS), job_id, item_key(index), ImportItem, change, columns=item_columns)
 
 
 def scan_items(job_id):
-    """Light rows (index, category, decision, top_score) of a job in order."""
+    """Light rows (index, category, decision, top_score, type) of a job in order."""
     rows = table(ITEMS).query_entities("PartitionKey eq @job", parameters={"job": job_id}, select=["RowKey", *ITEM_COLUMNS])
-    return sorted(({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows), key=lambda row: row["index"])
+    found = sorted(({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows), key=lambda row: row["index"])
+    unknown = [row for row in found if row["type"] is None]  # rows saved before the type became a column
+    if unknown:
+        fetched = fetch_items(job_id, [row["index"] for row in unknown])
+        for row in unknown:
+            item = fetched.get(row["index"])
+            row["type"] = str(item.data.get("type") or "") if item else ""
+            if item:
+                update_item(job_id, item.index, lambda stored: None)  # saving writes the new column
+    return found
 
 
 def fetch_items(job_id, indexes):
@@ -159,6 +172,7 @@ def summary(job_id):
         "total": len(rows),
         **{category: sum(row["category"] == category for row in pending) for category in CATEGORIES},
         **{decision: sum(row["decision"] == decision for row in rows) for decision in DECISIONS},
+        "reveal": sum(row["type"] == REVEAL and row["decision"] in ("pending", "accepted") for row in rows),
     }
 
 
