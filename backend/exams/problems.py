@@ -26,3 +26,11 @@ def problem_rows(exams):
 
 def has_open_problem(row):
     return any(not problem["accepted"] for problem in problems_of(row))
+
+
+STATES = ("open", "accepted", "all")
+
+
+def matches_filter(problem, kind, state):
+    """Whether one problem of a question is of `kind` (any when empty) and open, accepted or either (`state`)."""
+    return (not kind or problem["id"] == kind) and (state == "all" or problem["accepted"] == (state == "accepted"))

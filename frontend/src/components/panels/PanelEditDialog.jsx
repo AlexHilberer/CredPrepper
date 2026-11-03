@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
-import Dialog from '../../components/Dialog.jsx';
-import ErrorNote from '../../components/ErrorNote.jsx';
-import { Field } from '../../components/editor/FormBits.jsx';
-import MarkdownField from '../../components/editor/MarkdownField.jsx';
+import Dialog from '../Dialog.jsx';
+import ErrorNote from '../ErrorNote.jsx';
+import { Field } from '../editor/FormBits.jsx';
+import MarkdownField from '../editor/MarkdownField.jsx';
 import useAction from '../../hooks/useAction.js';
 
 const KINDS = [['case_study', 'Case study'], ['scenario', 'Scenario']];

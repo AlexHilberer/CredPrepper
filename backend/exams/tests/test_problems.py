@@ -80,7 +80,7 @@ class AcceptProblemTests(StorageTestCase):
         self.assertEqual(self.review()["kinds"]["problems"], 0)
 
 
-class AdminProblemListTests(StorageTestCase):
+class ProblemListTests(StorageTestCase):
     def setUp(self):
         super().setUp()
         self.import_fixtures()  # demo-100: question 2 has no area, question 3 is a reveal question
@@ -90,7 +90,8 @@ class AdminProblemListTests(StorageTestCase):
         self.login(self.admin)
 
     def listing(self, query=""):
-        response = self.client.get(f"/api/admin/problems/{query}")
+        extra = query.replace("?", "&", 1) if query else ""
+        response = self.client.get(f"/api/review/?kind=problems{'' if 'state=' in query else '&state=all'}{extra}")
         return response.status_code, response.json()
 
     def numbers(self, query=""):
@@ -121,9 +122,12 @@ class AdminProblemListTests(StorageTestCase):
         self.client.post("/api/questions/demo-100.3/accept/", {"problem": "reveal_only", "accepted": False}, content_type="application/json")
         self.assertEqual(self.numbers("?state=accepted"), [])
 
-    def test_bad_filters_are_rejected_and_only_admins_may_look(self):
+    def test_bad_filters_are_rejected_and_only_maintainers_may_look(self):
         self.assertEqual(self.listing("?problem=nope")[0], 400)
         self.assertEqual(self.listing("?state=maybe")[0], 400)
-        for user in (self.make_user("plain"), self.make_user("keeper", "maintainer", maintained=["demo-100"])):
-            self.login(user)
-            self.assertEqual(self.listing()[0], 403, user.username)
+        self.login(self.make_user("plain"))
+        self.assertEqual(self.listing()[0], 403)
+
+    def test_a_maintainer_sees_the_problems_of_their_own_exams_only(self):
+        self.login(self.make_user("keeper", "maintainer", maintained=["demo-100"]))
+        self.assertEqual(self.numbers(), [("demo-100", 2), ("demo-100", 3)])

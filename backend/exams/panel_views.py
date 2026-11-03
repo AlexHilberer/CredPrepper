@@ -1,4 +1,4 @@
-"""Admins read and edit the case studies and scenarios of an exam; a panel keeps its id, so the questions that use it stay linked."""
+"""Admins and the maintainers of an exam read and edit its case studies and scenarios; a panel keeps its id, so the questions that use it stay linked."""
 from collections import Counter
 
 from rest_framework.exceptions import NotFound, ValidationError
@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 from .inputs import body
 from .lookups import load_exam
-from .permissions import IsAppAdmin
+from .permissions import Permissions, require_maintainer
 from .question_validation import MAX_LONG_TEXT
 from .store import lifecycle, panels, questions
 from .store.records import PANEL_KINDS
@@ -20,21 +20,26 @@ def panel_data(panel, counts):
     return {"id": panel.id, "kind": panel.kind, "title": panel.title, "text": panel.markdown or panel.html, "is_html": bool(panel.html and not panel.markdown), "questions": counts.get(panel.id, 0)}
 
 
+def require_exam_maintainer(request, slug):
+    load_exam(slug)
+    require_maintainer(Permissions(request.user), slug, "Only admins and the maintainers of this exam can change its case studies and scenarios.")
+
+
 class ExamPanels(APIView):
-    permission_classes = [IsAuthenticated, IsAppAdmin]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, slug):
-        load_exam(slug)
+        require_exam_maintainer(request, slug)
         counts = Counter(row["panel_id"] for row in questions.scan(slug, retired="show") if row["panel_id"])
         found = sorted(panels.list_panels(slug), key=lambda panel: (panel.kind, panel.title.lower()))
         return Response([panel_data(panel, counts) for panel in found])
 
 
 class ExamPanelDetail(APIView):
-    permission_classes = [IsAuthenticated, IsAppAdmin]
+    permission_classes = [IsAuthenticated]
 
     def patch(self, request, slug, panel_id):
-        load_exam(slug)
+        require_exam_maintainer(request, slug)
         panel = panels.get_panel(slug, panel_id)
         if panel is None:
             raise NotFound("Case study or scenario not found.")

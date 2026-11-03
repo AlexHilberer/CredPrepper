@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import ErrorNote from '../components/ErrorNote.jsx';
 import FlagReview from '../components/FlagReview.jsx';
+import PanelsManager from '../components/panels/PanelsManager.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ProblemList from '../components/ProblemList.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
@@ -17,10 +18,12 @@ import { parsePage } from '../pagination.js';
 
 const PAGE_SIZE = 10;
 const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
+const STATES = [['open', 'Open'], ['accepted', 'Accepted'], ['all', 'Open and accepted']];
 const KINDS = [
   { id: 'unverified', label: 'To verify', intro: 'Unverified questions of the exams you maintain, oldest first.', empty: 'Nothing left to verify.' },
   { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
   { id: 'flags', label: 'Flags', intro: 'Questions users flagged as retired or wrong. Accept or deny each flag; a denial needs an explanation the user will see.', empty: 'No open flags.' },
+  { id: 'cases', label: 'Cases & scenarios', intro: 'The case studies and scenarios of the exams you maintain. Correct a title or text; the questions that use one stay linked to it.', empty: '' },
   { id: 'retired', label: 'Retired', intro: 'Questions that are retired: inactive for users, but not deleted. Reactivate one if it is valid again.', empty: 'No retired questions.' },
 ];
 
@@ -29,10 +32,13 @@ export default function Review() {
   const kind = KINDS.find(item => item.id === searchParams.get('kind'))?.id ?? 'unverified';
   const exam = searchParams.get('exam') ?? '';
   const problem = kind === 'problems' ? (searchParams.get('problem') ?? '') : '';
+  const state = kind === 'problems' && STATES.some(([id]) => id === searchParams.get('state')) ? searchParams.get('state') : 'open';
   const page = parsePage(searchParams.get('page'));
+  const isCases = kind === 'cases';
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
-  const review = useFetch(() => api.review({ kind, exam, problem, page }), [kind, exam, problem, page]);
+  // the cases tab has no question list of its own, so the counts of the other tabs come from the cheap flags request
+  const review = useFetch(() => api.review({ kind: isCases ? 'flags' : kind, exam: isCases ? '' : exam, problem, state, page: isCases ? 1 : page }), [kind, exam, problem, state, page]);
   const total = review.data?.exams.reduce((sum, item) => sum + item.count, 0) ?? 0;
   const pageCount = Math.max(1, Math.ceil((review.data?.count ?? 0) / PAGE_SIZE));
   const current = KINDS.find(item => item.id === kind);
@@ -49,7 +55,7 @@ export default function Review() {
     changed(`Question #${question.number} of ${question.exam_code} verified.`, { updatesCounts: true });
   });
 
-  const isExamEmpty = kind !== 'flags' && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+  const isExamEmpty = kind !== 'flags' && !isCases && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
   const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
 
   useEffect(() => {
@@ -58,12 +64,13 @@ export default function Review() {
   }, [isExamEmpty, isProblemEmpty, kind, problem]);
 
   function show(next, options) {
-    const chosen = { exam, problem, ...next };
-    const params = { kind: next.kind ?? kind, ...(chosen.exam ? { exam: chosen.exam } : {}), ...(next.kind ? {} : chosen.problem ? { problem: chosen.problem } : {}), page: String(next.page ?? 1) };
+    const chosen = { exam, problem, state, ...next };
+    const params = { kind: next.kind ?? kind, ...(chosen.exam ? { exam: chosen.exam } : {}), ...(next.kind ? {} : chosen.problem ? { problem: chosen.problem } : {}), ...(!next.kind && kind === 'problems' && chosen.state !== 'open' ? { state: chosen.state } : {}), page: String(next.page ?? 1) };
     setSearchParams(params, options);
   }
 
-  useClampedPage({ page, pageCount, isLoaded: kind !== 'flags' && Boolean(review.data), goTo: next => show({ page: next }, { replace: true }) });
+  useClampedPage({ page, pageCount, isLoaded: kind !== 'flags' && !isCases && Boolean(review.data), goTo: next => show({ page: next }, { replace: true }) });
+  const tabLabel = item => `${item.label}${review.data && item.id !== 'cases' ? ` (${review.data.kinds[item.id]})` : ''}`;
 
   return (
     <>
@@ -71,17 +78,18 @@ export default function Review() {
       <Tabs
         idPrefix="review"
         label="What to review"
-        tabs={KINDS.map(item => ({ id: item.id, label: `${item.label}${review.data ? ` (${review.data.kinds[item.id]})` : ''}` }))}
+        tabs={KINDS.map(item => ({ id: item.id, label: tabLabel(item) }))}
         activeId={kind}
         onChange={id => show({ kind: id, exam: '' })}
       />
       <div {...tabPanelProps('review', kind)}>
         <p className="editor-intro">{current.intro}</p>
         {notice && <p className="notice" role="status">{notice}</p>}
-        <Status isLoading={review.isLoading && !review.data} error={kind === 'flags' ? null : review.error} />
+        <Status isLoading={review.isLoading && !review.data} error={kind === 'flags' || isCases ? null : review.error} />
         <ErrorNote error={verify.error ?? problemActions.error} />
+        {isCases && <PanelsManager exam={exam} onExamChange={next => show({ exam: next })} />}
         {kind === 'flags' && <FlagReview exam={exam} onExamChange={next => show({ exam: next })} onChanged={review.reload} />}
-        {kind !== 'flags' && review.data && (
+        {kind !== 'flags' && !isCases && review.data && (
           <>
             <div className="toolbar">
               {kind === 'problems' && (
@@ -90,6 +98,14 @@ export default function Review() {
                   <select value={problem} onChange={event => show({ problem: event.target.value })}>
                     <option value="">All problems</option>
                     {Object.entries(PROBLEM_LABELS).map(([id, label]) => <option key={id} value={id}>{label} ({review.data.problem_kinds[id] ?? 0})</option>)}
+                  </select>
+                </label>
+              )}
+              {kind === 'problems' && (
+                <label className="field">
+                  Show
+                  <select value={state} onChange={event => show({ state: event.target.value })}>
+                    {STATES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                   </select>
                 </label>
               )}

@@ -136,3 +136,10 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .panel-admin-head strong { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
 .panel-admin-item details { margin-top: 8px; }
 .panel-admin-item summary { cursor: pointer; font: 500 0.82rem var(--font-mono); }
+
+.activity-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.activity-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.activity-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
+.activity-list li:last-child { border-bottom: none; }
+.activity-list time { flex: none; min-width: 9.5rem; }
+.activity-list a { flex: 1; min-width: 12rem; overflow-wrap: anywhere; }

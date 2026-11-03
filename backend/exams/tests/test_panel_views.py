@@ -44,7 +44,12 @@ class PanelAdminTests(StorageTestCase):
         self.assertEqual(panels.get_panel("dp-700", "p1").title, "Contoso")
         self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/nope/", {"title": "T", "text": "x"}).status_code, 404)
 
-    def test_only_admins_can_use_it(self):
-        self.logout(), self.login(self.user)
-        self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 403)
-        self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "T", "text": "x"}).status_code, 403)
+    def test_the_maintainer_of_the_exam_can_use_it_and_nobody_else_but_admins(self):
+        self.add_exam("other", areas=["One"])
+        for outsider in (self.user, self.make_user("keeper", "maintainer", maintained=["other"])):
+            self.logout(), self.login(outsider)
+            self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 403, outsider.username)
+            self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "T", "text": "x"}).status_code, 403, outsider.username)
+        self.logout(), self.login(self.make_user("owner", "maintainer", maintained=["dp-700"]))
+        self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 200)
+        self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso data platform", "text": CASE}).status_code, 200)
