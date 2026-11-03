@@ -49,6 +49,7 @@ class ImportItem(Record):
     panel_key: str = ""
     source_url: str = ""
     retired: bool = False
+    source_number: int = 0  # the question's number in the source file or dump
     errors: dict = field(default_factory=dict)  # message by field path
     issues: list = field(default_factory=list)  # short notes for the reviewer
     matches: list = field(default_factory=list)  # [{number, score}] the closest questions of the exam

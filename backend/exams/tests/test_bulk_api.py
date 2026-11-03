@@ -14,7 +14,7 @@ from exams.store.records import Provider
 
 from .support import StorageTestCase
 
-EXAMPLE = Path(json_format.__file__).with_name("example.json")
+EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
 AREAS = ["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"]

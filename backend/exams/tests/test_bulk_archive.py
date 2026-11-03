@@ -10,7 +10,7 @@ from rest_framework.exceptions import ValidationError
 
 from exams.bulk_import import archive, images, json_format
 
-EXAMPLE = Path(json_format.__file__).with_name("example.json")
+EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
 EXAMPLE_IMAGES = ["images/q3-policy.png", "images/q4-policy.png", "images/q6-alert.png", "images/q10-exhibit.jpg", "images/q10-answer.jpg"]

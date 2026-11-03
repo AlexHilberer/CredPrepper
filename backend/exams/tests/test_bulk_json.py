@@ -6,7 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from exams.bulk_import import json_format
 
-EXAMPLE = Path(json_format.__file__).with_name("example.json")
+EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 
 
 def areas_of(names):

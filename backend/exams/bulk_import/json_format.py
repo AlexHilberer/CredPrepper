@@ -1,21 +1,15 @@
-"""Translates a scraper's JSON document (certprepper-import/v1 or the legacy bank layout) into editor submissions."""
+"""Translates an uploaded JSON document (format v2, certprepper-import/v1 or the legacy bank layout) into editor submissions."""
 from rest_framework.exceptions import ValidationError
 
+from ..question_schema import FORMAT as FORMAT_V2
 from ..question_validation import validate_submission
-from ..store.records import PANEL_KINDS, QUESTION_TYPES
+from ..store.records import QUESTION_TYPES
+from . import json_v2
+from .candidate import AreasOnly, Candidate
 
 FORMAT = "certprepper-import/v1"
 MAX_QUESTIONS = 2000
 PAYLOAD_KEYS = ("choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse")
-
-
-class Candidate:
-    """One question of the document: the submission to validate and what to report about it."""
-
-    def __init__(self, index, data, panel_key, area_name, retired, source_url, issues=()):
-        self.index, self.data, self.panel_key, self.area_name = index, data, panel_key, area_name
-        self.retired, self.source_url, self.issues = retired, source_url, list(issues)
-        self.errors, self.cleaned = {}, None
 
 
 def short_notes(notes):
@@ -27,13 +21,17 @@ def https_only(url):
     return url if isinstance(url, str) and url.startswith("https://") and len(url) <= 500 else ""
 
 
+def is_v2(document):
+    return isinstance(document, dict) and document.get("format") == FORMAT_V2
+
+
 def read_document(document):
     """Split a decoded document into (meta, panels by key, area names, raw questions); raises ValidationError for a document that cannot be read at all."""
     if not isinstance(document, dict):
         raise ValidationError({"document": "The file must contain a JSON object."})
     fmt = document.get("format")
-    if fmt not in (None, FORMAT):
-        raise ValidationError({"format": f"Unknown format {fmt!r}; use {FORMAT!r}."})
+    if fmt not in (None, FORMAT, FORMAT_V2):
+        raise ValidationError({"format": f"Unknown format {fmt!r}; use {FORMAT_V2!r}."})
     raw = document.get("questions")
     if not isinstance(raw, list) or not raw:
         raise ValidationError({"questions": "Add a non-empty list of questions."})
@@ -47,6 +45,9 @@ def read_document(document):
         "official_url": exam.get("official_url") or "",
         "level": exam.get("level") or "",
     }
+    if is_v2(document):
+        panels, areas = json_v2.read_v2(document)
+        return meta, panels, areas, raw
     panels = {}
     for panel in document.get("panels") or []:
         if isinstance(panel, dict) and isinstance(panel.get("id"), str):
@@ -87,10 +88,13 @@ def submission_of(raw, areas, panels):
     return data, panel_key, area_name
 
 
-def translate(raw_questions, areas, panels):
+def translate(raw_questions, areas, panels, v2=False):
     """One Candidate per raw question, validated with the editor's rules; problems are listed by field path, never raised."""
     candidates = []
     for index, raw in enumerate(raw_questions):
+        if v2:
+            candidates.append(json_v2.translate_question(index, raw, areas, panels, short_notes, https_only))
+            continue
         if not isinstance(raw, dict):
             candidate = Candidate(index, {}, None, "", False, "")
             candidate.errors = {"question": "Must be an object."}
@@ -114,10 +118,3 @@ def translate(raw_questions, areas, panels):
             candidate.cleaned = None
         candidates.append(candidate)
     return candidates
-
-
-class AreasOnly:
-    """validate_submission only reads `exam.areas`; this lets a not-yet-created exam be validated."""
-
-    def __init__(self, areas):
-        self.areas = areas

@@ -63,4 +63,6 @@ def check_question(question, path=""):
     for name in ("text", *REQUIRED[kind]):
         if name not in question:
             errors[join(path, name)] = "This field is required."
+    if kind == "ordering" and isinstance(question.get("steps"), list) and len(question["steps"]) < 2:
+        errors[join(path, "steps")] = "An ordering needs at least 2 steps."
     return errors

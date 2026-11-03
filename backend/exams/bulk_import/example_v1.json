@@ -1,0 +1,92 @@
+{
+  "format": "certprepper-import/v1",
+  "provider": "Microsoft",
+  "exam": { "code": "DP-700", "title": "Implementing Data Engineering Solutions Using Microsoft Fabric", "official_url": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/dp-700", "level": "Associate" },
+  "areas": ["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"],
+  "panels": [
+    { "id": "cs-contoso", "kind": "case_study", "title": "Case study: Contoso data platform", "markdown": "## Background\nContoso plans two lakehouses (bronze, silver, gold layers) and uses Azure Repos for source control.\n\n| Group | Needs |\n|---|---|\n| DataEngineers | read and write on all lakehouses |\n| DataAnalysts | read the gold layer only |" },
+    { "id": "sc-inventory", "kind": "scenario", "title": "Scenario: Inventory and backorder visibility", "markdown": "A company uses Dynamics 365 Supply Chain Management to manage inventory. Backorders exist on customer sales orders." }
+  ],
+  "questions": [
+    { "type": "multiple_choice", "area": "Implement and manage an analytics solution",
+      "stem": "You have a Fabric workspace that contains a warehouse named Warehouse1.\n\nYou need to copy data from an on-premises SQL Server database. Which item should you use?",
+      "explanation": "A data pipeline copies data between sources and destinations and supports the on-premises data gateway.",
+      "payload": { "choices": [ {"text": "a Dataflow Gen1 dataflow"}, {"text": "a data pipeline"}, {"text": "a KQL queryset"}, {"text": "a notebook"} ], "answers": ["B"] } },
+
+    { "type": "multiple_choice", "area": "Ingest and transform data",
+      "stem": "You plan to upload disk files to a storage account named `account1` from your on-premises network.\n\nWhich two actions should you perform? Each correct answer presents part of the solution.",
+      "explanation": "Restrict the account to selected networks and allow the public IP range of the on-premises network.",
+      "payload": { "choices": [ {"text": "Select Selected networks."}, {"text": "Allow trusted Microsoft services to access this account."}, {"text": "Add the 131.107.1.0/24 address range."}, {"text": "Add the virtual network VNet1."} ], "answers": ["A", "C"] },
+      "source_url": "https://example.com/exam/q49" },
+
+    { "type": "multiple_choice", "area": "Monitor and optimize an analytics solution",
+      "stem": "You create a Recovery Services vault backup policy as shown in the following exhibit:\n\n![Policy exhibit](images/q3-policy.png)\n\nWhich VMs are protected?",
+      "payload": { "choices": [ {"text": "VM1 and VM3 only"}, {"text": "VM1, VM2, VM3 and VM4"}, {"text": "VM1 only"} ], "answers": ["B"] } },
+
+    { "type": "dropdown", "area": "Monitor and optimize an analytics solution",
+      "stem": "You create a backup policy as shown in the exhibit.\n\n![Policy exhibit](images/q4-policy.png)\n\nUse the drop-down menus to complete each statement.",
+      "explanation": "Yearly retention applies to the March backup; monthly retention to the November one.",
+      "payload": { "blanks": [
+          { "label": "The backup of Sunday, March 1 is retained for", "options": ["30 days", "10 weeks", "36 months", "10 years"], "answer": "10 years" },
+          { "label": "The backup of Sunday, November 1 is retained for", "options": ["30 days", "10 weeks", "36 months", "10 years"], "answer": "36 months" } ] } },
+
+    { "type": "dropdown", "area": "Ingest and transform data",
+      "stem": "How should you complete the PowerShell command?",
+      "payload": { "blanks": [
+          { "id": "blank1", "options": ["-Name", "-QueryString", "-ResourceGroupName", "-Tag"], "answer": "-ResourceGroupName" },
+          { "id": "blank2", "options": ["All", "Complete", "Incremental"], "answer": "Complete" } ],
+        "template": "New-AzResourceGroupDeployment -TemplateUri\n\"https://contoso.com/template1\" -TemplateParameterFile\nparams.json {{blank1}} RG1 -Mode {{blank2}}", "templateMode": "code" } },
+
+    { "type": "dropdown", "area": "Monitor and optimize an analytics solution",
+      "stem": "You have an Azure alert rule and an action group, as shown in the exhibit.\n\n![Alert rule](images/q6-alert.png)",
+      "payload": { "blanks": [
+          { "id": "duration", "options": ["one minute", "five minutes", "one second"], "answer": "five minutes" },
+          { "id": "action", "options": ["admins action group will be emailed", "restartVM action group will be emailed", "virtual machines will restart"], "answer": "admins action group will be emailed" } ],
+        "template": "The admins action group is notified if the average CPU usage rises above 85% for {{duration}}.\n\nThe {{action}} when the alert is triggered.", "templateMode": "prose" } },
+
+    { "type": "drag_drop", "area": "Ingest and transform data",
+      "stem": "Which UNC path should you use to reach the file share? Each item may be used more than once.",
+      "payload": { "items": ["blob", "contosostorage", "file", "portal.azure.com", "blob.core.windows.net", "data", "file.core.windows.net", "subscription1"],
+        "slots": [ {"id": "s1", "answer": "contosostorage"}, {"id": "s2", "answer": "file.core.windows.net"}, {"id": "s3", "answer": "data"} ],
+        "reuse": true, "template": "\\\\{{s1}}.{{s2}}\\{{s3}}", "templateMode": "code" } },
+
+    { "type": "drag_drop", "area": "Monitor and optimize an analytics solution",
+      "stem": "You need to report costs per department. Which three actions should you perform in sequence?",
+      "payload": { "items": ["Assign a tag to each resource group.", "Assign a tag to each resource.", "Download the usage report.", "From the Cost analysis blade, filter the view by tag."],
+        "slots": [ {"id": "slot1", "label": "Step 1", "answer": "Assign a tag to each resource."}, {"id": "slot2", "label": "Step 2", "answer": "From the Cost analysis blade, filter the view by tag."}, {"id": "slot3", "label": "Step 3", "answer": "Download the usage report."} ],
+        "reuse": false } },
+
+    { "type": "statements", "area": "Implement and manage an analytics solution",
+      "stem": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "explanation": "Azure RBAC assignments inherit from management group to subscription to resource group.",
+      "payload": { "columns": ["Yes", "No"], "statements": [
+          { "text": "The Group1 members can view the configurations of the Azure functions.", "answer": "Yes" },
+          { "text": "User1 can create a new resource group and deploy a virtual machine to it.", "answer": "No" } ] } },
+
+    { "type": "statements", "area": "Ingest and transform data",
+      "stem": "For each setting, select whether it is configured by the pipeline.",
+      "payload": { "columns": ["Configure", "Not configured"], "statements": [ { "text": "Retry on connection failure", "answer": "Configure" }, { "text": "Full load on every run", "answer": "Not configured" } ] } },
+
+    { "type": "answer_reveal", "area": "Monitor and optimize an analytics solution",
+      "stem": "You need to recommend a solution for App1 that meets the technical requirements. What should the recommendation include?\n\n![Question exhibit](images/q10-exhibit.jpg)",
+      "answer_text": "![Answer image](images/q10-answer.jpg)",
+      "explanation": "Use one virtual network and three subnets to segment the workloads." },
+
+    { "type": "answer_reveal", "area": "Ingest and transform data",
+      "stem": "Which column order should the gold table use?",
+      "answer_text": "Use **ProductID**, **Name**, **Category**, **IsActive**, in that order, and keep only rows where `IsActive = 1`." },
+
+    { "type": "multiple_choice", "area": "Implement and manage an analytics solution", "panel": "cs-contoso",
+      "stem": "You need to ensure that the data analysts can access the gold layer lakehouse. What should you do?",
+      "explanation": "Share the lakehouse and grant only the SQL endpoint read permission (least privilege).",
+      "payload": { "choices": [ {"text": "Add the DataAnalyst group to the Viewer role for WorkspaceA."}, {"text": "Share the lakehouse and grant Build on the default semantic model."}, {"text": "Share the lakehouse and grant Read all SQL Endpoint data."}, {"text": "Share the lakehouse and grant Read all Apache Spark."} ], "answers": ["C"] } },
+
+    { "type": "statements", "area": "Implement and manage an analytics solution", "panel": "sc-inventory",
+      "stem": "For each statement, select Yes if it is true. Otherwise, select No.",
+      "payload": { "columns": ["Yes", "No"], "statements": [ { "text": "A backorder can exist while stock is on hand.", "answer": "Yes" } ] } },
+
+    { "type": "multiple_choice", "area": "Ingest and transform data", "retired": true,
+      "stem": "Which feature of the retired preview connector reads the legacy format?",
+      "payload": { "choices": [ {"text": "Option one"}, {"text": "Option two"} ], "answers": ["A"] } }
+  ]
+}

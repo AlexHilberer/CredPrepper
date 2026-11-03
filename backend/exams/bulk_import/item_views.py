@@ -41,7 +41,7 @@ def match_cards(exam, items, permissions):
 def item_data(job, exam, item, cards):
     return {
         "index": item.index, "category": item.category, "decision": item.decision, "edited": item.edited, "number": item.number or None,
-        "errors": item.errors, "issues": item.issues, "retired": item.retired, "source_url": item.source_url or None,
+        "errors": item.errors, "issues": item.issues, "retired": item.retired, "source_number": item.source_number or None, "source_url": item.source_url or None,
         "draft": item.data, "preview": preview_of(job, exam, item),
         "matches": [{"score": match["score"], "question": cards.get(match["number"])} for match in item.matches if cards.get(match["number"])],
     }

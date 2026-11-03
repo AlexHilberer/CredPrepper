@@ -3,7 +3,7 @@ from rest_framework.exceptions import ValidationError
 
 from ..question_validation import validate_submission
 from ..store.records import full_payload
-from .json_format import AreasOnly
+from .candidate import AreasOnly
 
 
 def areas_of(job, exam):

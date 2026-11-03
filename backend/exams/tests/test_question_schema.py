@@ -105,6 +105,9 @@ class ShapeTests(SimpleTestCase):
         self.assertEqual(sorted(errors), ["blanks[0].correct", "blanks[0].options", "layout"])
         self.assertIn("Unknown field", check_question({"type": "choice", "text": "x", "choices": [{"text": "a", "right": True}]})["choices[0].right"])
 
+    def test_an_ordering_needs_two_steps(self):
+        self.assertEqual(check_question({**ORDERING, "steps": ["only one"]}), {"steps": "An ordering needs at least 2 steps."})
+
     def test_the_status_cannot_be_set_from_a_file(self):
         self.assertIn("status", check_question({**CHOICE, "status": "Verified"}))
 
