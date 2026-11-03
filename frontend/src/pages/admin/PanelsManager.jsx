@@ -8,7 +8,7 @@ import PanelEditDialog from './PanelEditDialog.jsx';
 
 const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
-/** Admin → Case studies: every case study and scenario of an exam, to read and correct. */
+/** Admin → Cases & scenarios: every case study and scenario of an exam, to read and correct. */
 export default function PanelsManager() {
   const [search, setSearch] = useState('');
   const [exam, setExam] = useState('');

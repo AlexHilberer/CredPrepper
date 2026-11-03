@@ -79,6 +79,15 @@ class CommitTests(StorageTestCase):
         self.assertEqual(questions.get_question("dp-700", 4).panel_id, "known")
         self.assertEqual([panel.id for panel in panels.list_panels("dp-700")], ["known"])
 
+    def test_a_reworded_scenario_reuses_the_one_the_exam_has(self):
+        text = "A company uses Dynamics 365 Supply Chain Management to manage inventory across three warehouses. Backorders exist on customer sales orders and must be visible to the planners before the weekly shipment run."
+        panels.save_panel(Panel(exam="dp-700", id="scen", kind="scenario", ref="s", title="Inventory and backorders", html="<p>" + text.replace("must be visible to the planners", "have to be visible to planners") + "</p>"))
+        imports.update_item("job1", 0, lambda item: item.data.update(new_panel={"kind": "scenario", "title": "Scenario: Inventory", "markdown": text}))
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        self.assertEqual(questions.get_question("dp-700", 4).panel_id, "scen")
+        self.assertEqual([panel.id for panel in panels.list_panels("dp-700")], ["scen"])
+
     def test_a_different_case_study_is_still_added_as_a_new_one(self):
         self.reworded_case()
         imports.update_item("job1", 0, lambda item: item.data["new_panel"].update(markdown="Fabrikam runs a warehouse with forty thousand products and needs nightly replication of orders to a reporting database in another region."))
