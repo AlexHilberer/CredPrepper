@@ -1,0 +1,172 @@
+"""Processes an uploaded PDF dump: pages → windows read by the model → stitched questions → import-format candidates."""
+import logging
+import os
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from operator import mul
+
+
+from .. import embeddings
+from ..foundry import EmbeddingUnavailable, is_enabled
+from ..similarity_text import stem_text
+from ..store import catalog, files, imports
+from . import llm, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
+from .processing import fail, source_name, stage_candidates
+
+logger = logging.getLogger(__name__)
+
+WORKERS = 6
+MAX_TOPICS = 12
+GENERAL = "General"
+
+
+def set_stage(job_id, text):
+    imports.update_job(job_id, lambda stored: setattr(stored, "stage", text))
+
+
+def count_tokens(job_id, usage):
+    def add(stored):
+        stored.tokens_in += usage.prompt
+        stored.tokens_out += usage.completion
+
+    imports.update_job(job_id, add)
+
+
+def download(job_id, path):
+    opened = files.open_stream("imports", source_name(job_id))
+    if opened is None:
+        return False
+    with open(path, "wb") as handle:
+        for chunk in opened[0]:
+            handle.write(chunk)
+    return True
+
+
+def prepare_page(job_id, pdf_path, directory, page):
+    text = pdf_prepare.page_text(pdf_path, page)
+    with open(pdf_prepare.render_page(pdf_path, page, directory), "rb") as handle:
+        files.put("imports", pdf_extract.page_blob(job_id, page, "jpg"), handle.read(), "image/jpeg")
+    if text.strip():
+        files.put("imports", pdf_extract.page_blob(job_id, page, "txt"), text.encode(), "text/plain")
+
+
+def run_parallel(job_id, label, work, tasks):
+    """Results of `work(task)` in task order, run by a few threads, with the job's stage showing the progress; a failure is returned as the exception."""
+    results, done = [None] * len(tasks), 0
+
+    def guarded(position):
+        try:
+            return position, work(tasks[position])
+        except Exception as error:
+            logger.warning("%s failed for %r: %r", label, tasks[position], error)
+            return position, error
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for position, result in pool.map(guarded, range(len(tasks))):
+            results[position] = result
+            done += 1
+            if done % 3 == 0 or done == len(tasks):
+                set_stage(job_id, f"{label} {done} of {len(tasks)}")
+    return results
+
+
+def dot(first, second):
+    return sum(map(mul, first, second))
+
+
+def assign_areas(job, raws):
+    """Sets each question's `area`; returns the area names of a proposed exam ([] for an existing one)."""
+    if job.exam:
+        exam = catalog.get_exam(job.exam)
+        names = [area["name"] for area in exam.areas] if exam else []
+        for raw in raws:
+            raw["area"] = ""
+        if not names or not is_enabled():
+            return []
+        try:
+            vectors = embeddings.unit_vectors(names + [stem_text(raw["stem"])[:500] or raw["stem"][:500] for raw in raws])
+        except EmbeddingUnavailable as error:
+            logger.warning("Area matching of import %s failed: %r", job.id, error)
+            return []
+        for raw, vector in zip(raws, vectors[len(names):]):
+            raw["area"] = max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0]
+        return []
+    topics = list(dict.fromkeys(raw["area"] for raw in raws if raw["area"]))
+    names = topics if 0 < len(topics) <= MAX_TOPICS else [GENERAL]
+    for raw in raws:
+        raw["area"] = raw["area"] if raw["area"] in names else names[0]
+    return names
+
+
+def panels_of(stitched_panels):
+    return {panel["title"]: {"kind": "case_study" if panel["question_type"] == "case_study" else "scenario", "title": panel["title"], "markdown": panel["stem"]} for panel in stitched_panels}
+
+
+def unreadable(question, error):
+    return {"type": "answer_reveal", "stem": question["stem"], "answer_text": "", "issues": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
+
+
+def fragment(item):
+    return {"type": "answer_reveal", "stem": item["stem"], "answer_text": "", "issues": ["Text without a question number that could not be joined to a question."], "area": ""}
+
+
+def read_pages(job, pdf_path, pages):
+    with tempfile.TemporaryDirectory() as directory:
+        failures = run_parallel(job.id, "Preparing page", lambda page: prepare_page(job.id, pdf_path, directory, page), list(range(1, pages + 1)))
+    broken = [page for page, result in enumerate(failures, 1) if isinstance(result, Exception)]
+    if len(broken) == pages:
+        raise pdf_prepare.PdfError(f"No page could be read: {failures[0]}")
+    return broken
+
+
+def read_windows(job, windows):
+    results = run_parallel(job.id, "Reading pages, window", lambda window: pdf_extract.read_window(job.id, *window), windows)
+    items, warnings, usage = [], [], llm.Usage()
+    for (first, last), result in zip(windows, results):
+        if isinstance(result, Exception):
+            warnings.append(f"Pages {first} to {last} could not be read: {result}")
+            items.append([])
+        else:
+            items.append(result[0])
+            usage.add(result[1])
+    count_tokens(job.id, usage)
+    return items, warnings
+
+
+def build_questions(job, stitched):
+    results = run_parallel(job.id, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched)
+    raws, usage = [], llm.Usage()
+    for question, result in zip(stitched, results):
+        if isinstance(result, Exception):
+            raws.append(unreadable(question, result))
+        else:
+            raws.append(result[0])
+            usage.add(result[1])
+    count_tokens(job.id, usage)
+    return raws
+
+
+def process_pdf(job):
+    """Run the whole pipeline for a claimed PDF job; ends in review, or failed with the reason."""
+    handle, pdf_path = tempfile.mkstemp(suffix=".pdf")
+    os.close(handle)
+    try:
+        if not download(job.id, pdf_path):
+            return fail(job.id, "The uploaded file is missing.")
+        pages = pdf_prepare.page_count(pdf_path)
+        warnings = [f"Page {page} could not be read." for page in read_pages(job, pdf_path, pages)]
+        items, window_warnings = read_windows(job, pdf_prepare.plan_windows(pages))
+        warnings += window_warnings
+        set_stage(job.id, "Joining the questions")
+        stitched, panels, loose = pdf_stitch.stitch(items)
+        if not stitched:
+            return fail(job.id, "No questions were found in the PDF." + (f" {warnings[0]}" if warnings else ""))
+        raws = build_questions(job, stitched) + [fragment(item) for item in loose]
+        set_stage(job.id, "Checking the questions")
+        area_names = assign_areas(job, raws)
+        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings)
+    except (pdf_prepare.PdfError, llm.LlmError) as error:
+        fail(job.id, str(error))
+    finally:
+        if os.path.exists(pdf_path):
+            os.unlink(pdf_path)

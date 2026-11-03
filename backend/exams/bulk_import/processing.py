@@ -140,5 +140,5 @@ def item_of(job_id, candidate, matches):
     top = max((match["score"] for match in matches), default=0.0)
     return imports.ImportItem(
         job=job_id, index=candidate.index, data=data, area_name=candidate.area_name, panel_key=candidate.panel_key or "", source_url=candidate.source_url,
-        retired=candidate.retired, errors=candidate.errors, matches=matches, category=category_of(candidate.errors, top),
+        retired=candidate.retired, errors=candidate.errors, issues=candidate.issues, matches=matches, category=category_of(candidate.errors, top),
     )

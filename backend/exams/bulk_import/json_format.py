@@ -12,10 +12,15 @@ PAYLOAD_KEYS = ("choices", "answers", "blanks", "statements", "columns", "slots"
 class Candidate:
     """One question of the document: the submission to validate and what to report about it."""
 
-    def __init__(self, index, data, panel_key, area_name, retired, source_url):
+    def __init__(self, index, data, panel_key, area_name, retired, source_url, issues=()):
         self.index, self.data, self.panel_key, self.area_name = index, data, panel_key, area_name
-        self.retired, self.source_url = retired, source_url
+        self.retired, self.source_url, self.issues = retired, source_url, list(issues)
         self.errors, self.cleaned = {}, None
+
+
+def short_notes(notes):
+    """Reviewer notes from the file: up to 10 short texts."""
+    return [note.strip()[:300] for note in notes if isinstance(note, str) and note.strip()][:10] if isinstance(notes, list) else []
 
 
 def https_only(url):
@@ -92,7 +97,7 @@ def translate(raw_questions, areas, panels):
             candidates.append(candidate)
             continue
         data, panel_key, area_name = submission_of(raw, areas, panels)
-        candidate = Candidate(index, data, panel_key, area_name, bool(raw.get("retired")), https_only(raw.get("source_url")))
+        candidate = Candidate(index, data, panel_key, area_name, bool(raw.get("retired")), https_only(raw.get("source_url")), short_notes(raw.get("issues")))
         problems = {}
         if panel_key is not None and panel_key not in panels:
             problems["panel"] = f"Unknown panel {panel_key!r}; define it under panels."
