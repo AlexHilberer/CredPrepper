@@ -1,6 +1,8 @@
 """Joins the items of overlapping page windows into whole questions and panels (deterministic, no model)."""
 import re
 
+from .pdf_scenario import hoist_scenarios
+
 GENERIC_TITLES = {"", "case study", "scenario", "case", "overview", "background"}
 CUT = ("cut_after", "both")
 
@@ -99,4 +101,5 @@ def stitch(windows):
     for question in result:
         if question["completeness"] != "complete":
             question["issues"] = question["issues"] + ["The question looks cut off; check its text and options."]
+    hoist_scenarios(result, panels)
     return result, panels, loose

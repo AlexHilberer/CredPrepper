@@ -84,3 +84,51 @@ class StitchTests(SimpleTestCase):
     def test_noise_is_dropped(self):
         questions, panels, loose = stitch([[item("noise", stem="ad")]])
         self.assertEqual((questions, panels, loose), ([], [], []))
+
+
+SCENARIO = (
+    "You have a KQL database that contains two tables named Stream and Reference. Stream contains streaming data in the following format.\n\n"
+    "| Column name | Data type |\n|---|---|\n| Timestamp | Datetime |\n| DeviceId | Int |\n\n"
+    "Both tables contain millions of rows. You have the following KQL queryset.\n\n```kql\nStream\n| join kind=inner Reference on DeviceId\n```\n\n"
+    "You need to reduce how long it takes to run the KQL queryset."
+)
+
+
+class ScenarioTests(SimpleTestCase):
+    def series(self, *solutions):
+        return [item(number=70 + index, stem=f"{SCENARIO}\nSolution: {solution}\n\nDoes this meet the goal?", options=[{"label": "A", "text": "Yes"}, {"label": "B", "text": "No"}], answer_site="B") for index, solution in enumerate(solutions)]
+
+    def test_a_scenario_repeated_by_consecutive_questions_becomes_a_panel_and_the_stems_keep_their_own_part(self):
+        questions, panels, _ = stitch([self.series("You change the join type to kind=outer.", "You move the filter to line 02.", "You add the make_list() function.")])
+        self.assertEqual(len(panels), 1)
+        self.assertEqual((panels[0]["question_type"], panels[0]["title"].startswith("Scenario: You have a KQL database")), ("scenario", True))
+        self.assertIn("```kql", panels[0]["stem"])
+        self.assertIn("reduce how long", panels[0]["stem"])
+        self.assertEqual([question["panel"] for question in questions], [panels[0]["title"]] * 3)
+        self.assertEqual(questions[0]["stem"], "Solution: You change the join type to kind=outer.\n\nDoes this meet the goal?")
+        self.assertNotIn("Stream", questions[1]["stem"])
+
+    def test_a_lone_question_keeps_its_text(self):
+        questions, panels, _ = stitch([self.series("You change the join type to kind=outer.")])
+        self.assertEqual(panels, [])
+        self.assertIn("You have a KQL database", questions[0]["stem"])
+        self.assertIsNone(questions[0]["panel"])
+
+    def test_a_different_scenario_after_the_series_starts_a_new_run(self):
+        other = [item(number=80 + index, stem=f"A completely different scenario about pipelines. It has several sentences that are long enough to count as shared text here.\n\nThe pipeline copies files from storage every night and needs a retry policy and an alert for failures.\n\nSolution: {text}") for index, text in enumerate(("Add a retry.", "Add an alert."))]
+        questions, panels, _ = stitch([self.series("You change the join type.", "You move the filter.") + other])
+        self.assertEqual(len(panels), 2)
+        self.assertEqual({question["panel"] for question in questions[:2]}, {panels[0]["title"]})
+        self.assertEqual({question["panel"] for question in questions[2:]}, {panels[1]["title"]})
+
+    def test_questions_of_a_case_study_are_left_alone(self):
+        panel = item("panel", title="Litware, Inc.", stem="Litware has many offices.", question_type="case_study")
+        own = [dict(entry, case_study="Litware, Inc.") for entry in self.series("One.", "Two.")]
+        _, panels, _ = stitch([[panel] + own])
+        self.assertEqual(len(panels), 1)
+
+    def test_a_stem_that_is_the_same_in_full_is_not_split(self):
+        same = [item(number=1, stem=SCENARIO), item(number=2, stem=SCENARIO)]
+        questions, panels, _ = stitch([same])
+        self.assertEqual(panels, [])
+        self.assertIn("You have a KQL database", questions[0]["stem"])

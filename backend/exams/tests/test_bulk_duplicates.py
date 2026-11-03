@@ -2,7 +2,8 @@ from django.test import override_settings
 
 from exams import embeddings
 from exams.bulk_import import duplicates
-from exams.store import questions
+from exams.store import panels as panel_store, questions
+from exams.store.records import Panel
 
 from .support import StorageTestCase
 
@@ -83,3 +84,50 @@ class ClosestTests(StorageTestCase):
     @override_settings(FOUNDRY_ENDPOINT="")
     def test_it_returns_none_when_duplicate_detection_is_off(self):
         self.assertIsNone(duplicates.closest("demo", [draft(BLOB)]))
+
+
+SCENARIO_A = "You have a KQL database that contains two tables named Stream and Reference. Both tables contain millions of rows. You need to reduce how long it takes to run the KQL queryset."
+SCENARIO_B = "You manage a Fabric pipeline that copies files from storage every night. The pipeline must retry failed copies and alert the team when a run fails twice in a row."
+SOLUTION = "Solution: You change the join type to kind outer so that the query returns more rows. Does this meet the goal?"
+CHOICES = {"choices": [{"label": "A", "text": "Yes"}, {"label": "B", "text": "No"}], "answers": ["B"]}
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class PanelAwareTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("demo", areas=["One"])
+        for panel_id, text in (("A", SCENARIO_A), ("B", SCENARIO_B)):
+            panel_store.save_panel(Panel(exam="demo", id=panel_id, kind="scenario", ref=panel_id, title=panel_id, markdown=text))
+        self.add_question("demo", 10, type="multiple_choice", stem=SOLUTION, payload=CHOICES, panel_id="A", panel_kind="scenario")
+        self.add_question("demo", 11, type="multiple_choice", stem=SOLUTION, payload=CHOICES, panel_id="B", panel_kind="scenario")
+        self.add_question("demo", 12, type="multiple_choice", stem=SCENARIO_B + "\n\nSolution: You add a timer trigger every hour instead. Does this meet the goal?", payload=CHOICES)
+        for number in (10, 11, 12):
+            embeddings.refresh_question(questions.get_question("demo", number))
+
+    def draft(self, stem, scenario=None):
+        return {"type": "multiple_choice", "stem": stem, "answer_text": "", "payload": CHOICES, **({"new_panel": {"kind": "scenario", "title": "t", "markdown": scenario}} if scenario else {})}
+
+    def test_a_question_in_a_scenario_the_exam_has_is_compared_with_that_scenarios_questions_only(self):
+        (matches,) = duplicates.closest("demo", [self.draft(SOLUTION, SCENARIO_A + " It also has a code listing.")])
+        self.assertEqual(matches[0]["number"], 10)
+        self.assertGreater(matches[0]["score"], 0.95)
+        self.assertNotIn(11, [match["number"] for match in matches])
+        (other,) = duplicates.closest("demo", [self.draft(SOLUTION, SCENARIO_B)])
+        self.assertEqual(other[0]["number"], 11)
+        self.assertNotIn(10, [match["number"] for match in other])
+
+    def test_a_question_in_a_scenario_the_exam_does_not_have_does_not_match_the_same_words_of_another_scenario(self):
+        unknown = "You maintain a Power BI report with a scheduled refresh that regularly takes far too long during the working day."
+        (matches,) = duplicates.closest("demo", [self.draft(SOLUTION, unknown)])
+        self.assertLess(max((match["score"] for match in matches), default=0.0), 0.8)
+
+    def test_it_matches_a_bank_question_that_keeps_the_scenario_in_its_stem(self):
+        stem = "Solution: You add a timer trigger every hour instead. Does this meet the goal?"
+        unknown = SCENARIO_B + " The team also wants a weekly summary."
+        (matches,) = duplicates.closest("demo", [self.draft(stem, unknown)])
+        self.assertEqual(matches[0]["number"], 12)
+
+    def test_a_question_without_a_scenario_is_compared_with_everything_as_before(self):
+        (matches,) = duplicates.closest("demo", [self.draft(SOLUTION)])
+        self.assertEqual({match["number"] for match in matches[:2]}, {10, 11})

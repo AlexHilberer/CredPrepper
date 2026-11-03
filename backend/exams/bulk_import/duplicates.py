@@ -4,7 +4,7 @@ import re
 from .. import embeddings
 from ..foundry import is_enabled
 from ..similarity_text import similarity_text, stem_text
-from ..store import embeddings as store, questions
+from ..store import embeddings as store, panels as panel_store, questions
 from .. import boilerplate
 from ..store.records import full_payload
 from . import scenario
@@ -12,6 +12,7 @@ from . import scenario
 MATCHES = 3
 ANSWER_OVERLAP = 0.8  # word overlap of the answer texts from which two questions count as the same
 MIN_ANSWER_WORDS = 8  # short lists such as Yes/No say nothing
+PANEL_OVERLAP = 0.5  # word overlap from which two case studies or scenarios are the same one
 
 
 def matrix_of(stored, dimension, position):
@@ -67,8 +68,9 @@ def draft_texts(draft):
     return similarity_text(draft["type"], draft["stem"], draft.get("answer_text") or "", draft.get("payload") or {}), stem, tail_of(draft["stem"])
 
 
-def vector_matches(exam_slug, texts, k):
-    """[[{number, score}]] per draft by meaning: the best of full text, stem and the question's tail against the stored vectors."""
+def vector_matches(exam_slug, texts, k, allowed=None):
+    """[[{number, score}]] per draft by meaning: the best of full text, stem and the question's tail against the stored vectors; `allowed[i]` limits draft i to those question numbers."""
+    allowed = allowed or [None] * len(texts)
     results = [[] for _ in texts]
     todo = [index for index, parts in enumerate(texts) if parts]
     shown = {row["number"] for row in questions.scan(exam_slug, retired="show")}
@@ -95,9 +97,33 @@ def vector_matches(exam_slug, texts, k):
             against = matrices[0] if kind == "full" else matrices[1]
             best[index] = numpy.maximum(best[index], against @ vector)
         for index in group:
+            if allowed[index] is not None:
+                best[index] = best[index] * numpy.array([number in allowed[index] for number in numbers], dtype=numpy.float32)
             order = numpy.argsort(-best[index])[:k]
-            results[index] = [{"number": numbers[row], "score": round(float(best[index][row]), 4)} for row in order]
+            results[index] = [{"number": numbers[row], "score": round(float(best[index][row]), 4)} for row in order if best[index][row] > 0]
     return results
+
+
+def queries_of(exam_slug, drafts, stems):
+    """[(draft index, stem to compare, allowed question numbers or None)]. A draft in a scenario or case study asks two questions: its own part against the questions of the same panel in the exam, and scenario plus stem against the questions that keep their scenario in the stem."""
+    texts = [(draft.get("new_panel") or {}).get("markdown") or "" for draft in drafts]
+    if not any(texts):
+        return [(index, stem, None) for index, stem in enumerate(stems)]
+    known = [(panel.id, boilerplate.words(boilerplate.plain(panel.markdown or panel.html))) for panel in panel_store.list_panels(exam_slug)]
+    by_panel = {}
+    for row in questions.scan(exam_slug, retired="show"):
+        by_panel.setdefault(row["panel_id"] or "", set()).add(row["number"])
+    queries = []
+    for index, (text, stem) in enumerate(zip(texts, stems)):
+        if not text:
+            queries.append((index, stem, None))
+            continue
+        words = boilerplate.words(boilerplate.plain(text))
+        same = [panel_id for panel_id, other in known if boilerplate.overlap(words, other) >= PANEL_OVERLAP]
+        if same:
+            queries.append((index, stem, set().union(*(by_panel.get(panel_id, set()) for panel_id in same))))
+        queries.append((index, f"{text}\n\n{stem}", by_panel.get("", set())))
+    return queries
 
 
 def merge(matches, same, k):
@@ -113,5 +139,9 @@ def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
     if not is_enabled():
         return None
     stems = scenario.comparison_stems([draft.get("stem") or "" for draft in drafts], case_studies)
-    results = vector_matches(exam_slug, [draft_texts({**draft, "stem": stem}) for draft, stem in zip(drafts, stems)], k)
+    queries = queries_of(exam_slug, drafts, stems)
+    found = vector_matches(exam_slug, [draft_texts({**drafts[index], "stem": stem}) for index, stem, _ in queries], k, [allowed for _, _, allowed in queries])
+    results = [[] for _ in drafts]
+    for (index, _, _), matches in zip(queries, found):
+        results[index] = merge(results[index], {match["number"]: match["score"] for match in matches}, k)
     return [merge(matches, same, k) if same else matches for matches, same in zip(results, answer_matches(exam_slug, drafts))]
