@@ -164,14 +164,14 @@ class EmbeddingStoreTests(StorageTestCase):
 
         def flaky(texts):
             calls.append(texts)
-            if len(calls) == 1:
+            if any("unstructured" in text for text in texts):
                 raise EmbeddingUnavailable("down")
             return real(texts)
 
         with mock.patch("exams.embeddings.embed_texts", flaky):
             with self.assertRaises(CommandError):
                 call_command("embed_questions", "--exam", "demo", "--batch", "1", stdout=StringIO())
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)  # question 1 twice (batch, then alone), question 2 once
         self.assertEqual(sorted(store.load_exam_vectors("demo")), [2])
 
     def test_check_reports_current_missing_and_stale_and_changes_nothing(self):
@@ -204,6 +204,33 @@ class EmbeddingStoreTests(StorageTestCase):
         self.add(1)
         with mock.patch("exams.embeddings.embed_texts", side_effect=EmbeddingUnavailable("down")):
             self.assertEqual(embeddings.refresh_exam("demo"), {"embedded": 0, "failed": 1})
+
+    def test_a_question_without_stem_text_still_gets_vectors_and_never_sends_an_empty_input(self):
+        question = self.add(1, stem="![Exhibit](/api/uploads/questions/x.png)")
+        seen = []
+
+        def embed(texts):
+            seen.extend(texts)
+            return [[1.0, 0.0]] * len(texts)
+
+        with mock.patch("exams.embeddings.embed_texts", side_effect=embed):
+            embeddings.refresh_question(question)
+        self.assertTrue(seen)
+        self.assertTrue(all(text.strip() for text in seen))
+        self.assertIsNotNone(store.get_row("demo", 1))
+
+    def test_one_bad_question_does_not_fail_the_others_of_its_batch(self):
+        for number, stem in ((1, STEM), (2, "POISON " + OTHER), (3, OTHER + " again")):
+            self.add(number, stem=stem)
+
+        def embed(texts):
+            if any("poison" in text for text in texts):
+                raise EmbeddingUnavailable("HTTP 400")
+            return [[1.0, 0.0]] * len(texts)
+
+        with mock.patch("exams.embeddings.embed_texts", side_effect=embed):
+            self.assertEqual(embeddings.refresh_exam("demo", 3), {"embedded": 2, "failed": 1})
+        self.assertEqual(sorted(store.load_exam_vectors("demo")), [1, 3])
 
 
 @override_settings(FOUNDRY_ENDPOINT="")
