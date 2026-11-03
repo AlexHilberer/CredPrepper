@@ -30,6 +30,16 @@ def mentioned_panel(item, panels):
     return None
 
 
+def is_continuation(item):
+    """Running text without options, figures, an answer or a question: the rest of a case study or scenario."""
+    return not item["options"] and not item["figures"] and not item["answer_site"] and not looks_like_question(item)
+
+
+def looks_like_question(item):
+    """A fragment that asks something: it has options or figures, a question mark, or the usual wording."""
+    return bool(item["options"] or item["figures"] or "?" in item["stem"] or re.search(r"\b(should you|select|choose|complete|which|what)\b", item["stem"], re.I))
+
+
 def join_fragment(question, fragment):
     question["stem"] = f"{question['stem']}\n{fragment['stem']}".strip()
     question["options"] = question["options"] + fragment["options"]
@@ -63,6 +73,10 @@ def stitch(windows):
             if item["number"] is None:
                 if previous is not None and previous["completeness"] in CUT:
                     join_fragment(previous, item)
+                elif not item["stem"].strip() and not item["options"] and not item["figures"]:
+                    pass  # nothing in it
+                elif current is not None and is_continuation(item):
+                    current["stem"] = f"{current['stem']}\n\n{item['stem']}".strip()
                 else:
                     loose.append(item)
                 continue

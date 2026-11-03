@@ -32,6 +32,23 @@ class StitchTests(SimpleTestCase):
         _, _, loose = stitch([[item(stem="orphan", completeness="starts_before")]])
         self.assertEqual(len(loose), 1)
 
+    def test_an_empty_fragment_is_dropped(self):
+        self.assertEqual(stitch([[item(stem="  ", completeness="starts_before")]])[2], [])
+
+    def test_running_text_after_a_case_study_continues_it(self):
+        panel = item("panel", title="Litware, Inc.", stem="Litware has many offices.", question_type="case_study")
+        rest = item(stem="The engineers want to debug the issue and find queries.", completeness="starts_before")
+        _, panels, loose = stitch([[panel], [rest]])
+        self.assertEqual(loose, [])
+        self.assertIn("find queries", panels[0]["stem"])
+
+    def test_a_fragment_that_asks_something_is_not_swallowed_by_the_case_study(self):
+        panel = item("panel", title="Litware, Inc.", stem="Litware has many offices.", question_type="case_study")
+        asking = item(stem="What will occur the next time Pipeline1 runs?", completeness="starts_before")
+        _, panels, loose = stitch([[panel, asking]])
+        self.assertEqual(len(loose), 1)
+        self.assertNotIn("Pipeline1", panels[0]["stem"])
+
     def test_a_question_cut_off_at_the_end_is_flagged(self):
         questions, _, _ = stitch([[item(number=1, stem="Half", completeness="cut_after")]])
         self.assertTrue(any("cut off" in issue for issue in questions[0]["issues"]))

@@ -112,6 +112,11 @@ def unreadable(question, error):
     return {"type": "answer_reveal", "stem": question["stem"], "answer_text": "", "issues": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
 
 
+def numberless(item):
+    """A question the model read without its number: converted like the others (the reviewer sees there is no number)."""
+    return {**item, "panel": None, "issues": item["issues"] + ["The question number was not read; check that it is not a copy of another question."]}
+
+
 def fragment(item):
     return {"type": "answer_reveal", "stem": item["stem"], "answer_text": "", "issues": ["Text without a question number that could not be joined to a question."], "area": ""}
 
@@ -167,7 +172,8 @@ def process_pdf(job):
         stitched, panels, loose = pdf_stitch.stitch(items)
         if not stitched:
             return fail(job.id, "No questions were found in the PDF." + (f" {warnings[0]}" if warnings else ""))
-        raws = build_questions(job, stitched) + [fragment(item) for item in loose]
+        questions = stitched + [numberless(item) for item in loose if pdf_stitch.looks_like_question(item)]
+        raws = build_questions(job, questions) + [fragment(item) for item in loose if not pdf_stitch.looks_like_question(item)]
         set_stage(job.id, "Checking the questions")
         area_names = assign_areas(job, raws)
         stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings)
