@@ -35,6 +35,11 @@ export default function ImportJob() {
             {data.exam ? ` Exam ${data.exam}` : (data.new_exam?.code ? ` New exam ${data.new_exam.code}` : '')}
             {data.user ? ` · ${data.user}` : ''}
           </p>
+          {data.warnings?.length > 0 && (
+            <ul className="notice import-warnings" role="status">
+              {data.warnings.map(warning => <li key={warning}>{warning}</li>)}
+            </ul>
+          )}
           {data.status === 'uploaded' && <ImportDetails job={data} onStarted={job.reload} />}
           {isRunning(data) && (
             <div className="card import-progress" role="status">

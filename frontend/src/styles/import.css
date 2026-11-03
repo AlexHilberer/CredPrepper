@@ -37,3 +37,4 @@
 .import-review > .review-tabs button { flex: none; white-space: nowrap; }
 
 .dialog-backdrop.is-wide .dialog { width: min(920px, 100%); }
+.import-warnings { margin: 8px 0; padding-left: 28px; border-left-color: var(--color-primary); background: var(--color-warning-soft); color: var(--color-primary); }
