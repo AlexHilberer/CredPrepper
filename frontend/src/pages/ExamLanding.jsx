@@ -23,7 +23,7 @@ export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
   const exam = examFetch.data;
@@ -83,8 +83,8 @@ export default function ExamLanding() {
           </div>
 
           {isDeleteOpen && (
-            <ConfirmDeleteDialog title={`Delete ${exam.code}?`} confirmText={exam.code} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setIsDeleteOpen(false)}
-              onConfirm={async () => { await api.deleteExam(examSlug); navigate(`/${providerSlug}`, { state: { notice: `${exam.code} deleted.` } }); }}>
+            <ConfirmDeleteDialog title={`Delete ${exam.code}?`} confirmText={exam.code} warning="It is hidden for everyone, with all its questions, case studies, flags and PDFs. Only continue if the exam should be gone." onClose={() => setIsDeleteOpen(false)}
+              onConfirm={async () => { await api.deleteExam(examSlug); refreshUser(); navigate(`/${providerSlug}`, { state: { notice: `${exam.code} deleted.` } }); }}>
               <p>This hides <strong>{exam.title}</strong> with all {exam.question_count} questions, its areas, case studies and scenarios.</p>
             </ConfirmDeleteDialog>
           )}

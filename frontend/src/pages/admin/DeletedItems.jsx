@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import ErrorNote from '../../components/ErrorNote.jsx';
 import QuestionPreviewDialog from '../../components/QuestionPreviewDialog.jsx';
@@ -13,6 +14,7 @@ import { preview } from '../../textPreview.js';
 import Icon from '../../components/Icon.jsx';
 
 export default function DeletedItems({ onChanged }) {
+  const { refreshUser } = useAuth();
   const [dialog, setDialog] = useState(null);
   const [message, setMessage] = useState(null);
   const [viewing, setViewing] = useState(null);
@@ -26,6 +28,7 @@ export default function DeletedItems({ onChanged }) {
     setMessage(text);
     deleted.reload();
     onChanged();
+    refreshUser();
   });
   const view = question => action.run(async () => setViewing({ ...question, full: await api.deletedQuestion(question.id) }));
 

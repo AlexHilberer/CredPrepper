@@ -14,7 +14,7 @@ import useFetch from '../hooks/useFetch.js';
 
 export default function ExamList() {
   const { providerSlug } = useParams();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState(null);
   const notice = useLocation().state?.notice;
@@ -48,8 +48,8 @@ export default function ExamList() {
         </>
       )}
       {dialog === 'delete' && (
-        <ConfirmDeleteDialog title={`Delete ${provider.name}?`} confirmText={provider.name} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
-          onConfirm={async () => { await api.deleteProvider(providerSlug); navigate('/', { state: { notice: `${provider.name} deleted.` } }); }}>
+        <ConfirmDeleteDialog title={`Delete ${provider.name}?`} confirmText={provider.name} warning="It is hidden for everyone, with all its exams and their questions. Only continue if the provider should be gone." onClose={() => setDialog(null)}
+          onConfirm={async () => { await api.deleteProvider(providerSlug); refreshUser(); navigate('/', { state: { notice: `${provider.name} deleted.` } }); }}>
           <p>This hides <strong>{provider.name}</strong> with its {provider.exam_count} exams and {provider.question_count} questions.</p>
         </ConfirmDeleteDialog>
       )}

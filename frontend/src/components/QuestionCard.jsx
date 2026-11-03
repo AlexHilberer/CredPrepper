@@ -108,7 +108,7 @@ export default function QuestionCard({ question, isRevealedByDefault, editUrl, o
       {isConfirmingDelete && (
         <ConfirmDialog
           title={`Delete question ${question.number}?`}
-          message="It is hidden for everyone; an admin can restore it on the Admin page."
+          message="It disappears for everyone, from practice, exams and PDFs. Only continue if the question should be gone."
           onConfirm={handleDelete}
           onClose={() => setIsConfirmingDelete(false)}
         />

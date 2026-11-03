@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../../components/admin/NewExamDialog.jsx';
 import NewProviderDialog from '../../components/admin/NewProviderDialog.jsx';
@@ -12,6 +13,7 @@ import useFetch from '../../hooks/useFetch.js';
 import { searchExams } from '../../search.js';
 
 export default function CatalogManager({ onChanged }) {
+  const { refreshUser } = useAuth();
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const [pending, setPending] = useState({});
@@ -86,14 +88,14 @@ export default function CatalogManager({ onChanged }) {
       {dialog?.kind === 'new-provider' && <NewProviderDialog onClose={() => setDialog(null)} onCreated={closeAndReload} />}
       {dialog?.kind === 'new-exam' && <NewExamDialog provider={dialog.provider} onClose={() => setDialog(null)} onCreated={closeAndReload} />}
       {dialog?.kind === 'delete-provider' && (
-        <ConfirmDeleteDialog title={`Delete ${dialog.provider.name}?`} confirmText={dialog.provider.name} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
-          onConfirm={async () => { await api.deleteProvider(dialog.provider.slug); closeAndReload(); }}>
+        <ConfirmDeleteDialog title={`Delete ${dialog.provider.name}?`} confirmText={dialog.provider.name} warning="It is hidden for everyone, with all its exams and their questions. Only continue if the provider should be gone." onClose={() => setDialog(null)}
+          onConfirm={async () => { await api.deleteProvider(dialog.provider.slug); refreshUser(); closeAndReload(); }}>
           <p>This hides <strong>{dialog.provider.name}</strong> with its {examCount(dialog.provider.slug)} exams and {formatNumber(dialog.provider.question_count)} questions.</p>
         </ConfirmDeleteDialog>
       )}
       {dialog?.kind === 'delete-exam' && (
-        <ConfirmDeleteDialog title={`Delete ${dialog.exam.code}?`} confirmText={dialog.exam.code} warning="It is hidden for everyone. An admin can restore it on the Admin page, under Deleted." onClose={() => setDialog(null)}
-          onConfirm={async () => { await api.deleteExam(dialog.exam.slug); closeAndReload(); }}>
+        <ConfirmDeleteDialog title={`Delete ${dialog.exam.code}?`} confirmText={dialog.exam.code} warning="It is hidden for everyone, with all its questions, case studies, flags and PDFs. Only continue if the exam should be gone." onClose={() => setDialog(null)}
+          onConfirm={async () => { await api.deleteExam(dialog.exam.slug); refreshUser(); closeAndReload(); }}>
           <p>This hides <strong>{dialog.exam.title}</strong> with all {formatNumber(dialog.exam.question_count)} questions, its areas, case studies and scenarios.</p>
         </ConfirmDeleteDialog>
       )}
