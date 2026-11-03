@@ -60,6 +60,7 @@ export default function QuestionEditor() {
     requestAnimationFrame(() => focusField('editor-explanation'));
   }
 
+  const isComparing = railTab === 'similar' && similar.results.length > 0;
   const rail = <EditorRail similar={similar} question={question} examCode={exam.data?.code} tab={railTab} onTab={setRailTab} />;
 
   return (
@@ -76,7 +77,7 @@ export default function QuestionEditor() {
       {existing.data && !existing.data.can_edit && <p className="message-error">You can only edit your own unverified questions, or questions of exams you maintain.</p>}
       {isReady && (
         <form className="editor-form" onSubmit={event => { event.preventDefault(); requestSave(); }} noValidate>
-          <div className="editor-grid">
+          <div className={`editor-grid ${isComparing ? 'is-comparing' : ''}`}>
             <div className="editor-main">
               {errors.form && <p className="message message-error" role="alert">{errors.form}</p>}
               <SectionCard number={1} title="Question" problemCount={countIn(1)} isDone={isValidIn(1)}>

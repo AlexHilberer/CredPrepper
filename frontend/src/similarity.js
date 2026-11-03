@@ -49,3 +49,11 @@ export function similarReducer(state, event) {
       return state;
   }
 }
+
+export const COMPARE_LIMIT = 3;
+
+/** The three most likely matches (best first) and the one shown next to the draft: the chosen one, else the best. */
+export function compareChoices(results, selectedId) {
+  const top = [...results].sort((a, b) => b.score - a.score).slice(0, COMPARE_LIMIT);
+  return { top, selected: top.find(match => match.question.id === selectedId) ?? top[0] ?? null };
+}

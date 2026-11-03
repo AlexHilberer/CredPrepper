@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { TYPE_LABELS } from '../../questionTypes.js';
-import { matchBand, matchLabel } from '../../similarity.js';
+import { compareChoices, matchBand, matchLabel } from '../../similarity.js';
 import { preview } from '../../textPreview.js';
-import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+import QuestionCard from '../QuestionCard.jsx';
 
 const MESSAGES = {
   idle: 'Start typing the question text to check for similar questions.',
@@ -30,13 +30,14 @@ export function MatchCard({ match, thresholds, onView }) {
   );
 }
 
-/** Questions that look like the draft; the live region announces the count. */
-export default function SimilarPanel({ similar, examCode }) {
-  const [viewed, setViewed] = useState(null);
+/** The draft and one of its closest existing questions side by side, like a diff; a picker chooses among the three best. */
+export default function SimilarPanel({ similar, examCode, draft }) {
+  const [selectedId, setSelectedId] = useState(null);
   const { status, results, thresholds } = similar;
-  const hasResults = status === 'ready' && results.length > 0;
+  const { top, selected } = compareChoices(results, selectedId);
+  const hasResults = top.length > 0 && (status === 'ready' || status === 'checking');
   const summary = status === 'ready'
-    ? (results.length ? `${results.length} similar ${results.length === 1 ? 'question' : 'questions'} found` : 'No similar questions found.')
+    ? (results.length ? `${results.length} similar ${results.length === 1 ? 'question' : 'questions'} found${results.length > top.length ? `, the ${top.length} closest shown` : ''}` : 'No similar questions found.')
     : MESSAGES[status];
   return (
     <div className="similar-panel">
@@ -44,15 +45,27 @@ export default function SimilarPanel({ similar, examCode }) {
         <p className={`similar-summary ${hasResults ? 'is-warning' : ''}`}>{summary}</p>
         {status === 'checking' && results.length > 0 && <p className="hint">Showing the last results until the check finishes.</p>}
       </div>
-      {(hasResults || (status === 'checking' && results.length > 0)) && (
-        <ul className="similar-list">
-          {results.map(match => <MatchCard key={match.question.id} match={match} thresholds={thresholds} onView={setViewed} />)}
-        </ul>
-      )}
-      {viewed && (
-        <QuestionPreviewDialog question={viewed.question} title={`Question #${viewed.question.number}`} onClose={() => setViewed(null)}>
-          <span className="similar-note">{examCode} #{viewed.question.number}</span>
-        </QuestionPreviewDialog>
+      {hasResults && (
+        <>
+          <div className="compare-picker" role="group" aria-label="Closest questions">
+            {top.map(match => (
+              <button key={match.question.id} type="button" className={`compare-pick ${match === selected ? 'is-active' : ''}`} aria-pressed={match === selected} onClick={() => setSelectedId(match.question.id)}>
+                <span>#{match.question.number}</span>
+                <span className={`chip ${matchBand(match.score, thresholds) === 'strong' ? 'chip-danger' : 'chip-warning'}`}>{matchLabel(match.score, thresholds)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="compare-grid">
+            <section className="compare-side" aria-label="Your draft">
+              <h3 className="compare-title">Your draft</h3>
+              <QuestionCard key={draft.type} question={draft} isRevealedByDefault isExplanationOpen />
+            </section>
+            <section className="compare-side" aria-label={`Existing question ${selected.question.number}`}>
+              <h3 className="compare-title">{examCode} #{selected.question.number} · {selected.question.status}{selected.question.retired ? ' · Retired' : ''}</h3>
+              <QuestionCard key={selected.question.id} question={{ ...selected.question, can_edit: false, can_delete: false, can_verify: false }} isRevealedByDefault isExplanationOpen />
+            </section>
+          </div>
+        </>
       )}
     </div>
   );

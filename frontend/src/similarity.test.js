@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDraft } from './draftConvert.js';
-import { DEFAULT_THRESHOLDS, INITIAL_SIMILAR_STATE, isSearchable, matchBand, matchLabel, similarReducer, similarityBody, similarityKey, strongMatch } from './similarity.js';
+import { compareChoices, DEFAULT_THRESHOLDS, INITIAL_SIMILAR_STATE, isSearchable, matchBand, matchLabel, similarReducer, similarityBody, similarityKey, strongMatch } from './similarity.js';
 
 const draft = { ...emptyDraft(), stem: 'Which service stores blobs?', areaId: '3', explanation: 'because' };
 
@@ -93,5 +93,22 @@ describe('similarReducer', () => {
     const disabled = similarReducer(INITIAL_SIMILAR_STATE, answer({ enabled: false }));
     expect(disabled.status).toBe('disabled');
     expect(similarReducer(disabled, { type: 'checking' })).toBe(disabled);
+  });
+});
+
+describe('compareChoices', () => {
+  const match = (id, score) => ({ score, question: { id } });
+  const results = [match('a', 0.86), match('b', 0.95), match('c', 0.9), match('d', 0.88)];
+
+  it('keeps the three best, best first, and shows the best by default', () => {
+    const { top, selected } = compareChoices(results);
+    expect(top.map(item => item.question.id)).toEqual(['b', 'c', 'd']);
+    expect(selected.question.id).toBe('b');
+  });
+
+  it('shows the chosen one, and falls back when it is gone or nothing matched', () => {
+    expect(compareChoices(results, 'c').selected.question.id).toBe('c');
+    expect(compareChoices(results, 'a').selected.question.id).toBe('b');
+    expect(compareChoices([], 'x')).toEqual({ top: [], selected: null });
   });
 });
