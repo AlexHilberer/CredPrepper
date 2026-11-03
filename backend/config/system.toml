@@ -84,3 +84,15 @@ chat_tokens_per_minute = 300000  # the pace one worker keeps against the model d
 
 [backup]
 keep = 8                    # backups kept by a backup run (older ones are removed; the shared images are never removed)
+
+[assistant]  # the MCP server that lets an AI assistant practise with a person
+access_token_seconds = 3600       # an assistant's access token
+refresh_token_days = 30           # a connection that is not used for this long must be authorised again
+sign_in_minutes = 15              # the time a person has to finish signing in and answer the consent page
+code_seconds = 300                # an authorisation code can be exchanged for tokens for this long, once
+max_clients = 500                 # assistants (apps) that may register; the limit keeps registration from filling the table
+max_pictures = 4                  # pictures of a question passed on to the assistant
+max_picture_kb = 1536             # larger pictures are only mentioned
+
+[progress]
+max_response_chars = 2000   # size of one stored answer, so a request cannot fill the progress row

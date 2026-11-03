@@ -9,7 +9,7 @@ from ..store.clients import TABLES
 
 FORMAT = "certprepper-backup/v1"
 # Working data of imports is not backed up; PDF state (table and files) is only backed up together.
-SKIPPED_TABLES = ("imports", "importitems", "exports")
+SKIPPED_TABLES = ("imports", "importitems", "exports", "mcpclients", "mcpstates", "mcpcodes", "mcptokens")
 IMAGE_CONTAINERS = ("media", "uploads")
 EXPORT_CONTAINER = "exports"
 STAMP = "%Y%m%dT%H%M%SZ"

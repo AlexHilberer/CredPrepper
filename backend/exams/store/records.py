@@ -150,6 +150,7 @@ class Progress(Record):
     user: str
     exam: str
     results: dict = field(default_factory=dict)
+    responses: dict = field(default_factory=dict)
     last_number: int = 0
     updated_at: str = ""
 

@@ -16,7 +16,7 @@ USED = re.compile(r'setting\(\s*"(\w+)",\s*"(\w+)"\s*\)')
 
 def keys_used_in_code():
     found = set()
-    for path in list((BACKEND / "exams").rglob("*.py")) + [BACKEND / "config" / "settings.py"]:
+    for path in list((BACKEND / "exams").rglob("*.py")) + list((BACKEND / "mcp_server").rglob("*.py")) + [BACKEND / "config" / "settings.py"]:
         if "tests" in path.parts:
             continue
         found |= set(USED.findall(path.read_text(encoding="utf-8")))

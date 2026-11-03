@@ -49,6 +49,20 @@ services:
     depends_on:
       - backend
 
+  mcp:
+    build: ./backend
+    command: uvicorn mcp_server.asgi:application --host 0.0.0.0 --port 8001 --reload
+    environment:
+      <<: *backend-environment
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:8001}
+      MCP_IDENTITY: ${MCP_IDENTITY:-local}
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8001:8001"
+    depends_on:
+      - backend
+
   exporter:
     build: ./exporter
     environment:
