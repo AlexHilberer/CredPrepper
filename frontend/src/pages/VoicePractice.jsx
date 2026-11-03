@@ -6,6 +6,7 @@ import useFetch from '../hooks/useFetch.js';
 import { spokenCommand, voiceSupport } from '../voice.js';
 
 const HISTORY_TURNS = 12;
+const LANGUAGE = 'en-US';
 const PHASES = { idle: 'Ready', speaking: 'Speaking…', listening: 'Listening…', thinking: 'Thinking…' };
 
 /** Admin-only prototype: the phone stays awake, reads each question aloud, listens for the answer and shows what was said. */
@@ -29,7 +30,7 @@ export default function VoicePractice() {
     if (!current.isActive) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const listener = new Recognition();
-    listener.lang = 'en-US';
+    listener.lang = LANGUAGE;
     let isHandled = false;
     listener.onresult = event => { isHandled = true; hear(event.results[0][0].transcript); };
     listener.onerror = event => {
@@ -43,6 +44,8 @@ export default function VoicePractice() {
 
   function speak(text) {
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = LANGUAGE;
+    utterance.voice = window.speechSynthesis.getVoices().find(voice => voice.lang.replace('_', '-').startsWith('en')) ?? null;
     utterance.onend = listen;
     utterance.onerror = listen;
     setPhase('speaking');
