@@ -43,6 +43,12 @@ class JsonFormatTests(SimpleTestCase):
         (candidate,) = self.translate([raw])
         self.assertEqual([blank["id"] for blank in candidate.cleaned["payload"]["blanks"]], ["blank1", "blank2"])
 
+    def test_choices_get_labels_even_when_the_question_is_invalid(self):
+        raw = {"type": "multiple_choice", "area": self.area_names[0], "stem": "Q", "payload": {"choices": [{"text": "a"}, {"text": "b"}], "answers": ["Z"]}}
+        (candidate,) = self.translate([raw])
+        self.assertIn("payload.answers", candidate.errors)
+        self.assertEqual([choice["label"] for choice in candidate.data["payload"]["choices"]], ["A", "B"])
+
     def test_an_unknown_area_is_reported_by_name(self):
         raw = dict(self.raw[0], area="Made up")
         (candidate,) = self.translate([raw])

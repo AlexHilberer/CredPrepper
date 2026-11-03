@@ -51,7 +51,10 @@ def read_document(document):
 
 
 def with_ids(payload):
-    """Fill the ids a scraper may leave out: blank1.. for dropdowns and slot1.. for drag and drop."""
+    """Fill what a scraper may leave out: choice labels A, B, C.. (as the validator assigns them), blank1.. for dropdowns and slot1.. for drag and drop."""
+    choices = payload.get("choices")
+    if isinstance(choices, list):
+        payload["choices"] = [{**choice, "label": chr(ord("A") + position)} if isinstance(choice, dict) else choice for position, choice in enumerate(choices)]
     for key, prefix in (("blanks", "blank"), ("slots", "slot")):
         entries = payload.get(key)
         if isinstance(entries, list):
