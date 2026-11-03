@@ -84,7 +84,7 @@ class ProgressView(APIView):
         if questions.get_question(slug, number) is None:
             raise ValidationError({"number": "No such question."})
         if is_tracking(request.user):
-            progress_store.record_result(request.user.id, slug, number, correct, total, clean_response(data.get("response")))
+            progress_store.record_result(request.user.id, slug, number, correct, total, clean_response(data.get("response")), forget_response="response" in data and data["response"] is None)
         return Response(status=204)
 
     def delete(self, request, slug):

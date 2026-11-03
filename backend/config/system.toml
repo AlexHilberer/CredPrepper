@@ -87,6 +87,7 @@ keep = 8                    # backups kept by a backup run (older ones are remov
 
 [assistant]  # the MCP server that lets an AI assistant practise with a person
 access_token_seconds = 3600       # an assistant's access token
+unused_client_seconds = 604800    # a registered app that never signed anyone in is forgotten after this
 refresh_token_days = 30           # a connection that is not used for this long must be authorised again
 sign_in_minutes = 15              # the time a person has to finish signing in and answer the consent page
 code_seconds = 300                # an authorisation code can be exchanged for tokens for this long, once
@@ -95,4 +96,5 @@ max_pictures = 4                  # pictures of a question passed on to the assi
 max_picture_kb = 1536             # larger pictures are only mentioned
 
 [progress]
-max_response_chars = 2000   # size of one stored answer, so a request cannot fill the progress row
+max_response_chars = 2000   # size of one stored answer
+max_responses_chars = 200000   # all stored answers of one exam; beyond it answers are not kept, results still are

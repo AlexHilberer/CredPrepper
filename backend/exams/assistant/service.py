@@ -136,7 +136,7 @@ def check_answer(user, token, answer):
     result = grading.grade(question, answer)
     saved = is_tracking(user)
     if saved:
-        progress_store.record_result(user.id, exam.slug, question.number, result["correct"], result["total"])
+        progress_store.record_result(user.id, exam.slug, question.number, result["correct"], result["total"], forget_response=True)
     explanation = plain_text(question.explanation)[0] if question.explanation else ""
     result.update({"all_correct": result["correct"] == result["total"], "explanation": explanation[:EXPLANATION_CHARS] or None, "progress_saved": saved})
     return result

@@ -35,11 +35,22 @@ def given_for(parts, answer):
     return found
 
 
+def split_answer(text, choices):
+    """A spoken answer as a list: the whole text when it is a choice's text, 'AB' as two letters, else split at commas and 'and'."""
+    text = text.strip()
+    if norm(text) in {norm(choice["text"]) for choice in choices}:
+        return [text]
+    labels = {choice["label"].casefold() for choice in choices}
+    if 1 < len(text) <= 6 and all(char.casefold() in labels for char in text):
+        return list(text)
+    return [part for part in LIST_SPLIT.split(text) if part] if len(text) <= 12 else [text]
+
+
 def letters_given(answer, choices):
     """The set of choice letters an answer names: letters as such, or the text of a choice."""
     answer = unwrap(answer)
     if isinstance(answer, str):
-        answer = [part for part in LIST_SPLIT.split(answer.strip()) if part] if len(answer.strip()) <= 12 else [answer]
+        answer = split_answer(answer, choices)
     if not isinstance(answer, (list, tuple)):
         return set()
     texts = {norm(choice["text"]): choice["label"] for choice in choices}

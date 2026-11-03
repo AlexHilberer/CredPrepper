@@ -42,6 +42,14 @@ def picture_bytes(link):
     return None
 
 
+def picture_format(data):
+    if data[:4] == b"\x89PNG":
+        return "png"
+    if data[:3] == b"GIF":
+        return "gif"
+    return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else "jpeg"
+
+
 def with_pictures(shown):
     """The question as text, followed by its first pictures as images."""
     content, sent = [], 0
@@ -51,7 +59,7 @@ def with_pictures(shown):
         picture.pop("link")
         if data is not None:
             sent += 1
-            content.append(Image(data=data, format="png" if data[:4] == b"\x89PNG" else "jpeg"))
+            content.append(Image(data=data, format=picture_format(data)))
     return [json.dumps(shown, ensure_ascii=False), *content]
 
 

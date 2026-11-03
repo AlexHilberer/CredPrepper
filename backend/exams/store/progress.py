@@ -1,4 +1,8 @@
+import json
+
 from azure.core.exceptions import ResourceNotFoundError
+
+from config.system_config import setting
 
 from .clients import table
 from .concurrency import modify_record
@@ -19,11 +23,16 @@ def save_progress(progress):
     table(PROGRESS).upsert_entity(encode(progress.user, progress.exam, progress.to_dict()), mode="replace")
 
 
-def record_result(user_id, exam_slug, number, correct, total, response=None):
+MAX_RESPONSES_CHARS = setting("progress", "max_responses_chars")
+
+
+def record_result(user_id, exam_slug, number, correct, total, response=None, forget_response=False):
     """Store one checked question; concurrent saves of other questions are kept."""
     def change(saved):
         saved.results[str(number)] = [correct, total]
-        if response is not None:
+        if forget_response:
+            saved.responses.pop(str(number), None)
+        elif response is not None and len(json.dumps(saved.responses)) + len(json.dumps(response)) <= MAX_RESPONSES_CHARS:
             saved.responses[str(number)] = response
         saved.last_number, saved.updated_at = number, now_iso()
 

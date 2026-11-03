@@ -1,3 +1,5 @@
+from unittest import mock
+
 from exams.store import lifecycle, progress as progress_store
 
 from .support import StorageTestCase
@@ -101,6 +103,17 @@ class ProgressTests(StorageTestCase):
         self.assertEqual(self.put(1, "x" * 3000).status_code, 400)
         self.assertEqual(self.put(1, {"a": "x" * 3000}).status_code, 400)
         self.assertEqual(self.answers(), {})
+
+    def test_an_explicit_null_forgets_the_answer_and_the_total_is_capped(self):
+        self.put(1, ["A"])
+        self.put(1, None)
+        self.assertEqual(self.answers(), {})
+        with mock.patch.object(progress_store, "MAX_RESPONSES_CHARS", 30):
+            self.put(2, ["A", "B"])
+            self.put(3, ["A", "B", "C", "D", "E", "F", "G", "H"])
+        body = self.get()
+        self.assertEqual(body["answered"], 3)
+        self.assertEqual(list(self.answers()), ["2"])
 
     def test_answers_are_private_and_reset_with_the_progress(self):
         self.put(1, ["A"])

@@ -1,3 +1,4 @@
+import unittest
 import json
 import random
 from unittest import mock
@@ -199,3 +200,15 @@ class ServiceTests(StorageTestCase):
         with self.assertRaises(service.AssistantError):
             service.find_exam("AZ-1")
         self.assertEqual(service.list_exams(self.user)["exams"], [])
+
+
+class SpokenAnswerTests(unittest.TestCase):
+    CHOICES = [{"label": "A", "text": "Azure AD"}, {"label": "B", "text": "Hot tier"}, {"label": "C", "text": "Queue"}]
+
+    def test_a_short_choice_text_is_one_answer_and_compact_letters_are_several(self):
+        from exams.assistant.grade import letters_given
+
+        self.assertEqual(letters_given("Azure AD", self.CHOICES), {"A"})
+        self.assertEqual(letters_given("hot tier", self.CHOICES), {"B"})
+        self.assertEqual(letters_given("AC", self.CHOICES), {"A", "C"})
+        self.assertEqual(letters_given("a and c", self.CHOICES), {"A", "C"})

@@ -25,7 +25,7 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault || initialResponse != null);
-  const isRestored = useRef(initialResponse != null);
+  const restoredResponse = useRef(initialResponse == null ? null : JSON.stringify(initialResponse));
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const previousDefault = useRef(isRevealedByDefault);
   const Renderer = RENDERERS[question.type];
@@ -36,7 +36,8 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
 
   useEffect(() => {
     if (!result || !onChecked) return;
-    if (isRestored.current) { isRestored.current = false; return; }
+    if (restoredResponse.current === JSON.stringify(response)) return;
+    restoredResponse.current = null;
     onChecked(question, result, response);
   }, [result?.correct, result?.total, JSON.stringify(response)]);
 

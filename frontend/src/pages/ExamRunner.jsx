@@ -49,7 +49,7 @@ export default function ExamRunner() {
 
   function saveProgress(question, result, response) {
     if (!random) savedAnswers.current[question.number] = response;
-    api.saveProgress(examSlug, question.number, result, random ? undefined : response).catch(error => console.warn('Progress was not saved', error));
+    api.saveProgress(examSlug, question.number, result, random ? null : response).catch(error => console.warn('Progress was not saved', error));
   }
 
   const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;
@@ -110,7 +110,7 @@ export default function ExamRunner() {
       )}
       <Status fetch={questions} />
       <Status fetch={answers} />
-      {questions.data && answers.data && (
+      {questions.data && (answers.data || answers.error) && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
           {questions.data.results.map(source => {
             const question = random ? shuffleQuestion(source, random) : source;

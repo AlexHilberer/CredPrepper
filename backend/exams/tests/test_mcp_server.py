@@ -201,6 +201,22 @@ class McpServerTests(StorageTestCase):
         vault.put(vault.TOKENS, vault.digest(wrong_scope), {"kind": "access", "client_id": client_id, "user": self.ann.id, "scopes": ["admin"], "resource": f"{URL}/mcp"}, 600, user=self.ann.id)
         self.assertEqual(self.call(wrong_scope, "list_exams").status_code, 403)
 
+    def test_revoking_either_token_ends_the_whole_connection(self):
+        for kind in ("access_token", "refresh_token"):
+            client_id, tokens = self.connect()
+            self.client.post("/revoke", data={"token": tokens[kind], "client_id": client_id, "client_secret": ""})
+            self.assertEqual(self.call(tokens["access_token"], "list_exams").status_code, 401)
+            refreshed = self.client.post("/token", data={"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client_id})
+            self.assertEqual(refreshed.status_code, 400)
+
+    def test_an_app_that_never_signed_anyone_in_is_forgotten_but_a_connected_one_stays(self):
+        idle = self.register().json()["client_id"]
+        connected, _ = self.connect()
+        later = time.time() + provider_module.UNUSED_CLIENT_SECONDS + 5
+        with mock.patch.object(vault.time, "time", lambda: later):
+            self.assertIsNone(vault.fetch(vault.CLIENTS, idle))
+            self.assertIsNotNone(vault.fetch(vault.CLIENTS, connected))
+
     def test_a_refresh_token_is_not_an_access_token(self):
         _, tokens = self.connect()
         self.assertEqual(self.call(tokens["refresh_token"], "list_exams").status_code, 401)
@@ -266,6 +282,13 @@ class ConnectedAssistantsApiTests(StorageTestCase):
         self.assertEqual(body, {"url": "https://mcp.example/mcp", "connections": [{"id": "app1", "name": "Voice App", "connected_at": 100.0}]})
         with self.settings(MCP_PUBLIC_URL=""):
             self.assertEqual(self.client.get("/api/auth/assistants/").json()["url"], "")
+
+    def test_expired_tokens_are_not_connections_and_one_app_is_listed_once(self):
+        vault.put(vault.TOKENS, vault.digest("old"), {"kind": "refresh", "client_id": "app1", "user": self.ann.id, "created_at": 50.0}, 600, user=self.ann.id, kind="refresh", client="app1")
+        vault.put(vault.TOKENS, vault.digest("gone"), {"kind": "refresh", "client_id": "app1", "user": self.ann.id, "created_at": 999.0}, -5, user=self.ann.id, kind="refresh", client="app1")
+        self.login(self.ann)
+        connections = self.client.get("/api/auth/assistants/").json()["connections"]
+        self.assertEqual([(item["id"], item["connected_at"]) for item in connections], [("app1", 100.0)])
 
     def test_disconnecting_removes_only_that_persons_tokens(self):
         self.login(self.ann)

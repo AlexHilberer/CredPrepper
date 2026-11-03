@@ -14,6 +14,7 @@ from . import vault
 
 SCOPE = "practice"
 ACCESS_SECONDS = setting("assistant", "access_token_seconds")
+UNUSED_CLIENT_SECONDS = setting("assistant", "unused_client_seconds")
 REFRESH_SECONDS = setting("assistant", "refresh_token_days") * 86400
 CODE_SECONDS = setting("assistant", "code_seconds")
 SIGN_IN_SECONDS = setting("assistant", "sign_in_minutes") * 60
@@ -44,7 +45,13 @@ class Provider:
             raise RegistrationError("invalid_redirect_uri", "Redirect addresses must use https (or point to this computer).")
         if await run_in_threadpool(vault.count, vault.CLIENTS) >= MAX_CLIENTS:
             raise RegistrationError("invalid_client_metadata", "Too many apps are registered; try again later.")
-        await run_in_threadpool(vault.put, vault.CLIENTS, client_info.client_id, {"client": client_info.model_dump(mode="json")})
+        await run_in_threadpool(vault.put, vault.CLIENTS, client_info.client_id, {"client": client_info.model_dump(mode="json")}, UNUSED_CLIENT_SECONDS)
+
+    async def keep_client(self, client_id):
+        """An app that got tokens stays registered as long as its refresh tokens can live; one that never connected expires."""
+        document = await run_in_threadpool(vault.fetch, vault.CLIENTS, client_id)
+        if document:
+            await run_in_threadpool(vault.put, vault.CLIENTS, client_id, {"client": document["client"]}, REFRESH_SECONDS * 2)
 
     # --- the person signs in and allows the app ---------------------------------------------
 
@@ -87,6 +94,7 @@ class Provider:
 
     async def issue_tokens(self, client_id, user_id, scopes, resource):
         access, refresh = secrets.token_urlsafe(48), secrets.token_urlsafe(48)
+        await self.keep_client(client_id)
         shared = {"client_id": client_id, "user": user_id, "scopes": scopes, "resource": resource, "created_at": time.time(), "last_used": time.time()}
         await run_in_threadpool(vault.put, vault.TOKENS, vault.digest(access), {**shared, "kind": "access"}, ACCESS_SECONDS, user=user_id, kind="access", client=client_id)
         await run_in_threadpool(vault.put, vault.TOKENS, vault.digest(refresh), {**shared, "kind": "refresh"}, REFRESH_SECONDS, user=user_id, kind="refresh", client=client_id)
@@ -113,4 +121,8 @@ class Provider:
         return await self.issue_tokens(client.client_id, refresh_token.subject, scopes or refresh_token.scopes, refresh_token.resource)
 
     async def revoke_token(self, token):
+        """Revoking one token ends the whole connection: the paired access or refresh token of this person and app goes too."""
+        rows = await run_in_threadpool(vault.rows_of, vault.TOKENS, "user eq @user and client eq @client", {"user": token.subject, "client": token.client_id})
+        for row in rows:
+            await run_in_threadpool(vault.drop, vault.TOKENS, row["row"])
         await run_in_threadpool(vault.drop, vault.TOKENS, vault.digest(token.token))
