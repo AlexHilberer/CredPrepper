@@ -53,7 +53,7 @@ export default function VoicePractice() {
     try { listener?.abort(); } catch { /* already stopped */ }
   }
 
-  async function turn(body) {
+  async function turn(body, isRetry = false) {
     silence();
     setPhase('thinking');
     setError('');
@@ -63,8 +63,10 @@ export default function VoicePractice() {
       setLog(entries => [...entries, { from: 'agent', text: reply.say }]);
       if (reply.finished) stop(); else speak(reply.say);
     } catch (failure) {
+      if (!session.current.isActive) return;
+      if (!isRetry && body.utterance) { await new Promise(resolve => setTimeout(resolve, 1000)); return turn(body, true); }
       setError(failure.message);
-      if (session.current.isActive) listen();
+      speak('Sorry, I lost the connection. Please say that again.');
     }
   }
 

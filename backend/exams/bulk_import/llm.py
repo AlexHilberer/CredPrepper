@@ -97,12 +97,12 @@ def request_body(system, parts, schema, effort, max_output, shots=()):
     return body
 
 
-def post(deployment, body):
+def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
     url = f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/{quote(deployment)}/chat/completions?api-version={API_VERSION}"
     request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"api-key": settings.FOUNDRY_API_KEY, "Content-Type": "application/json"})
-    for attempt in range(1, ATTEMPTS + 1):
+    for attempt in range(1, attempts + 1):
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             if error.code != 429 and error.code < 500:
@@ -110,12 +110,12 @@ def post(deployment, body):
             failure = error
         except (urllib.error.URLError, OSError, ValueError) as error:
             failure = error
-        if attempt == ATTEMPTS:
-            raise LlmError(f"The model did not answer after {ATTEMPTS} attempts: {failure}") from failure
-        time.sleep(wait_time(failure, attempt))
+        if attempt == attempts:
+            raise LlmError(f"The model did not answer after {attempts} attempts: {failure}") from failure
+        time.sleep(min(wait_time(failure, attempt), timeout))
 
 
-def chat(system, parts, schema, deployment=None, effort="low", max_output=16000, shots=()):
+def chat(system, parts, schema, deployment=None, effort="low", max_output=16000, shots=(), attempts=ATTEMPTS, timeout=TIMEOUT):
     """(answer matching `schema`, Usage); raises LlmError."""
     if settings.FOUNDRY_ENDPOINT == FAKE:
         if FAKE_HANDLER is None:
@@ -124,7 +124,7 @@ def chat(system, parts, schema, deployment=None, effort="low", max_output=16000,
     if not settings.FOUNDRY_ENDPOINT:
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
     pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
-    answer = post(deployment or settings.FOUNDRY_CHAT_DEPLOYMENT, request_body(system, parts, schema, effort, max_output, shots))
+    answer = post(deployment or settings.FOUNDRY_CHAT_DEPLOYMENT, request_body(system, parts, schema, effort, max_output, shots), attempts, timeout)
     try:
         choice = answer["choices"][0]
         if choice.get("finish_reason") == "length":

@@ -4,6 +4,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+from config.system_config import setting
+
 from ..bulk_import import llm
 from . import service
 
@@ -13,6 +15,8 @@ SCHEMA = {
     "properties": {"intent": {"type": "string", "enum": ["answer", "repeat", "skip", "stop", "other"]}, "answer_json": {"type": "string"}, "reply": {"type": "string"}},
 }
 COMMANDS = ("repeat", "skip", "stop")
+ATTEMPTS = setting("voice", "model_attempts")
+TIMEOUT = setting("voice", "model_timeout_seconds")
 CONTEXT_CHARS = 700
 EXPLANATION_CHARS = 500
 
@@ -55,7 +59,7 @@ def say_result(result):
 def understand(shown, utterance):
     asked = {key: shown[key] for key in ("prompt", "answer_kind", "how_to_answer", "choices", "blanks", "items", "targets", "statements", "columns") if key in shown}
     parts = [llm.text_part(json.dumps({"question": asked, "person_said": utterance}, ensure_ascii=False))]
-    answer, _ = llm.chat(PROMPT, parts, SCHEMA, deployment=settings.FOUNDRY_CHAT_DEPLOYMENT, effort="low", max_output=600)
+    answer, _ = llm.chat(PROMPT, parts, SCHEMA, deployment=settings.FOUNDRY_CHAT_DEPLOYMENT, effort="low", max_output=600, attempts=ATTEMPTS, timeout=TIMEOUT)
     return answer
 
 

@@ -52,6 +52,13 @@ class ChatTests(SimpleTestCase):
             self.chat()
         self.assertEqual(call.call_count, 1)
 
+    def test_a_caller_can_ask_for_fewer_attempts_and_a_shorter_wait(self):
+        with mock.patch("urllib.request.urlopen", side_effect=[http_error(429, "40"), http_error(500)]) as call, mock.patch("time.sleep") as sleep, self.assertRaises(llm.LlmError):
+            self.chat(attempts=2, timeout=10)
+        self.assertEqual(call.call_count, 2)
+        self.assertEqual([item.args[0] for item in sleep.call_args_list], [10])
+        self.assertEqual(call.call_args.kwargs["timeout"], 10)
+
     def test_it_gives_up_after_the_attempts(self):
         with mock.patch("urllib.request.urlopen", side_effect=http_error(500)) as call, mock.patch("time.sleep"), self.assertRaises(llm.LlmError):
             self.chat()

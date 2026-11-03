@@ -98,3 +98,7 @@ max_picture_kb = 1536             # larger pictures are only mentioned
 [progress]
 max_response_chars = 2000   # size of one stored answer
 max_responses_chars = 200000   # all stored answers of one exam; beyond it answers are not kept, results still are
+
+[voice]
+model_attempts = 2          # a spoken turn must answer before the 45 s gateway limit
+model_timeout_seconds = 15   # per attempt
