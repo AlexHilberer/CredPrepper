@@ -44,7 +44,7 @@ def resolve(link, files):
 
 
 def rewrite(value, files, base_url, found):
-    """Copy of `value` (strings, lists, dicts) with image links replaced; staged images go to `found` by name. Raises ImageProblem."""
+    """Copy of `value` with image links replaced and the staged images put into `found`."""
     if isinstance(value, str):
         if len(value) > MAX_STRING:
             raise ImageProblem(f"A text is longer than {MAX_STRING} characters.")
@@ -75,7 +75,7 @@ class Sink:
 
 
 def rewrite_all(raw_questions, panels, files, base_url, put=None):
-    """(questions, panels, staged images, {question index: message}); a question with a bad image is returned unchanged and listed. With `put(name, bytes)` the images are saved on the way and the staged result is the set of names."""
+    """(questions, panels, staged images or their names, {question index: message}); a question with a bad image stays unchanged."""
     found, problems = (Sink(put) if put else {}), {}
     fixed_panels, bad_panels = {}, {}
     for key, panel in panels.items():

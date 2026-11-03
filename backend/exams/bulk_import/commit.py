@@ -82,7 +82,7 @@ def already_created(exam_slug, item, cleaned, username):
 
 
 def add_accepted(job, exam, user, on_progress=lambda done, total: None):
-    """Create questions for every accepted candidate; returns [(index, number)]. Candidates that no longer validate are left pending."""
+    """Create questions for every accepted candidate, returning [(index, number)]."""
     rows = [row for row in imports.scan_items(job.id) if row["decision"] == "accepted"]
     accepted = [imports.fetch_items(job.id, [row["index"] for row in rows[start:start + imports.FETCH_SIZE]]) for start in range(0, len(rows), imports.FETCH_SIZE)]
     accepted = sorted((item for group in accepted for item in group.values()), key=lambda item: item.index)

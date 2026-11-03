@@ -31,7 +31,7 @@ def overlap(first, second):
 
 
 def same_text(first, second, jaccard=PANEL_JACCARD, containment=PANEL_CONTAINMENT, min_words=PANEL_MIN_WORDS):
-    """Whether two word sets are the same text: close by Jaccard, or the smaller one almost entirely inside the other (a scenario with its tables written out against one that shows them as pictures). Short texts only count by Jaccard."""
+    """Whether two word sets are the same text: close by Jaccard, or the smaller one almost inside the other."""
     if overlap(first, second) >= jaccard:
         return True
     smaller = min(len(first), len(second))

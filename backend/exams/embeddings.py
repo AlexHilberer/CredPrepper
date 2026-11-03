@@ -118,9 +118,7 @@ def dot(first, second):
 
 
 def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude_number=None, panel_id=""):
-    """[(score, number)] of the questions most like this draft, best first; only within the same case study or scenario (or among standalone ones); raises EmbeddingUnavailable.
-
-    With answers written the full texts are compared as well as the stems; with only a stem, stems alone, so a question is found while it is being typed."""
+    """[(score, number)] of the questions most like this draft, best first, within the same panel or among standalone ones."""
     payload = payload or {}
     stem_clean = stem_text(stem)
     if len(stem_clean) < MIN_QUERY_CHARS:

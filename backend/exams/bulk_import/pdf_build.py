@@ -157,7 +157,7 @@ def better(first, second):
 
 
 def convert(question, figures):
-    """(result of the converter, Usage): one call guided by worked examples of the question's type; a reveal-only or invalid result goes to a second pass with every example, the failure as feedback, and repairs."""
+    """(result of the converter, Usage), with a second pass for a reveal-only or invalid result."""
     parts = convert_parts(question, figures)
     kind = question["question_type"] if question["question_type"] in ("dropdown", "drag_drop", "statements") else None
     first, usage = ask(CONVERT_SYSTEM, parts, pdf_shots.worked_examples(kind))

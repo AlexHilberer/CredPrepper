@@ -16,7 +16,7 @@ def schema(names):
 
 
 def classify(names, texts):
-    """([area name or None per text], Usage); None when the model skipped a question. Raises llm.LlmError."""
+    """([area name or None per text], Usage); raises llm.LlmError."""
     usage, chosen = llm.Usage(), []
     for start in range(0, len(texts), BATCH):
         group = texts[start:start + BATCH]

@@ -1,4 +1,4 @@
-"""The strict form of a v2 question, for the model: every field of its type is present, empty when it does not apply. `compact` turns it back into the public form."""
+"""The strict form of a v2 question for the model: every field of its type is present."""
 
 COMMON = {"explanation": ""}
 DEFAULTS = {

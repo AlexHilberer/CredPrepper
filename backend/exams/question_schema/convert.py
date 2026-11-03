@@ -31,7 +31,7 @@ def layout_of(question):
 
 
 def to_internal(question):
-    """The internal content of a v2 question: {type, stem, explanation, answer_text, payload}. Assumes the shape was checked."""
+    """The internal content of a v2 question, whose shape was checked."""
     kind = question["type"]
     payload = {}
     answer_text = ""

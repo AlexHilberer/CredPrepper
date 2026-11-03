@@ -116,7 +116,7 @@ def post(deployment, body):
 
 
 def chat(system, parts, schema, deployment=None, effort="low", max_output=16000, shots=()):
-    """(answer matching `schema`, Usage); raises LlmError. `shots` are worked examples, (parts, answer) pairs shown as earlier turns. The pages and texts in `parts` are untrusted data."""
+    """(answer matching `schema`, Usage); raises LlmError."""
     if settings.FOUNDRY_ENDPOINT == FAKE:
         if FAKE_HANDLER is None:
             raise LlmError("No fake model handler is set.")

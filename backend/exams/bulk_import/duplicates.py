@@ -128,7 +128,7 @@ def vector_matches(exam_slug, texts, k, allowed=None):
 
 
 def queries_of(exam_slug, drafts, stems):
-    """[(draft index, stem to compare, allowed question numbers or None)]. A draft in a scenario or case study asks two questions: its own part against the questions of the same panel in the exam, and scenario plus stem against the questions that keep their scenario in the stem."""
+    """[(draft index, stem to compare, allowed question numbers or None)]; a draft in a panel is also compared with the questions of the same panel."""
     texts = [(draft.get("new_panel") or {}).get("markdown") or "" for draft in drafts]
     if not any(texts):
         return [(index, stem, None) for index, stem in enumerate(stems)]
@@ -161,7 +161,7 @@ ROWS = setting("duplicates", "file_rows")  # candidates compared per matrix prod
 
 
 def within_file(drafts):
-    """{position: (earlier position, score)} for the drafts that repeat an earlier draft of the same upload (score >= SIMILARITY_STRONG, full text). A draft that is None or too short to compare is skipped. Raises EmbeddingUnavailable when Foundry fails."""
+    """{position: (earlier position, score)} for drafts that repeat an earlier draft of the same upload."""
     texts = [draft_texts(draft) if draft else None for draft in drafts]
     positions = [index for index, parts in enumerate(texts) if parts]
     if not is_enabled() or len(positions) < 2:
@@ -184,7 +184,7 @@ def within_file(drafts):
 
 
 def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
-    """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off. `case_studies` are the texts of the known case studies, whose background is left out of the comparison. Raises EmbeddingUnavailable when Foundry fails."""
+    """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off."""
     if not is_enabled():
         return None
     stems = scenario.comparison_stems([draft.get("stem") or "" for draft in drafts], case_studies)
