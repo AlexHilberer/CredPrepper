@@ -9,12 +9,13 @@ export default function useRunnerParams() {
   const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
   const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
   const retired = parseRetired(searchParams.get('retired'));
-  const current = { page, size: pageSize, filters, verifiedOnly: isVerifiedOnly, retired };
+  const random = /^\d{1,9}$/.test(searchParams.get('random') ?? '') ? searchParams.get('random') : '';
+  const current = { page, size: pageSize, filters, verifiedOnly: isVerifiedOnly, retired, random };
 
   function goTo(changes, { replace = false, scroll = true } = {}) {
     setSearchParams(runnerQuery({ ...current, ...changes }, preferences), { replace });
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  return { page, pageSize, filters, isVerifiedOnly, retired, goTo, preferences };
+  return { page, pageSize, filters, isVerifiedOnly, retired, random, goTo, preferences };
 }

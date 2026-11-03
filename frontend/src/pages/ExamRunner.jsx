@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Breadcrumbs from '../components/Breadcrumbs.jsx';
@@ -14,10 +14,12 @@ import useClampedPage from '../hooks/useClampedPage.js';
 import useFetch from '../hooks/useFetch.js';
 import useRunnerParams from '../hooks/useRunnerParams.js';
 import { PAGE_SIZES } from '../pagination.js';
+import { shuffleQuestion } from '../shuffleOptions.js';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
-  const { page, pageSize, filters: urlFilters, isVerifiedOnly, retired, goTo, preferences } = useRunnerParams();
+  const { page, pageSize, filters: urlFilters, isVerifiedOnly, retired, random, goTo, preferences } = useRunnerParams();
+  const savedAnswers = useRef({});
   const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -26,9 +28,12 @@ export default function ExamRunner() {
   const groups = exam.data ? filterGroups(exam.data) : null;
   const filters = groups ? { area: [], context: [], ...knownSelection(groups, urlFilters) } : urlFilters;
   const questions = useFetch(
-    () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired),
-    [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired],
+    () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
+    [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired, random],
   );
+  const isRestoring = preferences.track_progress && !random;
+  const answers = useFetch(() => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})), [examSlug, isRestoring]);
+  if (answers.data) savedAnswers.current = { ...answers.data, ...savedAnswers.current };
   const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
   const total = questions.data?.count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -41,8 +46,9 @@ export default function ExamRunner() {
 
   useClampedPage({ page, pageCount, isLoaded: Boolean(questions.data), goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }) });
 
-  function saveProgress(question, result) {
-    api.saveProgress(examSlug, question.number, result).catch(error => console.warn('Progress was not saved', error));
+  function saveProgress(question, result, response) {
+    if (!random) savedAnswers.current[question.number] = response;
+    api.saveProgress(examSlug, question.number, result, random ? undefined : response).catch(error => console.warn('Progress was not saved', error));
   }
 
   const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;
@@ -81,6 +87,8 @@ export default function ExamRunner() {
               </select>
             </label>
           )}
+          <Switch checked={Boolean(random)} onChange={isOn => goTo({ page: 1, random: isOn ? String(Math.floor(Math.random() * 1e9)) : '' })}>Random order</Switch>
+          {random && <button type="button" className="button button-text" onClick={() => goTo({ page: 1, random: String(Math.floor(Math.random() * 1e9)) })}>Shuffle again</button>}
           <Switch checked={isVerifiedOnly} onChange={verifiedOnly => goTo({ page: 1, verifiedOnly })}>Verified only</Switch>
           <Switch checked={isRevealedByDefault} onChange={setIsRevealedByDefault}>Show solutions immediately</Switch>
           <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>Export PDF</button>
@@ -100,12 +108,16 @@ export default function ExamRunner() {
         <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />
       )}
       <Status fetch={questions} />
-      {questions.data && (
+      <Status fetch={answers} />
+      {questions.data && answers.data && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
-          {questions.data.results.map(question => (
+          {questions.data.results.map(source => {
+            const question = random ? shuffleQuestion(source, random) : source;
+            return (
             <QuestionCard
               key={question.id}
               question={question}
+              initialResponse={random ? undefined : savedAnswers.current[question.number]}
               isRevealedByDefault={isRevealedByDefault}
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
               onDeleted={() => { exam.reload(); questions.reload(); }}
@@ -113,7 +125,8 @@ export default function ExamRunner() {
               myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
               onFlag={() => setFlagging(question)}
             />
-          ))}
+            );
+          })}
           <div className="list-summary list-summary-bottom">
             <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
             {pagination}

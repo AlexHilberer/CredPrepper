@@ -1,19 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
-import useFetch from '../hooks/useFetch.js';
 import { describeProgress } from '../progress.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Status from './Status.jsx';
 
-export default function ProgressPanel({ examSlug, questionsUrl }) {
-  const { preferences } = useAuth().user;
+export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
   const [isConfirming, setIsConfirming] = useState(false);
-  const progress = useFetch(
-    () => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }),
-    [examSlug],
-  );
   const { data } = progress;
   if (progress.error) return <Status fetch={progress} />;
   if (!data?.enabled || data.answered === 0) return null;

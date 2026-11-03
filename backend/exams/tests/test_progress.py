@@ -78,3 +78,54 @@ class ProgressTests(StorageTestCase):
     def test_anonymous_users_are_refused(self):
         self.logout()
         self.assertEqual(self.client.get("/api/exams/demo-100/progress/").status_code, 403)
+
+
+    def put(self, number, response):
+        return self.client.put("/api/exams/demo-100/progress/", {"number": number, "correct": 1, "total": 1, "response": response}, content_type="application/json")
+
+    def answers(self):
+        return self.client.get("/api/exams/demo-100/progress/answers/").json()
+
+    def test_the_selected_answer_comes_back_and_the_latest_one_wins(self):
+        self.put(1, ["A"])
+        self.put(2, {"blank1": "x"})
+        self.put(1, ["B"])
+        self.assertEqual(self.answers(), {"1": ["B"], "2": {"blank1": "x"}})
+
+    def test_a_save_without_an_answer_keeps_the_earlier_one(self):
+        self.put(1, ["A"])
+        self.record(1)
+        self.assertEqual(self.answers(), {"1": ["A"]})
+
+    def test_an_oversized_or_odd_answer_is_a_400(self):
+        self.assertEqual(self.put(1, "x" * 3000).status_code, 400)
+        self.assertEqual(self.put(1, {"a": "x" * 3000}).status_code, 400)
+        self.assertEqual(self.answers(), {})
+
+    def test_answers_are_private_and_reset_with_the_progress(self):
+        self.put(1, ["A"])
+        self.client.delete("/api/exams/demo-100/progress/")
+        self.assertEqual(self.answers(), {})
+
+
+class RandomOrderTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()
+        for number in range(4, 21):
+            self.add_question("demo-100", number)
+        self.login(self.make_user("tester"))
+
+    def numbers(self, query, page=1):
+        return [item["number"] for item in self.client.get(f"/api/exams/demo-100/questions/?page_size=5&page={page}&{query}").json()["results"]]
+
+    def test_a_seed_gives_one_stable_order_over_all_pages_and_a_new_seed_another(self):
+        every = [number for page in range(1, 5) for number in self.numbers("seed=7", page)]
+        self.assertEqual(sorted(every), list(range(1, 21)))
+        self.assertNotEqual(every, sorted(every))
+        self.assertEqual(self.numbers("seed=7", 2), every[5:10])
+        self.assertNotEqual(self.numbers("seed=8"), every[:5])
+
+    def test_without_a_seed_the_order_is_by_number_and_a_bad_seed_is_a_400(self):
+        self.assertEqual(self.numbers(""), [1, 2, 3, 4, 5])
+        self.assertEqual(self.client.get("/api/exams/demo-100/questions/?seed=abc").status_code, 400)

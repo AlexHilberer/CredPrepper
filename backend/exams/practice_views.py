@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from math import ceil, isfinite
 
@@ -19,6 +20,7 @@ from .store.records import STATUS_VERIFIED, Attempt
 
 FINISHED_BY = ["submitted", "time_up"]
 MAX_WEIGHT = setting("exam_mode", "max_weight")
+MAX_RESPONSE_CHARS = setting("progress", "max_response_chars")
 
 
 def is_tracking(user):
@@ -32,11 +34,24 @@ def whole_number(data, name, minimum=0):
     return value
 
 
+def clean_response(response):
+    """The answer the person gave, kept so a later visit shows it again; anything oversized is a 400."""
+    if response is not None and (not isinstance(response, (dict, list)) or len(json.dumps(response)) > MAX_RESPONSE_CHARS):
+        raise ValidationError({"response": "Send the selected answer as a small JSON object or list."})
+    return response
+
+
 def resume_page(numbers, last_number, size):
     """The page holding the first question after the one answered last (the last page when none is left)."""
     pages = max(1, ceil(len(numbers) / size))
     after = next((index for index, number in enumerate(numbers) if number > last_number), None)
     return pages if after is None else after // size + 1
+
+
+class ProgressAnswersView(APIView):
+    def get(self, request, slug):
+        load_exam(slug)
+        return Response(progress_store.get_progress(request.user.id, slug).responses if is_tracking(request.user) else {})
 
 
 class ProgressView(APIView):
@@ -69,7 +84,7 @@ class ProgressView(APIView):
         if questions.get_question(slug, number) is None:
             raise ValidationError({"number": "No such question."})
         if is_tracking(request.user):
-            progress_store.record_result(request.user.id, slug, number, correct, total)
+            progress_store.record_result(request.user.id, slug, number, correct, total, clean_response(data.get("response")))
         return Response(status=204)
 
     def delete(self, request, slug):

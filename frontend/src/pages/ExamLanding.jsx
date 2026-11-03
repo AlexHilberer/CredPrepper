@@ -29,6 +29,9 @@ export default function ExamLanding() {
   const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
   const notice = useLocation().state?.notice;
+  const { preferences } = user;
+  const progress = useFetch(() => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }), [examSlug]);
+  const hasProgress = Boolean(progress.data?.enabled && progress.data.answered > 0);
 
   return (
     <>
@@ -54,14 +57,14 @@ export default function ExamLanding() {
           </section>
 
           <div className="exam-actions">
-            <Link to={questionsUrl} className="button button-primary">Start practicing</Link>
+            <Link to={hasProgress ? `${questionsUrl}?page=${progress.data.resume_page}` : questionsUrl} className="button button-primary">{hasProgress ? 'Continue practicing' : 'Start practicing'}</Link>
             {exam.status_counts.Verified > 0 && <Link to={`/${providerSlug}/${examSlug}/exam`} className="button button-text">{loadSession(user.id, examSlug) ? 'Resume exam' : 'Start exam'}</Link>}
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ Add a question</Link>
             <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>Export PDF</button>
             {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>Delete exam</button>}
           </div>
 
-          <ProgressPanel examSlug={examSlug} questionsUrl={questionsUrl} />
+          <ProgressPanel examSlug={examSlug} questionsUrl={questionsUrl} progress={progress} />
           <AttemptHistory examSlug={examSlug} />
 
           <div className="exam-columns">

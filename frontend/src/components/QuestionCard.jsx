@@ -24,7 +24,8 @@ function provenance(question) {
 export default function QuestionCard({ question, isRevealedByDefault, isExplanationOpen = false, editUrl, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
-  const [isRevealed, setIsRevealed] = useState(isRevealedByDefault);
+  const [isRevealed, setIsRevealed] = useState(isRevealedByDefault || initialResponse != null);
+  const isRestored = useRef(initialResponse != null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const previousDefault = useRef(isRevealedByDefault);
   const Renderer = RENDERERS[question.type];
@@ -34,8 +35,10 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
   const repair = question.flags.source_choice_repair;
 
   useEffect(() => {
-    if (result && onChecked) onChecked(question, result);
-  }, [result?.correct, result?.total]);
+    if (!result || !onChecked) return;
+    if (isRestored.current) { isRestored.current = false; return; }
+    onChecked(question, result, response);
+  }, [result?.correct, result?.total, JSON.stringify(response)]);
 
   useEffect(() => {
     if (previousDefault.current === isRevealedByDefault) return;

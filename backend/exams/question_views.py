@@ -1,3 +1,5 @@
+from random import Random
+
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -57,10 +59,22 @@ def filtered(request, rows):
     return rows
 
 
+def seeded_order(request, rows):
+    """`?seed=<n>` puts the questions in a random order that stays the same for that seed, so paging works."""
+    seed = request.query_params.get("seed")
+    if seed is None:
+        return rows
+    if not seed.isdigit() or len(seed) > 12:
+        raise ValidationError({"seed": "Send a whole number."})
+    rows = list(rows)
+    Random(int(seed)).shuffle(rows)
+    return rows
+
+
 class ExamQuestionList(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        envelope, page_rows = paginate(request, filtered(request, questions.scan(slug, retired=retired_mode(request))))
+        envelope, page_rows = paginate(request, seeded_order(request, filtered(request, questions.scan(slug, retired=retired_mode(request)))))
         full = questions.fetch((slug, row["number"]) for row in page_rows)
         panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
         return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})

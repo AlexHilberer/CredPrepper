@@ -31,6 +31,7 @@ urlpatterns = [
     path("exams/<slug:slug>/panels/<str:panel_id>/", panel_views.ExamPanelDetail.as_view()),
     path("exams/<slug:slug>/questions/area/", area_views.AssignArea.as_view()),
     path("exams/<slug:slug>/progress/", practice_views.ProgressView.as_view()),
+    path("exams/<slug:slug>/progress/answers/", practice_views.ProgressAnswersView.as_view()),
     path("exams/<slug:slug>/exam/", practice_views.ExamStartView.as_view()),
     path("exams/<slug:slug>/attempts/", practice_views.AttemptListView.as_view()),
     path("exams/<slug:slug>/attempts/<str:attempt_id>/", practice_views.AttemptDetailView.as_view()),

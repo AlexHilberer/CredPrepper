@@ -81,7 +81,8 @@ export const api = {
   saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),
   setQuestionArea: (examSlug, number, areaId) => request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),
   progress: (examSlug, { size, verifiedOnly }) => request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
-  saveProgress: (examSlug, number, result) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total } }),
+  saveProgress: (examSlug, number, result, response) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total, ...(response === undefined ? {} : { response }) } }),
+  progressAnswers: examSlug => request(`/api/exams/${examSlug}/progress/answers/`),
   resetProgress: examSlug => request(`/api/exams/${examSlug}/progress/`, { method: 'DELETE' }),
   startExam: (examSlug, body) => request(`/api/exams/${examSlug}/exam/`, { method: 'POST', body }),
   attempts: examSlug => request(`/api/exams/${examSlug}/attempts/`),
@@ -93,12 +94,13 @@ export const api = {
   adminExports: () => request('/api/admin/exports/'),
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
-  questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide') => {
+  questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '') => {
     const params = new URLSearchParams({ page, page_size: pageSize });
     if (verifiedOnly) params.set('verified_only', '1');
     for (const area of filters.area) params.append('area', area);
     for (const context of filters.context) params.append('context', context);
     if (retired && retired !== 'hide') params.set('retired', retired);
+    if (seed) params.set('seed', seed);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },
   flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),
