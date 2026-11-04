@@ -16,7 +16,7 @@ export default function DropZone({ isDragging, onDraggingChange, onFiles, upload
         </div>
         <div className="progress-bar" role="progressbar" aria-label="Upload progress" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${percent}%` }} /></div>
         <p className="upload-card-size">{megabytesText(progress.sent, progress.total)} sent</p>
-        <p className="upload-card-note"><strong>Keep this browser tab open until the upload has finished.</strong> Reading the file then continues on its own, and you can leave.</p>
+        <p className="upload-card-note"><strong>Keep this browser tab open until the upload has finished.</strong></p>
         <div className="form-actions"><button type="button" className="button button-text" onClick={onCancel}><Icon name="close" />Cancel the upload</button></div>
       </section>
     );
