@@ -13,7 +13,7 @@ def provider_data(provider, exams):
 
 
 def exam_summary(exam):
-    return {"slug": exam.slug, "code": exam.code, "title": exam.title, "question_count": exam.counts["questions"], "is_retired": exam.is_retired, "level": exam.level}
+    return {"slug": exam.slug, "code": exam.code, "title": exam.title, "question_count": exam.counts["questions"], "is_retired": exam.is_retired, "level": exam.level, "has_panels": exam.counts.get("case_study", 0) + exam.counts.get("scenario", 0) > 0}
 
 
 def exam_with_provider(exam, provider_name):

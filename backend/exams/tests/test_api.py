@@ -18,7 +18,7 @@ class ApiTests(StorageTestCase):
 
     def test_provider_exams(self):
         exams = self.client.get("/api/providers/microsoft/exams/").json()
-        self.assertEqual(exams, [{"slug": "demo-100", "code": "DEMO-100", "title": "Demo Exam", "question_count": 3, "is_retired": False, "level": ""}])
+        self.assertEqual(exams, [{"slug": "demo-100", "code": "DEMO-100", "title": "Demo Exam", "question_count": 3, "is_retired": False, "level": "", "has_panels": True}])
 
     def test_unknown_provider_returns_404(self):
         self.assertEqual(self.client.get("/api/providers/nope/exams/").status_code, 404)

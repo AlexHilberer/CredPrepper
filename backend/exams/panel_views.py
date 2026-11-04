@@ -1,6 +1,5 @@
 """Admins and the maintainers of an exam read and edit its case studies and scenarios; a panel keeps its id, so the questions that use it stay linked."""
 import re
-from collections import Counter
 
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +9,7 @@ from rest_framework.views import APIView
 from .inputs import body
 from .lookups import load_exam
 from .permissions import Permissions, require_maintainer
+from .assistant.clean import plain_text
 from .question_validation import MAX_LONG_TEXT
 from .store import lifecycle, panels, questions
 from .store.records import PANEL_KINDS
@@ -18,30 +18,49 @@ MAX_PANEL_CHARS = MAX_LONG_TEXT * 5
 PANEL_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")  # Table Storage refuses some characters in a row key
 
 
-def panel_data(panel, counts):
-    return {"id": panel.id, "kind": panel.kind, "title": panel.title, "text": panel.markdown or panel.html, "is_html": bool(panel.html and not panel.markdown), "questions": counts.get(panel.id, 0)}
+PREVIEW_CHARS = 140
+
+
+def question_lists(exam):
+    """{panel id: [the exam's questions that use it, by number]} with what a maintainer needs to find each one (retired ones too, deleted ones never)."""
+    rows = [row for row in questions.scan(exam.slug, retired="show") if row["panel_id"]]
+    stems = {question.number: question.stem for question in questions.fetch((exam.slug, row["number"]) for row in rows).values()}
+    areas = {area["id"]: area["name"] for area in exam.areas}
+    found = {}
+    for row in sorted(rows, key=lambda row: row["number"]):
+        text = plain_text(stems.get(row["number"], ""))[0]
+        found.setdefault(row["panel_id"], []).append({
+            "id": f"{exam.slug}.{row['number']}", "number": row["number"], "status": row["status"], "retired": bool(row["retired"]),
+            "area": areas.get(row["area_id"]), "preview": text[:PREVIEW_CHARS],
+        })
+    return found
+
+
+def panel_data(panel, lists):
+    used = lists.get(panel.id, [])
+    return {"id": panel.id, "kind": panel.kind, "title": panel.title, "text": panel.markdown or panel.html, "is_html": bool(panel.html and not panel.markdown), "questions": len(used), "question_list": used}
 
 
 def require_exam_maintainer(request, slug):
-    load_exam(slug)
+    exam = load_exam(slug)
     require_maintainer(Permissions(request.user), slug, "Only admins and the maintainers of this exam can change its case studies and scenarios.")
+    return exam
 
 
 class ExamPanels(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, slug):
-        require_exam_maintainer(request, slug)
-        counts = Counter(row["panel_id"] for row in questions.scan(slug, retired="show") if row["panel_id"])
+        lists = question_lists(require_exam_maintainer(request, slug))
         found = sorted(panels.list_panels(slug), key=lambda panel: (panel.kind, panel.title.lower()))
-        return Response([panel_data(panel, counts) for panel in found])
+        return Response([panel_data(panel, lists) for panel in found])
 
 
 class ExamPanelDetail(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, slug, panel_id):
-        require_exam_maintainer(request, slug)
+        exam = require_exam_maintainer(request, slug)
         panel = panels.get_panel(slug, panel_id) if PANEL_ID.match(panel_id) else None
         if panel is None:
             raise NotFound("Case study or scenario not found.")
@@ -59,5 +78,4 @@ class ExamPanelDetail(APIView):
         panel.title, panel.kind, panel.markdown, panel.html = title.strip(), kind, text, ""
         panels.save_panel(panel)
         lifecycle.recount(slug)  # the PDFs show the panels, so they are outdated now
-        counts = Counter(row["panel_id"] for row in questions.scan(slug, retired="show") if row["panel_id"])
-        return Response(panel_data(panel, counts))
+        return Response(panel_data(panel, question_lists(exam)))
