@@ -1,3 +1,4 @@
+import json
 import logging
 import math
 
@@ -7,7 +8,8 @@ from config.system_config import setting
 
 from .foundry import EmbeddingUnavailable, embed_texts, is_enabled, model_name
 from .similarity_text import has_answers, similarity_text, stem_text, text_hash
-from .store import embeddings as store, questions
+from .store import embeddings as store, imports, questions
+from .store.clients import queue
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +62,24 @@ def refresh_question(question):
                 raise
     except Exception as error:
         logger.warning("Embedding of %s.%s failed: %r", question.exam, question.number, error)
+
+
+def refresh_later(question):
+    """After a save: the worker embeds the question, so the person does not wait for the model; with no queue it is done here."""
+    if not is_enabled():
+        return
+    try:
+        queue(imports.QUEUE).send_message(json.dumps({"action": "embed", "exam": question.exam, "number": question.number}))
+    except Exception as error:
+        logger.warning("Could not queue the embedding of %s.%s, embedding it now: %r", question.exam, question.number, error)
+        refresh_question(question)
+
+
+def refresh_queued(exam_slug, number):
+    """The worker's side of `refresh_later`: embeds the question as it is now (nothing when it is gone or its vector is current)."""
+    question = questions.get_question(exam_slug, number)
+    if question is not None and not question.deleted_at:
+        refresh_question(question)
 
 
 def coverage(exam_slug):

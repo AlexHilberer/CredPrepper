@@ -54,7 +54,7 @@ def create_submission(exam, cleaned, user):
 
     question = save_with_panel(cleaned, exam, user, save)
     lifecycle.recount(exam.slug)
-    embeddings.refresh_question(question)
+    embeddings.refresh_later(question)
     return question
 
 
@@ -66,7 +66,7 @@ def update_submission(question, exam, cleaned, user):
 
     save_with_panel(cleaned, exam, user, save)
     lifecycle.recount(exam.slug)
-    embeddings.refresh_question(question)
+    embeddings.refresh_later(question)
     return question
 
 

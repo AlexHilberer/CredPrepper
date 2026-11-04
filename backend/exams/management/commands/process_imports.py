@@ -4,6 +4,7 @@ import time
 
 from django.core.management.base import BaseCommand
 
+from exams import embeddings
 from exams.bulk_import import bulk, commit as committing, processing
 from exams.store import imports
 from exams.store.clients import queue
@@ -16,13 +17,18 @@ POLL_SECONDS = setting("imports", "queue_poll_seconds")
 
 
 def handle_message(message):
-    """Process the job a message names; a failure is stored on the job (processing is deterministic, so there is no retry)."""
+    """Do what a message asks (an import job, or embedding one question); a job failure is stored on the job (processing is deterministic, so there is no retry)."""
     try:
         request = json.loads(message.content)
-        job_id, action = request["job"], request.get("action", "process")
-    except (ValueError, KeyError, TypeError):
+        action = request.get("action", "process")
+        target = (request["exam"], request["number"]) if action == "embed" else request["job"]
+    except (ValueError, KeyError, TypeError, AttributeError):
         logger.warning("Dropped a malformed import message: %r", message.content[:200])
         return
+    if action == "embed":
+        embeddings.refresh_queued(*target)  # best-effort and idempotent: a failure is logged inside
+        return
+    job_id = target
     try:
         if action == "bulk":
             bulk.run_bulk(job_id, request.get("operation"))

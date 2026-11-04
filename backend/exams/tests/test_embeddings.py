@@ -9,7 +9,8 @@ from exams import embeddings
 from exams.foundry import EmbeddingUnavailable
 from exams.question_edits import apply_edits
 from exams.similarity_text import similarity_text, stem_text, text_hash
-from exams.store import embeddings as store, lifecycle, questions
+from exams.store import embeddings as store, imports, lifecycle, questions
+from exams.store.clients import queue
 
 from .support import StorageTestCase
 
@@ -248,11 +249,38 @@ class EveryPathEmbedsTests(StorageTestCase):
     def post(self, body):
         return self.client.post("/api/exams/demo-100/questions/", {**body, "area_id": self.area_id("Compute")}, content_type="application/json")
 
+    def work_off_queue(self):
+        """What the worker does with the queued embedding messages."""
+        call_command("process_imports", "--once", stdout=StringIO())
+
+    def test_saving_does_not_wait_for_the_model_and_the_worker_embeds_the_question_afterwards(self):
+        with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.embed_texts", wraps=embeddings.embed_texts) as embed:
+            created = self.post(SUBMISSION).json()["number"]
+            self.assertEqual(embed.call_count, 0)
+            self.assertIsNone(store.get_row("demo-100", created))
+            self.work_off_queue()
+            self.assertEqual(embed.call_count, 1)
+            self.assert_current("demo-100", created)
+
+    def test_without_a_queue_the_question_is_embedded_during_the_save(self):
+        with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.queue", side_effect=RuntimeError("queue down")):
+            created = self.post(SUBMISSION).json()["number"]
+            self.assert_current("demo-100", created)
+
+    def test_a_queued_embedding_for_a_question_that_is_gone_or_a_broken_message_does_nothing(self):
+        with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.embed_texts") as embed:
+            embeddings.refresh_queued("demo-100", 9999)
+            queue(imports.QUEUE).send_message("{\"action\": \"embed\"}")
+            self.work_off_queue()
+        embed.assert_not_called()
+
     def test_every_creation_and_change_path_ends_with_a_current_vector(self):
         with override_settings(FOUNDRY_ENDPOINT="fake"):
             created = self.post(SUBMISSION).json()["number"]
+            self.work_off_queue()
             self.assert_current("demo-100", created)
             self.assertEqual(self.client.patch(f"/api/questions/demo-100.{created}/", {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER}, content_type="application/json").status_code, 200)
+            self.work_off_queue()
             self.assert_current("demo-100", created)
             self.assertEqual(store.get_row("demo-100", created)["text_hash"], text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD) + "\x00" + stem_text(OTHER), "fake"))
             apply_edits([{"exam": "demo-100", "number": 3, "set": {"type": "multiple_choice", "stem": "A converted reveal question about storage accounts", "payload": PAYLOAD}}])
