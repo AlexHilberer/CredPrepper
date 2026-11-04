@@ -626,7 +626,7 @@ Details that matter:
 - **New exam and new provider.** Starting an import for a new exam only records the proposal (provider chosen or *proposed by name*, code, title, and for a PDF the areas, required). Only an admin's commit creates the provider and the exam. An admin can change provider, code, title and areas in the review, or point the import at an existing exam; that requeues the job because matches and areas depend on it.
 - **Progress.** The worker writes `Adding questions n of m` onto the job; the page shows a progress bar and says that the person may leave.
 - **Instant decisions.** Add, Discard and Restore change the card and the counts in the browser at once (`importStatus.applyDecision`, the same counting as the server's `imports.summary`) and save in the background; the answer is only `{index, decision}`, and a failed save rolls the card back with a message. The counts are reconciled with the server when the tab or page changes. The commit button waits for saves that are still on their way.
-- **Bulk decisions go through the queue.** "Add all clean" and "Discard very likely duplicates" validate, set the job's stage and `done`/`total`, and queue `{job, action: "bulk", operation}`; the worker (`bulk.run_bulk`) rewrites the decisions in batches of 40 candidates (one transaction of up to 100 rows), reports progress, and always clears the stage. While the stage is set the screen polls like for a commit, single decisions are refused and the bulk buttons are disabled.
+- **Bulk decisions go through the queue.** "Add all clean" and "Discard very likely duplicates" validate, set the job's stage and `done`/`total`, and queue `{job, action: "bulk", operation}`; the worker (`bulk.run_bulk`) decides the candidates one guarded write at a time (only if still undecided, so a decision made by hand meanwhile wins), reports progress, and always clears the stage. The screen shows the result at once (cards and counts) and stays usable; single decisions are allowed, while commit, a second bulk and the bulk buttons wait until the stage clears.
 - **Source pages.** For a PDF import each candidate keeps the page numbers it was read from (`ImportItem.pages`: the model lists them per window item, stitching unions the copies and joined fragments, pages that do not exist are dropped). The card has a "Source pages" box with thumbnails and a larger view of each page, served from the stored renders at `GET /api/imports/<job>/pages/<n>/` (owner or admin). The renders live in the job's `pages/` folder, so they disappear with the job or after the 14-day storage rule; JSON and ZIP imports and older jobs have no pages and show no box.
 
 ### 9.9 Delete
@@ -814,6 +814,7 @@ flowchart LR
         PR["Problems<br/>no area, reveal only;<br/>open, accepted or all"]
         FL["Flags<br/>accept or deny; a denial needs a note"]
         CS["Cases & scenarios<br/>edit title, kind, text"]
+        QB["Questions<br/>every question of an exam, search text or number"]
         RT["Retired<br/>reactivate"]
     end
     subgraph AD["Admin (admins only)"]
