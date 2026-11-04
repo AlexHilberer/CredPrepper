@@ -93,7 +93,49 @@ def test_by_default_case_studies_go_to_the_appendix_and_scenarios_stay_with_ques
     text = "\n".join(pdf_pages(build(with_scenario(), unverified=True), tmp_path))
     assert "Appendix: case studies" in text and "Appendix: case studies & scenarios" not in text
     assert re.search(r"Case study\s+A\.1\s+Contoso\s+\(page \d+\)", text)
-    assert re.search(r"Scenario\s+Fabrikam\s+\(page \d+\)", text) and not re.search(r"Scenario\s+A\.\d", text)
+    assert re.search(r"Scenario\s+Fabrikam", text) and not re.search(r"Fabrikam\s+\(page", text) and not re.search(r"Scenario\s+A\.\d", text)
+
+
+def with_shared_scenario():
+    questions = FakeBackend().questions
+    scenario = {"id": 8, "kind": "scenario", "title": "Scenario: Fabrikam", "html": "<p>Fabrikam sells bikes.</p>", "markdown": ""}
+    questions[1]["panel"] = questions[2]["panel"] = scenario
+    return FakeBackend(questions=questions)
+
+
+def flat_text(pdf, tmp_path):
+    return re.sub(r"\s+", " ", "\n".join(pdf_pages(pdf, tmp_path)))
+
+
+def test_with_each_question_the_scenario_is_printed_again_before_every_question_that_uses_it(tmp_path):
+    text = flat_text(build(with_shared_scenario(), unverified=True, scenarios="inline"), tmp_path)
+    assert text.count("Fabrikam sells bikes.") == 2
+    assert not re.search(r"Fabrikam\s+\(page", text) and "Appendix: scenarios" not in text
+
+
+def test_in_the_appendix_the_scenario_stays_once_with_its_text_and_questions_point_to_it(tmp_path):
+    text = flat_text(build(with_shared_scenario(), unverified=True, case_studies="inline", scenarios="appendix"), tmp_path)
+    assert text.count("Fabrikam sells bikes.") == 1 and "Appendix: scenarios" in text
+    assert len(re.findall(r"Scenario A\.\d Fabrikam \(page \d+\)", text)) == 2
+
+
+def test_a_scenario_taller_than_a_page_is_still_repeated_in_full_before_each_question(tmp_path):
+    long_body = "".join(f"<p>Paragraph {index} " + "with plenty of words to fill the line nicely " * 8 + "</p>" for index in range(45))
+    backend = with_shared_scenario()
+    for item in backend.questions:
+        if item["panel"] and item["panel"]["kind"] == "scenario":
+            item["panel"]["html"] = long_body
+    text = flat_text(build(backend, unverified=True, case_studies="appendix", scenarios="inline"), tmp_path)
+    assert text.count("Paragraph 44 ") == 2 and text.count("Paragraph 0 ") == 2
+    assert text.index("Question 2") > text.index("Paragraph 44 ")
+
+
+def test_with_each_question_the_case_study_is_repeated_too(tmp_path):
+    backend = FakeBackend()
+    uses = sum(1 for item in backend.questions if item["panel"] and item["panel"]["kind"] == "case_study")
+    body = re.sub(r"<[^>]+>", " ", next(item["panel"]["html"] for item in backend.questions if item["panel"] and item["panel"]["kind"] == "case_study")).split()[:3]
+    text = flat_text(build(backend, unverified=True, case_studies="inline"), tmp_path)
+    assert uses > 1 and text.count(" ".join(body)) == uses
 
 
 @pytest.mark.parametrize("case_studies,scenarios,heading", [

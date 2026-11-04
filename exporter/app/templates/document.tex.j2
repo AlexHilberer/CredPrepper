@@ -82,7 +82,9 @@
 % otherwise the question stays whole and the solution follows, and only a question taller than a page may split.
 \newsavebox{\questionbox}
 \newsavebox{\solutionbox}
+\newsavebox{\panelbox}
 \newif\ifhassolution
+\newif\ifhaspanel
 \newcommand{\boxheight}[1]{\dimexpr\ht#1+\dp#1\relax}
 \NewEnviron{questionpart}[2]{%
   \global\hassolutionfalse
@@ -93,8 +95,16 @@
   \global\hassolutiontrue
   \global\let\solutionbody\BODY
   \global\setbox\solutionbox=\vbox{\begin{tcolorbox}[solutionstyle, unbreakable]\BODY\end{tcolorbox}}}
-\newcommand{\flushquestion}{%
-  \par\addvspace{14pt}%
+\newcommand{\flushsolution}{%
+  \ifhassolution
+    \vspace{6pt}%
+    \ifdim\boxheight{\solutionbox}>\textheight
+      \begin{tcolorbox}[solutionstyle, breakable]\solutionbody\end{tcolorbox}%
+    \else
+      \noindent\usebox{\solutionbox}%
+    \fi
+  \fi}
+\newcommand{\flushquestionalone}{%
   \ifhassolution\dimen0=\dimexpr\boxheight{\questionbox}+\boxheight{\solutionbox}+6pt\relax\else\dimen0=\boxheight{\questionbox}\fi
   \ifdim\dimen0>\dimexpr\textheight-12pt\relax
     \ifdim\boxheight{\questionbox}>\textheight
@@ -102,16 +112,31 @@
     \else
       \noindent\usebox{\questionbox}\par
     \fi
-    \ifhassolution
-      \vspace{6pt}%
-      \ifdim\boxheight{\solutionbox}>\textheight
-        \begin{tcolorbox}[solutionstyle, breakable]\solutionbody\end{tcolorbox}%
-      \else
-        \noindent\usebox{\solutionbox}%
-      \fi
-    \fi
+    \flushsolution
   \else
     \noindent\vbox{\usebox{\questionbox}\ifhassolution\vskip6pt\usebox{\solutionbox}\fi}%
+  \fi}
+% A case study or scenario printed with its question (placement "with each question"): a short one is held back and placed together with the question that follows it, so both stay on one page when they fit; a long one is placed on its own at once (and breaks across pages when taller than a page).
+\newcommand{\flushpanelalone}{\noindent\usebox{\panelbox}\par\addvspace{8pt}}
+\newcommand{\flushquestion}{%
+  \par\addvspace{14pt}%
+  \ifhaspanel
+    \dimen3=\dimexpr\boxheight{\panelbox}+8pt+\boxheight{\questionbox}\relax
+    \ifhassolution\dimen0=\dimexpr\dimen3+6pt+\boxheight{\solutionbox}\relax\else\dimen0=\dimen3\fi
+    \ifdim\dimen0>\dimexpr\textheight-12pt\relax
+      \ifdim\dimen3>\dimexpr\textheight-12pt\relax
+        \flushpanelalone
+        \flushquestionalone
+      \else
+        \noindent\vbox{\usebox{\panelbox}\vskip8pt\usebox{\questionbox}}\par
+        \flushsolution
+      \fi
+    \else
+      \noindent\vbox{\usebox{\panelbox}\vskip8pt\usebox{\questionbox}\ifhassolution\vskip6pt\usebox{\solutionbox}\fi}%
+    \fi
+    \global\haspanelfalse
+  \else
+    \flushquestionalone
   \fi
   \par\addvspace{6pt}}
 \tcbset{solutionstyle/.style={enhanced, colback=successbg, colframe=success!35, boxrule=0.6pt, arc=2.5pt, left=11pt, right=11pt, top=8pt, bottom=9pt, before skip=0pt, after skip=0pt, fontupper=\small, parbox=false}}
@@ -128,6 +153,21 @@
     \noindent\usebox{\casestudybox}%
   \fi
   \par\addvspace{6pt}}
+\NewEnviron{panelpart}[2]{%
+  \gdef\paneltitle{{\color{accent}\textbf{#1}}\quad #2}%
+  \global\setbox\panelbox=\vbox{\begin{tcolorbox}[casestudystyle, unbreakable, title={\paneltitle}]\BODY\end{tcolorbox}}%
+  \ifdim\boxheight{\panelbox}>\dimexpr.5\textheight\relax
+    \par\addvspace{14pt}%
+    \ifdim\boxheight{\panelbox}>\dimexpr\textheight-12pt\relax
+      \begin{tcolorbox}[casestudystyle, breakable, title={{\color{accent}\textbf{#1}}\quad #2}]\BODY\end{tcolorbox}%
+    \else
+      \noindent\usebox{\panelbox}%
+    \fi
+    \par\addvspace{8pt}%
+    \global\haspanelfalse
+  \else
+    \global\haspaneltrue
+  \fi}
 \newtcolorbox{codetext}{enhanced, unbreakable, colback=paper, colframe=rule, boxrule=0.5pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt, before skip=6pt, after skip=6pt, fontupper=\ttfamily\small\raggedright\setlength{\parskip}{0pt}, parbox=false}
 \newtcolorbox{codetemplate}{enhanced, unbreakable, colback=paper, colframe=rule, boxrule=0.5pt, arc=2pt, left=9pt, right=9pt, top=7pt, bottom=7pt, before skip=8pt, after skip=8pt, fontupper=\ttfamily\small\raggedright, parbox=false}
 
@@ -177,7 +217,7 @@
 ((* endif *))
 ((* for entry in section.entries *))
 ((* if entry.kind == "panel" *))
-((( q.panel(entry.panel) )))
+((( q.inline_panel(entry.panel) )))
 ((* else *))
 ((( q.question(entry.question, solutions, explanations, show_area=not section.title) )))
 ((* endif *))

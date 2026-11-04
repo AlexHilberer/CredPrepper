@@ -32,19 +32,18 @@ def group_questions(questions, areas, order, seed):
 
 
 def build_sections(groups, models, panels, placements):
-    """Number questions in reading order; each panel kind goes before its first question or into a numbered appendix."""
+    """Number questions in reading order; each panel kind is printed before every question that belongs to it (inline) or once in a numbered appendix."""
     sections, placed, appendix, sequence = [], set(), [], 0
     for title, questions in groups:
         entries = []
         for question in questions:
             panel_id = question["panel"]["id"] if question["panel"] else None
-            if panel_id and panel_id not in placed:
+            if panel_id and placements[panels[panel_id]["kind_key"]] == "inline":
+                entries.append({"kind": "panel", "panel": panels[panel_id]})
+            elif panel_id and panel_id not in placed:
                 placed.add(panel_id)
-                if placements[panels[panel_id]["kind_key"]] == "inline":
-                    entries.append({"kind": "panel", "panel": panels[panel_id]})
-                else:
-                    panels[panel_id]["reference"] = f"A.{len(appendix) + 1}"
-                    appendix.append(panels[panel_id])
+                panels[panel_id]["reference"] = f"A.{len(appendix) + 1}"
+                appendix.append(panels[panel_id])
             sequence += 1
             model = models[question["id"]]
             model["sequence"] = sequence
@@ -67,7 +66,7 @@ def filter_summary(exam, options, panel_kinds):
     ]
     for kind, label in [("case_study", "Case studies"), ("scenario", "Scenarios")]:
         if kind in panel_kinds:
-            lines.append((label, "in the appendix" if options["placements"][kind] == "appendix" else "before their first question"))
+            lines.append((label, "in the appendix" if options["placements"][kind] == "appendix" else "before each question"))
     if options["area"]:
         lines.append(("Areas", ", ".join(areas.get(area, area) for area in options["area"])))
     if options["context"]:

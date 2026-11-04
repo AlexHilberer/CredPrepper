@@ -679,7 +679,7 @@ Vectors are refreshed best-effort after create, update, edits and imports (a Fou
 
 ## 11. PDF exports
 
-People only download PDFs that were built beforehand. A PDF is identified by `sha1(normalised options)`; the options are the content variant (questions only, with solutions, with solutions and explanations), where case studies and scenarios go (appendix or inline), and filters. For an exam, `variants_for` crosses the three content variants with the placements of the panel kinds the exam has: 3 PDFs without panels, up to 12 with both.
+People only download PDFs that were built beforehand. A PDF is identified by `sha1(normalised options)`; the options are the content variant (questions only, with solutions, with solutions and explanations), where case studies and scenarios go (appendix, or inline = "With each question": the box is printed again before every question that belongs to it, kept on one page with the question when they fit together), and filters. For an exam, `variants_for` crosses the three content variants with the placements of the panel kinds the exam has: 3 PDFs without panels, up to 12 with both.
 
 ### 11.1 States of one PDF
 

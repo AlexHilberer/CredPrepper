@@ -18,13 +18,28 @@ def test_random_order_is_reproducible_with_a_seed():
     assert first == again and sorted(first) == [1, 2, 3, 4, 5] and first != other
 
 
-def test_inline_case_study_is_placed_once_before_its_first_question():
+def test_an_inline_case_study_is_repeated_before_every_question_that_belongs_to_it():
     questions = sample_questions()
     models = {q["id"]: {"id": q["id"]} for q in questions}
     sections, appendix = build_sections(group_questions(questions, EXAM["areas"], "area", 1), models, {7: {"id": 7, "kind_key": "case_study"}}, INLINE_ALL)
-    kinds = [entry["kind"] for entry in sections[0]["entries"]]
-    assert kinds == ["panel", "question", "question", "question", "question"] and appendix == []
-    assert [entry["question"]["sequence"] for section in sections for entry in section["entries"] if entry["kind"] == "question"] == [1, 2, 3, 4, 5]
+    belonging = [q["id"] for q in questions if q["panel"]]
+    entries = [entry for section in sections for entry in section["entries"]]
+    assert len(belonging) > 1 and appendix == []
+    for position, entry in enumerate(entries):
+        if entry["kind"] == "question":
+            has_panel = entry["question"]["id"] in belonging
+            assert (position > 0 and entries[position - 1]["kind"] == "panel") == has_panel
+    assert sum(entry["kind"] == "panel" for entry in entries) == len(belonging)
+    assert [entry["question"]["sequence"] for entry in entries if entry["kind"] == "question"] == [1, 2, 3, 4, 5]
+
+
+def test_a_repeated_panel_follows_each_question_in_random_order_too():
+    questions = sample_questions()
+    models = {q["id"]: {"id": q["id"]} for q in questions}
+    sections, _ = build_sections(group_questions(questions, EXAM["areas"], "random", 3), models, {7: {"id": 7, "kind_key": "case_study"}}, INLINE_ALL)
+    entries = sections[0]["entries"]
+    with_panel = {q["id"] for q in questions if q["panel"]}
+    assert all((entries[i - 1]["kind"] == "panel") == (entry["question"]["id"] in with_panel) for i, entry in enumerate(entries) if entry["kind"] == "question")
 
 
 def test_each_kind_can_be_placed_separately():

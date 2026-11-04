@@ -1,9 +1,18 @@
 ((# Macros for one question and one case study; data comes from app/model.py. #))
 ((* macro panel(panel) *))
 \begin{casestudy}{((* if panel.reference is defined *))((( panel.reference )))\enspace{}((* endif *))((( panel.kind )))}{((( panel.title )))}
+((* if panel.reference is defined *))
 \label{panel-((( panel.id )))}%
+((* endif *))
 ((( panel.body )))
 \end{casestudy}
+((* endmacro *))
+
+((# An inline case study or scenario is kept back and placed together with the question that follows it (see \flushquestion). #))
+((* macro inline_panel(panel) *))
+\begin{panelpart}{((( panel.kind )))}{((( panel.title )))}
+((( panel.body )))
+\end{panelpart}
 ((* endmacro *))
 
 ((* macro tags(texts) *))
@@ -131,8 +140,8 @@
 ((* macro question(q, solutions, explanations, show_area) *))
 \begin{questionpart}{((( q.sequence )))}{%
 {\color{muted}\#((( q.number )))}\metasep ((( q.type_label )))((* if show_area and q.area *))\metasep ((( q.area )))((* endif *))((* if q.is_unverified *))\metasep\textcolor{accent}{\textbf{unverified}}((* endif *))}
-((* if q.panel *))
-{\small\color{accent}\textbf{((( q.panel.kind )))((* if q.panel.reference is defined *))\enspace{}((( q.panel.reference )))((* endif *))}\enspace{}((( q.panel.title )))\enspace\textcolor{muted}{(page \pageref*{panel-((( q.panel.id )))})}\par}\medskip
+((* if q.panel and q.panel.reference is defined *))
+{\small\color{accent}\textbf{((( q.panel.kind )))\enspace{}((( q.panel.reference )))}\enspace{}((( q.panel.title )))\enspace\textcolor{muted}{(page \pageref*{panel-((( q.panel.id )))})}\par}\medskip
 ((* endif *))
 ((( q.stem )))\par
 ((( body(q) )))
