@@ -55,6 +55,7 @@ export const api = {
   createExam: body => request('/api/exams/', { method: 'POST', body }),
   users: () => request('/api/users/'),
   stats: () => request('/api/admin/stats/'),
+  deleteUser: id => request(`/api/users/${id}/`, { method: 'DELETE' }),
   updateUser: (id, body) => request(`/api/users/${id}/`, { method: 'PATCH', body }),
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),

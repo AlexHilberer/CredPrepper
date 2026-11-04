@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import ConfirmDeleteDialog from '../../components/admin/ConfirmDeleteDialog.jsx';
 import { FieldError } from '../../components/editor/FormBits.jsx';
+import Icon from '../../components/Icon.jsx';
 import Status from '../../components/Status.jsx';
 import { formatDateTime } from '../../format.js';
 import useFetch from '../../hooks/useFetch.js';
@@ -10,8 +12,9 @@ import ExamPicker from './ExamPicker.jsx';
 
 const ROLES = ['user', 'maintainer', 'admin'];
 
-function UserRow({ user: initialUser, exams, isSelf }) {
+function UserRow({ user: initialUser, exams, isSelf, onDeleted }) {
   const [user, setUser] = useState(initialUser);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [draft, setDraft] = useState({ role: user.role, maintained_exams: user.maintained_exams });
   const [state, setState] = useState({ error: null, isSaved: false, isSaving: false });
   const isChanged = isUserChanged(user, draft);
@@ -43,7 +46,18 @@ function UserRow({ user: initialUser, exams, isSelf }) {
         <FieldError message={state.error} />
       </td>
       <td>
-        <button type="button" className="button button-text" onClick={save} disabled={!isChanged || state.isSaving}>{state.isSaving ? 'Saving…' : state.isSaved ? 'Saved ✓' : 'Save'}</button>
+        <button type="button" className="button button-text" onClick={save} disabled={!isChanged || state.isSaving}><Icon name="check" />{state.isSaving ? 'Saving…' : state.isSaved ? 'Saved ✓' : 'Save'}</button>
+        <button type="button" className="button button-text is-danger" onClick={() => setIsDeleting(true)} disabled={isSelf} title={isSelf ? 'You cannot delete yourself' : undefined}><Icon name="trash" />Delete</button>
+        {isDeleting && (
+          <ConfirmDeleteDialog
+            title={`Delete ${user.display_name}?`} confirmText={user.username} actionLabel="Delete user" warning="This cannot be undone."
+            onConfirm={async () => { await api.deleteUser(user.id); onDeleted(user.id); }} onClose={() => setIsDeleting(false)}
+          >
+            <p>The account, the progress, the exam history and the connected assistants of <strong>{user.display_name}</strong> are deleted.</p>
+            <p>Questions they added or verified, their flags and the case studies stay.</p>
+            <p>With Microsoft sign-in the person is registered again, as a plain user without any data, the next time they sign in or use the app while still signed in.</p>
+          </ConfirmDeleteDialog>
+        )}
       </td>
     </tr>
   );
@@ -52,6 +66,7 @@ function UserRow({ user: initialUser, exams, isSelf }) {
 export default function UsersTable({ examsVersion }) {
   const { user: currentUser } = useAuth();
   const users = useFetch(api.users, []);
+  const [removed, setRemoved] = useState(() => new Set());
   const exams = useFetch(api.allExams, [examsVersion]);
   return (
     <section className="exam-panel admin-card admin-users">
@@ -61,7 +76,7 @@ export default function UsersTable({ examsVersion }) {
         <table className="users-table">
           <thead><tr><th>User</th><th>Role</th><th>Last active</th><th>Maintains</th><th /></tr></thead>
           <tbody>
-            {users.data.map(user => <UserRow key={user.id} user={user} exams={exams.data} isSelf={user.username === currentUser.username} />)}
+            {users.data.filter(user => !removed.has(user.id)).map(user => <UserRow key={user.id} user={user} exams={exams.data} isSelf={user.username === currentUser.username} onDeleted={id => setRemoved(previous => new Set(previous).add(id))} />)}
           </tbody>
         </table>
       )}

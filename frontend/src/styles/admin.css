@@ -143,3 +143,10 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .activity-list li:last-child { border-bottom: none; }
 .activity-list time { flex: none; min-width: 9.5rem; }
 .activity-list a { flex: 1; min-width: 12rem; overflow-wrap: anywhere; }
+.users-table td:last-child { white-space: nowrap; }
+.users-table td:last-child .button + .button { margin-left: 8px; }
+
+.panel-questions ul { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.panel-questions li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.panel-question-link { font: 600 0.82rem var(--font-mono); text-decoration: none; }
+.panel-question-preview { flex: 1 1 260px; min-width: 0; color: var(--color-text-muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
