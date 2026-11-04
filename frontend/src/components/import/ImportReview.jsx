@@ -124,7 +124,7 @@ export default function ImportReview({ job, reloadJob }) {
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(shown => ({ ...shown, decision: decisions[shown.index] ?? shown.decision })).map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
+          {items.data?.results.map(shown => ({ ...shown, decision: decisions[shown.index] ?? shown.decision })).map(item => <CandidateCard key={item.index} jobId={job.id} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>

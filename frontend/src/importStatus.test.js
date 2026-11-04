@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
+import { applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -124,5 +124,15 @@ describe('a bulk update in progress', () => {
     expect(isRunning(job)).toBe(true);
     expect(progressText(job)).toBe('Updating the decisions');
     expect(isRunning({ status: 'review', stage: '' })).toBe(false);
+  });
+});
+
+describe('pagesLabel', () => {
+  it('names one page, joins runs of neighbours and says nothing without pages', () => {
+    expect(pagesLabel([12])).toBe('p. 12');
+    expect(pagesLabel([13, 12, 14])).toBe('pp. 12–14');
+    expect(pagesLabel([4, 7, 8, 4])).toBe('pp. 4, 7–8');
+    expect(pagesLabel([])).toBe('');
+    expect(pagesLabel()).toBe('');
   });
 });

@@ -3,12 +3,13 @@ import { candidateQuestion, issueChips } from '../../importStatus.js';
 import { MatchCard } from '../editor/SimilarPanel.jsx';
 import QuestionCard from '../QuestionCard.jsx';
 import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+import SourcePages from './SourcePages.jsx';
 import Icon from '../Icon.jsx';
 
 const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
 
 /** One question of an import: what it says, what to watch out for, its closest existing questions, and the decision. */
-export default function CandidateCard({ item, thresholds, areas = [], isBusy, onDecide, onEdit, onAreaChange }) {
+export default function CandidateCard({ jobId, item, thresholds, areas = [], isBusy, onDecide, onEdit, onAreaChange }) {
   const [viewed, setViewed] = useState(null);
   const chips = issueChips(item, thresholds);
   const [decisionText, decisionTone] = DECISION_CHIPS[item.decision] ?? [];
@@ -45,6 +46,7 @@ export default function CandidateCard({ item, thresholds, areas = [], isBusy, on
         </ul>
       )}
       <QuestionCard question={candidateQuestion(item)} isRevealedByDefault isExplanationOpen />
+      <SourcePages jobId={jobId} pages={item.pages} />
       {item.matches.length > 0 && (
         <details className="import-matches" open={hasStrongMatch}>
           <summary>Closest existing questions ({item.matches.length})</summary>
