@@ -509,7 +509,6 @@ sequenceDiagram
     participant W as process_imports --once
     participant J as Job in table imports
     Q->>W: one message {job, action}
-    W->>Q: delete the message (processing is deterministic)
     W->>J: claim: status must wait ("Waiting for a worker") — ETag protected
     alt action = process
         W->>W: process_document (JSON, ZIP or PDF pipeline)
@@ -521,7 +520,7 @@ sequenceDiagram
     W->>J: progress (stage, done of total), result, or failure with the reason
 ```
 
-The message is deleted before the work starts, so a crashed or hung job never comes back by itself. Instead the crash is written onto the job (status `failed`, with the reason) and the person can retry. Two workers can never run one job: the claim is an ETag-guarded status change.
+The message stays in the queue, invisible for 6 h 10 min, while the work runs and is deleted afterwards (also after a crash). This matters for scaling: the autoscaler starts one worker per waiting message, so a message deleted at the start made a running job invisible and a second queued import never got a worker. A message handed out a second time (a worker died mid-job) is dropped, never worked again; the crash is written onto the job (status `failed`, with the reason) and the person can retry. Two workers can never run one job: the claim is an ETag-guarded status change.
 
 ### 9.5 The JSON and ZIP path
 

@@ -17,7 +17,7 @@ POLL_SECONDS = setting("imports", "queue_poll_seconds")
 
 
 def handle_message(message):
-    """Do what a message asks (an import job, or embedding one question); a job failure is stored on the job (processing is deterministic, so there is no retry)."""
+    """Do what a message asks (an import job, or embedding one question); a job failure is stored on the job (processing is deterministic, so a message is never retried)."""
     try:
         request = json.loads(message.content)
         action = request.get("action", "process")
@@ -52,8 +52,13 @@ class Command(BaseCommand):
         while True:
             messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
             for message in messages:
-                client.delete_message(message)  # before the work: processing is deterministic, and a hung job must not come back forever
-                handle_message(message)
+                try:
+                    if message.dequeue_count > 1:
+                        logger.warning("Dropped an import message that was handed out before and not finished: %r", message.content[:200])
+                    else:
+                        handle_message(message)
+                finally:
+                    client.delete_message(message)  # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
             if not forever and (once or not messages):
                 return
             if not messages:

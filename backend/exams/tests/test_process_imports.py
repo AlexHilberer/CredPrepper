@@ -1,4 +1,6 @@
+import time
 from io import StringIO
+from unittest import mock
 
 from django.core.management import call_command
 from django.test import override_settings
@@ -61,6 +63,36 @@ class ProcessImportsTests(StorageTestCase):
         imports.enqueue("j1", "bulk", operation="delete_everything")
         self.run_once()
         self.assertEqual(imports.summary("j1")["accepted"], 0)
+
+    def test_the_message_stays_in_the_queue_count_while_the_work_runs_and_goes_afterwards(self):
+        seen = []
+        original = processing.process_document
+
+        def spy(job_id):
+            seen.append(queue("import-requests").get_queue_properties().approximate_message_count)
+            return original(job_id)
+
+        self.job()
+        with mock.patch.object(processing, "process_document", spy):
+            self.run_once()
+        self.assertEqual(seen, [1])
+        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+
+    def test_the_message_is_removed_even_when_the_work_blows_up(self):
+        self.job()
+        with mock.patch.object(processing, "process_document", side_effect=RuntimeError("boom")):
+            self.run_once()
+        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(imports.get_job("j1").status, "failed")
+
+    def test_a_message_that_was_handed_out_before_is_dropped_not_worked_again(self):
+        self.job()
+        first = list(queue("import-requests").receive_messages(max_messages=1, visibility_timeout=1))
+        self.assertEqual(len(first), 1)
+        time.sleep(1.3)
+        self.run_once()
+        self.assertEqual(imports.get_job("j1").status, "processing")
+        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
 
     def test_one_run_takes_one_message(self):
         self.job("a"), self.job("b")
