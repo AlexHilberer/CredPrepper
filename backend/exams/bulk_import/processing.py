@@ -69,12 +69,14 @@ def claim(job_id, status="processing", started="Reading the file"):
     return imports.get_job(job_id)
 
 
-def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False):
+def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False, pages=()):
     """Validate the questions (import format), find matches, store one row per candidate and leave the job in review."""
     areas = exam_areas(job, meta, area_names, raw)
     if areas is None:
         return fail(job.id, f"The exam {job.exam} no longer exists.")
     candidates = json_format.translate(raw, areas, panels, v2)
+    for candidate, found in zip(candidates, pages):
+        candidate.pages = found
     for index, message in (image_problems or {}).items():
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
@@ -193,5 +195,5 @@ def item_of(job_id, candidate, matches, twin=None):
     issues = candidate.issues + ([f"Repeats question #{twin[0] + 1} of this file ({round(twin[1] * 100)}%)."] if twin else [])
     return imports.ImportItem(
         job=job_id, index=candidate.index, data=data, area_name=candidate.area_name, panel_key=candidate.panel_key or "", source_url=candidate.source_url,
-        retired=candidate.retired, source_number=candidate.source_number, errors=candidate.errors, issues=issues, twin_score=twin[1] if twin else 0.0, matches=matches, category=category_of(candidate.errors, top),
+        retired=candidate.retired, source_number=candidate.source_number, pages=candidate.pages, errors=candidate.errors, issues=issues, twin_score=twin[1] if twin else 0.0, matches=matches, category=category_of(candidate.errors, top),
     )

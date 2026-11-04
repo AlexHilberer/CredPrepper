@@ -27,6 +27,7 @@ WINDOW_ITEM = strict({
     "topic": STR,
     "question_type": {"type": "string", "enum": ["multiple_choice", "dropdown", "drag_drop", "statements", "hotspot", "case_study", "scenario", "other"]},
     "completeness": {"type": "string", "enum": ["complete", "starts_before", "cut_after", "both"]},
+    "pages": array_of({"type": "integer"}),
     "figures": array_of(strict({"page": {"type": "integer"}, "box": array_of({"type": "number"}), "role": {"type": "string", "enum": ["exhibit", "answer", "other"]}})),
     "confidence": {"type": "number"},
     "issues": array_of(STR),

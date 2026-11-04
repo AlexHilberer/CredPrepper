@@ -7,5 +7,6 @@ Rules:
 - answer_site is the answer the source marks as correct (letters, e.g. 'C' or 'AC'; for hotspot/drag-drop write the mapping as printed). answer_community and community_share (0..1) only if the page shows a most-voted community answer; else empty string and null.
 - question_type: multiple_choice, dropdown (hotspot with dropdown choices in text), drag_drop, statements (Yes/No grid), hotspot (answer only visible as an image or free text), other.
 - completeness: starts_before if the question began on an earlier page than the first page given, cut_after if it continues past the last page given, both, else complete. Never invent missing text.
+- pages: every page number (from the '--- page N ---' labels) on which this question's text, options, answer or figures appear; for a question cut by the window's edge, only the pages given.
 - figures: every exhibit/diagram/answer image that belongs to the question, with page number and box [x0,y0,x1,y1] as fractions 0..1 of that page image, role exhibit|answer|other. Exclude ads and logos.
 - Put anything doubtful in issues. confidence 0..1.

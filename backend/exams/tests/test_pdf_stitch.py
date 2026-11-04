@@ -35,6 +35,23 @@ class StitchTests(SimpleTestCase):
         self.assertEqual((len(joined["options"]), joined["answer_site"], joined["completeness"], loose), (4, "AC", "complete", []))
         self.assertIn("more text", joined["stem"])
 
+    def test_a_question_keeps_every_page_all_its_copies_were_seen_on(self):
+        first = [item(number=7, stem="Which two?", completeness="cut_after", options=[option("A")], pages=[4])]
+        second = [item(number=7, stem="Which two?", options=[option("A"), option("B")], pages=[4, 5])]
+        questions, _, _ = stitch([first, second])
+        self.assertEqual(questions[0]["pages"], [4, 5])
+
+    def test_a_joined_fragment_adds_its_pages(self):
+        first = [item(number=7, stem="Which two?", completeness="cut_after", options=[option("A")], pages=[4])]
+        second = [item(stem="more", completeness="starts_before", options=[option("B")], pages=[5, 6])]
+        questions, _, _ = stitch([first, second])
+        self.assertEqual(questions[0]["pages"], [4, 5, 6])
+
+    def test_figure_pages_count_and_items_without_pages_get_an_empty_list(self):
+        figure = {"page": 9, "box": [0, 0, 1, 1], "role": "exhibit"}
+        questions, _, _ = stitch([[item(number=1, stem="One", figures=[figure]), item(number=2, stem="Two")]])
+        self.assertEqual([question["pages"] for question in questions], [[9], []])
+
     def test_a_fragment_with_nothing_to_join_is_returned_as_loose(self):
         _, _, loose = stitch([[item(stem="orphan", completeness="starts_before")]])
         self.assertEqual(len(loose), 1)

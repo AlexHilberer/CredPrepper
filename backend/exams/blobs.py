@@ -4,6 +4,7 @@ from django.http import Http404, StreamingHttpResponse
 
 from . import exports
 from .accounts import login_required
+from .bulk_import.pdf_extract import page_blob
 from .store import catalog, exports as export_store, files, imports
 
 
@@ -44,6 +45,15 @@ def serve_export(request, provider, exam, key):
 @login_required
 def serve_upload(request, path):
     return stream("uploads", path)
+
+
+@login_required
+def serve_import_page(request, job_id, number):
+    """The render of one page of an uploaded PDF, for the import's owner or an admin (shown next to the question read from it)."""
+    job = imports.get_job(job_id)
+    if job is None or not (request.user.is_admin or job.user == request.user.username):
+        raise Http404
+    return stream("imports", page_blob(job_id, int(number), "jpg"))
 
 
 @login_required

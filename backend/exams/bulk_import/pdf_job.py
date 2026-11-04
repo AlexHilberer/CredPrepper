@@ -134,6 +134,11 @@ def unreadable(question, error):
     return {"type": "reveal", "text": question["stem"], "answer": "", "notes": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
 
 
+def valid_pages(item, page_count):
+    """The pages of a question that exist in the PDF (the model may name a page that is not there)."""
+    return [page for page in sorted(pdf_stitch.pages_of(item)) if 1 <= page <= page_count]
+
+
 def numberless(item):
     """A question the model read without its number: converted like the others (the reviewer sees there is no number)."""
     return {**item, "panel": None, "issues": item["issues"] + ["The question number was not read; check that it is not a copy of another question."]}
@@ -195,10 +200,12 @@ def process_pdf(job):
         if not stitched:
             return fail(job.id, "No questions were found in the PDF." + (f" {warnings[0]}" if warnings else ""))
         questions = stitched + [numberless(item) for item in loose if pdf_stitch.looks_like_question(item)]
-        raws = build_questions(job, questions) + [fragment(item) for item in loose if not pdf_stitch.looks_like_question(item)]
+        leftovers = [item for item in loose if not pdf_stitch.looks_like_question(item)]
+        raws = build_questions(job, questions) + [fragment(item) for item in leftovers]
+        source_pages = [valid_pages(item, pages) for item in questions + leftovers]
         set_stage(job.id, "Checking the questions")
         area_names = assign_areas(job, raws)
-        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings, v2=True)
+        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings, v2=True, pages=source_pages)
     except (pdf_prepare.PdfError, llm.LlmError) as error:
         fail(job.id, str(error))
     finally:

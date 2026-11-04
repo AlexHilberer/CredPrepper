@@ -55,6 +55,7 @@ class ImportItem(Record):
     source_number: int = 0  # the question's number in the source file or dump
     errors: dict = field(default_factory=dict)  # message by field path
     issues: list = field(default_factory=list)  # short notes for the reviewer
+    pages: list = field(default_factory=list)  # pages of the source PDF the question was read from
     twin_score: float = 0.0  # similarity to an earlier candidate of the same file that this one repeats
     matches: list = field(default_factory=list)  # [{number, score}] the closest questions of the exam
     category: str = "clean"

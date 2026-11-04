@@ -7,6 +7,11 @@ GENERIC_TITLES = {"", "case study", "scenario", "case", "overview", "background"
 CUT = ("cut_after", "both")
 
 
+def pages_of(item):
+    """The page numbers a copy of an item says it appears on, with the pages of its figures."""
+    return {page for page in item.get("pages") or [] if isinstance(page, int)} | {figure["page"] for figure in item["figures"]}
+
+
 def score(item):
     """Prefers the copy that is complete, then the one with the most text, options, figures and an answer."""
     return (item["completeness"] == "complete") * 1000 + len(item["stem"]) + 50 * len(item["options"]) + 20 * len(item["figures"]) + 10 * bool(item["answer_site"])
@@ -57,6 +62,7 @@ def join_fragment(question, fragment):
     question["answer_community"] = question["answer_community"] or fragment["answer_community"]
     question["explanation"] = question["explanation"] or fragment["explanation"]
     question["completeness"] = "complete"
+    question["pages"] = sorted(pages_of(question) | pages_of(fragment))
 
 
 def stitch(windows):
@@ -65,6 +71,7 @@ def stitch(windows):
     order = []  # keys of questions in the order they first appeared
     current = None
     previous = None  # the last numbered question seen, for joining a fragment that follows it
+    pages = {}  # every page any copy of a question was seen on
     for items in windows:
         for item in items:
             if item["kind"] == "noise":
@@ -90,6 +97,7 @@ def stitch(windows):
                     loose.append(item)
                 continue
             key = (item["topic"].strip().lower(), item["number"])
+            pages[key] = pages.get(key, set()) | pages_of(item)
             panel = mentioned_panel(item, panels) or None
             if key not in questions:
                 order.append(key)
@@ -98,6 +106,8 @@ def stitch(windows):
                 questions[key] = {**item, "panel": panel["title"] if panel else questions[key]["panel"]}
             previous = questions[key]
     result = [questions[key] for key in order]
+    for key in order:
+        questions[key]["pages"] = sorted(pages[key] | set(questions[key].get("pages") or []))
     for question in result:
         if question["completeness"] != "complete":
             question["issues"] = question["issues"] + ["The question looks cut off; check its text and options."]

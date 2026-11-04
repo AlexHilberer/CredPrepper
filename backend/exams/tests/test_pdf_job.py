@@ -267,6 +267,12 @@ class PdfJobTests(StorageTestCase):
         converter_calls = [count for count in seen if count]
         self.assertTrue(converter_calls and all(count >= 2 for count in converter_calls))
 
+    def test_a_candidate_remembers_the_pdf_pages_it_was_read_from_and_ignores_pages_that_do_not_exist(self):
+        read = [dict(entry, pages=[2, 3, 99]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
+        self.run_job(Model(items=read))
+        found = {entry.source_number: entry.pages for entry in self.items().values()}
+        self.assertEqual((found[1], found[2], found[3]), ([2, 3], [2], []))
+
     def test_a_pdf_without_questions_fails_with_a_reason(self):
         job = self.run_job(Model(items=[]))
         self.assertEqual(job.status, "failed")

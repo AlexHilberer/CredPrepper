@@ -406,6 +406,21 @@ class ImportApiTests(StorageTestCase):
         self.logout(), self.login(self.bob)
         self.assertEqual(self.client.get(url).status_code, 404)
 
+    def test_a_page_render_is_served_to_the_owner_and_admins_only(self):
+        job_id = self.ready("dp-700")
+        files.put("imports", f"{job_id}/pages/p0003.jpg", b"\xff\xd8page", "image/jpeg")
+        self.assertEqual(b"".join(self.client.get(f"/api/imports/{job_id}/pages/3/").streaming_content), b"\xff\xd8page")
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/pages/4/").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/pages/abc/").status_code, 404)
+        self.logout(), self.login(self.bob)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/pages/3/").status_code, 404)
+        self.logout(), self.login(self.boss)
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/pages/3/").status_code, 200)
+
+    def test_a_json_import_has_no_source_pages(self):
+        job_id = self.ready("dp-700")
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/items/?page_size=1").json()["results"][0]["pages"], [])
+
     def test_deleting_an_import_removes_its_files_and_candidates(self):
         job_id = self.ready("dp-700")
         self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 204)
