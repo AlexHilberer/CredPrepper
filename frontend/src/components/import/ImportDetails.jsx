@@ -5,11 +5,13 @@ import { useAuth } from '../../auth.jsx';
 import { choiceBody, emptyChoice, isChoiceReady } from '../../examChoice.js';
 import useAction from '../../hooks/useAction.js';
 import useFetch from '../../hooks/useFetch.js';
+import SectionCard from '../editor/SectionCard.jsx';
 import ErrorNote from '../ErrorNote.jsx';
+import Icon from '../Icon.jsx';
 import Status from '../Status.jsx';
-import ExamChoice from './ExamChoice.jsx';
+import { AREAS_HINT, AreasField, ExamFields } from './ExamChoice.jsx';
 
-/** Step 2: which exam the questions belong to, an existing one or a new one that an admin approves later. */
+/** Step 2: which exam the questions belong to, an existing one or a new one that an admin approves later (with its areas, which a PDF needs). */
 export default function ImportDetails({ job, onStarted }) {
   const { user } = useAuth();
   const exams = useFetch(api.allExams, []);
@@ -26,16 +28,22 @@ export default function ImportDetails({ job, onStarted }) {
   });
 
   return (
-    <form className="card import-details" onSubmit={event => { event.preventDefault(); if (isReady) start.run(); }}>
-      <h2>Which exam are these questions for?</h2>
-      <Status fetch={choice.mode === 'existing' ? exams : providers} />
-      <ExamChoice value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} areAreasRequired={isPdf} />
+    <form className="import-details" onSubmit={event => { event.preventDefault(); if (isReady) start.run(); }}>
+      <SectionCard number={1} title="Which exam are these questions for?" isDone={isChoiceReady(choice, false)}>
+        <Status fetch={choice.mode === 'existing' ? exams : providers} />
+        <ExamFields value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} />
+        {choice.mode === 'new' && (
+          <p className="hint">{user.is_admin ? 'You are an admin, so you can add the exam (and a new provider) yourself after the review.' : 'An admin approves a new exam, and a new provider, before its questions are added. You can review and edit the questions meanwhile.'}</p>
+        )}
+      </SectionCard>
       {choice.mode === 'new' && (
-        <p className="hint">{user.is_admin ? 'You are an admin, so you can add the exam (and a new provider) yourself after the review.' : 'An admin approves a new exam, and a new provider, before its questions are added. You can still review everything first.'}</p>
+        <SectionCard number={2} title="Areas of the exam" description={AREAS_HINT} isOptional={!isPdf} isDone={choice.areas.some(name => name.trim())}>
+          <AreasField value={choice} onChange={setChoice} isRequired={isPdf} />
+        </SectionCard>
       )}
       <ErrorNote error={start.error} />
       <div className="form-actions">
-        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}>{start.isBusy || isStarted ? 'Starting…' : 'Start processing'}</button>
+        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}><Icon name="arrow-right" />{start.isBusy || isStarted ? 'Starting…' : 'Start processing'}</button>
       </div>
     </form>
   );

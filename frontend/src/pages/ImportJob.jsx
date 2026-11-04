@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ImportDetails from '../components/import/ImportDetails.jsx';
 import ImportReview from '../components/import/ImportReview.jsx';
+import ImportSteps from '../components/import/ImportSteps.jsx';
 import Status from '../components/Status.jsx';
 import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
@@ -28,18 +29,23 @@ export default function ImportJob() {
     return () => clearTimeout(timer);
   }, [data, job.reload]);
 
+  const isReviewing = data?.status === 'review' || data?.status === 'done';
+
   return (
-    <>
+    <div className={`import-column ${isReviewing ? 'is-wide' : ''}`}>
       <p className="breadcrumbs"><Link to="/import">Imports</Link></p>
       <PageTitle>{data?.filename || 'Import'}</PageTitle>
       <Status fetch={job} />
       {data && (
         <>
-          <p className="hint">
+          <div className="import-meta">
             <span className={`chip chip-${STATUS_TONES[data.status] ?? 'neutral'}`}>{STATUS_LABELS[data.status] ?? data.status}</span>
-            {data.exam ? ` Exam ${data.exam}` : (data.new_exam?.code ? ` New exam ${data.new_exam.code}${data.new_exam.provider_name ? ` (new provider ${data.new_exam.provider_name})` : ''}` : '')}
-            {data.user ? ` · ${data.user}` : ''}
-          </p>
+            <span className="hint">
+              {data.exam ? `Exam ${data.exam}` : (data.new_exam?.code ? `New exam ${data.new_exam.code}${data.new_exam.provider_name ? ` (new provider ${data.new_exam.provider_name})` : ''}` : 'No exam chosen yet')}
+              {data.user ? ` · ${data.user}` : ''}
+            </span>
+          </div>
+          <ImportSteps job={data} />
           {data.warnings?.length > 0 && (
             <ul className="notice import-warnings" role="status">
               {data.warnings.map(warning => <li key={warning}>{warning}</li>)}
@@ -65,7 +71,7 @@ export default function ImportJob() {
             </>
           )}
           {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} />}
-          <div className="form-actions">
+          <div className="form-actions is-start">
             <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}><Icon name="trash" />Delete this import</button>
           </div>
         </>
@@ -80,6 +86,6 @@ export default function ImportJob() {
           onClose={() => setIsDeleting(false)}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -474,7 +474,7 @@ A job that is `processing` or `committing` cannot be deleted while its worker is
 
 ### 9.3 Upload in pieces
 
-A request through the Static Web App may last 45 seconds, so a file never travels as one request. The page cuts it into 4 MB pieces and the API stages each as a block of one blob.
+A request through the Static Web App may last 45 seconds, so a file never travels as one request. The page cuts it into 4 MB pieces and the API stages each as a block of one blob. A piece is safe to send twice, so a network error, a 429 or a server error is retried with growing pauses (a refusal such as 400 or 404 is not). The upload runs inside the page: while it runs the screen shows megabytes sent and says to keep the tab open, and closing or reloading the tab asks for confirmation, because a cut-off upload leaves a half-finished job (shown as Interrupted after 2 minutes and removed by the server after 30). Only the reading of the file afterwards continues without the page.
 
 ```mermaid
 sequenceDiagram
@@ -483,7 +483,7 @@ sequenceDiagram
     participant S as Blob storage
     B->>A: POST /api/imports/ {filename, size}
     A-->>B: 201 {id, piece_size}
-    loop every piece (up to 3 tries each)
+    loop every piece (up to 6 tries each, pauses of 1 to 16 s)
         B->>A: PUT /api/imports/id/pieces/n/ (raw bytes)
         A->>S: stage block n
         A-->>B: 204

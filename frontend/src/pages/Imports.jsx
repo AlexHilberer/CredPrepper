@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { analytics } from '../analytics.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
@@ -8,24 +8,26 @@ import Status from '../components/Status.jsx';
 import { formatDateTime } from '../format.js';
 import useAction from '../hooks/useAction.js';
 import useFetch from '../hooks/useFetch.js';
-import { STATUS_LABELS, STATUS_TONES } from '../importStatus.js';
+import DropZone from '../components/import/DropZone.jsx';
+import useLeaveWarning from '../hooks/useLeaveWarning.js';
+import { isRunning, listedStatus, progressText } from '../importStatus.js';
 import { uploadPieces } from '../uploadPieces.js';
 import Icon from '../components/Icon.jsx';
 import PageTitle from '../components/PageTitle.jsx';
-
-const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
 
 export default function Imports() {
   const navigate = useNavigate();
   const jobs = useFetch(api.imports, []);
   const [isDragging, setIsDragging] = useState(false);
   const [deleting, setDeleting] = useState(null);
-  const [progress, setProgress] = useState(0);
-  const upload = useAction({ label: 'The upload', success: 'Upload finished.', slowAfter: 120000 }, async file => {
-    setProgress(0);
+  const [progress, setProgress] = useState({ sent: 0, total: 0, name: '' });
+  const isCancelled = useRef(false);
+  const upload = useAction({ label: 'The upload', success: 'Upload finished.', slowAfter: null }, async file => {
+    isCancelled.current = false;
+    setProgress({ sent: 0, total: file.size, name: file.name });
     const job = await api.createImport(file.name, file.size);
     try {
-      const pieces = await uploadPieces(file, { pieceSize: job.piece_size, send: (index, piece) => api.sendImportPiece(job.id, index, piece), onProgress: setProgress });
+      const pieces = await uploadPieces(file, { pieceSize: job.piece_size, send: (index, piece) => api.sendImportPiece(job.id, index, piece), onProgress: sent => setProgress(previous => ({ ...previous, ...sent })), isCancelled: () => isCancelled.current });
       await api.completeImport(job.id, pieces);
     } catch (error) {
       await api.deleteImport(job.id).catch(() => {});
@@ -34,42 +36,47 @@ export default function Imports() {
     analytics.trackEvent('import_uploaded', { megabytes: Math.round(file.size / 2 ** 20), kind: file.name.split('.').pop().toLowerCase() });
     navigate(`/import/${job.id}`);
   });
-  const take = files => files[0] && upload.run(files[0]);
+  useLeaveWarning(upload.isBusy);
+  const take = files => { if (files[0] && !upload.isBusy) upload.run(files[0]); };
 
   return (
-    <>
+    <div className="import-column">
       <PageTitle>Import questions</PageTitle>
       <p className="editor-intro">Upload a PDF dump, a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked, compared with the exam's existing questions and reviewed by you before it is added as unverified.</p>
-      <label
-        className={`dropzone ${isDragging ? 'is-dragging' : ''}`}
-        onDragOver={event => { event.preventDefault(); setIsDragging(true); }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={event => { event.preventDefault(); setIsDragging(false); take(event.dataTransfer.files); }}
-      >
-        <input type="file" accept={ACCEPT} disabled={upload.isBusy} onChange={event => { take(event.target.files); event.target.value = ''; }} />
-        <strong>{upload.isBusy ? `Uploading… ${Math.round(progress * 100)}%` : 'Drop a file here or choose one'}</strong>
-        <span className="hint">Up to 900 MB (a JSON file alone up to 200 MB), any number of questions</span>
-      </label>
-      {upload.isBusy && <progress className="upload-progress" max="1" value={progress} aria-label="Upload progress" />}
+      <DropZone isDragging={isDragging} onDraggingChange={setIsDragging} onFiles={take} upload={upload} progress={progress} onCancel={() => { isCancelled.current = true; }} />
       <ErrorNote error={upload.error} />
-      <p className="hint">Writing your own file? <a href="/certprepper-questions-example.zip" download>Download an example ZIP</a> with questions of every type and their images.</p>
-      <h2>My imports</h2>
+      {!upload.isBusy && <p className="hint import-example">Writing your own file? <a href="/certprepper-questions-example.zip" download>Download an example ZIP</a> with questions of every type and their images.</p>}
+      <h2 className="import-heading">My imports{jobs.data?.length > 0 && <span className="import-count">{jobs.data.length}</span>}</h2>
       <Status fetch={jobs} />
-      {jobs.data?.length === 0 && <p className="message">No imports yet.</p>}
+      {jobs.data?.length === 0 && (
+        <div className="import-empty"><Icon name="upload" /><p><strong>No imports yet</strong></p><p className="hint">Files you upload show up here while they are read and until their questions are added.</p></div>
+      )}
       <ul className="import-list">
-        {jobs.data?.map(job => (
-          <li key={job.id} className="card import-row">
-            <div>
-              <Link to={`/import/${job.id}`} className="import-name">{job.filename || job.id}</Link>
-              <p className="hint">
-                {job.exam ? `Exam ${job.exam}` : (job.new_exam?.code ? `New exam ${job.new_exam.code}` : 'No exam chosen yet')}
-                {job.counts?.total ? ` · ${job.counts.total} questions` : ''} · {formatDateTime(job.created_at)}{job.user ? ` · ${job.user}` : ''}
-              </p>
-            </div>
-            <span className={`chip chip-${STATUS_TONES[job.status] ?? 'neutral'}`}>{STATUS_LABELS[job.status] ?? job.status}</span>
-            <button type="button" className="button button-text" onClick={() => setDeleting(job)}><Icon name="trash" />Delete</button>
-          </li>
-        ))}
+        {jobs.data?.map(job => {
+          const status = listedStatus(job);
+          return (
+            <li key={job.id} className="import-row">
+              <Link to={`/import/${job.id}`} className="import-main">
+                <span className="import-kind">{(job.kind || 'file').toUpperCase()}</span>
+                <span className="import-text">
+                  <span className="import-name">{job.filename || job.id}</span>
+                  <span className="hint">
+                    {job.exam ? `Exam ${job.exam}` : (job.new_exam?.code ? `New exam ${job.new_exam.code}` : 'No exam chosen yet')}
+                    {job.counts?.total ? ` · ${job.counts.total} questions` : ''} · {formatDateTime(job.created_at)}{job.user ? ` · ${job.user}` : ''}
+                  </span>
+                </span>
+              </Link>
+              <span className={`chip chip-${status.tone}`}>{status.label}</span>
+              <button type="button" className="card-action is-danger" onClick={() => setDeleting(job)} aria-label={`Delete ${job.filename || job.id}`} title="Delete this import"><Icon name="trash" /></button>
+              {isRunning(job) && (
+                <div className="import-row-progress">
+                  <span className="hint">{progressText(job)}{job.progress?.total > 0 ? ` · ${job.progress.done} of ${job.progress.total}` : ''}</span>
+                  {job.progress?.total > 0 && <div className="progress-bar" role="progressbar" aria-valuenow={job.progress.done} aria-valuemin="0" aria-valuemax={job.progress.total}><span style={{ width: `${Math.round((job.progress.done / job.progress.total) * 100)}%` }} /></div>}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {deleting && (
         <ConfirmDialog
@@ -81,6 +88,6 @@ export default function Imports() {
           onClose={() => setDeleting(null)}
         />
       )}
-    </>
+    </div>
   );
 }
