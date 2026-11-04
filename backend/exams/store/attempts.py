@@ -3,6 +3,7 @@ from azure.core.exceptions import ResourceNotFoundError
 from .clients import table
 from .documents import decode, encode
 from .records import Attempt
+from .tables import delete_rows
 
 ATTEMPTS = "attempts"
 
@@ -34,3 +35,13 @@ def delete_attempt(user_id, exam_slug, attempt_id):
 def delete_attempts(user_id, exam_slug):
     for attempt in list_attempts(user_id, exam_slug):
         delete_attempt(user_id, exam_slug, attempt.id)
+
+
+def delete_for_user(user_id):
+    """Every attempt of one person at any exam (a range over the `<user>|` row-key prefix across the partitions)."""
+    rows = table(ATTEMPTS).query_entities("RowKey ge @low and RowKey lt @high", parameters={"low": f"{user_id}|", "high": f"{user_id}}}"}, select=["PartitionKey", "RowKey"])
+    by_exam = {}
+    for row in rows:
+        by_exam.setdefault(row["PartitionKey"], []).append(row["RowKey"])
+    for exam_slug, keys in by_exam.items():
+        delete_rows(ATTEMPTS, exam_slug, keys)

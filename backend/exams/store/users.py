@@ -2,7 +2,7 @@ from .clients import table
 from .concurrency import modify_record
 from .documents import encode
 from .records import User
-from .tables import get_record, list_records
+from .tables import delete_row, get_record, list_records
 
 USERS, USER_PARTITION = "users", "u"
 
@@ -26,3 +26,7 @@ def update_user(user_id, change, create=None):
 
 def save_user(user):
     table(USERS).upsert_entity(encode(USER_PARTITION, user.id, user.to_dict()), mode="replace")
+
+
+def delete_user(user_id):
+    delete_row(USERS, USER_PARTITION, user_id)

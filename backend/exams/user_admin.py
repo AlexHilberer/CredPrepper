@@ -1,9 +1,10 @@
 from rest_framework import serializers
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import user_cleanup
 from .permissions import IsAppAdmin
 from .store import catalog, users as user_store
 from .store.records import ROLES
@@ -53,3 +54,15 @@ class UserUpdate(APIView):
             stored.maintained_exams = changes.get("maintained_exams", stored.maintained_exams)
 
         return Response(listed_user(user_store.update_user(pk, apply)))
+
+    def delete(self, request, pk):
+        user = user_store.get_user(pk)
+        if user is None:
+            raise NotFound("User not found.")
+        if user.id == request.user.id:
+            raise ValidationError({"detail": "You cannot delete yourself."})
+        reason = user_cleanup.blocking_reason(user)
+        if reason:
+            raise ValidationError({"detail": reason})
+        user_cleanup.delete_user(user)
+        return Response(status=204)

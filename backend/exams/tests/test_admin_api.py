@@ -1,6 +1,7 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from exams.store import catalog, files, panels as panel_store, questions, users as user_store
+from exams.store import attempts, catalog, files, imports, panels as panel_store, progress, questions, users as user_store
+from exams.store.records import Attempt
 
 from .support import StorageTestCase
 
@@ -91,7 +92,66 @@ class AdminApiTests(StorageTestCase):
     def test_non_admins_are_refused(self):
         self.login(self.make_user("keeper3", "maintainer", ["demo-100"]))
         for method, url in [("post", "/api/providers/"), ("post", "/api/exams/"), ("get", "/api/users/"), ("patch", f"/api/users/{self.admin.id}/"),
-                            ("delete", "/api/exams/demo-100/"), ("delete", "/api/providers/microsoft/")]:
+                            ("delete", f"/api/users/{self.maintainer.id}/"), ("delete", "/api/exams/demo-100/"), ("delete", "/api/providers/microsoft/")]:
             with self.subTest(url=url):
                 self.assertEqual(getattr(self.client, method)(url, {}, content_type="application/json").status_code, 403)
         self.assertEqual(self.client.get("/api/providers/").status_code, 200)
+
+
+class DeleteUserTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()
+        self.add_exam("other-200", areas=["Plan"])
+        self.admin = self.make_user("boss", "admin")
+        self.leaver = self.make_user("leaver", "maintainer", ["demo-100"])
+        self.stayer = self.make_user("stayer")
+        self.login(self.admin)
+
+    def give_data(self, user):
+        progress.record_result(user.id, "demo-100", 1, 1, 1)
+        for exam in ("demo-100", "other-200"):
+            attempts.save_attempt(Attempt(exam=exam, user=user.id, id=f"a-{exam}", taken_at="2026-01-01T00:00:00Z", points=1, max_points=2, questions=2, time_limit=60, time_used=30, finished_by="submitted"))
+        from mcp_server import vault
+
+        vault.put(vault.TOKENS, vault.digest(user.id), {"kind": "access", "client_id": "app", "user": user.id}, 600, user=user.id, kind="access", client="app")
+
+    def delete(self, user):
+        return self.client.delete(f"/api/users/{user.id}/")
+
+    def test_deleting_a_person_removes_their_account_progress_history_and_assistants_only(self):
+        from mcp_server import vault
+
+        self.give_data(self.leaver)
+        self.give_data(self.stayer)
+        self.add_question("demo-100", 77, created_by="leaver", verified_by="leaver")
+        self.assertEqual(self.delete(self.leaver).status_code, 204)
+        self.assertIsNone(user_store.get_user(self.leaver.id))
+        self.assertEqual(progress.list_progress(self.leaver.id), [])
+        self.assertEqual([attempts.list_attempts(self.leaver.id, exam) for exam in ("demo-100", "other-200")], [[], []])
+        self.assertIsNone(vault.fetch(vault.TOKENS, vault.digest(self.leaver.id)))
+        self.assertEqual(len(progress.list_progress(self.stayer.id)), 1)
+        self.assertEqual([len(attempts.list_attempts(self.stayer.id, exam)) for exam in ("demo-100", "other-200")], [1, 1])
+        self.assertIsNotNone(vault.fetch(vault.TOKENS, vault.digest(self.stayer.id)))
+        self.assertEqual((questions.get_question("demo-100", 77).created_by, questions.get_question("demo-100", 77).verified_by), ("leaver", "leaver"))
+        self.assertNotIn(self.leaver.id, [item["id"] for item in self.client.get("/api/users/").json()])
+
+    def test_you_cannot_delete_yourself_and_an_unknown_person_is_a_404(self):
+        self.assertEqual(self.delete(self.admin).status_code, 400)
+        self.assertIsNotNone(user_store.get_user(self.admin.id))
+        self.assertEqual(self.client.delete("/api/users/nobody/").status_code, 404)
+
+    def test_a_person_with_an_import_in_progress_is_kept_until_it_is_done(self):
+        imports.create_job(imports.ImportJob(id="j1", user="leaver", kind="pdf", status="processing"))
+        busy = self.delete(self.leaver)
+        self.assertEqual(busy.status_code, 400)
+        self.assertIn("import", busy.json()["detail"])
+        imports.update_job("j1", lambda job: setattr(job, "status", "done"))
+        self.assertEqual(self.delete(self.leaver).status_code, 204)
+        self.assertIsNotNone(imports.get_job("j1"))
+
+    def test_a_deleted_person_is_signed_out_at_once(self):
+        self.login(self.leaver)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        user_store.delete_user(self.leaver.id)
+        self.assertIn(self.client.get("/api/auth/me/").status_code, (401, 403))
