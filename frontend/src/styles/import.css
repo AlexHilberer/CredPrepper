@@ -20,6 +20,7 @@
 .import-review > .review-tabs button { flex: none; white-space: nowrap; }
 
 .dialog-backdrop.is-wide .dialog { width: min(920px, 100%); }
+.dialog-backdrop.is-compare .dialog { width: min(1280px, 100%); }
 .import-warnings { margin: 8px 0; padding-left: 28px; border-left-color: var(--color-primary); background: var(--color-warning-soft); color: var(--color-primary); }
 
 .import-filters { align-items: center; margin-bottom: 12px; }
@@ -38,9 +39,16 @@
 
 .import-area { max-width: 100%; min-width: 0; }
 
-.import-page-strip { display: flex; gap: 12px; margin: 10px 0 0; padding: 0 0 6px; overflow-x: auto; list-style: none; }
+.import-item-body { display: grid; gap: 12px; align-items: start; }
+.import-item-body > * { min-width: 0; }
+.import-item-body.has-side { grid-template-columns: minmax(0, 1fr) minmax(240px, 36%); }
+.import-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: calc(var(--app-bar-height) + 8px); max-height: calc(100vh - var(--app-bar-height) - 24px); overflow-y: auto; }
+.import-pages { padding: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+.import-pages-title { margin: 0 0 8px; font-size: 0.8rem; color: var(--color-text-muted); }
+.import-page-strip { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .import-page-thumb { display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 6px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text-muted); font: 0.75rem var(--font-mono); cursor: zoom-in; }
-.import-page-thumb img { display: block; width: 150px; max-height: 210px; object-fit: contain; background: #fff; }
+.import-page-thumb { width: 100%; }
+.import-page-thumb img { display: block; width: 100%; height: auto; background: #fff; }
 .import-page-full { display: block; max-width: 100%; margin: 0 auto; background: #fff; }
 
 /* One centered column for the import screens; the review keeps the full page width. */
@@ -132,3 +140,13 @@
   .dropzone { padding: 28px 16px; }
   .upload-card { padding: 18px; }
 }
+
+@media (max-width: 1000px) {
+  .import-item-body.has-side { grid-template-columns: minmax(0, 1fr); }
+  .import-side { position: static; max-height: none; }
+  .import-pages { max-height: 320px; overflow-y: auto; }
+}
+
+.compare-dialog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.compare-dialog-grid > section { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 800px) { .compare-dialog-grid { grid-template-columns: minmax(0, 1fr); } }

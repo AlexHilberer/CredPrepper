@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { candidateQuestion, issueChips } from '../../importStatus.js';
 import { MatchCard } from '../editor/SimilarPanel.jsx';
 import QuestionCard from '../QuestionCard.jsx';
-import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+import CompareDialog from './CompareDialog.jsx';
 import SourcePages from './SourcePages.jsx';
 import Icon from '../Icon.jsx';
 
@@ -14,6 +14,7 @@ export default function CandidateCard({ jobId, item, thresholds, areas = [], isB
   const chips = issueChips(item, thresholds);
   const [decisionText, decisionTone] = DECISION_CHIPS[item.decision] ?? [];
   const hasStrongMatch = item.matches.some(match => match.score >= thresholds.threshold);
+  const hasSide = item.matches.length > 0 || item.pages?.length > 0;
   const hasErrors = Object.keys(item.errors).length > 0;
 
   return (
@@ -45,17 +46,23 @@ export default function CandidateCard({ jobId, item, thresholds, areas = [], isB
           {chips.map(chip => <li key={`${chip.tone}-${chip.text}`} className={`import-note import-note-${chip.tone}`}>{chip.text}</li>)}
         </ul>
       )}
-      <QuestionCard question={candidateQuestion(item)} isRevealedByDefault isExplanationOpen />
-      <SourcePages jobId={jobId} pages={item.pages} />
-      {item.matches.length > 0 && (
-        <details className="import-matches" open={hasStrongMatch}>
-          <summary>Closest existing questions ({item.matches.length})</summary>
-          <ul className="similar-list">
-            {item.matches.map(match => <MatchCard key={match.question.id} match={match} thresholds={thresholds} onView={setViewed} />)}
-          </ul>
-        </details>
-      )}
-      {viewed && <QuestionPreviewDialog question={viewed.question} title={`Question #${viewed.question.number}`} onClose={() => setViewed(null)} />}
+      <div className={`import-item-body ${hasSide ? 'has-side' : ''}`}>
+        <QuestionCard question={candidateQuestion(item)} isRevealedByDefault isExplanationOpen />
+        {hasSide && (
+          <div className="import-side">
+            {item.matches.length > 0 && (
+              <details className="import-matches" open>
+                <summary>Closest existing questions ({item.matches.length}){hasStrongMatch ? ' · possible duplicate' : ''}</summary>
+                <ul className="similar-list">
+                  {item.matches.map(match => <MatchCard key={match.question.id} match={match} thresholds={thresholds} onView={setViewed} />)}
+                </ul>
+              </details>
+            )}
+            <SourcePages jobId={jobId} pages={item.pages} />
+          </div>
+        )}
+      </div>
+      {viewed && <CompareDialog item={item} match={viewed} onClose={() => setViewed(null)} />}
     </article>
   );
 }
