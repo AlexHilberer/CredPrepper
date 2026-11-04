@@ -8,7 +8,7 @@ from unittest import mock
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 
-from exams.bulk_import import access, commit as committing, json_format, processing, views
+from exams.bulk_import import access, bulk as bulk_work, commit as committing, json_format, processing, views
 from exams.store import catalog, files, imports, questions
 from exams.store.clients import queue
 from exams.store.records import Provider
@@ -35,6 +35,11 @@ def post(client, url, data=None):
     return client.post(url, json.dumps(data or {}), content_type="application/json")
 
 
+def work_off_bulk(job_id, operation):
+    """What the worker does with the queued bulk message of a job."""
+    bulk_work.run_bulk(job_id, operation)
+
+
 def work_off_commit(job_id):
     """What the worker does with the queued commit message of a job."""
     committing.run_commit(job_id)
@@ -57,6 +62,13 @@ class ImportApiTests(StorageTestCase):
     def upload(self, data=None, name="dump.zip"):
         response = self.client.post("/api/imports/", {"file": SimpleUploadedFile(name, data or example_zip())})
         return response, response.json().get("id")
+
+    def bulk(self, job_id, operation):
+        """A bulk decision as the browser asks for it, with the queued work done at once."""
+        response = post(self.client, f"/api/imports/{job_id}/bulk/", {"action": operation})
+        if response.status_code == 202:
+            work_off_bulk(job_id, operation)
+        return response
 
     def ready(self, exam=None, new_exam=None):
         _, job_id = self.upload()
@@ -190,14 +202,42 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(first["matches"][0]["question"]["number"], 2)
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/items/?filter=duplicate").json()["count"], 1)
 
-    def test_decisions_bulk_actions_and_counts(self):
+    def test_a_decision_answers_with_just_the_decision(self):
         job_id = self.ready("dp-700")
-        self.assertEqual(post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).json()["decision"], "accepted")
+        accepted = post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"})
+        self.assertEqual((accepted.status_code, accepted.json()), (200, {"index": 0, "decision": "accepted"}))
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "discarded"}).status_code, 200)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "maybe"}).status_code, 400)
-        bulk = post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"}).json()
-        self.assertEqual((bulk["changed"], bulk["counts"]["accepted"], bulk["counts"]["discarded"]), (13, 14, 1))
+        counts = self.client.get(f"/api/imports/{job_id}/").json()["counts"]
+        self.assertEqual((counts["accepted"], counts["discarded"], counts["pending"]), (1, 1, 13))
+
+    def test_a_bulk_action_is_queued_and_the_worker_applies_it_with_progress(self):
+        job_id = self.ready("dp-700")
+        post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"})
+        post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "discarded"})
+        response = post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.assertEqual((response.status_code, response.json()["queued"], response.json()["stage"]), (202, 13, bulk_work.STAGE))
+        self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 13})
+        busy = post(self.client, f"/api/imports/{job_id}/items/2/decision/", {"decision": "discarded"})
+        self.assertEqual(busy.status_code, 400)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"}).status_code, 400)
+        work_off_bulk(job_id, "accept_clean")
+        job = self.client.get(f"/api/imports/{job_id}/").json()
+        self.assertEqual((job["stage"], job["progress"], job["status"]), ("", {"done": 0, "total": 0}, "review"))
+        self.assertEqual((job["counts"]["accepted"], job["counts"]["discarded"]), (14, 1))
+
+    def test_a_bulk_action_with_nothing_to_do_queues_nothing_and_a_bad_action_is_refused(self):
+        job_id = self.ready("dp-700")
+        self.bulk(job_id, "accept_clean")
+        again = post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.assertEqual((again.status_code, again.json()["queued"], again.json()["stage"]), (202, 0, ""))
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "nope"}).status_code, 400)
+
+    def test_a_failed_enqueue_leaves_the_job_free(self):
+        job_id = self.ready("dp-700")
+        with mock.patch("exams.bulk_import.item_views.imports.enqueue", side_effect=RuntimeError("queue down")), self.assertRaises(RuntimeError):
+            post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.assertEqual(imports.get_job(job_id).stage, "")
 
     def test_a_candidate_with_problems_cannot_be_accepted_until_it_is_fixed(self):
         imports.update_item(job_id := self.ready("dp-700"), 0, lambda item: item.errors.update({"stem": "This field is required."}))
@@ -214,7 +254,7 @@ class ImportApiTests(StorageTestCase):
 
     def test_committing_adds_the_accepted_questions_as_the_owner(self):
         job_id = self.ready("dp-700")
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.bulk(job_id, "accept_clean")
         response = post(self.client, f"/api/imports/{job_id}/commit/")
         self.assertEqual((response.status_code, response.json()["status"]), (202, "committing"))
         work_off_commit(job_id)
@@ -225,7 +265,7 @@ class ImportApiTests(StorageTestCase):
     def test_a_new_exam_needs_an_admin_who_then_creates_it_with_the_files_areas(self):
         job_id = self.ready(new_exam=NEW_EXAM)
         self.assertEqual(imports.get_job(job_id).new_exam["areas"], AREAS)
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.bulk(job_id, "accept_clean")
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 403)
         self.assertIsNone(catalog.get_exam("dp-701"))
         self.logout(), self.login(self.boss)
@@ -237,7 +277,7 @@ class ImportApiTests(StorageTestCase):
 
     def test_a_commit_that_fails_puts_the_job_back_into_review_with_the_reason(self):
         job_id = self.ready("dp-700")
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.bulk(job_id, "accept_clean")
         post(self.client, f"/api/imports/{job_id}/commit/")
         with mock.patch.object(committing, "commit", side_effect=RuntimeError("storage is down")):
             work_off_commit(job_id)
@@ -258,7 +298,7 @@ class ImportApiTests(StorageTestCase):
         job_id = self.ready(new_exam={"provider_name": "Acme Cloud", "code": "AC-1", "title": "Acme basics"})
         self.assertEqual(imports.get_job(job_id).new_exam["provider_name"], "Acme Cloud")
         self.assertIsNone(catalog.get_provider("acme-cloud"))
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.bulk(job_id, "accept_clean")
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 403)
         self.assertIsNone(catalog.get_provider("acme-cloud"))
         self.logout(), self.login(self.boss)
@@ -327,7 +367,7 @@ class ImportApiTests(StorageTestCase):
         self.assertTrue(any("Repeats question #1 of this file" in issue for issue in last.issues))
         self.assertGreaterEqual(last.top_score, 0.93)
         self.assertNotIn("Repeats", " ".join(imports.get_item(job_id, 0).issues))
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "discard_duplicates"})
+        self.bulk(job_id, "discard_duplicates")
         self.assertEqual(imports.get_item(job_id, 2).decision, "discarded")
 
     def test_reveal_only_questions_have_their_own_filter_and_count(self):
@@ -379,7 +419,7 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 202)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)
         processing.process_document(job_id)
-        post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
+        self.bulk(job_id, "accept_clean")
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 202)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
         work_off_commit(job_id)

@@ -176,8 +176,8 @@ def summary(job_id):
     }
 
 
-def enqueue(job_id, action="process"):
-    queue(QUEUE).send_message(json.dumps({"job": job_id, "action": action}))
+def enqueue(job_id, action="process", **extra):
+    queue(QUEUE).send_message(json.dumps({"job": job_id, "action": action, **extra}))
 
 
 def set_progress(job_id, stage, done=0, total=0):

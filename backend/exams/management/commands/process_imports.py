@@ -4,7 +4,7 @@ import time
 
 from django.core.management.base import BaseCommand
 
-from exams.bulk_import import commit as committing, processing
+from exams.bulk_import import bulk, commit as committing, processing
 from exams.store import imports
 from exams.store.clients import queue
 
@@ -24,7 +24,10 @@ def handle_message(message):
         logger.warning("Dropped a malformed import message: %r", message.content[:200])
         return
     try:
-        {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(job_id)
+        if action == "bulk":
+            bulk.run_bulk(job_id, request.get("operation"))
+        else:
+            {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(job_id)
     except Exception as error:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):

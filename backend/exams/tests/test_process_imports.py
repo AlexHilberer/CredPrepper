@@ -43,6 +43,25 @@ class ProcessImportsTests(StorageTestCase):
         job = imports.get_job("j1")
         self.assertEqual((job.status, job.counts["added"]), ("review", 1))
 
+    def test_a_bulk_message_applies_the_decisions_and_frees_the_job(self):
+        self.job()
+        self.run_once()
+        clean = imports.summary("j1")["clean"]
+        self.assertGreater(clean, 0)
+        imports.set_progress("j1", "Updating the decisions", 0, clean)
+        imports.enqueue("j1", "bulk", operation="accept_clean")
+        self.run_once()
+        job = imports.get_job("j1")
+        self.assertEqual((job.stage, job.done, job.total), ("", 0, 0))
+        self.assertEqual((imports.summary("j1")["accepted"], imports.summary("j1")["clean"]), (clean, 0))
+
+    def test_a_bulk_message_for_an_unknown_operation_changes_nothing(self):
+        self.job()
+        self.run_once()
+        imports.enqueue("j1", "bulk", operation="delete_everything")
+        self.run_once()
+        self.assertEqual(imports.summary("j1")["accepted"], 0)
+
     def test_one_run_takes_one_message(self):
         self.job("a"), self.job("b")
         self.run_once()

@@ -8,8 +8,8 @@ from ..pagination import paginate
 from ..permissions import Permissions
 from ..serializers import question_data
 from ..store import catalog, imports, panels as panel_store, questions
-from . import duplicates
-from .access import load_job
+from . import bulk, duplicates
+from .access import job_data, load_job
 from .preview import clean, preview_of
 from .processing import category_of
 
@@ -114,32 +114,39 @@ class ImportItemDetail(APIView):
 
 
 class ImportItemDecision(APIView):
+    """The answer is only the decision: the screen has already shown it, so nothing is rebuilt here."""
+
     def post(self, request, job_id, index):
         job, item = load_item(request, job_id, index)
         decision = body(request).get("decision")
         if decision not in ("accepted", "discarded", "pending"):
             raise ValidationError({"decision": "Choose accepted, discarded or pending."})
+        if job.stage == bulk.STAGE:
+            raise ValidationError({"decision": "A bulk update is running; try again when it is done."})
         if item.decision == "added":
             raise ValidationError({"decision": "This question was already added."})
         if decision == "accepted" and item.errors:
             raise ValidationError({"decision": "Fix the problems of this question before adding it."})
         imports.update_item(job.id, item.index, lambda stored: setattr(stored, "decision", decision))
-        return ImportItemDetail.respond(job, exam_of(job), request, item.index)
+        return Response({"index": item.index, "decision": decision})
 
 
 class ImportBulk(APIView):
-    """Accept every undecided clean candidate, or discard every undecided very likely duplicate."""
+    """Queue "accept every undecided clean candidate" or "discard every undecided very likely duplicate"; the worker applies it and reports progress."""
 
     def post(self, request, job_id):
         job = load_job(request, job_id)
-        action = body(request).get("action")
-        if action == "accept_clean":
-            wanted, decision = (lambda row: row["category"] == "clean"), "accepted"
-        elif action == "discard_duplicates":
-            wanted, decision = (lambda row: row["category"] == "duplicate" and row["top_score"] >= settings.SIMILARITY_STRONG), "discarded"
-        else:
+        operation = body(request).get("action")
+        if operation not in bulk.OPERATIONS:
             raise ValidationError({"action": "Choose accept_clean or discard_duplicates."})
-        changed = [row["index"] for row in imports.scan_items(job.id) if row["decision"] == "pending" and wanted(row)]
-        for index in changed:
-            imports.update_item(job.id, index, lambda stored: setattr(stored, "decision", decision))
-        return Response({"changed": len(changed), "counts": imports.summary(job.id)})
+        if job.status != "review" or job.stage:
+            raise ValidationError({"status": "This import is busy; try again in a moment."})
+        count = len(bulk.pending_indexes(job.id, operation))
+        if count:
+            imports.set_progress(job.id, bulk.STAGE, 0, count)
+            try:
+                imports.enqueue(job.id, "bulk", operation=operation)
+            except Exception:
+                imports.set_progress(job.id, "")
+                raise
+        return Response({"queued": count, **job_data(imports.get_job(job.id))}, status=202)
