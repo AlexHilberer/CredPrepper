@@ -32,7 +32,7 @@ export default function DropZone({ isDragging, onDraggingChange, onFiles, upload
       <Icon name="upload" className="dropzone-icon" />
       <strong>Drop a file here or choose one</strong>
       <span className="dropzone-types"><span className="chip">PDF</span><span className="chip">JSON</span><span className="chip">ZIP</span></span>
-      <span className="hint">Up to 900 MB (a JSON file alone up to 200 MB), any number of questions</span>
+      <span className="hint">Up to 900 MB (a JSON file alone up to 200 MB)</span>
     </label>
   );
 }
