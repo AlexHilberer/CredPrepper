@@ -1,16 +1,20 @@
 import { Link } from 'react-router-dom';
+import { compareCue } from '../../similarity.js';
 import ErrorSummary from './ErrorSummary.jsx';
 
 /** Sticky action bar; on narrow screens it also holds the buttons that open the side panel. */
-export default function EditorFooter({ problems, isNarrow, similarCount, isSubmitting, isEditing, canVerify, canSave, isDirty, returnUrl, onCancel, onOpenRail, onSaveAndVerify }) {
+export default function EditorFooter({ problems, isNarrow, similar, isSubmitting, isEditing, canVerify, canSave, isDirty, returnUrl, onCancel, onOpenRail, onSaveAndVerify }) {
+  const { count, level } = compareCue(similar);
   return (
     <div className="editor-footer">
       <div className="editor-footer-group">
         <ErrorSummary problems={problems} />
         {isNarrow && (
           <>
-            <button type="button" className="footer-chip" onClick={() => onOpenRail('similar')}>Similar{similarCount === null ? '' : ` (${similarCount})`}</button>
             <button type="button" className="footer-chip" onClick={() => onOpenRail('preview')}>Preview</button>
+            <button type="button" className={`footer-chip ${level === 'strong' ? 'is-alert' : ''}`} onClick={() => onOpenRail('similar')}>
+              Compare{count === null ? '' : ` (${count})`}{level === 'strong' ? ' · duplicate?' : ''}
+            </button>
           </>
         )}
       </div>

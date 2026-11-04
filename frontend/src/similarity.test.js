@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDraft } from './draftConvert.js';
-import { compareChoices, DEFAULT_THRESHOLDS, INITIAL_SIMILAR_STATE, isSearchable, matchBand, matchLabel, similarReducer, similarityBody, similarityKey, strongMatch } from './similarity.js';
+import { compareChoices, compareCue, DEFAULT_THRESHOLDS, INITIAL_SIMILAR_STATE, isSearchable, matchBand, matchLabel, similarReducer, similarityBody, similarityKey, strongMatch } from './similarity.js';
 
 const draft = { ...emptyDraft(), stem: 'Which service stores blobs?', areaId: '3', explanation: 'because' };
 
@@ -110,5 +110,20 @@ describe('compareChoices', () => {
     expect(compareChoices(results, 'c').selected.question.id).toBe('c');
     expect(compareChoices(results, 'a').selected.question.id).toBe('b');
     expect(compareChoices([], 'x')).toEqual({ top: [], selected: null });
+  });
+});
+
+describe('compareCue', () => {
+  const found = (...scores) => ({ status: 'ready', results: scores.map((score, id) => ({ score, question: { id } })), thresholds: DEFAULT_THRESHOLDS });
+
+  it('is quiet until the check is done and when nothing matched', () => {
+    expect(compareCue(INITIAL_SIMILAR_STATE)).toEqual({ count: null, level: 'none' });
+    expect(compareCue({ ...found(0.9), status: 'checking' })).toEqual({ count: null, level: 'none' });
+    expect(compareCue(found())).toEqual({ count: 0, level: 'none' });
+  });
+
+  it('counts matches and gets loud only for a very likely duplicate', () => {
+    expect(compareCue(found(0.86, 0.9))).toEqual({ count: 2, level: 'similar' });
+    expect(compareCue(found(0.86, 0.95))).toEqual({ count: 2, level: 'strong' });
   });
 });

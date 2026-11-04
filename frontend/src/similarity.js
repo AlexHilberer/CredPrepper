@@ -57,3 +57,10 @@ export function compareChoices(results, selectedId) {
   const top = [...results].sort((a, b) => b.score - a.score).slice(0, COMPARE_LIMIT);
   return { top, selected: top.find(match => match.question.id === selectedId) ?? top[0] ?? null };
 }
+
+/** What the Compare tab should show: how many matches and how loud to be (none, similar, strong); count is null until the check is done. */
+export function compareCue(similar) {
+  if (similar.status !== 'ready') return { count: null, level: 'none' };
+  const count = similar.results.length;
+  return { count, level: strongMatch(similar) ? 'strong' : count > 0 ? 'similar' : 'none' };
+}

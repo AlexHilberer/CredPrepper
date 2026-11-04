@@ -147,3 +147,8 @@ button.error-summary-item:hover { background: var(--color-danger-soft); }
 .compare-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .compare-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .compare-title { margin: 0; color: var(--color-text-muted); font: 600 0.8rem var(--font-mono); }
+
+.chip.is-alert, .footer-chip.is-alert { animation: alert-pulse 1.2s ease-in-out 3; }
+.footer-chip.is-alert { border-color: var(--color-danger); color: var(--color-danger); }
+@keyframes alert-pulse { 50% { box-shadow: 0 0 0 4px var(--color-danger-soft); } }
+@media (prefers-reduced-motion: reduce) { .chip.is-alert, .footer-chip.is-alert { animation: none; } }

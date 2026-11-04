@@ -39,7 +39,6 @@ export default function QuestionEditor() {
   const TypeEditor = TYPE_EDITORS[draft.type];
   const countIn = section => problemsIn(problems, section).length;
   const isValidIn = section => problemsIn(liveProblems, section).length === 0;
-  const similarCount = similar.status === 'ready' ? similar.results.length : null;
 
   function requestSave(options = {}) {
     editor.save(options, () => {
@@ -101,7 +100,7 @@ export default function QuestionEditor() {
             {isWide && <aside className="editor-rail" aria-label="Similar questions and preview">{rail}</aside>}
           </div>
           <EditorFooter
-            problems={problems} isNarrow={!isWide} similarCount={similarCount} isSubmitting={editor.isSubmitting} isEditing={isEditing}
+            problems={problems} isNarrow={!isWide} similar={similar} isSubmitting={editor.isSubmitting} isEditing={isEditing}
             canVerify={editor.canVerify && editor.isFromReview} canSave={areas.length > 0} isDirty={editor.isDirty} returnUrl={editor.returnUrl}
             onCancel={() => setIsDiscarding(true)} onSaveAndVerify={() => requestSave({ andVerify: true })}
             onOpenRail={tab => { setRailTab(tab); setIsSheetOpen(true); }}
