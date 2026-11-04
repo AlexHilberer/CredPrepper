@@ -17,6 +17,7 @@ import SectionCard from '../components/editor/SectionCard.jsx';
 import StatementsEditor from '../components/editor/StatementsEditor.jsx';
 import TypeSwitcher from '../components/editor/TypeSwitcher.jsx';
 import { draftToQuestion } from '../draftConvert.js';
+import { EDITOR_HELP } from '../editorHelp.js';
 import { problemsIn } from '../editorProblems.js';
 import useMediaQuery from '../hooks/useMediaQuery.js';
 import useQuestionEditor from '../hooks/useQuestionEditor.js';
@@ -69,7 +70,7 @@ export default function QuestionEditor() {
           <div className={`editor-grid ${isComparing ? 'is-comparing' : ''}`}>
             <div className="editor-main">
               {errors.form && <p className="message message-error" role="alert">{errors.form}</p>}
-              <SectionCard number={1} title="Question" problemCount={countIn(1)} isDone={isValidIn(1)}>
+              <SectionCard number={1} title="Question" help={EDITOR_HELP.question} problemCount={countIn(1)} isDone={isValidIn(1)}>
                 <TypeSwitcher value={draft.type} onChange={type => update({ type })} />
                 <Field id="editor-area" label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
                   {control => (
@@ -83,7 +84,7 @@ export default function QuestionEditor() {
                   placeholder="e.g. You have an Azure subscription that contains… You need to… What should you do?"
                   hint="Paste or drop screenshots straight into the text. Markdown is supported." />
               </SectionCard>
-              <SectionCard number={2} title="Answers" problemCount={countIn(2)} isDone={isValidIn(2)}>
+              <SectionCard number={2} title="Answers" help={EDITOR_HELP.answers[draft.type]} problemCount={countIn(2)} isDone={isValidIn(2)}>
                 {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
                 {draft.type === 'answer_reveal' && <OptionExamples type="answer_reveal" ids={['text']} draft={draft} update={update} />}
                 {draft.type === 'answer_reveal' && (
@@ -91,11 +92,11 @@ export default function QuestionEditor() {
                     hint="Describe the answer, or paste a screenshot with the correct selections marked." />
                 )}
               </SectionCard>
-              <SectionCard number={3} title="Explanation" isOptional isDone={hasExplanation} problemCount={countIn(3)}>
+              <SectionCard number={3} title="Explanation" help={EDITOR_HELP.explanation} isOptional isDone={hasExplanation} problemCount={countIn(3)}>
                 <MarkdownField id="editor-explanation" label="Why is this the answer?" value={draft.explanation} onChange={value => update({ explanation: value })} error={errors.explanation} rows={6} hasPreview={false}
                   placeholder="Explain the reasoning and add links, e.g. [Azure docs](https://learn.microsoft.com/azure)." />
               </SectionCard>
-              <SectionCard number={4} title="Attach case study or scenario" isOptional={draft.panelMode === 'none'} isDone={draft.panelMode !== 'none' && isValidIn(4)} problemCount={countIn(4)}>
+              <SectionCard number={4} title="Attach case study or scenario" help={EDITOR_HELP.panel} isOptional={draft.panelMode === 'none'} isDone={draft.panelMode !== 'none' && isValidIn(4)} problemCount={countIn(4)}>
                 <PanelPicker draft={draft} update={update} panels={exam.data.panels} errors={errors} />
               </SectionCard>
             </div>
