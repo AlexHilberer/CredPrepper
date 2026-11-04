@@ -240,11 +240,18 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .practice-options { position: relative; }
 .practice-options .button.is-active { border-color: var(--color-primary); color: var(--color-primary); }
-.options-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 8px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font: 600 0.68rem var(--font-mono); }
 .practice-options-panel {
-  position: absolute; z-index: var(--z-menu); top: calc(100% + 8px); left: 0; display: flex; flex-direction: column; gap: 14px; width: min(340px, 90vw); padding: 16px 18px;
+  position: absolute; z-index: var(--z-menu); top: calc(100% + 8px); left: 0; display: flex; flex-direction: column; gap: 4px; width: min(360px, 92vw); padding: 14px 18px 18px;
   border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
 }
-.practice-options-panel .field { width: 100%; }
+.settings-title { margin: 0 0 6px; font-size: 1rem; }
+.settings-group { display: flex; flex-direction: column; gap: 12px; padding: 12px 0 4px; border-top: 1px solid var(--color-border); }
+.settings-group-title { margin: 0; color: var(--color-text-muted); font: 600 0.72rem var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+.setting-block { position: relative; padding-right: 34px; }
+.setting-block > .help-tip { position: absolute; bottom: 8px; right: 0; margin: 0; }
+.setting-block .field { width: 100%; }
+.settings-again { align-self: flex-start; margin: -4px 0 0 48px; padding: 2px 8px; }
 .practice-options-panel .filter-button, .practice-options-panel select { width: 100%; }
-.options-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.practice-options-panel .help-tip { margin-right: 0; }
+.practice-options-panel .help-tip-text { left: auto; right: -8px; width: min(280px, 72vw); }
