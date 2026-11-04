@@ -1,11 +1,11 @@
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .inputs import body, is_whole
 from .lookups import load_exam
-from .permissions import IsAppAdmin, Permissions, require_maintainer
+from .permissions import Permissions, require_maintainer
 from .store import catalog, lifecycle, questions
 
 MAX_NAME = 255
@@ -47,17 +47,21 @@ def area_summary(exam):
 
 
 class ExamAreas(APIView):
-    """Admins rename, add, reorder and remove an exam's areas; the questions of a removed area end up without one."""
+    """Maintainers of the exam (and admins) rename, add and reorder its areas; only admins remove one, because its questions end up without an area."""
 
-    permission_classes = [IsAuthenticated, IsAppAdmin]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, slug):
+        require_maintainer(Permissions(request.user), slug, "Only maintainers of this exam can see its areas.")
         return Response(area_summary(load_exam(slug)))
 
     def put(self, request, slug):
+        require_maintainer(Permissions(request.user), slug, "Only maintainers of this exam can change its areas.")
         exam = load_exam(slug)
         areas = clean_areas(request.data, exam)
         removed = {area["id"] for area in exam.areas} - {area["id"] for area in areas}
+        if removed and not request.user.is_admin:
+            raise PermissionDenied("Only admins can remove an area; rename it instead.")
         orphaned = [row["number"] for row in questions.scan(slug, include_deleted=True) if row["area_id"] in removed]
         if orphaned:
             full = questions.fetch((slug, number) for number in orphaned)

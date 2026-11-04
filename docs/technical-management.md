@@ -815,6 +815,7 @@ flowchart LR
         PR["Problems<br/>no area, reveal only;<br/>open, accepted or all"]
         FL["Flags<br/>accept or deny; a denial needs a note"]
         CS["Cases & scenarios<br/>edit title, kind, text"]
+        AR["Areas<br/>rename, add, reorder (removal: admins)"]
         QB["Questions<br/>every question of an exam, search text or number"]
         RT["Retired<br/>reactivate"]
     end

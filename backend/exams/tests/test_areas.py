@@ -60,10 +60,20 @@ class AreaTests(StorageTestCase):
             self.assertEqual(self.assign(body).status_code, 400, body)
         self.assertEqual(questions.get_question("quiz-1", 3).area_id, 0)
 
-    def test_maintainers_of_the_exam_may_set_a_question_area_but_not_edit_areas(self):
+    def test_maintainers_of_the_exam_may_rename_add_and_reorder_areas_but_not_remove_one(self):
         self.login(self.make_user("keeper", "maintainer", maintained=["quiz-1"]))
         self.assertEqual(self.assign({"number": 3, "area_id": 2}).status_code, 200)
-        self.assertEqual(self.put([{"id": 1, "name": "X"}]).status_code, 403)
+        self.assertEqual(self.client.get("/api/exams/quiz-1/areas/").status_code, 200)
+        renamed = self.put([{"id": 2, "name": "Networking"}, {"id": 1, "name": "Compute"}, {"name": "Security"}])
+        self.assertEqual(renamed.status_code, 200)
+        self.assertEqual([area["name"] for area in renamed.json()["areas"]], ["Networking", "Compute", "Security"])
+        removal = self.put([{"id": 1, "name": "Compute"}])
+        self.assertEqual(removal.status_code, 403)
+        self.assertEqual(len(catalog.get_exam("quiz-1").areas), 3)
+        self.login(self.make_user("elsewhere", "maintainer", maintained=["other"]))
+        self.assertEqual(self.put([{"id": 1, "name": "X"}, {"id": 2, "name": "Y"}]).status_code, 403)
+        self.assertEqual(self.client.get("/api/exams/quiz-1/areas/").status_code, 403)
+        self.login(self.make_user("keeper2", "maintainer", maintained=["quiz-1"]))
         self.login(self.make_user("elsewhere", "maintainer", maintained=["other"]))
         self.assertEqual(self.assign({"number": 4, "area_id": 2}).status_code, 403)
         self.login(self.make_user("plain"))

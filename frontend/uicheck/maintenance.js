@@ -44,8 +44,19 @@ let page;
     await page.getByLabel('Search the question text or number').fill('');
     check('without text the exam is listed with a count', await until(async () => /\d+ questions/.test(await page.locator('.hint[role=status]').innerText())));
     await page.screenshot({ path: 'maintenance.png' });
+    await page.goto(`${base}/review?kind=areas`);
+    await page.getByLabel('Search exams for areas').fill('az-900');
+    await page.locator('select').first().selectOption(slug);
+    await page.getByRole('button', { name: '+ Add area' }).click();
+    await page.getByLabel(/^Area \d+ name$/).last().fill('UICHECK area');
+    check('the Areas tab shows Remove for an admin', (await page.getByRole('button', { name: 'Remove' }).count()) > 0);
+    await page.getByRole('button', { name: 'Save areas' }).click();
+    check('a new area is saved', await until(async () => (await api('GET', `/api/exams/${slug}/areas/`)).json.areas.some(item => item.name === 'UICHECK area')));
+    await page.screenshot({ path: 'areas.png' });
   } finally {
     for (const question of made) await api('DELETE', `/api/questions/${question.id}/`);
+    const areas = (await api('GET', `/api/exams/${slug}/areas/`)).json.areas.filter(item => item.name !== 'UICHECK area');
+    await api('PUT', `/api/exams/${slug}/areas/`, { areas: areas.map(({ id, name }) => ({ id, name })) });
   }
   await browser.close();
   console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');

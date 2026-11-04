@@ -9,7 +9,7 @@ import useFetch from '../../hooks/useFetch.js';
 import { move } from '../../listOps.js';
 
 /** Edits the areas of one exam; mount it with `key={exam}` so rows never carry over to another exam. */
-export default function AreaEditor({ exam, onChanged, onDirtyChange }) {
+export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove = true }) {
   const summary = useFetch(() => api.examAreas(exam), [exam]);
   const [draft, setDraft] = useState(null);
   const [serial, setSerial] = useState(0);
@@ -44,7 +44,7 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange }) {
             <span className="hint">{row.count} question{row.count === 1 ? '' : 's'}</span>
             <button type="button" className="icon-button" onClick={() => edit(current => move(current, index, -1))} disabled={index === 0} aria-label={`Move ${row.name || 'area'} up`}>↑</button>
             <button type="button" className="icon-button" onClick={() => edit(current => move(current, index, 1))} disabled={index === rows.length - 1} aria-label={`Move ${row.name || 'area'} down`}>↓</button>
-            <button type="button" className="card-action is-danger" onClick={() => edit(current => current.filter(item => item.key !== row.key))}>Remove</button>
+            {canRemove && <button type="button" className="card-action is-danger" onClick={() => edit(current => current.filter(item => item.key !== row.key))}>Remove</button>}
           </li>
         ))}
       </ul>
