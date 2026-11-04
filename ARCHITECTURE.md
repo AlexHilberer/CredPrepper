@@ -1,4 +1,4 @@
-# CertPrepper architecture
+# CredPrepper architecture
 
 The short version. The full description of every part, with diagrams, is [`docs/technical-management.md`](docs/technical-management.md); the rules for working on the code and the file-by-file map are in `CLAUDE.md`; how to run it is in `README.md`.
 

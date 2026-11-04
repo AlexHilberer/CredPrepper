@@ -1,4 +1,4 @@
-"""The pages behind /authorize: the person signs in (Microsoft Entra; a password form in development), must already be a CertPrepper user, and is asked to allow the app."""
+"""The pages behind /authorize: the person signs in (Microsoft Entra; a password form in development), must already be a CredPrepper user, and is asked to allow the app."""
 import hashlib
 import secrets
 from urllib.parse import urlparse
@@ -18,7 +18,7 @@ NONCE_COOKIE = "consent_nonce"
 
 
 def find_person(email):
-    """The CertPrepper user with this address (the web app registers a person at their first sign-in; nobody is created here)."""
+    """The CredPrepper user with this address (the web app registers a person at their first sign-in; nobody is created here)."""
     wanted = (email or "").strip().lower()
     if not wanted:
         return None
@@ -83,10 +83,10 @@ def register_routes(server, provider, identity):
             return pages.refusal("The sign-in response did not match the request. Start again from the assistant.")
         claims = result.get("id_token_claims") or {}
         if claims.get("tid") != settings.ENTRA_TENANT_ID:
-            return pages.refusal("This Microsoft account does not belong to the organisation that runs CertPrepper.", 403)
+            return pages.refusal("This Microsoft account does not belong to the organisation that runs CredPrepper.", 403)
         person = await run_in_threadpool(find_person, entra.email_of(claims))
         if person is None:
-            return pages.refusal("There is no CertPrepper account for this address yet. Sign in to CertPrepper on the web once, then connect the assistant again.", 403)
+            return pages.refusal("There is no CredPrepper account for this address yet. Sign in to CredPrepper on the web once, then connect the assistant again.", 403)
         return await ask_consent(flow["authorize_state"], person)
 
     @server.custom_route("/oauth/consent", methods=["POST"])

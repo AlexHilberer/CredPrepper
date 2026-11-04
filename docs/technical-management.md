@@ -1,4 +1,4 @@
-# CertPrepper: technical management document
+# CredPrepper: technical management document
 
 How the system works today, part by part, with diagrams. It is written for the people who run and change the system. The rules for working on the code and the file-by-file map are in `CLAUDE.md`; how to start it is in `README.md`; the design history of the importer is in `docs/bulk-upload.md`; the public question format is in `docs/question-schema.md`; analytics events and queries are in `docs/analytics.md`.
 
@@ -30,7 +30,7 @@ Diagrams are [Mermaid](https://mermaid.js.org/) and render on GitHub and in most
 
 ## 1. What the system is
 
-CertPrepper lets people practise certification exams (provider → exam → questions), take timed exams, flag wrong questions, add and verify questions, build PDFs, and import question banks and PDF "dumps" in bulk. There is no relational database: data lives in Azure Table Storage, files in Blob Storage.
+CredPrepper lets people practise certification exams (provider → exam → questions), take timed exams, flag wrong questions, add and verify questions, build PDFs, and import question banks and PDF "dumps" in bulk. There is no relational database: data lives in Azure Table Storage, files in Blob Storage.
 
 ```mermaid
 flowchart TB
@@ -790,7 +790,7 @@ sequenceDiagram
     M->>S: every call re-checks the person
 ```
 
-Safeguards: nothing works without a valid token (even the handshake); tokens are random, stored only as SHA-256 hashes, expire (access 1 h, refresh with rotation) and are bound to this server and the single scope `practice`; only people who already have a CertPrepper account of the right tenant can sign in; a consent page names the app and where it sends the person, protected by a one-time token and a cookie nonce; codes work once; only https or loopback redirect addresses are registered, with a cap on registered apps; the server checks the host header (DNS rebinding); every call re-checks that the person still exists; question tokens are signed per person. Settings → Assistants shows the connector address and lets a person disconnect an assistant (`GET/DELETE /api/auth/assistants/`). The OAuth records live in the tables `mcpclients`, `mcpstates`, `mcpcodes` and `mcptokens` (not part of backups). Local: compose service `mcp` on port 8001 with `MCP_IDENTITY=local` (password sign-in).
+Safeguards: nothing works without a valid token (even the handshake); tokens are random, stored only as SHA-256 hashes, expire (access 1 h, refresh with rotation) and are bound to this server and the single scope `practice`; only people who already have a CredPrepper account of the right tenant can sign in; a consent page names the app and where it sends the person, protected by a one-time token and a cookie nonce; codes work once; only https or loopback redirect addresses are registered, with a cap on registered apps; the server checks the host header (DNS rebinding); every call re-checks that the person still exists; question tokens are signed per person. Settings → Assistants shows the connector address and lets a person disconnect an assistant (`GET/DELETE /api/auth/assistants/`). The OAuth records live in the tables `mcpclients`, `mcpstates`, `mcpcodes` and `mcptokens` (not part of backups). Local: compose service `mcp` on port 8001 with `MCP_IDENTITY=local` (password sign-in).
 
 ### 12.4 Voice practice (admin prototype)
 

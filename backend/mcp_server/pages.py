@@ -31,7 +31,7 @@ def refusal(message, status=400):
 
 def password_form(state, error=""):
     problem = f"<p class=error>{html.escape(error)}</p>" if error else ""
-    return page("Sign in", f"""<h1>Sign in to CertPrepper</h1><p>Development sign-in with a local account.</p>{problem}
+    return page("Sign in", f"""<h1>Sign in to CredPrepper</h1><p>Development sign-in with a local account.</p>{problem}
 <form method=post action="/oauth/login/local"><input type=hidden name=state value="{html.escape(state)}">
 <label>Username<input name=username autocomplete=username required></label>
 <label>Password<input name=password type=password autocomplete=current-password required></label>

@@ -1,4 +1,4 @@
-# CertPrepper
+# CredPrepper
 
 Practice certification exams from your own question banks. Pick a provider, an exam and an area, answer questions the way the real exam asks them, take a timed mock exam, and download PDFs for offline study.
 

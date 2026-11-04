@@ -20,7 +20,7 @@ def build_app(public_url=None, identity=None):
     identity = identity or os.environ.get("MCP_IDENTITY", "entra")
     provider = Provider(public_url)
     server = MCPServer(
-        "CertPrepper", title="CertPrepper exam practice", instructions=INSTRUCTIONS, auth_server_provider=provider,
+        "CredPrepper", title="CredPrepper exam practice", instructions=INSTRUCTIONS, auth_server_provider=provider,
         auth=AuthSettings(
             issuer_url=public_url, resource_server_url=provider.resource_url, required_scopes=[SCOPE], validate_token_resource=True,
             client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=[SCOPE], default_scopes=[SCOPE]),

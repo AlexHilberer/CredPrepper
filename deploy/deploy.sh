@@ -80,7 +80,7 @@ frontend() {
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
   local url; url="$(output site_url)"
   for attempt in {1..30}; do
-    if curl -fsS "$url/" | grep -q '<title>CertPrepper</title>' && curl -fsS "$url/api/health/" | grep -q '"status":"ok"'; then
+    if curl -fsS "$url/" | grep -q '<title>CredPrepper</title>' && curl -fsS "$url/api/health/" | grep -q '"status":"ok"'; then
       echo "Static Web App and Function API are ready: $url"
       return
     fi
