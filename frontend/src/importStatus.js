@@ -24,7 +24,8 @@ export const FILTERS = [
   { id: 'added', label: 'Added' },
 ];
 
-export const isRunning = job => job.status === 'processing' || job.status === 'committing';
+/** A job is running while it processes or commits, and while the worker applies a bulk decision (a review with a stage). */
+export const isRunning = job => job.status === 'processing' || job.status === 'committing' || (job.status === 'review' && Boolean(job.stage));
 
 /** Counts per filter from the job's summary (categories count only undecided candidates). */
 export function filterCounts(counts = {}) {
@@ -90,8 +91,27 @@ export function commitLabel(counts, examCode) {
 export function progressText(job) {
   if (job.status === 'processing') return job.stage || 'Reading the file';
   if (job.status === 'committing') return job.stage || 'Adding the accepted questions';
+  if (job.status === 'review' && job.stage) return job.stage;
   return STATUS_LABELS[job.status] ?? job.status;
 }
 
 /** A new exam is proposed when the job has no exam yet; only admins can approve it. */
 export const needsApproval = job => !job.exam;
+
+const countsInRevealTab = decision => decision === 'pending' || decision === 'accepted';
+
+/** The job's counts after one candidate changes its decision, counted the way the server's summary counts them (categories only among the undecided). */
+export function applyDecision(counts, item, decision) {
+  if (item.decision === decision) return counts;
+  const next = { ...counts };
+  const bump = (key, amount) => { next[key] = Math.max(0, (next[key] ?? 0) + amount); };
+  bump(item.decision, -1);
+  bump(decision, 1);
+  if (item.decision === 'pending') bump(item.category, -1);
+  if (decision === 'pending') bump(item.category, 1);
+  if (item.draft?.type === 'answer_reveal') {
+    if (countsInRevealTab(item.decision)) bump('reveal', -1);
+    if (countsInRevealTab(decision)) bump('reveal', 1);
+  }
+  return next;
+}

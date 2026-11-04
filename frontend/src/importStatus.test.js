@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
+import { applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, progressText } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -84,5 +84,45 @@ describe('firstFilterWithItems', () => {
   it('falls back to needs attention when everything is empty', () => {
     expect(firstFilterWithItems({})).toBe('attention');
     expect(firstFilterWithItems(undefined)).toBe('attention');
+  });
+});
+
+describe('applyDecision', () => {
+  const counts = { total: 5, clean: 3, attention: 1, duplicate: 1, pending: 5, accepted: 0, discarded: 0, added: 0, reveal: 1 };
+  const candidate = (changes = {}) => ({ decision: 'pending', category: 'clean', draft: { type: 'multiple_choice' }, ...changes });
+
+  it('moves a candidate from undecided to accepted like the server counts it', () => {
+    expect(applyDecision(counts, candidate(), 'accepted')).toEqual({ ...counts, clean: 2, pending: 4, accepted: 1 });
+  });
+
+  it('puts the candidate back in its category when it becomes undecided again', () => {
+    const accepted = applyDecision(counts, candidate(), 'accepted');
+    expect(applyDecision(accepted, candidate({ decision: 'accepted' }), 'pending')).toEqual(counts);
+  });
+
+  it('keeps the reveal-only tab for undecided and accepted candidates only', () => {
+    const reveal = candidate({ category: 'attention', draft: { type: 'answer_reveal' } });
+    expect(applyDecision(counts, reveal, 'accepted').reveal).toBe(1);
+    expect(applyDecision(counts, reveal, 'discarded').reveal).toBe(0);
+    expect(applyDecision(counts, candidate({ decision: 'discarded', draft: { type: 'answer_reveal' } }), 'pending').reveal).toBe(2);
+  });
+
+  it('changes nothing for the same decision and never goes below zero', () => {
+    expect(applyDecision(counts, candidate(), 'pending')).toBe(counts);
+    expect(applyDecision({}, candidate(), 'accepted').pending).toBe(0);
+  });
+
+  it('is undone by applying the way back, so a failed save can be rolled back', () => {
+    const there = applyDecision(counts, candidate({ category: 'duplicate' }), 'discarded');
+    expect(applyDecision(there, candidate({ category: 'duplicate', decision: 'discarded' }), 'pending')).toEqual(counts);
+  });
+});
+
+describe('a bulk update in progress', () => {
+  it('counts as running with its stage and progress text', () => {
+    const job = { status: 'review', stage: 'Updating the decisions' };
+    expect(isRunning(job)).toBe(true);
+    expect(progressText(job)).toBe('Updating the decisions');
+    expect(isRunning({ status: 'review', stage: '' })).toBe(false);
   });
 });

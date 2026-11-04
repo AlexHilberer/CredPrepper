@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { analytics } from '../../analytics.js';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
@@ -6,7 +6,7 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
-import { canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES } from '../../importStatus.js';
+import { applyDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES } from '../../importStatus.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
 import Pagination from '../Pagination.jsx';
@@ -28,14 +28,24 @@ export default function ImportReview({ job, reloadJob }) {
   const query = searchParams.get('q') ?? '';
   const pageSize = PAGE_SIZES.find(size => String(size) === searchParams.get('size')) ?? PAGE_SIZES[0];
   const [search, setSearch] = useState(query);
-  const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize, type, q: query }), [job.id, filter, page, pageSize, type, query, job.counts]);
+  const items = useFetch(() => api.importItems(job.id, { filter, page, pageSize, type, q: query }), [job.id, filter, page, pageSize, type, query]);
   const exam = useFetch(() => (job.exam ? api.exam(job.exam) : Promise.resolve(null)), [job.exam]);
   const [editing, setEditing] = useState(null);
   const [isChangingExam, setIsChangingExam] = useState(false);
   const [isCommitRequested, setIsCommitRequested] = useState(false);
+  const [jobCounts, setJobCounts] = useState(job.counts);
+  const [decisions, setDecisions] = useState({});
+  const [unsaved, setUnsaved] = useState(0);
+  const wasBulk = useRef(false);
+  useEffect(() => setJobCounts(job.counts), [job.counts]);
+  useEffect(() => setDecisions({}), [items.data]);
+  useEffect(() => {
+    if (wasBulk.current && !job.stage) items.reload();
+    wasBulk.current = Boolean(job.stage);
+  }, [job.stage]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setIsCommitRequested(false), [job.updated_at]);
   const areas = exam.data ? exam.data.areas.filter(area => area.id !== 'none') : (job.new_exam?.areas ?? []).map((name, position) => ({ id: position + 1, name }));
-  const counts = filterCounts(job.counts);
+  const counts = filterCounts(jobCounts);
   const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / pageSize));
   const isDone = job.status === 'done';
   const examCode = job.exam ?? job.new_exam?.code;
@@ -44,7 +54,7 @@ export default function ImportReview({ job, reloadJob }) {
     Object.entries({ page: 1, ...changes }).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
     return next;
   }, { replace });
-  const show = (nextFilter, nextPage = 1) => update({ filter: nextFilter, page: nextPage });
+  const show = (nextFilter, nextPage = 1) => { update({ filter: nextFilter, page: nextPage }); reloadJob(); };
   useEffect(() => setSearch(query), [query]);
   useEffect(() => {
     if (search.trim() === query) return undefined;
@@ -52,12 +62,27 @@ export default function ImportReview({ job, reloadJob }) {
     return () => clearTimeout(timer);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => { reloadJob(); items.reload(); };
-  const decide = useAction({ label: 'Updating the question' }, async (item, decision) => { await api.decideImportItem(job.id, item.index, decision); changed(); });
+  const decide = useAction({ label: 'Updating the question' }, async (item, decision) => {
+    const shown = { ...item, decision: decisions[item.index] ?? item.decision };
+    setDecisions(previous => ({ ...previous, [item.index]: decision }));
+    setJobCounts(previous => applyDecision(previous, shown, decision));
+    setUnsaved(count => count + 1);
+    try {
+      await api.decideImportItem(job.id, item.index, decision);
+    } catch (failure) {
+      setDecisions(previous => ({ ...previous, [item.index]: shown.decision }));
+      setJobCounts(previous => applyDecision(previous, { ...shown, decision }, shown.decision));
+      throw failure;
+    } finally {
+      setUnsaved(count => count - 1);
+    }
+  });
   const changeArea = useAction({ label: 'Changing the area' }, async (item, areaId) => { await api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }); changed(); });
-  const bulk = useAction({ label: 'Updating the questions', success: 'Questions updated.' }, async action => { await api.bulkImport(job.id, action); changed(); });
-  const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: job.counts.accepted ?? 0 }); refreshUser(); changed(); });
+  const bulk = useAction({ label: 'Updating the questions' }, async action => { await api.bulkImport(job.id, action); reloadJob(); });
+  const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: jobCounts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
-  const busy = decide.isBusy || bulk.isBusy || commit.isBusy || isCommitRequested;
+  const isWorking = bulk.isBusy || commit.isBusy || isCommitRequested || Boolean(job.stage);
+  const busy = isWorking || unsaved > 0;
 
   useClampedPage({ page, pageCount, isLoaded: Boolean(items.data), goTo: next => update({ filter, page: next }, { replace: true }) });
 
@@ -99,7 +124,7 @@ export default function ImportReview({ job, reloadJob }) {
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={busy || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
+          {items.data?.results.map(shown => ({ ...shown, decision: decisions[shown.index] ?? shown.decision })).map(item => <CandidateCard key={item.index} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>
@@ -107,12 +132,12 @@ export default function ImportReview({ job, reloadJob }) {
       {isChangingExam && <ExamChangeDialog job={job} onSaved={changed} onClose={() => setIsChangingExam(false)} />}
       <div className="import-commit-bar">
         {isDone
-          ? <p>Done: {job.counts.added ?? 0} questions were added as unverified. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
+          ? <p>Done: {jobCounts.added ?? 0} questions were added as unverified. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
           : (
             <>
-              {(job.counts.added ?? 0) > 0 && <p className="hint">{job.counts.added} added so far. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open them to verify</Link></p>}
-              <button type="button" className="button button-primary" disabled={busy || !canCommit(job.counts) || isBlockedByApproval} onClick={commit.run}>
-                {commit.isBusy || isCommitRequested ? 'Adding…' : commitLabel(job.counts, examCode)}
+              {(jobCounts.added ?? 0) > 0 && <p className="hint">{jobCounts.added} added so far. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open them to verify</Link></p>}
+              <button type="button" className="button button-primary" disabled={busy || !canCommit(jobCounts) || isBlockedByApproval} onClick={commit.run}>
+                {commit.isBusy || isCommitRequested ? 'Adding…' : commitLabel(jobCounts, examCode)}
               </button>
               {isBlockedByApproval && <span className="hint">An admin has to approve the new exam {examCode}{job.new_exam?.provider_name ? ` and the new provider ${job.new_exam.provider_name}` : ''}; ask one to open this import.</span>}
               {needsApproval(job) && user.is_admin && <span className="hint">This creates the exam {examCode}{job.new_exam?.provider_name ? ` and the new provider ${job.new_exam.provider_name}` : ''} with the areas from the file.</span>}
