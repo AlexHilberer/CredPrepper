@@ -216,6 +216,44 @@ class PdfJobTests(StorageTestCase):
         self.run_job(Model(converts=({**DROPDOWN, "keep_images": [7, 0, -1]},)))
         self.assertNotIn("/api/imports/pdf1/images/", self.items()[1].data["stem"])
 
+    def diagram_items(self):
+        figures = [{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}, {"page": 2, "box": [0.1, 0.5, 0.9, 0.9], "role": "answer"}]
+        return [dict(entry, figures=figures) if entry["number"] == 2 else entry for entry in WINDOW_ITEMS]
+
+    def reveal(self, answer, keep=()):
+        return strict_result({"type": "reveal", "text": "Place the services in the diagram.", "answer": answer}, keep=keep)
+
+    def test_a_reveal_only_question_keeps_its_diagram_in_the_question_and_its_answer_picture_with_the_answer(self):
+        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),)))
+        data = self.items()[1].data
+        self.assertEqual(data["stem"].count("/api/imports/pdf1/images/"), 1)
+        self.assertEqual(data["answer_text"].count("/api/imports/pdf1/images/"), 1)
+        self.assertIn("The gateway sits between the two subnets.", data["answer_text"])
+        self.assertEqual(data["type"], "answer_reveal")
+
+    def test_an_answer_picture_is_never_shown_in_the_question(self):
+        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1]),)))
+        data = self.items()[1].data
+        self.assertEqual(data["stem"].count("/api/imports/pdf1/images/"), 1)
+        self.assertNotIn("/api/imports/pdf1/images/", data["answer_text"])
+        self.run_job(Model(items=self.diagram_items(), converts=({**DROPDOWN, "keep_images": [2]},)))
+        self.assertNotIn("/api/imports/pdf1/images/", str(self.items()[1].data))
+
+    def test_an_answer_that_is_only_a_picture_still_carries_the_picture(self):
+        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal(""),)))
+        self.assertIn("/api/imports/pdf1/images/", self.items()[1].data["answer_text"])
+
+    def test_pictures_cut_from_a_pdf_are_published_with_the_accepted_question(self):
+        from exams.bulk_import import commit
+
+        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),)))
+        mapping = commit.publish_images("pdf1", [self.items()[1]])
+        self.assertEqual(len(mapping), 2)
+        for upload_link in mapping.values():
+            self.assertTrue(files.get("uploads", upload_link.split("/api/uploads/")[1]).startswith(b"\xff\xd8"))
+        published = commit.replace_links(self.items()[1].data, mapping)
+        self.assertNotIn("/api/imports/", str(published))
+
     def test_the_first_pass_already_has_examples_of_the_questions_type(self):
         seen = []
         original = llm.chat

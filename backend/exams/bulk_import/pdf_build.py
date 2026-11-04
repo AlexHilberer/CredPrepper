@@ -171,12 +171,17 @@ def convert(question, figures):
 def converted(question, figures, result):
     """The model's answer as a public-format question, with the pictures it asked to keep."""
     public = compact(result["question"])
-    kept = [figures[number - 1][2] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures) and figures[number - 1][0] == "exhibit"]
+    chosen = [figures[number - 1] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures)]
+    kept = [link for role, _, link in chosen if role == "exhibit"]
     answers = [link for role, _, link in figures if role == "answer"]
     notes = list(result["notes"])
-    if public["type"] == "reveal" and not public.get("answer", "").strip() and answers:
-        public["answer"] = with_images("", answers, "Answer").strip()
-        notes.append("The answer is only an image; transcribe it into text if you can.")
+    if public["type"] == "reveal":
+        shown = [link for role, _, link in chosen if role == "answer"]
+        if not public.get("answer", "").strip() and answers:
+            public["answer"] = with_images("", answers, "Answer").strip()
+            notes.append("The answer is only an image; transcribe it into text if you can.")
+        elif shown:
+            public["answer"] = with_images(public["answer"], shown, "Answer")
     public["text"] = with_images(public["text"], kept, "Exhibit")
     if not public.get("explanation") and question["explanation"]:
         public["explanation"] = question["explanation"]
