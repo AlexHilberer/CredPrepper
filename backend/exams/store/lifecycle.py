@@ -82,7 +82,8 @@ def recount(exam_slug, content_changed=True):
     """Refresh the question counts kept on the exam and mark its content as changed (that is what triggers a new PDF)."""
     exam = get_exam(exam_slug)
     if exam:
-        exam.counts = {**questions.counts_of(questions.scan(exam_slug)), "retired": len(questions.scan(exam_slug, retired="only"))}
+        rows = questions.scan(exam_slug, retired="show")
+        exam.counts = {**questions.counts_of([row for row in rows if not row["retired"]]), "retired": sum(bool(row["retired"]) for row in rows)}
         if content_changed:
             exam.version = now_iso()
         save_exam(exam)

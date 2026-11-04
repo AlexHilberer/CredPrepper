@@ -115,6 +115,16 @@ def fetch(refs):
     return found
 
 
+def light_rows(exam_slug, numbers):
+    """Light rows (deleted ones too) of just these questions of an exam, read without the documents."""
+    numbers, found = sorted(set(numbers)), []
+    for start in range(0, len(numbers), FETCH_SIZE):
+        group = numbers[start:start + FETCH_SIZE]
+        terms = " or ".join(f"RowKey eq @n{index}" for index in range(len(group)))
+        found += scan(exam_slug, where=f"( {terms} )", parameters={f"n{index}": row_key(number) for index, number in enumerate(group)}, include_deleted=True)
+    return found
+
+
 def get_question(exam_slug, number):
     try:
         entity = table(QUESTIONS).get_entity(exam_slug, row_key(number))

@@ -99,7 +99,8 @@ def resolve(flag, question, user, data):
 
 def live(flags, exams):
     """The flags whose exam (a dict by slug) and question are not deleted."""
-    present = {slug: {row["number"] for row in questions.scan(slug, include_deleted=True) if not row["deleted_at"]} for slug in {flag.exam for flag in flags} if slug in exams}
+    wanted = {slug: {flag.number for flag in flags if flag.exam == slug} for slug in {flag.exam for flag in flags} if slug in exams}
+    present = {slug: {row["number"] for row in questions.light_rows(slug, numbers) if not row["deleted_at"]} for slug, numbers in wanted.items()}
     return [flag for flag in flags if flag.number in present.get(flag.exam, ())]
 
 
