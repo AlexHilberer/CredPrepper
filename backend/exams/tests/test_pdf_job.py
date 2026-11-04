@@ -45,7 +45,7 @@ class Model:
         self.systems = []
         self.area_calls = 0
         self.answer_calls = []
-        self.answer = {"found": False, "needs_more_pages": False, "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "pages": []}
+        self.answer = {"found": False, "needs_more_pages": False, "needs_earlier_pages": False, "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "pages": []}
         self.answer_queue = []
         self.answer_error = None
 
@@ -117,6 +117,14 @@ class PdfJobTests(StorageTestCase):
         self.run_job(model, pages=9)
         self.assertEqual([len(call) for call in model.answer_calls], [3, 5, 7])
         self.assertEqual(self.items()[0].data["payload"]["answers"], ["C"])
+
+    def test_the_model_can_ask_for_an_earlier_page(self):
+        items = [dict(entry, answer_site="", answer_community="", community_share=None, pages=[4]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
+        model = Model(items)
+        model.answer_queue = [{**model.answer, "needs_earlier_pages": True}, {**model.answer, "found": True, "answer_site": "B", "pages": [3]}]
+        self.run_job(model, pages=8)
+        self.assertEqual([call[0] for call in model.answer_calls], ["--- page 4 ---", "--- page 2 ---"])
+        self.assertEqual(self.items()[0].data["payload"]["answers"], ["B"])
 
     def test_asking_for_more_pages_stops_at_the_limit_and_flags_the_question(self):
         model = Model(self.unanswered())

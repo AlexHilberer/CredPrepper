@@ -14,6 +14,7 @@ from .pdf_stitch import ANSWER_FIELDS, has_answer, pages_of
 
 LOOKAHEAD = setting("pdf", "answer_lookahead_pages")
 STEP = setting("pdf", "answer_lookahead_step")
+LOOKBEHIND = setting("pdf", "answer_lookbehind_pages")
 MAX_PAGES = setting("pdf", "answer_lookup_max_pages")
 ATTEMPTS = 2
 
@@ -23,13 +24,13 @@ def needs_answer(question):
     return bool(question["options"]) and not has_answer(question) and not any(figure["role"] == "answer" for figure in question["figures"])
 
 
-def page_range(question, page_count, ahead):
-    """(first, last) pages to read: the question's own pages and `ahead` pages after them, at most MAX_PAGES; None without a known page."""
+def page_range(question, page_count, ahead, behind=0):
+    """(first, last) pages to read: the question's own pages, `behind` pages before and `ahead` after them, at most MAX_PAGES (the far end after the question is cut first); None without a known page."""
     own = [page for page in sorted(pages_of(question)) if 1 <= page <= page_count]
     if not own:
         return None
-    last = min(page_count, own[-1] + ahead)
-    return max(own[0], last - MAX_PAGES + 1), last
+    first, last = max(1, own[0] - behind), min(page_count, own[-1] + ahead)
+    return first, max(own[-1], min(last, first + MAX_PAGES - 1))
 
 
 def answer_blob(job_id, question):
@@ -50,18 +51,21 @@ def ask(job_id, question, first, last):
 
 
 def look_up(job_id, question, page_count):
-    """(result, Usage); starts a few pages after the question and, while the model says the answer may continue, looks further (up to LOOKAHEAD pages); a stored result is reused; raises llm.LlmError."""
+    """(result, Usage); starts a few pages after the question and, while the model says the answer may be further on (or before), looks further (up to LOOKAHEAD after and LOOKBEHIND before); a stored result is reused; raises llm.LlmError."""
     stored = files.get("imports", answer_blob(job_id, question))
     if stored is not None:
         return json.loads(stored), llm.Usage()
-    usage, ahead, previous_last = llm.Usage(), STEP, 0
+    usage, ahead, behind, seen = llm.Usage(), STEP, 0, None
     while True:
-        first, last = page_range(question, page_count, ahead)
-        answer, used = ask(job_id, question, first, last)
+        window = page_range(question, page_count, ahead, behind)
+        answer, used = ask(job_id, question, *window)
         usage.add(used)
-        if answer["found"] or not answer["needs_more_pages"] or ahead >= LOOKAHEAD or last >= page_count or last == previous_last:
+        more = answer["needs_more_pages"] and ahead < LOOKAHEAD and window[1] < page_count
+        earlier = answer["needs_earlier_pages"] and behind < LOOKBEHIND and window[0] > 1
+        if answer["found"] or not (more or earlier) or window == seen:
             break
-        ahead, previous_last = min(LOOKAHEAD, ahead + STEP), last
+        seen = window
+        ahead, behind = (min(LOOKAHEAD, ahead + STEP) if more else ahead), (min(LOOKBEHIND, behind + STEP) if earlier else behind)
     files.put("imports", answer_blob(job_id, question), json.dumps(answer).encode(), "application/json")
     return answer, usage
 

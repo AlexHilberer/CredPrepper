@@ -549,7 +549,7 @@ flowchart TD
     C --> D["plan windows of 7 pages,<br/>the last 2 repeated in the next window"]
     D --> E["model reads each window<br/>→ strict JSON items<br/>(question, panel, noise; 6 calls in parallel)"]
     E --> F["stitch: join windows by question number,<br/>keep the best copy, rebuild cut questions,<br/>attach case studies, hoist repeated scenarios;<br/>answers from other copies or answer-only fragments fill gaps"]
-    F --> F2["answer lookup for choice questions still without an answer:<br/>their pages + 2 more, the model may ask for 2 more at a time (max 6)"]
+    F --> F2["answer lookup for choice questions still without an answer:<br/>their pages + 2 more, the model may ask for 2 more at a time (max 6) or earlier pages (max 2)"]
     F2 --> G{"plain choices?"}
     G -->|"yes"| H["build directly"]
     G -->|"no"| I["converter call with worked examples<br/>(retry with all examples and repairs)"]
@@ -573,7 +573,7 @@ gantt
     Window 3 pages 11-17 :10, 7
 ```
 
-A question that runs over two pages is whole in at least one window, which is what the overlap is for. The stitcher keys questions by number and keeps the best copy (complete first, then the longest), so any overlap depth works. The answer is often printed on a later page than the question: the stitcher fills a best copy's missing answer, community answer and explanation from the other copies, and joins a number-less item that only carries an answer to the last numbered question that has none. What is still unanswered (`pdf_answers`, `pdf_job.find_missing_answers`) gets one lookup call per question over its own pages plus `answer_lookahead_step` (2) pages after them; if the model reports `needs_more_pages` the lookup is repeated with 2 more pages, up to `answer_lookahead_pages` (6) after the question and `answer_lookup_max_pages` (8) in all. The result is stored per question (`answers/`), fills only empty fields, adds the page the answer was read from to the candidate's source pages, and a question with no answer after all gets the issue "No answer was found in the PDF."; a failed lookup is only a job warning.
+A question that runs over two pages is whole in at least one window, which is what the overlap is for. The stitcher keys questions by number and keeps the best copy (complete first, then the longest), so any overlap depth works. The answer is often printed on a later page than the question: the stitcher fills a best copy's missing answer, community answer and explanation from the other copies, and joins a number-less item that only carries an answer to the last numbered question that has none. What is still unanswered (`pdf_answers`, `pdf_job.find_missing_answers`) gets one lookup call per question over its own pages plus `answer_lookahead_step` (2) pages after them; if the model reports `needs_more_pages` the lookup is repeated with 2 more pages, up to `answer_lookahead_pages` (6) after the question, and with `needs_earlier_pages` with 2 pages before it, up to `answer_lookbehind_pages` (2), and `answer_lookup_max_pages` (8) in all. Each call is about one question and the prompt says to ignore the others on the pages. The result is stored per question (`answers/`), fills only empty fields, adds the page the answer was read from to the candidate's source pages, and a question with no answer after all gets the issue "No answer was found in the PDF."; a failed lookup is only a job warning.
 
 #### What the model is asked, and what it may not do
 

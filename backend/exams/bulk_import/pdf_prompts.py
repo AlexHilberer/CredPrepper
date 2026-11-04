@@ -37,6 +37,7 @@ WINDOW_SCHEMA = strict({"items": array_of(WINDOW_ITEM)})
 ANSWER_SCHEMA = strict({
     "found": {"type": "boolean"},
     "needs_more_pages": {"type": "boolean"},
+    "needs_earlier_pages": {"type": "boolean"},
     "answer_site": STR,
     "answer_community": STR,
     "community_share": {"type": ["number", "null"]},
