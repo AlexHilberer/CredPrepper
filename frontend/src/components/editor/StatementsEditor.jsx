@@ -1,6 +1,7 @@
 import { removeAt, replaceAt } from '../../listOps.js';
 import Segmented from '../Segmented.jsx';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+import OptionExamples from './OptionExamples.jsx';
 
 export default function StatementsEditor({ draft, update, errors }) {
   const { statements, statementColumns } = draft;
@@ -8,6 +9,7 @@ export default function StatementsEditor({ draft, update, errors }) {
   return (
     <div className="editor-group" role="group" aria-label="Statements">
       <p className="hint">Each statement is answered with {statementColumns.join(' or ')}.</p>
+      <OptionExamples type="statements" ids={['yes_no']} draft={draft} update={update} />
       {statements.map((statement, index) => (
         <div key={index}>
           <div className="editor-row">

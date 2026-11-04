@@ -1,7 +1,7 @@
-import { applyPythonExample, PYTHON_DROPDOWN_EXAMPLE } from '../../questionExamples.js';
 import { newBlank } from '../../draftConvert.js';
 import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../listOps.js';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+import OptionExamples from './OptionExamples.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
 
 function shiftAnswer(answerIndex, removedIndex) {
@@ -28,13 +28,7 @@ export default function DropdownEditor({ draft, update, errors }) {
   return (
     <div className="editor-group" role="group" aria-label="Dropdowns">
       <LayoutPicker value={layout} onChange={changeLayout} />
-      <details className="editor-example">
-        <summary>Example: dropdowns inside code</summary>
-        <p className="hint">Choose <strong>Inside code</strong>, paste the code and put a placeholder where an answer goes. Each placeholder becomes a dropdown in the code block, like this:</p>
-        <pre className="example-code"><code>{PYTHON_DROPDOWN_EXAMPLE.template.replace(/\{\{(\w+)\}\}/g, '[ ▾ $1 ]')}</code></pre>
-        <p className="hint">{PYTHON_DROPDOWN_EXAMPLE.blanks.map(blank => `${blank.id}: ${blank.options.join(' / ')} (correct: ${blank.options[blank.answerIndex]})`).join(' · ')}</p>
-        <button type="button" className="button button-text" onClick={() => update(applyPythonExample(draft))}>Use this example</button>
-      </details>
+      <OptionExamples type="dropdown" ids={['rows', 'code', 'prose']} draft={draft} update={update} />
       {layout !== 'rows' && (
         <TemplateField layout={layout} value={template} onChange={value => setDropdown({ template: value })} onInsert={addBlank} insertLabel="dropdown" error={errors['payload.template']} />
       )}

@@ -11,6 +11,7 @@ import EditorFooter from '../components/editor/EditorFooter.jsx';
 import EditorRail from '../components/editor/EditorRail.jsx';
 import { Field } from '../components/editor/FormBits.jsx';
 import MarkdownField from '../components/editor/MarkdownField.jsx';
+import OptionExamples from '../components/editor/OptionExamples.jsx';
 import PanelPicker from '../components/editor/PanelPicker.jsx';
 import SectionCard from '../components/editor/SectionCard.jsx';
 import StatementsEditor from '../components/editor/StatementsEditor.jsx';
@@ -84,6 +85,7 @@ export default function QuestionEditor() {
               </SectionCard>
               <SectionCard number={2} title="Answers" problemCount={countIn(2)} isDone={isValidIn(2)}>
                 {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
+                {draft.type === 'answer_reveal' && <OptionExamples type="answer_reveal" ids={['text']} draft={draft} update={update} />}
                 {draft.type === 'answer_reveal' && (
                   <MarkdownField id="editor-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired hasPreview={false}
                     hint="Describe the answer, or paste a screenshot with the correct selections marked." />
