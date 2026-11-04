@@ -129,3 +129,22 @@ export function pagesLabel(pages = []) {
   const text = runs.map(([first, last]) => (first === last ? String(first) : `${first}–${last}`)).join(', ');
   return `${sorted.length === 1 ? 'p.' : 'pp.'} ${text}`;
 }
+
+/** The job's counts after an undecided candidate moves to another category (an area change can make it clean); decided candidates are not counted by category. */
+export function applyCategory(counts, item, category) {
+  if (item.decision !== 'pending' || item.category === category) return counts;
+  const next = { ...counts };
+  next[item.category] = Math.max(0, (next[item.category] ?? 0) - 1);
+  next[category] = (next[category] ?? 0) + 1;
+  return next;
+}
+
+/** A candidate as the screen shows it: the server's copy with the changes made here and not yet reloaded (decision, area and what the area change did to its category and problems). */
+export function shownItem(item, decision, areaChange) {
+  if (!decision && !areaChange) return item;
+  return {
+    ...item,
+    ...(decision ? { decision } : {}),
+    ...(areaChange ? { draft: { ...item.draft, area_id: areaChange.areaId }, ...(areaChange.category ? { category: areaChange.category, errors: areaChange.errors } : {}) } : {}),
+  };
+}

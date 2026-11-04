@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText } from './importStatus.js';
+import { applyCategory, applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -134,5 +134,35 @@ describe('pagesLabel', () => {
     expect(pagesLabel([4, 7, 8, 4])).toBe('pp. 4, 7–8');
     expect(pagesLabel([])).toBe('');
     expect(pagesLabel()).toBe('');
+  });
+});
+
+describe('applyCategory', () => {
+  const counts = { attention: 2, clean: 1 };
+
+  it('moves an undecided candidate between categories', () => {
+    expect(applyCategory(counts, { decision: 'pending', category: 'attention' }, 'clean')).toEqual({ attention: 1, clean: 2 });
+  });
+
+  it('leaves the counts alone for a decided candidate or an unchanged category', () => {
+    expect(applyCategory(counts, { decision: 'accepted', category: 'attention' }, 'clean')).toBe(counts);
+    expect(applyCategory(counts, { decision: 'pending', category: 'clean' }, 'clean')).toBe(counts);
+  });
+});
+
+describe('shownItem', () => {
+  const server = { index: 3, decision: 'pending', category: 'attention', errors: { area: 'Set the area.' }, draft: { area_id: 0, stem: 'Q' } };
+
+  it('is the server copy until something changed here', () => {
+    expect(shownItem(server)).toBe(server);
+  });
+
+  it('shows a decision made here', () => {
+    expect(shownItem(server, 'accepted')).toMatchObject({ decision: 'accepted', category: 'attention' });
+  });
+
+  it('shows the new area at once and the category and problems once the server answered', () => {
+    expect(shownItem(server, undefined, { areaId: 2 })).toMatchObject({ draft: { area_id: 2, stem: 'Q' }, category: 'attention', errors: { area: 'Set the area.' } });
+    expect(shownItem(server, undefined, { areaId: 2, category: 'clean', errors: {} })).toMatchObject({ draft: { area_id: 2 }, category: 'clean', errors: {} });
   });
 });

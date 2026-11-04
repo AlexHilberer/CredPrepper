@@ -6,7 +6,8 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
-import { applyDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES } from '../../importStatus.js';
+import { applyCategory, applyDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
+import { optimistically } from '../../optimistic.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
 import Pagination from '../Pagination.jsx';
@@ -35,10 +36,11 @@ export default function ImportReview({ job, reloadJob }) {
   const [isCommitRequested, setIsCommitRequested] = useState(false);
   const [jobCounts, setJobCounts] = useState(job.counts);
   const [decisions, setDecisions] = useState({});
+  const [areaChanges, setAreaChanges] = useState({});
   const [unsaved, setUnsaved] = useState(0);
   const wasBulk = useRef(false);
   useEffect(() => setJobCounts(job.counts), [job.counts]);
-  useEffect(() => setDecisions({}), [items.data]);
+  useEffect(() => { setDecisions({}); setAreaChanges({}); }, [items.data]);
   useEffect(() => {
     if (wasBulk.current && !job.stage) items.reload();
     wasBulk.current = Boolean(job.stage);
@@ -77,7 +79,16 @@ export default function ImportReview({ job, reloadJob }) {
       setUnsaved(count => count - 1);
     }
   });
-  const changeArea = useAction({ label: 'Changing the area' }, async (item, areaId) => { await api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }); changed(); });
+  const changeArea = useAction({ label: 'Changing the area' }, async (item, areaId) => {
+    const forget = () => setAreaChanges(previous => { const { [item.index]: _, ...rest } = previous; return rest; });
+    const answer = await optimistically({
+      apply: () => setAreaChanges(previous => ({ ...previous, [item.index]: { areaId } })),
+      revert: forget,
+      save: () => api.editImportItem(job.id, item.index, { ...item.draft, area_id: areaId }),
+    });
+    setAreaChanges(previous => ({ ...previous, [item.index]: { areaId, category: answer.category, errors: answer.errors } }));
+    setJobCounts(previous => applyCategory(previous, item, answer.category));
+  });
   const bulk = useAction({ label: 'Updating the questions' }, async action => { await api.bulkImport(job.id, action); reloadJob(); });
   const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: jobCounts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
@@ -124,7 +135,7 @@ export default function ImportReview({ job, reloadJob }) {
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(shown => ({ ...shown, decision: decisions[shown.index] ?? shown.decision })).map(item => <CandidateCard key={item.index} jobId={job.id} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone || changeArea.isBusy} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
+          {items.data?.results.map(server => shownItem(server, decisions[server.index], areaChanges[server.index])).map(item => <CandidateCard key={item.index} jobId={job.id} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>
