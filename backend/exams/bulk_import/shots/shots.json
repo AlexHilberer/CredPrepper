@@ -802,7 +802,8 @@
     "answer": "The Cloud Shell icon: the button with the `>_` symbol in the top toolbar of the portal, to the right of the search box."
    },
    "keep_images": [
-    1
+    1,
+    2
    ],
    "notes": [
     "The answer is a position among unlabeled icons in a screenshot, so it cannot become choices; the screenshot stays with the question and the answer is written out."
