@@ -134,8 +134,11 @@ button.error-summary-item:hover { background: var(--color-danger-soft); }
 
 .notice { margin: 0 0 20px; padding: 10px 14px; border-left: 3px solid var(--color-success); background: var(--color-success-soft); color: var(--color-success); font: 0.82rem var(--font-mono); }
 
-.editor-example { border: 1px dashed var(--color-border); border-radius: var(--radius-sm); padding: 8px 12px; }
-.editor-example summary { cursor: pointer; font-weight: 600; }
+.editor-example { display: flex; flex-direction: column; gap: 14px; border: 1px dashed var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); padding: 6px 20px; }
+.editor-example[open] { padding-bottom: 18px; }
+.editor-example summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.editor-example > .hint, .editor-example > p { margin: 0; }
+.editor-example > .button { align-self: flex-start; }
 .example-code { margin: 8px 0; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-2); font: 0.82rem/1.6 var(--font-code); }
 
 .compare-picker { display: flex; flex-wrap: wrap; gap: 8px; }

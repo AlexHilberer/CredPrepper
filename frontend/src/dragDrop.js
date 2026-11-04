@@ -33,6 +33,9 @@ export function tapAction(response, selection, tap, isReusable) {
 
 const STEP_LABEL = /^(step\s*)?\d+[:.]?$/i;
 
+/** Whether every target is named like a position ("Step 1", "2"): the editor's cue for an ordering question, before items and answers are set. */
+export const hasStepLabels = slots => slots.length > 0 && slots.every(slot => STEP_LABEL.test((slot.label ?? '').trim()));
+
 /** A drag and drop whose targets are positions ("Step 1", "2", ...): each item used at most once, no template. */
 export function isOrdering(payload) {
   const { slots = [], template = '', reuse = false } = payload ?? {};

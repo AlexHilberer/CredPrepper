@@ -14,7 +14,7 @@ export default function EditorFooter({ problems, isNarrow, similar, isSubmitting
           <>
             <button type="button" className="footer-chip" onClick={() => onOpenRail('preview')}>Preview</button>
             <button type="button" className={`footer-chip ${level === 'strong' ? 'is-alert' : ''}`} onClick={() => onOpenRail('similar')}>
-              Compare{count === null ? '' : ` (${count})`}{level === 'strong' ? ' · duplicate?' : ''}
+              Compare{count === null ? '' : ` (${count})`}
             </button>
           </>
         )}

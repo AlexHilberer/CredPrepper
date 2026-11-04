@@ -10,7 +10,7 @@ export default function EditorRail({ similar, question, examCode, tab, onTab }) 
     { id: 'preview', label: 'Preview' },
     {
       id: 'similar',
-      label: <>Compare{count !== null && <span className={`chip ${level === 'strong' ? 'chip-danger is-alert' : count > 0 ? 'chip-warning' : ''}`}>{level === 'strong' ? `${count} · very likely a duplicate` : count}</span>}</>,
+      label: <>Compare{count !== null && <span className={`chip ${level === 'strong' ? 'chip-danger is-alert' : count > 0 ? 'chip-warning' : ''}`}>{count}</span>}</>,
     },
   ];
   return (

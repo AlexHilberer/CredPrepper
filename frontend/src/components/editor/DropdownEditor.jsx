@@ -1,6 +1,7 @@
 import { newBlank } from '../../draftConvert.js';
 import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../listOps.js';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+import { activeExampleIds } from '../../optionExamples.js';
 import OptionExamples from './OptionExamples.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
 
@@ -28,7 +29,7 @@ export default function DropdownEditor({ draft, update, errors }) {
   return (
     <div className="editor-group" role="group" aria-label="Dropdowns">
       <LayoutPicker value={layout} onChange={changeLayout} />
-      <OptionExamples type="dropdown" ids={['rows', 'code', 'prose']} draft={draft} update={update} />
+      <OptionExamples type="dropdown" ids={activeExampleIds('dropdown', draft)} draft={draft} update={update} />
       {layout !== 'rows' && (
         <TemplateField layout={layout} value={template} onChange={value => setDropdown({ template: value })} onInsert={addBlank} insertLabel="dropdown" error={errors['payload.template']} />
       )}

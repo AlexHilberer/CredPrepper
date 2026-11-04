@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDraft } from './draftConvert.js';
 import { validateDraft } from './draftValidate.js';
-import { exampleCard, exampleDraft, exampleFields, OPTION_EXAMPLES } from './optionExamples.js';
+import { activeExampleIds, exampleCard, exampleDraft, exampleFields, OPTION_EXAMPLES } from './optionExamples.js';
 import { TYPE_LABELS } from './questionTypes.js';
 
 const everyExample = Object.entries(OPTION_EXAMPLES).flatMap(([type, examples]) => examples.map(example => [type, example]));
@@ -50,5 +50,33 @@ describe('exampleFields', () => {
     const fields = exampleFields(emptyDraft(), 'dropdown', example);
     fields.dropdown.blanks[0].options.push('x');
     expect(example.slice.blanks[0].options).toHaveLength(3);
+  });
+});
+
+describe('activeExampleIds', () => {
+  const draft = (changes = {}) => ({ ...emptyDraft(), ...changes });
+  const withDragDrop = changes => draft({ dragDrop: { ...emptyDraft().dragDrop, ...changes } });
+
+  it('follows the ticked choices', () => {
+    const ticked = count => draft({ choices: [0, 1, 2, 3].map(index => ({ text: '', isCorrect: index < count })) });
+    expect([0, 1, 2].map(count => activeExampleIds('multiple_choice', ticked(count)))).toEqual([['single'], ['single'], ['several']]);
+  });
+
+  it('shows the example of the layout that is chosen, for dropdowns', () => {
+    for (const layout of ['rows', 'code', 'prose']) expect(activeExampleIds('dropdown', draft({ dropdown: { ...emptyDraft().dropdown, layout } }))).toEqual([layout]);
+  });
+
+  it('shows the layout example, and reuse and ordering only when they are in use', () => {
+    expect(activeExampleIds('drag_drop', withDragDrop({ layout: 'code' }))).toEqual(['code']);
+    expect(activeExampleIds('drag_drop', withDragDrop({ reuse: true }))).toEqual(['rows', 'reuse']);
+    const steps = [{ id: 'a', label: 'Step 1', answerIndex: null }, { id: 'b', label: 'Step 2', answerIndex: null }];
+    expect(activeExampleIds('drag_drop', withDragDrop({ slots: steps }))).toEqual(['rows', 'ordering']);
+    expect(activeExampleIds('drag_drop', withDragDrop({ slots: steps, reuse: true }))).toEqual(['rows', 'reuse']);
+    expect(activeExampleIds('drag_drop', withDragDrop({ layout: 'prose', slots: steps }))).toEqual(['prose']);
+  });
+
+  it('keeps the single example of statements and Custom questions', () => {
+    expect(activeExampleIds('statements', draft())).toEqual(['yes_no']);
+    expect(activeExampleIds('answer_reveal', draft())).toEqual(['text']);
   });
 });

@@ -2,6 +2,7 @@ import { newSlot } from '../../draftConvert.js';
 import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../listOps.js';
 import Switch from '../Switch.jsx';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+import { activeExampleIds } from '../../optionExamples.js';
 import OptionExamples from './OptionExamples.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
 
@@ -12,6 +13,7 @@ function shiftAnswer(answerIndex, removedIndex) {
 
 export default function DragDropEditor({ draft, update, errors }) {
   const { dragDrop } = draft;
+  const active = activeExampleIds('drag_drop', draft);
   const { items, slots, layout, template, reuse } = dragDrop;
   const setDragDrop = patch => update({ dragDrop: { ...dragDrop, ...patch } });
   const setSlot = (index, patch) => setDragDrop({ slots: replaceAt(slots, index, { ...slots[index], ...patch }) });
@@ -34,7 +36,7 @@ export default function DragDropEditor({ draft, update, errors }) {
     <div className="editor-group" role="group" aria-label="Drag and drop">
       <p className="hint">Items are what the user drags; targets are where they drop them.</p>
       <LayoutPicker value={layout} onChange={changeLayout} />
-      <OptionExamples type="drag_drop" ids={['rows', 'code', 'prose']} draft={draft} update={update} />
+      <OptionExamples type="drag_drop" ids={active.filter(id => ['rows', 'code', 'prose'].includes(id))} draft={draft} update={update} />
       <div className="editor-subsection">
         <span className="editor-label">Items <span className="required">*</span></span>
         {items.map((item, index) => (
@@ -47,7 +49,7 @@ export default function DragDropEditor({ draft, update, errors }) {
         <FieldError message={errors['payload.items']} />
       </div>
       <Switch checked={reuse} onChange={isReusable => setDragDrop({ reuse: isReusable })}>Items can be used more than once</Switch>
-      <OptionExamples type="drag_drop" ids={['reuse']} draft={draft} update={update} />
+      <OptionExamples type="drag_drop" ids={active.filter(id => id === 'reuse')} draft={draft} update={update} />
       {layout !== 'rows' && (
         <TemplateField layout={layout} value={template} onChange={value => setDragDrop({ template: value })} onInsert={addSlot} insertLabel="target" error={errors['payload.template']} />
       )}
@@ -73,8 +75,9 @@ export default function DragDropEditor({ draft, update, errors }) {
         );
       })}
       {layout === 'rows' && <AddButton onClick={() => addSlot()}>Target</AddButton>}
+      <p className="hint">Name the targets "Step 1", "Step 2" … to make an ordering question.</p>
       <FieldError message={errors['payload.slots']} />
-      <OptionExamples type="drag_drop" ids={['ordering']} draft={draft} update={update} />
+      <OptionExamples type="drag_drop" ids={active.filter(id => id === 'ordering')} draft={draft} update={update} />
     </div>
   );
 }

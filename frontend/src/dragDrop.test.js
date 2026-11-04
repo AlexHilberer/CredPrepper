@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrdering, moveItem, tapAction } from './dragDrop.js';
+import { hasStepLabels, isOrdering, moveItem, tapAction } from './dragDrop.js';
 
 describe('moveItem', () => {
   it('places an item from the pool into an empty slot', () => {
@@ -85,5 +85,14 @@ describe('isOrdering', () => {
     expect(isOrdering({ slots: [{ label: 'Step 1', answer: 'a' }, { label: 'Step 2', answer: 'a' }] })).toBe(false);
     expect(isOrdering({ slots: [] })).toBe(false);
     expect(isOrdering(undefined)).toBe(false);
+  });
+});
+
+describe('hasStepLabels', () => {
+  it('is true only when every target is named like a position', () => {
+    expect(hasStepLabels([{ label: 'Step 1' }, { label: '2' }, { label: ' step 3: ' }])).toBe(true);
+    expect(hasStepLabels([{ label: 'Step 1' }, { label: 'Virtual Machines' }])).toBe(false);
+    expect(hasStepLabels([])).toBe(false);
+    expect(hasStepLabels([{ id: 'x' }])).toBe(false);
   });
 });

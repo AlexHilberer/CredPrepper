@@ -1,4 +1,5 @@
 import { draftToQuestion, emptyDraft } from './draftConvert.js';
+import { hasStepLabels } from './dragDrop.js';
 
 /** Which part of the draft each type's examples fill in. */
 const SLICES = { multiple_choice: 'choices', dropdown: 'dropdown', drag_drop: 'dragDrop', statements: 'statements', answer_reveal: 'answerText' };
@@ -92,3 +93,14 @@ export function exampleFields(draft, type, example) {
 }
 
 export const exampleDraft = (type, example) => draftOf(type, example);
+
+/** The ids of the examples that belong to what the draft currently has chosen: the ticked choices, a layout, "used more than once", targets named like steps. */
+export function activeExampleIds(type, draft) {
+  if (type === 'multiple_choice') return [draft.choices.filter(choice => choice.isCorrect).length > 1 ? 'several' : 'single'];
+  if (type === 'dropdown') return [draft.dropdown.layout];
+  if (type === 'drag_drop') {
+    const { layout, reuse, slots } = draft.dragDrop;
+    return [layout, ...(reuse ? ['reuse'] : []), ...(layout === 'rows' && !reuse && hasStepLabels(slots) ? ['ordering'] : [])];
+  }
+  return OPTION_EXAMPLES[type].map(example => example.id);
+}

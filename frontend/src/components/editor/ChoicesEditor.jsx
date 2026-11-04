@@ -1,6 +1,7 @@
 import { LETTERS } from '../../draftConvert.js';
 import { removeAt, replaceAt } from '../../listOps.js';
 import { AddButton, FieldError, RemoveButton } from './FormBits.jsx';
+import { activeExampleIds } from '../../optionExamples.js';
 import OptionExamples from './OptionExamples.jsx';
 
 export default function ChoicesEditor({ draft, update, errors }) {
@@ -9,7 +10,7 @@ export default function ChoicesEditor({ draft, update, errors }) {
   return (
     <div className="editor-group" role="group" aria-label="Choices">
       <p className="hint">Tick every correct choice. Ticking more than one makes it a "choose N" question.</p>
-      <OptionExamples type="multiple_choice" ids={['single', 'several']} draft={draft} update={update} />
+      <OptionExamples type="multiple_choice" ids={activeExampleIds('multiple_choice', draft)} draft={draft} update={update} />
       {choices.map((choice, index) => (
         <div key={index}>
           <div className="editor-row">
