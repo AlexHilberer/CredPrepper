@@ -35,6 +35,28 @@ class StitchTests(SimpleTestCase):
         self.assertEqual((len(joined["options"]), joined["answer_site"], joined["completeness"], loose), (4, "AC", "complete", []))
         self.assertIn("more text", joined["stem"])
 
+    def test_an_answer_seen_only_in_another_copy_fills_the_best_copy(self):
+        whole = item(number=9, stem="Which service stores blobs?", options=[option("A"), option("B")], pages=[7])
+        later = item(number=9, stem="Which", completeness="starts_before", options=[option("A")], answer_site="B", explanation="Blobs live in storage.", community_share=0.9, pages=[8])
+        questions, _, _ = stitch([[whole], [later]])
+        self.assertEqual((len(questions[0]["options"]), questions[0]["answer_site"], questions[0]["explanation"], questions[0]["community_share"], questions[0]["pages"]), (2, "B", "Blobs live in storage.", 0.9, [7, 8]))
+
+    def test_an_answer_only_fragment_joins_a_complete_question_without_an_answer(self):
+        first = [item(number=3, stem="Which service stores blobs?", options=[option("A"), option("B")], pages=[7])]
+        second = [item(stem="Correct Answer: B", answer_site="B", answer_community="B", community_share=0.8, pages=[8])]
+        questions, _, loose = stitch([first, second])
+        self.assertEqual((questions[0]["answer_site"], questions[0]["stem"], questions[0]["pages"], loose), ("B", "Which service stores blobs?", [7, 8], []))
+
+    def test_an_answer_only_fragment_does_not_replace_an_answer_already_read_and_stays_visible(self):
+        first = [item(number=3, stem="Which service stores blobs?", options=[option("A"), option("B")], answer_site="A")]
+        second = [item(stem="Correct Answer: B", answer_site="B")]
+        questions, _, loose = stitch([first, second])
+        self.assertEqual((questions[0]["answer_site"], len(loose)), ("A", 1))
+
+    def test_an_answer_only_fragment_with_no_question_before_it_is_not_attached(self):
+        questions, _, loose = stitch([[item(stem="Correct Answer: B", answer_site="B")]])
+        self.assertEqual((questions, len(loose)), ([], 1))
+
     def test_a_question_keeps_every_page_all_its_copies_were_seen_on(self):
         first = [item(number=7, stem="Which two?", completeness="cut_after", options=[option("A")], pages=[4])]
         second = [item(number=7, stem="Which two?", options=[option("A"), option("B")], pages=[4, 5])]

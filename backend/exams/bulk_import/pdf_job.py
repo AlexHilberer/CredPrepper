@@ -13,7 +13,7 @@ from ..foundry import EmbeddingUnavailable, is_enabled
 from ..question_schema import to_internal
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
-from . import llm, pdf_areas, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
+from . import llm, pdf_answers, pdf_areas, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
 from .processing import download, fail, stage_candidates
 
 logger = logging.getLogger(__name__)
@@ -171,6 +171,23 @@ def read_windows(job, windows):
     return items, warnings
 
 
+def find_missing_answers(job, stitched, page_count):
+    """Looks up the answer of every choice question that has none (it may be printed on a later page); returns warnings for lookups that failed."""
+    missing = [question for question in stitched if pdf_answers.needs_answer(question) and pdf_answers.page_range(question, page_count, 0)]
+    if not missing:
+        return []
+    results = run_parallel(job.id, "Looking for missing answers", lambda question: pdf_answers.look_up(job.id, question, page_count), missing)
+    warnings, usage = [], llm.Usage()
+    for question, result in zip(missing, results):
+        if isinstance(result, Exception):
+            warnings.append(f"The answer of question {question['number']} could not be looked up: {result}")
+            continue
+        pdf_answers.apply_answer(question, result[0], page_count)
+        usage.add(result[1])
+    count_tokens(job.id, usage)
+    return warnings
+
+
 def build_questions(job, stitched):
     results = run_parallel(job.id, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched)
     raws, usage = [], llm.Usage()
@@ -199,6 +216,7 @@ def process_pdf(job):
         stitched, panels, loose = pdf_stitch.stitch(items)
         if not stitched:
             return fail(job.id, "No questions were found in the PDF." + (f" {warnings[0]}" if warnings else ""))
+        warnings += find_missing_answers(job, stitched, pages)
         questions = stitched + [numberless(item) for item in loose if pdf_stitch.looks_like_question(item)]
         leftovers = [item for item in loose if not pdf_stitch.looks_like_question(item)]
         raws = build_questions(job, questions) + [fragment(item) for item in leftovers]

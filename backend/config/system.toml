@@ -34,6 +34,9 @@ panel_min_words = 15        # ... (containment only counts for texts of at least
 [pdf]  # reading a PDF dump
 window_pages = 7            # pages the model reads at once
 window_overlap = 2          # pages a window repeats from the previous one
+answer_lookahead_pages = 6  # most pages after a question that are searched for its answer when the windows did not show one
+answer_lookahead_step = 2   # pages a lookup first looks ahead, and how many more it gets each time the model asks for more
+answer_lookup_max_pages = 8 # pages one answer lookup reads at most
 max_pages = 1200
 render_width = 1400         # pixels wide of a rendered page
 tool_timeout_seconds = 300  # per poppler call

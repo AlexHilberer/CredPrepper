@@ -34,6 +34,16 @@ WINDOW_ITEM = strict({
 })
 WINDOW_SCHEMA = strict({"items": array_of(WINDOW_ITEM)})
 
+ANSWER_SCHEMA = strict({
+    "found": {"type": "boolean"},
+    "needs_more_pages": {"type": "boolean"},
+    "answer_site": STR,
+    "answer_community": STR,
+    "community_share": {"type": ["number", "null"]},
+    "explanation": STR,
+    "pages": array_of({"type": "integer"}),
+})
+
 LAYOUT = {"type": "string", "enum": ["rows", "code", "prose"]}
 
 
@@ -62,3 +72,4 @@ CONVERT_SCHEMA = strict({
 EXTRACT_SYSTEM = prompt("extract_system")
 EXTRACT_SHOTS = "\n" + prompt("extract_examples")
 CONVERT_SYSTEM = prompt("convert_system")
+ANSWER_SYSTEM = prompt("answer_lookup_system")

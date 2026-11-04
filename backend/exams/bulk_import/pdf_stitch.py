@@ -65,6 +65,27 @@ def join_fragment(question, fragment):
     question["pages"] = sorted(pages_of(question) | pages_of(fragment))
 
 
+ANSWER_FIELDS = ("answer_site", "answer_community", "explanation")
+
+
+def has_answer(question):
+    return bool(question["answer_site"] or question["answer_community"])
+
+
+def is_answer_only(item):
+    """A number-less item that only carries an answer or explanation: the top of the next page after a question."""
+    return not item["options"] and not item["figures"] and not looks_like_question(item) and bool(item["answer_site"] or item["answer_community"] or item["explanation"])
+
+
+def fill_answers(target, source):
+    """Copies the answer fields `target` lacks from another copy or fragment of the same question."""
+    for field in ANSWER_FIELDS:
+        target[field] = target[field] or source[field]
+    if target["community_share"] is None:
+        target["community_share"] = source["community_share"]
+    target["pages"] = sorted(pages_of(target) | pages_of(source))
+
+
 def stitch(windows):
     """([questions in document order], [panels], [loose fragments that could not be joined]) from the item lists of consecutive windows."""
     panels, questions, loose = [], {}, []
@@ -89,6 +110,8 @@ def stitch(windows):
             if item["number"] is None:
                 if previous is not None and previous["completeness"] in CUT:
                     join_fragment(previous, item)
+                elif previous is not None and is_answer_only(item) and not has_answer(previous):
+                    fill_answers(previous, item)
                 elif not item["stem"].strip() and not item["options"] and not item["figures"]:
                     pass  # nothing in it
                 elif current is not None and is_continuation(item):
@@ -103,7 +126,11 @@ def stitch(windows):
                 order.append(key)
                 questions[key] = {**item, "panel": panel["title"] if panel else None}
             elif score(item) > score(questions[key]):
-                questions[key] = {**item, "panel": panel["title"] if panel else questions[key]["panel"]}
+                older = questions[key]
+                questions[key] = {**item, "panel": panel["title"] if panel else older["panel"]}
+                fill_answers(questions[key], older)
+            else:
+                fill_answers(questions[key], item)
             previous = questions[key]
     result = [questions[key] for key in order]
     for key in order:

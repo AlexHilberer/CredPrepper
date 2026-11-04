@@ -4,7 +4,7 @@ from unittest import mock
 from django.test import override_settings
 
 from exams.bulk_import import llm, processing
-from exams.bulk_import.pdf_prompts import CONVERT_SCHEMA, WINDOW_SCHEMA
+from exams.bulk_import.pdf_prompts import ANSWER_SCHEMA, CONVERT_SCHEMA, WINDOW_SCHEMA
 from exams.question_schema.strict import to_strict
 from exams.store import files, imports
 
@@ -44,6 +44,10 @@ class Model:
         self.items, self.converts, self.fail_for, self.window_calls, self.convert_calls = items, list(converts), fail_for, 0, 0
         self.systems = []
         self.area_calls = 0
+        self.answer_calls = []
+        self.answer = {"found": False, "needs_more_pages": False, "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "pages": []}
+        self.answer_queue = []
+        self.answer_error = None
 
     def __call__(self, system, parts, schema):
         if schema is WINDOW_SCHEMA:
@@ -51,6 +55,11 @@ class Model:
             if any(f"page {page} ---" in part.get("text", "") for part in parts for page in self.fail_for):
                 raise llm.LlmError("the model is down")
             return {"items": self.items}
+        if schema is ANSWER_SCHEMA:
+            self.answer_calls.append([part["text"] for part in parts if part.get("text", "").startswith("--- page")])
+            if self.answer_error:
+                raise llm.LlmError(self.answer_error)
+            return self.answer_queue.pop(0) if self.answer_queue else self.answer
         if "areas" in schema["properties"]:
             self.area_calls += 1
             names = schema["properties"]["areas"]["items"]["properties"]["area"]["enum"]
@@ -86,6 +95,63 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(job.counts["total"], 3)
         self.assertGreater(job.tokens_in, 0)
         self.assertEqual((model.window_calls, model.convert_calls), (1, 1))
+
+    def unanswered(self, number=1):
+        return [dict(entry, answer_site="", answer_community="", community_share=None, pages=[1]) if entry["number"] == number else entry for entry in WINDOW_ITEMS]
+
+    def test_a_question_without_an_answer_is_looked_up_on_the_pages_after_it(self):
+        model = Model(self.unanswered())
+        model.answer = {**model.answer, "found": True, "answer_site": "B", "explanation": "Pipelines copy data.", "pages": [3]}
+        job = self.run_job(model, pages=5)
+        self.assertEqual(len(model.answer_calls), 1)
+        self.assertEqual(model.answer_calls[0], [f"--- page {page} ---" for page in (1, 2, 3)])
+        first = self.items()[0]
+        self.assertEqual(first.data["payload"]["answers"], ["B"])
+        self.assertEqual(job.status, "review")
+        self.assertTrue(any("read from page 3" in note for note in first.issues))
+
+    def test_the_model_can_ask_for_more_pages_up_to_the_limit(self):
+        model = Model(self.unanswered())
+        more = {**model.answer, "needs_more_pages": True}
+        model.answer_queue = [more, more, {**model.answer, "found": True, "answer_site": "C", "pages": [6]}]
+        self.run_job(model, pages=9)
+        self.assertEqual([len(call) for call in model.answer_calls], [3, 5, 7])
+        self.assertEqual(self.items()[0].data["payload"]["answers"], ["C"])
+
+    def test_asking_for_more_pages_stops_at_the_limit_and_flags_the_question(self):
+        model = Model(self.unanswered())
+        model.answer = {**model.answer, "needs_more_pages": True}
+        self.run_job(model, pages=12)
+        self.assertEqual(len(model.answer_calls), 3)
+        self.assertTrue(any("No answer was found in the PDF." in note for note in self.items()[0].issues))
+
+    def test_no_lookup_when_the_answer_was_read(self):
+        model = Model()
+        self.run_job(model)
+        self.assertEqual(model.answer_calls, [])
+
+    def test_an_answer_that_is_not_found_is_flagged_and_the_import_goes_on(self):
+        model = Model(self.unanswered())
+        job = self.run_job(model, pages=4)
+        self.assertEqual(job.status, "review")
+        self.assertTrue(any("No answer was found in the PDF." in note for note in self.items()[0].issues))
+
+    def test_a_failing_lookup_is_a_warning_not_a_failed_import(self):
+        model = Model(self.unanswered())
+        model.answer_error = "the model is down"
+        job = self.run_job(model, pages=4)
+        self.assertEqual(job.status, "review")
+        self.assertTrue(any("answer of question 1 could not be looked up" in warning for warning in job.warnings))
+
+    def test_a_repeated_run_reuses_the_stored_lookup(self):
+        model = Model(self.unanswered())
+        model.answer = {**model.answer, "found": True, "answer_site": "B", "pages": [2]}
+        self.run_job(model, pages=4)
+        calls = len(model.answer_calls)
+        with mock.patch.object(llm, "FAKE_HANDLER", model):
+            imports.update_job("pdf1", lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", processing.WAITING)))
+            processing.process_document("pdf1")
+        self.assertEqual(len(model.answer_calls), calls)
 
     def test_the_model_sorts_pdf_questions_into_the_exams_own_areas(self):
         model = Model()
