@@ -13,7 +13,9 @@ import useAction from '../hooks/useAction.js';
 import useClampedPage from '../hooks/useClampedPage.js';
 import useFetch from '../hooks/useFetch.js';
 import useProblemActions from '../hooks/useProblemActions.js';
+import { optimistically, withId, withoutId } from '../optimistic.js';
 import { parsePage } from '../pagination.js';
+import { leavesOpenList } from '../problemNotices.js';
 import Icon from '../components/Icon.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 
@@ -45,15 +47,23 @@ export default function ExamMaintenance() {
   const current = KINDS.find(item => item.id === kind);
   const areasOf = slug => review.data.exams.find(item => item.slug === slug)?.areas ?? [];
 
-  const changed = (text, { updatesCounts = false } = {}) => {
+  // questions that were dealt with here leave the list at once; the list is read again when it runs empty or the page changes
+  const [hidden, setHidden] = useState(() => new Set());
+  useEffect(() => setHidden(new Set()), [review.data]);
+  useEffect(() => { if (review.data?.results.length > 0 && hidden.size >= review.data.results.length) review.reload(); }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hide = id => setHidden(previous => withId(previous, id));
+  const restore = id => { setHidden(previous => withoutId(previous, id)); review.reload(); };
+  const remaining = review.data ? review.data.count - hidden.size : 0;
+  const changed = text => {
     setNotice(text);
-    review.reload();
-    if (updatesCounts) refreshUser();
+    refreshUser();
   };
-  const problemActions = useProblemActions(text => changed(text));
+  const problemActions = useProblemActions(changed, (question, problemId) => (
+    state === 'open' && leavesOpenList(question, problemId) ? { apply: () => hide(question.id), revert: () => restore(question.id) } : null
+  ));
   const verify = useAction({ label: 'Verifying the question', success: 'Question verified.' }, async question => {
-    await api.verifyQuestion(question.id, question.version);
-    changed(`Question #${question.number} of ${question.exam_code} verified.`, { updatesCounts: true });
+    await optimistically({ apply: () => hide(question.id), revert: () => restore(question.id), save: () => api.verifyQuestion(question.id, question.version) });
+    changed(`Question #${question.number} of ${question.exam_code} verified.`);
   });
 
   const isExamEmpty = kind !== 'flags' && !isCases && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
@@ -72,7 +82,7 @@ export default function ExamMaintenance() {
   }
 
   useClampedPage({ page, pageCount, isLoaded: kind !== 'flags' && !isCases && Boolean(review.data), goTo: next => show({ page: next }, { replace: true }) });
-  const tabLabel = item => `${item.label}${review.data && item.id !== 'cases' ? ` (${review.data.kinds[item.id]})` : ''}`;
+  const tabLabel = item => `${item.label}${review.data && item.id !== 'cases' ? ` (${review.data.kinds[item.id] - (item.id === kind ? hidden.size : 0)})` : ''}`;
 
   return (
     <>
@@ -118,17 +128,17 @@ export default function ExamMaintenance() {
                   {review.data.exams.map(item => <option key={item.slug} value={item.slug}>{item.code} ({item.count})</option>)}
                 </select>
               </label>
-              {review.data.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={nextPage => show({ page: nextPage })} />}
+              {remaining > 0 && <Pagination page={page} pageCount={pageCount} onChange={nextPage => show({ page: nextPage })} />}
             </div>
-            {review.data.count === 0 && <p className="message">{current.empty}</p>}
+            {remaining === 0 && <p className="message">{current.empty}</p>}
             <div className={`question-list ${review.isLoading ? 'is-loading' : ''}`}>
-              {review.data.results.map(question => (
+              {review.data.results.filter(question => !hidden.has(question.id)).map(question => (
                 <div key={question.id} className="review-item">
                   <div className="review-bar">
                     <span className="review-labels">
                       <Link to={`/${question.provider_slug}/${question.exam_slug}`} className="exam-code">{question.exam_code}</Link>
                     </span>
-                    {kind === 'unverified' && <button type="button" className="button button-primary" disabled={verify.isBusy} onClick={() => verify.run(question)}><Icon name="verify" />Verify</button>}
+                    {kind === 'unverified' && <button type="button" className="button button-primary" onClick={() => verify.run(question)}><Icon name="verify" />Verify</button>}
                   </div>
                   {question.problems.length > 0 && <ProblemList question={question} areas={areasOf(question.exam_slug)} isBusy={problemActions.isBusy} onSetArea={problemActions.setArea} onAccept={problemActions.accept} />}
                   <QuestionCard
@@ -136,13 +146,15 @@ export default function ExamMaintenance() {
                     isRevealedByDefault
                     isExplanationOpen
                     editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
-                    onRetireChange={() => changed(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`, { updatesCounts: true })}
-                    onDeleted={() => changed(`Question #${question.number} of ${question.exam_code} deleted.`, { updatesCounts: true })}
+                    onRetireChange={() => { hide(question.id); changed(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`); }}
+                    onDeleting={() => hide(question.id)}
+                    onDeleteFailed={() => restore(question.id)}
+                    onDeleted={() => changed(`Question #${question.number} of ${question.exam_code} deleted.`)}
                   />
                 </div>
               ))}
             </div>
-            {review.data.count > 0 && (
+            {remaining > 0 && (
               <div className="list-summary list-summary-bottom">
                 <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
                 <Pagination page={page} pageCount={pageCount} onChange={nextPage => { show({ page: nextPage }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />

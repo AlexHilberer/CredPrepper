@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import usePopover from '../hooks/usePopover.js';
 
-/** A "?" button that explains its section: on hover and keyboard focus (CSS), on tap, closed with Escape or a click elsewhere. */
+/** A "?" button that explains its section: on hover (CSS), and on tap or Enter, closed with Escape or a click elsewhere. */
 export default function HelpTip({ label, children }) {
   const id = useId();
   const { isOpen, toggle, container } = usePopover();

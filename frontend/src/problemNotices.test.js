@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptNotice, areaNotice } from './problemNotices.js';
+import { acceptNotice, areaNotice, leavesOpenList } from './problemNotices.js';
 
 const question = { number: 7, exam_code: 'AZ-104', problems: [{ id: 'no_area', label: 'No area' }] };
 
@@ -12,5 +12,15 @@ describe('problem notices', () => {
 
   it('does not throw for a problem that is already gone', () => {
     expect(acceptNotice(question, 'reveal_only', true)).toBe('Accepted: problem on question #7 of AZ-104.');
+  });
+});
+
+describe('leavesOpenList', () => {
+  const both = { problems: [{ id: 'no_area', accepted: false }, { id: 'reveal_only', accepted: false }] };
+
+  it('is true only when the resolved problem was the last open one', () => {
+    expect(leavesOpenList(both, 'no_area')).toBe(false);
+    expect(leavesOpenList({ problems: [{ id: 'no_area', accepted: false }] }, 'no_area')).toBe(true);
+    expect(leavesOpenList({ problems: [{ id: 'no_area', accepted: false }, { id: 'reveal_only', accepted: true }] }, 'no_area')).toBe(true);
   });
 });

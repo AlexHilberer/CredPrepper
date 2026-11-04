@@ -14,6 +14,7 @@ import { filterGroups, knownSelection } from '../filterGroups.js';
 import useClampedPage from '../hooks/useClampedPage.js';
 import useFetch from '../hooks/useFetch.js';
 import useRunnerParams from '../hooks/useRunnerParams.js';
+import { withId, withoutId } from '../optimistic.js';
 import { PAGE_SIZES } from '../pagination.js';
 import { shuffleQuestion } from '../shuffleOptions.js';
 
@@ -21,6 +22,7 @@ export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
   const { page, pageSize, filters: urlFilters, isVerifiedOnly, retired, random, goTo, preferences } = useRunnerParams();
   const savedAnswers = useRef({});
+  const [hidden, setHidden] = useState(() => new Set());
   const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -36,7 +38,8 @@ export default function ExamRunner() {
   const answers = useFetch(() => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})), [examSlug, isRestoring]);
   if (answers.data) savedAnswers.current = { ...answers.data, ...savedAnswers.current };
   const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
-  const total = questions.data?.count ?? 0;
+  useEffect(() => setHidden(new Set()), [questions.data]);
+  const total = Math.max(0, (questions.data?.count ?? 0) - hidden.size);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
   const lastShown = Math.min(page * pageSize, total);
@@ -112,7 +115,7 @@ export default function ExamRunner() {
       <Status fetch={answers} />
       {questions.data && (answers.data || answers.error) && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
-          {questions.data.results.map(source => {
+          {questions.data.results.filter(source => !hidden.has(source.id)).map(source => {
             const question = random ? shuffleQuestion(source, random) : source;
             return (
             <QuestionCard
@@ -121,6 +124,8 @@ export default function ExamRunner() {
               initialResponse={random ? undefined : savedAnswers.current[question.number]}
               isRevealedByDefault={isRevealedByDefault}
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
+              onDeleting={() => setHidden(previous => withId(previous, question.id))}
+              onDeleteFailed={() => setHidden(previous => withoutId(previous, question.id))}
               onDeleted={() => { exam.reload(); questions.reload(); }}
               onChecked={preferences.track_progress ? saveProgress : undefined}
               myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}

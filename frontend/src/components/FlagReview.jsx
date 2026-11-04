@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { formatDateTime } from '../format.js';
 import { flagKindLabel, MAX_TEXT, validateResolution } from '../flags.js';
+import { optimistically, withId, withoutId } from '../optimistic.js';
 import useFetch from '../hooks/useFetch.js';
 import useAction from '../hooks/useAction.js';
 import QuestionCard from './QuestionCard.jsx';
@@ -11,12 +12,12 @@ import Status from './Status.jsx';
 import Switch from './Switch.jsx';
 import { FieldError } from './editor/FormBits.jsx';
 
-function ResolveForm({ group, onResolved }) {
+function ResolveForm({ group, onHide, onRestore, onResolved }) {
   const [note, setNote] = useState('');
   const [retire, setRetire] = useState(group.kind === 'retired');
   const [errors, setErrors] = useState({});
   const { run, isBusy, error } = useAction({ label: 'Saving the decision', success: 'Decision saved.' }, async decision => {
-    await api.resolveFlag(group.exam_slug, group.flag_id, { decision, note: note.trim(), retire: decision === 'accept' && retire });
+    await optimistically({ apply: onHide, revert: onRestore, save: () => api.resolveFlag(group.exam_slug, group.flag_id, { decision, note: note.trim(), retire: decision === 'accept' && retire }) });
     onResolved(decision, decision === 'accept' && retire);
   });
 
@@ -48,6 +49,11 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(null);
   const flags = useFetch(() => api.reviewFlags({ exam }), [exam]);
+  // an answered flag leaves the list at once (kept mounted, so a note typed for a failed save is not lost); the list is read again when it runs empty
+  const [hidden, setHidden] = useState(() => new Set());
+  useEffect(() => setHidden(new Set()), [flags.data]);
+  useEffect(() => { if (flags.data?.results.length > 0 && hidden.size >= flags.data.results.length) flags.reload(); }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keyOf = group => `${group.question.id}-${group.kind}`;
 
   function resolved(group, decision, isRetired) {
     const where = `question ${group.question.number} of ${group.exam_code}`;
@@ -55,7 +61,6 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
       text: decision === 'deny' ? `Denied the flag on ${where}.` : `Accepted the flag on ${where}${isRetired ? ' and retired it' : ''}.`,
       editUrl: decision === 'accept' && group.kind === 'wrong_answer' ? `/${group.provider_slug}/${group.exam_slug}/questions/${group.question.id}/edit` : null,
     });
-    flags.reload();
     refreshUser();
     onChanged();
   }
@@ -75,10 +80,10 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
               </select>
             </label>
           </div>
-          {flags.data.count === 0 && <p className="message">No open flags.</p>}
+          {flags.data.count - hidden.size === 0 && <p className="message">No open flags.</p>}
           <div className={`question-list ${flags.isLoading ? 'is-loading' : ''}`}>
             {flags.data.results.map(group => (
-              <div key={`${group.question.id}-${group.kind}`} className="review-item">
+              <div key={keyOf(group)} className="review-item" hidden={hidden.has(keyOf(group))}>
                 <div className="review-bar">
                   <span className="review-labels">
                     <Link to={`/${group.provider_slug}/${group.exam_slug}`} className="exam-code">{group.exam_code}</Link>
@@ -94,7 +99,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
                     </li>
                   ))}
                 </ul>
-                <ResolveForm group={group} onResolved={(decision, isRetired) => resolved(group, decision, isRetired)} />
+                <ResolveForm group={group} onHide={() => setHidden(previous => withId(previous, keyOf(group)))} onRestore={() => setHidden(previous => withoutId(previous, keyOf(group)))} onResolved={(decision, isRetired) => resolved(group, decision, isRetired)} />
                 <QuestionCard question={group.question} isRevealedByDefault isExplanationOpen editUrl={`/${group.provider_slug}/${group.exam_slug}/questions/${group.question.id}/edit?review=1`} />
               </div>
             ))}

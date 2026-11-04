@@ -7,6 +7,7 @@ import FlagActions from './FlagActions.jsx';
 import RichText from './RichText.jsx';
 import { formatDate } from '../format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from '../grading.js';
+import { optimistically } from '../optimistic.js';
 import { RENDERERS } from './questions/renderers.js';
 import { typeLabel } from '../questionTypes.js';
 import Icon from './Icon.jsx';
@@ -21,7 +22,7 @@ function provenance(question) {
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, isExplanationOpen = false, editUrl, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
+export default function QuestionCard({ question, isRevealedByDefault, isExplanationOpen = false, editUrl, onDeleting, onDeleteFailed, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault || initialResponse != null);
@@ -53,7 +54,7 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
   }
 
   async function handleDelete() {
-    await api.deleteQuestion(question.id, question.version);
+    await optimistically({ apply: () => onDeleting?.(question), revert: () => onDeleteFailed?.(question), save: () => api.deleteQuestion(question.id, question.version) });
     onDeleted(question);
   }
 

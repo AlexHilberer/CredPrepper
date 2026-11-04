@@ -38,6 +38,7 @@ describe('invalidates', () => {
     expect(invalidates('/api/exams/az-900/questions/similar/', 'POST')).toBe(false);
     expect(invalidates('/api/exams/az-900/questions/', 'POST')).toBe(true);
     expect(invalidates('/api/auth/preferences/', 'PATCH')).toBe(false);
+    expect(invalidates('/api/users/local-ann/', 'PATCH')).toBe(false);
   });
 });
 
