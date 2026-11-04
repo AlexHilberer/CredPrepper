@@ -4,7 +4,8 @@ import { insertAt } from '../../listOps.js';
 import RichText from '../RichText.jsx';
 import { Field } from './FormBits.jsx';
 
-export default function MarkdownField({ id, label, hint, value, onChange, error, isRequired = false, rows = 5, placeholder = '' }) {
+/** A Markdown textarea with image upload; `hasPreview` adds Write/Preview tabs (for places without a live preview next to it). */
+export default function MarkdownField({ id, label, hint, value, onChange, error, isRequired = false, rows = 5, placeholder = '', hasPreview = true }) {
   const textarea = useRef(null);
   const fileInput = useRef(null);
   const [mode, setMode] = useState('write');
@@ -64,7 +65,7 @@ export default function MarkdownField({ id, label, hint, value, onChange, error,
         onDrop={handleDrop}
       >
         <div className="markdown-toolbar">
-          {['write', 'preview'].map(tab => (
+          {hasPreview && ['write', 'preview'].map(tab => (
             <button key={tab} type="button" className={mode === tab ? 'is-active' : ''} onClick={() => setMode(tab)}>{tab === 'write' ? 'Write' : 'Preview'}</button>
           ))}
           <button type="button" className="markdown-image" onClick={() => fileInput.current.click()} disabled={isUploading}>
@@ -72,7 +73,7 @@ export default function MarkdownField({ id, label, hint, value, onChange, error,
           </button>
           <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={handleFile} />
         </div>
-        {mode === 'write'
+        {mode === 'write' || !hasPreview
           ? <textarea {...control} ref={textarea} className="editor-textarea" rows={rows} value={value} placeholder={placeholder} onChange={event => onChange(event.target.value)} onPaste={handlePaste} />
           : <div className="markdown-preview">{value.trim() ? <RichText markdown={value} /> : <p className="hint">Nothing to preview.</p>}</div>}
       </div>}

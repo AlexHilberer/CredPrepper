@@ -42,7 +42,7 @@ export default function PanelPicker({ draft, update, panels, errors }) {
           <Field id="editor-panel-title" label="Title" error={errors['new_panel.title']} isRequired>
             {control => <input {...control} className="editor-input" value={draft.newPanel.title} onChange={event => setNewPanel({ title: event.target.value })} />}
           </Field>
-          <MarkdownField id="editor-panel-text" label="Text" value={draft.newPanel.markdown} onChange={markdown => setNewPanel({ markdown })} error={errors['new_panel.markdown']} rows={8} isRequired />
+          <MarkdownField id="editor-panel-text" label="Text" value={draft.newPanel.markdown} onChange={markdown => setNewPanel({ markdown })} error={errors['new_panel.markdown']} rows={8} isRequired hasPreview={false} />
         </>
       )}
     </div>

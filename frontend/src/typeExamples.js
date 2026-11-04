@@ -31,7 +31,7 @@ const EXAMPLE_DRAFTS = {
   answer_reveal: {
     stem: 'Review the exhibit and describe where you would configure the setting.',
     answerText: 'In the Azure portal, open the storage account and choose Networking.',
-    explanation: 'Hotspot questions are not graded: users reveal the answer and judge themselves. Prefer another type when you can.',
+    explanation: 'Custom questions are not graded: users reveal the answer and judge themselves. Prefer another type when you can.',
   },
 };
 

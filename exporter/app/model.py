@@ -8,7 +8,7 @@ TYPE_LABELS = {
     "dropdown": "Dropdown",
     "drag_drop": "Drag & drop",
     "statements": "Yes / No",
-    "answer_reveal": "Hotspot",
+    "answer_reveal": "Custom",
 }
 PANEL_LABELS = {"case_study": "Case study", "scenario": "Scenario"}
 PLACEHOLDER = re.compile(r"(\{\{[^}]+\}\})")

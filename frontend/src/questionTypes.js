@@ -5,7 +5,7 @@ export const TYPE_LABELS = {
   dropdown: 'Dropdown',
   drag_drop: 'Drag & drop',
   statements: 'Yes / No',
-  answer_reveal: 'Hotspot',
+  answer_reveal: 'Custom',
 };
 
 /** The label of a question's type; an ordering is shown as such although it is stored as a drag and drop. */
@@ -18,5 +18,5 @@ export const TYPE_DETAILS = {
   dropdown: { symbol: '▾', description: 'Choose the right option in each gap, e.g. inside a command.' },
   drag_drop: { symbol: '⇄', description: 'Drag items onto the targets they belong to.' },
   statements: { symbol: 'Y/N', description: 'Answer each statement with yes or no.' },
-  answer_reveal: { symbol: '◎', description: 'Show an exhibit; the answer is revealed as text or an image.' },
+  answer_reveal: { symbol: '◎', description: 'Anything the other types cannot hold: show an exhibit, the answer is revealed as text or an image.' },
 };

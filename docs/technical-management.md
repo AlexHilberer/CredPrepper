@@ -362,7 +362,7 @@ A provider's exams are stamped with the provider's time and come back together w
 
 ### 7.1 Types and formats
 
-Internally a question is `{number, type, stem, explanation, answer_text, payload, panel, area}` with one of five types: `multiple_choice`, `dropdown`, `drag_drop` (ordering is a drag and drop whose targets are "Step n"), `statements` (Yes/No grids) and `answer_reveal` (hotspot, graded by the learner). The `payload` keeps one bag of optional keys (`choices`, `answers`, `blanks`, `statements`, `columns`, `slots`, `items`, `template`, `templateMode`, `reuse`).
+Internally a question is `{number, type, stem, explanation, answer_text, payload, panel, area}` with one of five types: `multiple_choice`, `dropdown`, `drag_drop` (ordering is a drag and drop whose targets are "Step n"), `statements` (Yes/No grids) and `answer_reveal` (shown as "Custom": anything the other types cannot hold, graded by the learner). The `payload` keeps one bag of optional keys (`choices`, `answers`, `blanks`, `statements`, `columns`, `slots`, `items`, `template`, `templateMode`, `reuse`).
 
 The *public* format (`certprepper-questions/v2`, `docs/question-schema.md`) is what people upload and what the model fills in. It has one clean shape per type (`choice`, `dropdown`, `matching`, `ordering`, `statements`, `reveal`), with correct answers written where they belong. An adapter (`backend/exams/question_schema/`) converts both ways, and a test round-trips all 30,156 questions of the bank through it.
 

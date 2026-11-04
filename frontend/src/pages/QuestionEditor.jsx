@@ -9,7 +9,6 @@ import DropdownEditor from '../components/editor/DropdownEditor.jsx';
 import DuplicateConfirm from '../components/editor/DuplicateConfirm.jsx';
 import EditorFooter from '../components/editor/EditorFooter.jsx';
 import EditorRail from '../components/editor/EditorRail.jsx';
-import ExampleDialog from '../components/editor/ExampleDialog.jsx';
 import { Field } from '../components/editor/FormBits.jsx';
 import MarkdownField from '../components/editor/MarkdownField.jsx';
 import PanelPicker from '../components/editor/PanelPicker.jsx';
@@ -18,8 +17,6 @@ import StatementsEditor from '../components/editor/StatementsEditor.jsx';
 import TypeSwitcher from '../components/editor/TypeSwitcher.jsx';
 import { draftToQuestion } from '../draftConvert.js';
 import { problemsIn } from '../editorProblems.js';
-import { focusField } from '../focusField.js';
-import useDisclosure from '../hooks/useDisclosure.js';
 import useMediaQuery from '../hooks/useMediaQuery.js';
 import useQuestionEditor from '../hooks/useQuestionEditor.js';
 import useSimilarQuestions from '../hooks/useSimilarQuestions.js';
@@ -32,14 +29,11 @@ export default function QuestionEditor() {
   const { providerSlug, examSlug, isEditing, exam, existing, draft, update, errors, liveProblems, problems, areas } = editor;
   const similar = useSimilarQuestions(examSlug, draft, existing.data?.number);
   const isWide = useMediaQuery('(min-width: 1100px)');
-  const [railTab, setRailTab] = useState('similar');
+  const [railTab, setRailTab] = useState('preview');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [isExampleOpen, setIsExampleOpen] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
   const [duplicate, setDuplicate] = useState(null);
   const hasExplanation = draft.explanation.trim() !== '';
-  const explanation = useDisclosure(hasExplanation || Boolean(errors.explanation));
-  const context = useDisclosure(draft.panelMode !== 'none' || problemsIn(problems, 4).length > 0);
   const isReady = Boolean(exam.data) && (!isEditing || Boolean(existing.data?.can_edit));
   const question = useMemo(() => (exam.data ? draftToQuestion(draft, exam.data) : null), [draft, exam.data]);
   const TypeEditor = TYPE_EDITORS[draft.type];
@@ -53,11 +47,6 @@ export default function QuestionEditor() {
       if (match) setDuplicate({ match, options });
       return !match;
     });
-  }
-
-  function openExplanation() {
-    explanation.open();
-    requestAnimationFrame(() => focusField('editor-explanation'));
   }
 
   const isComparing = railTab === 'similar' && similar.results.length > 0;
@@ -81,34 +70,31 @@ export default function QuestionEditor() {
             <div className="editor-main">
               {errors.form && <p className="message message-error" role="alert">{errors.form}</p>}
               <SectionCard number={1} title="Question" problemCount={countIn(1)} isDone={isValidIn(1)}>
-                <TypeSwitcher value={draft.type} onChange={type => update({ type })} onShowExample={() => setIsExampleOpen(true)} />
-                <div className="editor-question-fields">
-                  <MarkdownField id="editor-stem" label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={8} isRequired
-                    placeholder="e.g. You have an Azure subscription that contains… You need to… What should you do?"
-                    hint="Paste or drop screenshots straight into the text. Markdown is supported." />
-                  <Field id="editor-area" label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
-                    {control => (
-                      <select {...control} value={draft.areaId} onChange={event => update({ areaId: event.target.value })} disabled={!areas.length}>
-                        <option value="">Choose…</option>
-                        {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
-                      </select>
-                    )}
-                  </Field>
-                </div>
+                <TypeSwitcher value={draft.type} onChange={type => update({ type })} />
+                <Field id="editor-area" label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
+                  {control => (
+                    <select {...control} value={draft.areaId} onChange={event => update({ areaId: event.target.value })} disabled={!areas.length}>
+                      <option value="">Choose…</option>
+                      {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+                    </select>
+                  )}
+                </Field>
+                <MarkdownField id="editor-stem" label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={10} isRequired hasPreview={false}
+                  placeholder="e.g. You have an Azure subscription that contains… You need to… What should you do?"
+                  hint="Paste or drop screenshots straight into the text. Markdown is supported." />
               </SectionCard>
               <SectionCard number={2} title="Answers" problemCount={countIn(2)} isDone={isValidIn(2)}>
                 {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
                 {draft.type === 'answer_reveal' && (
-                  <MarkdownField id="editor-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired
+                  <MarkdownField id="editor-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired hasPreview={false}
                     hint="Describe the answer, or paste a screenshot with the correct selections marked." />
                 )}
               </SectionCard>
-              <SectionCard number={3} title="Explanation" isOptional isDone={hasExplanation} problemCount={countIn(3)} isCollapsed={!explanation.isOpen} collapsedLabel="Add an explanation" onOpen={openExplanation}>
-                <MarkdownField id="editor-explanation" label="Why is this the answer?" value={draft.explanation} onChange={value => update({ explanation: value })} error={errors.explanation} rows={6}
+              <SectionCard number={3} title="Explanation" isOptional isDone={hasExplanation} problemCount={countIn(3)}>
+                <MarkdownField id="editor-explanation" label="Why is this the answer?" value={draft.explanation} onChange={value => update({ explanation: value })} error={errors.explanation} rows={6} hasPreview={false}
                   placeholder="Explain the reasoning and add links, e.g. [Azure docs](https://learn.microsoft.com/azure)." />
               </SectionCard>
-              <SectionCard number={4} title="Context" description="Attach a case study or scenario the question belongs to." isOptional={draft.panelMode === 'none'} isDone={draft.panelMode !== 'none' && isValidIn(4)} problemCount={countIn(4)}
-                isCollapsed={!context.isOpen} collapsedLabel="No context" onOpen={context.open}>
+              <SectionCard number={4} title="Attach case study or scenario" isOptional={draft.panelMode === 'none'} isDone={draft.panelMode !== 'none' && isValidIn(4)} problemCount={countIn(4)}>
                 <PanelPicker draft={draft} update={update} panels={exam.data.panels} errors={errors} />
               </SectionCard>
             </div>
@@ -122,7 +108,6 @@ export default function QuestionEditor() {
           />
         </form>
       )}
-      {isExampleOpen && <ExampleDialog type={draft.type} onClose={() => setIsExampleOpen(false)} />}
       {isSheetOpen && !isWide && (
         <Dialog title="Similar questions and preview" className="is-sheet" onClose={() => setIsSheetOpen(false)}>
           <div className="dialog-body">{rail}</div>

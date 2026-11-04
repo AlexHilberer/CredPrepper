@@ -6,7 +6,7 @@ Runs on your machine with Docker Compose, or on Azure for a few euros a month.
 
 ## Features
 
-- **Practice runner** for five question types (multiple choice, dropdown, drag and drop, yes/no statements, hotspot) with filters, paging, instant checking and progress tracking.
+- **Practice runner** for five question types (multiple choice, dropdown, drag and drop, yes/no statements, custom) with filters, paging, instant checking and progress tracking.
 - **Exam mode**: a timed mock exam with a case study first and a scenario last, a pass mark, scoring per area and a history of attempts.
 - **Exam pages** with a description, the official weighting of the skill areas where the provider publishes one, and a link to the official exam page. Provider pages group exams by the provider's own levels (for example Fundamentals, Associate, Expert, Specialty).
 - **Community quality**: anyone can add questions or flag a question as retired or wrong; maintainers review, verify, retire or fix them.

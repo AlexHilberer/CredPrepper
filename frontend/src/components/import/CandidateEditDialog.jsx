@@ -9,7 +9,6 @@ import ErrorNote from '../ErrorNote.jsx';
 import ChoicesEditor from '../editor/ChoicesEditor.jsx';
 import DragDropEditor from '../editor/DragDropEditor.jsx';
 import DropdownEditor from '../editor/DropdownEditor.jsx';
-import ExampleDialog from '../editor/ExampleDialog.jsx';
 import { Field } from '../editor/FormBits.jsx';
 import MarkdownField from '../editor/MarkdownField.jsx';
 import StatementsEditor from '../editor/StatementsEditor.jsx';
@@ -22,7 +21,6 @@ const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor,
 export default function CandidateEditDialog({ job, item, areas, onSaved, onClose }) {
   const [draft, setDraft] = useState(() => questionToDraft({ ...candidateQuestion(item), area_id: item.draft.area_id || null, panel: null }));
   const [errors, setErrors] = useState({});
-  const [isExampleOpen, setIsExampleOpen] = useState(false);
   const update = patch => setDraft(current => ({ ...current, ...patch }));
   const TypeEditor = TYPE_EDITORS[draft.type];
   const save = useAction({ label: 'Saving the question', success: 'Question saved.' }, async () => {
@@ -45,7 +43,7 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
     <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={busy}>
       <form onSubmit={event => { event.preventDefault(); save.run(); }} noValidate>
         <div className="dialog-body">
-          <TypeSwitcher value={draft.type} onChange={type => update({ type })} onShowExample={() => setIsExampleOpen(true)} />
+          <TypeSwitcher value={draft.type} onChange={type => update({ type })} />
           <MarkdownField id="candidate-stem" label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={6} isRequired />
           <Field id="candidate-area" label="Area" error={errors.area_id} isRequired>
             {control => (
@@ -67,7 +65,6 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
           <button type="submit" className="button button-primary" disabled={busy}>{save.isBusy ? 'Saving…' : 'Save changes'}</button>
         </footer>
       </form>
-      {isExampleOpen && <ExampleDialog type={draft.type} onClose={() => setIsExampleOpen(false)} />}
     </Dialog>
   );
 }
