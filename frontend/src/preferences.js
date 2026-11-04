@@ -11,9 +11,10 @@ export function runnerSettings(searchParams, preferences) {
 }
 
 /** The runner URL for a settings change; values equal to the saved defaults are left out of the URL where the defaults apply. */
-export function runnerQuery({ page, size, filters, verifiedOnly, retired, random }, preferences) {
+export function runnerQuery({ page, size, filters, verifiedOnly, retired, random, mix }, preferences) {
   const params = new URLSearchParams({ page, size });
   if (random) params.set('random', random);
+  if (mix) params.set('mix', mix);
   for (const [key, values] of Object.entries(filters)) for (const value of values) params.append(key, value);
   if (verifiedOnly !== preferences.verified_only) params.set('verified', verifiedOnly ? '1' : '0');
   if (retired !== 'hide') params.set('retired', retired);
@@ -21,3 +22,13 @@ export function runnerQuery({ page, size, filters, verifiedOnly, retired, random
 }
 
 export const parseRetired = text => (text === 'show' || text === 'only' ? text : 'hide');
+
+/** A shuffle seed from the URL: whole digits only, else none. */
+export const parseSeed = text => (/^\d{1,9}$/.test(text ?? '') ? text : '');
+
+export const newSeed = () => String(Math.floor(Math.random() * 1e9));
+
+/** How many of the practice options are on, for the badge of the options button. */
+export const activeOptionCount = ({ filters, retired, isVerifiedOnly, isRevealed, random, mix }) => [
+  Object.values(filters).some(values => values.length > 0), retired !== 'hide', isVerifiedOnly, isRevealed, Boolean(random), Boolean(mix),
+].filter(Boolean).length;

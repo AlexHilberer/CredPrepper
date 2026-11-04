@@ -237,3 +237,14 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .page-close { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text-muted); font-size: 1.1rem; text-decoration: none; }
 .page-close:hover, .page-close:focus-visible { color: var(--color-text); background: var(--color-surface-3); }
 .page-close .icon { margin: 0; }
+
+.practice-options { position: relative; }
+.practice-options .button.is-active { border-color: var(--color-primary); color: var(--color-primary); }
+.options-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 8px; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font: 600 0.68rem var(--font-mono); }
+.practice-options-panel {
+  position: absolute; z-index: var(--z-menu); top: calc(100% + 8px); left: 0; display: flex; flex-direction: column; gap: 14px; width: min(340px, 90vw); padding: 16px 18px;
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
+}
+.practice-options-panel .field { width: 100%; }
+.practice-options-panel .filter-button, .practice-options-panel select { width: 100%; }
+.options-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

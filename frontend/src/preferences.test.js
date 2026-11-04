@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRetired, runnerQuery, runnerSettings } from './preferences.js';
+import { activeOptionCount, newSeed, parseRetired, parseSeed, runnerQuery, runnerSettings } from './preferences.js';
 
 const PREFERENCES = { page_size: 10, verified_only: false, reveal_solutions: true };
 
@@ -34,5 +34,35 @@ describe('runnerQuery', () => {
 describe('parseRetired', () => {
   it('accepts show and only, everything else hides', () => {
     expect([parseRetired('show'), parseRetired('only'), parseRetired('x'), parseRetired(null)]).toEqual(['show', 'only', 'hide', 'hide']);
+  });
+});
+
+describe('the two shuffles', () => {
+  const query = changes => runnerQuery({ page: 1, size: 10, filters: { area: [], context: [] }, verifiedOnly: false, retired: 'hide', random: '', mix: '', ...changes }, PREFERENCES).toString();
+
+  it('are separate URL values, written only when on', () => {
+    expect(query({})).toBe('page=1&size=10');
+    expect(query({ random: '123' })).toBe('page=1&size=10&random=123');
+    expect(query({ mix: '456' })).toBe('page=1&size=10&mix=456');
+    expect(query({ random: '123', mix: '456' })).toBe('page=1&size=10&random=123&mix=456');
+  });
+
+  it('read only whole digits as a seed', () => {
+    expect(parseSeed('42')).toBe('42');
+    for (const bad of ['', 'abc', '1e9', '12345678901', '-5', null, undefined]) expect(parseSeed(bad)).toBe('');
+  });
+
+  it('make a fresh numeric seed', () => {
+    expect(newSeed()).toMatch(/^\d{1,9}$/);
+  });
+});
+
+describe('activeOptionCount', () => {
+  const base = { filters: { area: [], context: [] }, retired: 'hide', isVerifiedOnly: false, isRevealed: false, random: '', mix: '' };
+
+  it('counts each option that is on, a filter group once', () => {
+    expect(activeOptionCount(base)).toBe(0);
+    expect(activeOptionCount({ ...base, filters: { area: ['1', '2'], context: ['none'] } })).toBe(1);
+    expect(activeOptionCount({ ...base, retired: 'only', isVerifiedOnly: true, isRevealed: true, random: '1', mix: '2', filters: { area: ['1'], context: [] } })).toBe(6);
   });
 });
