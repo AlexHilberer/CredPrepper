@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { failureText, SLOW_AFTER_MS, slowText } from '../notifications.js';
+import { failureText, slowNotice } from '../notifications.js';
 import { useNotify } from '../notify.jsx';
 import { attempt } from './action.js';
 
@@ -7,7 +7,7 @@ const callTask = task => task();
 
 /**
  * Wraps an async function (default: `run(task)` calls a task) so a failure becomes `error` instead of an unhandled rejection; `run` resolves to true when it worked.
- * `useAction(options, action)` also reports in a banner: `label` names what is being done (a failure says "<label> failed: <reason>", a slow action says so after `slowAfter` ms) and `success` is the text (or a function of the result) shown when it worked.
+ * `useAction(options, action)` also reports in a banner: `label` names what is being done (a failure says "<label> failed: <reason>", a slow action says so after `slowAfter` ms, with `slowText` as its wording or `slowAfter: null` for no notice) and `success` is the text (or a function of the result) shown when it worked.
  */
 export default function useAction(...args) {
   const [action, options] = typeof args[0] === 'object' && args[0] !== null ? [args[1] ?? callTask, args[0]] : [args[0] ?? callTask, {}];
@@ -20,7 +20,8 @@ export default function useAction(...args) {
     const isReported = Boolean(current.label || current.success);
     const id = isReported ? banners.newId() : null;
     let timer = null;
-    if (current.label) timer = setTimeout(() => banners.show({ id, tone: 'slow', text: slowText(current.label) }), current.slowAfter ?? SLOW_AFTER_MS);
+    const slow = slowNotice(current);
+    if (slow) timer = setTimeout(() => banners.show({ id, tone: 'slow', text: slow.text }), slow.delay);
     setState({ isBusy: true, error: null });
     const result = await attempt(() => perform(...callArgs));
     clearTimeout(timer);

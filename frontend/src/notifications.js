@@ -20,3 +20,9 @@ export const lifetimeOf = banner => (banner.tone === 'success' ? SUCCESS_MS : nu
 export const failureText = (label, error) => `${label ? `${label} failed` : 'That did not work'}: ${error?.message || 'Something went wrong. Try again.'}`;
 
 export const slowText = label => `${label} is taking longer than usual. You can wait or leave this page; it carries on.`;
+
+/** When and what the "taking long" banner of an action says: nothing without a label or with `slowAfter: null`; `slowText` (text or function) replaces the generic wording. */
+export function slowNotice({ label, slowAfter, slowText: custom }) {
+  if (!label || slowAfter === null) return null;
+  return { delay: slowAfter ?? SLOW_AFTER_MS, text: typeof custom === 'function' ? custom() : (custom ?? slowText(label)) };
+}

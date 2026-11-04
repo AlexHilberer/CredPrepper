@@ -1,3 +1,4 @@
+import useLeaveWarning from './useLeaveWarning.js';
 import { analytics } from '../analytics.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -43,15 +44,7 @@ export default function useQuestionEditor() {
     if (hasTriedSaving) setErrors(validateDraft(draft));
   }, [draft, hasTriedSaving]);
 
-  useEffect(() => {
-    if (!shouldWarn) return undefined;
-    const warn = event => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [shouldWarn]);
+  useLeaveWarning(shouldWarn);
 
   /** `shouldProceed` runs after validation passes and can hold the save back (return false). */
   async function save({ andVerify = false } = {}, shouldProceed = () => true) {

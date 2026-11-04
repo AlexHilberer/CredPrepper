@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCategory, applyDecision, canCommit, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
+import { applyCategory, applyDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -164,5 +164,38 @@ describe('shownItem', () => {
   it('shows the new area at once and the category and problems once the server answered', () => {
     expect(shownItem(server, undefined, { areaId: 2 })).toMatchObject({ draft: { area_id: 2, stem: 'Q' }, category: 'attention', errors: { area: 'Set the area.' } });
     expect(shownItem(server, undefined, { areaId: 2, category: 'clean', errors: {} })).toMatchObject({ draft: { area_id: 2 }, category: 'clean', errors: {} });
+  });
+});
+
+describe('interrupted uploads', () => {
+  const now = Date.parse('2026-11-04T10:00:00Z');
+  const job = (status, updatedAt) => ({ status, updated_at: updatedAt });
+
+  it('is an upload that sent no piece for two minutes', () => {
+    expect(isInterrupted(job('uploading', '2026-11-04T09:57:00Z'), now)).toBe(true);
+    expect(isInterrupted(job('uploading', '2026-11-04T09:59:00Z'), now)).toBe(false);
+    expect(isInterrupted(job('processing', '2026-11-04T09:00:00Z'), now)).toBe(false);
+  });
+
+  it('is listed as Interrupted, else with its usual label', () => {
+    expect(listedStatus(job('uploading', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'Interrupted', tone: 'warning' });
+    expect(listedStatus(job('review', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'Ready to review', tone: 'primary' });
+    expect(listedStatus(job('weird', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'weird', tone: 'neutral' });
+  });
+});
+
+describe('importStep', () => {
+  it('maps every status to one of the four steps', () => {
+    const steps = status => importStep({ status });
+    expect(['created', 'uploading', 'uploaded', 'processing', 'failed', 'cancelled', 'review', 'committing', 'done'].map(steps))
+      .toEqual(['upload', 'upload', 'details', 'processing', 'processing', 'processing', 'review', 'review', 'review']);
+    expect(STEPS.map(step => step.id)).toEqual(['upload', 'details', 'processing', 'review']);
+  });
+});
+
+describe('megabytesText', () => {
+  it('shows one decimal below 10 MB and whole megabytes above', () => {
+    expect(megabytesText(4 * 2 ** 20, 8 * 2 ** 20)).toBe('4.0 of 8.0 MB');
+    expect(megabytesText(12.4 * 2 ** 20, 480 * 2 ** 20)).toBe('12 of 480 MB');
   });
 });

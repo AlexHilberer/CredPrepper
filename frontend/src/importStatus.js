@@ -148,3 +148,35 @@ export function shownItem(item, decision, areaChange) {
     ...(areaChange ? { draft: { ...item.draft, area_id: areaChange.areaId }, ...(areaChange.category ? { category: areaChange.category, errors: areaChange.errors } : {}) } : {}),
   };
 }
+
+const INTERRUPTED_AFTER_MS = 2 * 60 * 1000;
+
+/** An upload that has sent no piece for two minutes (every piece refreshes `updated_at`) was cut off; the server removes it after half an hour. */
+export const isInterrupted = (job, now = Date.now()) => job.status === 'uploading' && now - Date.parse(job.updated_at) > INTERRUPTED_AFTER_MS;
+
+/** The status as the list shows it. */
+export function listedStatus(job, now = Date.now()) {
+  if (isInterrupted(job, now)) return { label: 'Interrupted', tone: 'warning' };
+  return { label: STATUS_LABELS[job.status] ?? job.status, tone: STATUS_TONES[job.status] ?? 'neutral' };
+}
+
+export const STEPS = [
+  { id: 'upload', label: 'Upload' },
+  { id: 'details', label: 'Details' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'review', label: 'Review' },
+];
+
+/** The step of the import flow a job is in: uploading, choosing the exam, being read, or being reviewed (also while adding and when done). */
+export function importStep(job) {
+  if (job.status === 'created' || job.status === 'uploading') return 'upload';
+  if (job.status === 'uploaded') return 'details';
+  if (job.status === 'processing' || job.status === 'failed' || job.status === 'cancelled') return 'processing';
+  return 'review';
+}
+
+/** "12.5 of 480 MB" for the upload card. */
+export function megabytesText(sent, total) {
+  const mb = value => value / 2 ** 20;
+  return `${mb(sent) < 10 ? mb(sent).toFixed(1) : Math.round(mb(sent))} of ${mb(total) < 10 ? mb(total).toFixed(1) : Math.round(mb(total))} MB`;
+}
