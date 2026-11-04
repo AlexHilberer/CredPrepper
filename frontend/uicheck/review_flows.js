@@ -109,6 +109,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   } else console.log('SKIP  import: no candidate with matches in the example');
   await page.goto(`${base}/import/${job.id}?filter=clean`);
   await page.locator('article.import-item').first().waitFor();
+  check('import: no greyed-out discard button on the other tabs', (await page.getByRole('button', { name: /Discard very likely duplicates/ }).count()) === 0);
   await page.route('**/api/imports/*/bulk/', async route => { await sleep(1500); await route.continue(); });
   await page.getByRole('button', { name: /Add all clean/ }).click();
   const flipped = await page.locator('article.import-item').first().locator('.chip', { hasText: 'To add' }).waitFor({ timeout: 700 }).then(() => true).catch(() => false);

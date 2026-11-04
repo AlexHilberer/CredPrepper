@@ -138,8 +138,7 @@ export default function ImportReview({ job, reloadJob }) {
       <div {...tabPanelProps('import', filter)}>
         {!isDone && (
           <div className="toolbar">
-            <button type="button" className="button" disabled={busy || counts.clean === 0} onClick={() => bulk.run('accept_clean')}><Icon name="check" />Add all clean ({counts.clean})</button>
-            <button type="button" className="button button-text" disabled={busy || counts.duplicate === 0} onClick={() => bulk.run('discard_duplicates')}><Icon name="close" />Discard very likely duplicates</button>
+            {counts.clean > 0 && <button type="button" className="button" disabled={busy} onClick={() => bulk.run('accept_clean')}><Icon name="check" />Add all clean ({counts.clean})</button>}
             {isBulkRunning && <span className="hint" role="status">Updating the decisions in the background{job.progress?.total > 0 ? ` (${job.progress.done} of ${job.progress.total})` : ''}…</span>}
             {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}><Icon name="swap" />Change exam or provider</button>}
           </div>
