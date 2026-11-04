@@ -149,6 +149,28 @@ export function shownItem(item, decision, areaChange) {
   };
 }
 
+const BULK = {
+  accept_clean: { decision: 'accepted', category: 'clean', covers: () => true },
+  discard_duplicates: { decision: 'discarded', category: 'duplicate', covers: (item, thresholds) => Math.max(0, ...item.matches.map(match => match.score)) >= thresholds.strong_threshold },
+};
+
+/** What a bulk action will decide for this candidate, or null when it leaves it alone (only undecided candidates of its category, duplicates only when very likely). */
+export function bulkDecision(item, operation, thresholds) {
+  const { decision, category, covers } = BULK[operation];
+  return item.decision === 'pending' && item.category === category && covers(item, thresholds) ? decision : null;
+}
+
+/** The job's counts once a bulk action has decided `queued` candidates (the server's summary replaces them when it is done). */
+export function applyBulk(counts, operation, queued) {
+  const { decision, category } = BULK[operation];
+  const next = { ...counts };
+  const bump = (key, amount) => { next[key] = Math.max(0, (next[key] ?? 0) + amount); };
+  bump('pending', -queued);
+  bump(category, -queued);
+  bump(decision, queued);
+  return next;
+}
+
 const INTERRUPTED_AFTER_MS = 2 * 60 * 1000;
 
 /** An upload that has sent no piece for two minutes (every piece refreshes `updated_at`) was cut off; the server removes it after half an hour. */

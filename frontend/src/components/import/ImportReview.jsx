@@ -6,7 +6,7 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
-import { applyCategory, applyDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
+import { applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
 import { optimistically } from '../../optimistic.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
@@ -89,11 +89,24 @@ export default function ImportReview({ job, reloadJob }) {
     setAreaChanges(previous => ({ ...previous, [item.index]: { areaId, category: answer.category, errors: answer.errors } }));
     setJobCounts(previous => applyCategory(previous, item, answer.category));
   });
-  const bulk = useAction({ label: 'Updating the questions' }, async action => { await api.bulkImport(job.id, action); reloadJob(); });
+  const bulk = useAction({ label: 'Updating the questions', success: 'Updating in the background. You can keep reviewing or leave this page.' }, async operation => {
+    const shownNow = (items.data?.results ?? []).map(server => shownItem(server, decisions[server.index], areaChanges[server.index]));
+    const changes = Object.fromEntries(shownNow.map(item => [item.index, bulkDecision(item, operation, items.data.thresholds)]).filter(([, decision]) => decision));
+    setDecisions(previous => ({ ...previous, ...changes }));
+    try {
+      const { queued } = await api.bulkImport(job.id, operation);
+      setJobCounts(previous => applyBulk(previous, operation, queued));
+    } catch (failure) {
+      setDecisions(previous => Object.fromEntries(Object.entries(previous).filter(([index]) => !(index in changes))));
+      throw failure;
+    }
+    reloadJob();
+  });
   const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: jobCounts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
-  const isWorking = bulk.isBusy || commit.isBusy || isCommitRequested || Boolean(job.stage);
-  const busy = isWorking || unsaved > 0;
+  const isBulkRunning = job.status === 'review' && Boolean(job.stage);
+  const isWorking = commit.isBusy || isCommitRequested;
+  const busy = isWorking || unsaved > 0 || bulk.isBusy || isBulkRunning;
 
   useClampedPage({ page, pageCount, isLoaded: Boolean(items.data), goTo: next => update({ filter, page: next }, { replace: true }) });
 
@@ -127,6 +140,7 @@ export default function ImportReview({ job, reloadJob }) {
           <div className="toolbar">
             <button type="button" className="button" disabled={busy || counts.clean === 0} onClick={() => bulk.run('accept_clean')}><Icon name="check" />Add all clean ({counts.clean})</button>
             <button type="button" className="button button-text" disabled={busy || counts.duplicate === 0} onClick={() => bulk.run('discard_duplicates')}><Icon name="close" />Discard very likely duplicates</button>
+            {isBulkRunning && <span className="hint" role="status">Updating the decisions in the background{job.progress?.total > 0 ? ` (${job.progress.done} of ${job.progress.total})` : ''}…</span>}
             {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}><Icon name="swap" />Change exam or provider</button>}
           </div>
         )}

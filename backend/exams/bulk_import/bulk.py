@@ -16,7 +16,7 @@ def pending_indexes(job_id, operation):
 
 
 def run_bulk(job_id, operation):
-    """Set the decision of every undecided candidate the operation covers, a batch at a time with progress; always clears the stage."""
+    """Set the decision of every undecided candidate the operation covers with progress; always clears the stage."""
     job = imports.get_job(job_id)
     if job is None or job.status != "review" or operation not in OPERATIONS:
         return
@@ -24,12 +24,10 @@ def run_bulk(job_id, operation):
     indexes = pending_indexes(job_id, operation)
     try:
         imports.set_progress(job_id, STAGE, 0, len(indexes))
-        for start in range(0, len(indexes), imports.FETCH_SIZE):
-            chunk = imports.fetch_items(job_id, indexes[start:start + imports.FETCH_SIZE])
-            for item in chunk.values():
-                if item.decision == "pending":
-                    item.decision = decision
-            imports.save_items(chunk.values())
-            imports.set_progress(job_id, STAGE, min(start + imports.FETCH_SIZE, len(indexes)), len(indexes))
+        for position, index in enumerate(indexes, 1):
+            # one guarded write per candidate, so a decision made by hand meanwhile is never overwritten
+            imports.update_item(job_id, index, lambda stored: setattr(stored, "decision", decision) if stored.decision == "pending" else None)
+            if position % imports.FETCH_SIZE == 0:
+                imports.set_progress(job_id, STAGE, position, len(indexes))
     finally:
         imports.set_progress(job_id, "")

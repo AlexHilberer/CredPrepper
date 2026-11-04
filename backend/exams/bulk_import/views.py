@@ -9,6 +9,7 @@ from config.system_config import setting
 
 from ..inputs import body
 from ..store import files, imports
+from . import bulk
 from .access import check_capacity, is_stalled, job_data, load_job, start_deleting, visible_jobs
 from .new_exam import create_exam, exam_details, require_areas
 from .processing import WAITING, source_name
@@ -43,6 +44,8 @@ def begin(job_id, expected, change):
     def guarded(stored):
         if stored.status != expected:
             raise ValidationError({"status": f"This import is not {expected} any more."})
+        if stored.stage == bulk.STAGE:
+            raise ValidationError({"status": "The decisions are still being updated; try again in a moment."})
         change(stored)
 
     imports.update_job(job_id, guarded)

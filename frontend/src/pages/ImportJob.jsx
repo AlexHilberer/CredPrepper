@@ -52,7 +52,7 @@ export default function ImportJob() {
             </ul>
           )}
           {data.status === 'uploaded' && <ImportDetails job={data} onStarted={job.reload} />}
-          {isRunning(data) && (
+          {isRunning(data) && data.status !== 'review' && (
             <div className="card import-progress" role="status">
               <div className="spinner" aria-hidden="true" />
               <p><strong>{progressText(data)}</strong></p>

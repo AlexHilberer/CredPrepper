@@ -121,8 +121,6 @@ class ImportItemDecision(APIView):
         decision = body(request).get("decision")
         if decision not in ("accepted", "discarded", "pending"):
             raise ValidationError({"decision": "Choose accepted, discarded or pending."})
-        if job.stage == bulk.STAGE:
-            raise ValidationError({"decision": "A bulk update is running; try again when it is done."})
         if item.decision == "added":
             raise ValidationError({"decision": "This question was already added."})
         if decision == "accepted" and item.errors:

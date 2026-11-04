@@ -100,11 +100,25 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.waitForTimeout(800);
   check('import: a failed save rolls the card and the count back', (await tabText('To add')) === afterOne && !(await second.locator('.chip', { hasText: 'To add' }).isVisible()));
   await page.unroute('**/items/*/decision/');
+  await page.goto(`${base}/import/${job.id}?filter=duplicate`);
+  await sleep(1500);
+  const side = page.locator('.import-item-body.has-side').first();
+  if (await side.count()) {
+    const [body, question, aside] = await Promise.all([side.boundingBox(), side.locator('.question-card, article, .card').first().boundingBox(), side.locator('.import-side').boundingBox()]);
+    check('import: matches sit to the right of the question', aside.x > question.x + question.width - 2 && Math.abs(aside.y - question.y) < 40, `question x ${Math.round(question.x)} w ${Math.round(question.width)}, side x ${Math.round(aside.x)}`);
+  } else console.log('SKIP  import: no candidate with matches in the example');
+  await page.goto(`${base}/import/${job.id}?filter=clean`);
+  await page.locator('article.import-item').first().waitFor();
+  await page.route('**/api/imports/*/bulk/', async route => { await sleep(1500); await route.continue(); });
   await page.getByRole('button', { name: /Add all clean/ }).click();
-  const busy = await page.getByText('Updating the decisions').first().isVisible().catch(() => false);
+  const flipped = await page.locator('article.import-item').first().locator('.chip', { hasText: 'To add' }).waitFor({ timeout: 700 }).then(() => true).catch(() => false);
+  check('import: "Add all clean" shows its result on the cards at once', flipped);
+  await page.unroute('**/api/imports/*/bulk/');
   let accepted = 0;
   for (let attempt = 0; attempt < 30; attempt += 1) { await sleep(1000); accepted = (await api('GET', `/api/imports/${job.id}/`)).json.counts.accepted; if (accepted > 5) break; }
-  check('import: "Add all clean" is queued and the worker applies it', accepted > 5, `accepted ${accepted}, progress shown ${busy}`);
+  const stillUsable = await page.getByRole('button', { name: 'Undo' }).first().isEnabled().catch(() => false);
+  check('import: the review stays usable while the bulk runs', stillUsable);
+  check('import: "Add all clean" is queued and the worker applies it', accepted > 5, `accepted ${accepted}`);
 
   await sweep();
   await browser.close();

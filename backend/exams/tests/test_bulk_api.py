@@ -218,13 +218,15 @@ class ImportApiTests(StorageTestCase):
         response = post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"})
         self.assertEqual((response.status_code, response.json()["queued"], response.json()["stage"]), (202, 13, bulk_work.STAGE))
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 13})
-        busy = post(self.client, f"/api/imports/{job_id}/items/2/decision/", {"decision": "discarded"})
-        self.assertEqual(busy.status_code, 400)
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"}).status_code, 400)
+        self.assertEqual(post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
+        by_hand = post(self.client, f"/api/imports/{job_id}/items/2/decision/", {"decision": "discarded"})
+        self.assertEqual(by_hand.status_code, 200)
         work_off_bulk(job_id, "accept_clean")
         job = self.client.get(f"/api/imports/{job_id}/").json()
         self.assertEqual((job["stage"], job["progress"], job["status"]), ("", {"done": 0, "total": 0}, "review"))
-        self.assertEqual((job["counts"]["accepted"], job["counts"]["discarded"]), (14, 1))
+        self.assertEqual((job["counts"]["accepted"], job["counts"]["discarded"]), (13, 2))
+        self.assertEqual(imports.get_item(job_id, 2).decision, "discarded")
 
     def test_a_bulk_action_with_nothing_to_do_queues_nothing_and_a_bad_action_is_refused(self):
         job_id = self.ready("dp-700")

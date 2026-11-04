@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCategory, applyDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
+import { applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -197,5 +197,27 @@ describe('megabytesText', () => {
   it('shows one decimal below 10 MB and whole megabytes above', () => {
     expect(megabytesText(4 * 2 ** 20, 8 * 2 ** 20)).toBe('4.0 of 8.0 MB');
     expect(megabytesText(12.4 * 2 ** 20, 480 * 2 ** 20)).toBe('12 of 480 MB');
+  });
+});
+
+describe('bulkDecision', () => {
+  const pending = changes => item({ decision: 'pending', category: 'clean', ...changes });
+  it('accepts undecided clean candidates only', () => {
+    expect(bulkDecision(pending(), 'accept_clean', THRESHOLDS)).toBe('accepted');
+    expect(bulkDecision(pending({ category: 'attention' }), 'accept_clean', THRESHOLDS)).toBeNull();
+    expect(bulkDecision(pending({ decision: 'discarded' }), 'accept_clean', THRESHOLDS)).toBeNull();
+  });
+  it('discards duplicates only when very likely', () => {
+    const duplicate = score => pending({ category: 'duplicate', matches: [{ score }] });
+    expect(bulkDecision(duplicate(0.95), 'discard_duplicates', THRESHOLDS)).toBe('discarded');
+    expect(bulkDecision(duplicate(0.9), 'discard_duplicates', THRESHOLDS)).toBeNull();
+    expect(bulkDecision(pending({ category: 'duplicate' }), 'discard_duplicates', THRESHOLDS)).toBeNull();
+  });
+});
+
+describe('applyBulk', () => {
+  it('moves the queued candidates from their category to the decision', () => {
+    expect(applyBulk({ pending: 20, clean: 12, accepted: 1 }, 'accept_clean', 12)).toEqual({ pending: 8, clean: 0, accepted: 13 });
+    expect(applyBulk({ pending: 5, duplicate: 3, discarded: 0 }, 'discard_duplicates', 2)).toEqual({ pending: 3, duplicate: 1, discarded: 2 });
   });
 });
