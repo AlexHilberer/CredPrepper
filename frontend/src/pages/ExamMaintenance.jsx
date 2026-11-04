@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import FlagReview from '../components/FlagReview.jsx';
+import QuestionBrowser from '../components/maintenance/QuestionBrowser.jsx';
 import PanelsManager from '../components/panels/PanelsManager.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ProblemList from '../components/ProblemList.jsx';
@@ -27,6 +28,7 @@ const KINDS = [
   { id: 'problems', label: 'Problems', intro: 'Questions that need a look: pick an area, rewrite a reveal-only answer as text, or accept the problem as it is.', empty: 'No open problems.' },
   { id: 'flags', label: 'Flags', intro: 'Questions users flagged as retired or wrong. Accept or deny each flag; a denial needs an explanation the user will see.', empty: 'No open flags.' },
   { id: 'cases', label: 'Cases & scenarios', intro: 'The case studies and scenarios of the exams you maintain. Correct a title or text; the questions that use one stay linked to it.', empty: '' },
+  { id: 'questions', label: 'Questions', intro: 'Every question of an exam you maintain, retired ones included. Search by words of the text or by number.', empty: '' },
   { id: 'retired', label: 'Retired', intro: 'Questions that are retired: inactive for users, but not deleted. Reactivate one if it is valid again.', empty: 'No retired questions.' },
 ];
 
@@ -38,10 +40,11 @@ export default function ExamMaintenance() {
   const state = kind === 'problems' && STATES.some(([id]) => id === searchParams.get('state')) ? searchParams.get('state') : 'open';
   const page = parsePage(searchParams.get('page'));
   const isCases = kind === 'cases';
+  const hasOwnList = isCases || kind === 'questions';
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
-  // the cases tab has no question list of its own, so the counts of the other tabs come from the cheap flags request
-  const review = useFetch(() => api.review({ kind: isCases ? 'flags' : kind, exam: isCases ? '' : exam, problem, state, page: isCases ? 1 : page }), [kind, exam, problem, state, page]);
+  // the cases and questions tabs load their own data, so the counts of the other tabs come from the cheap flags request
+  const review = useFetch(() => api.review({ kind: hasOwnList ? 'flags' : kind, exam: hasOwnList ? '' : exam, problem, state, page: hasOwnList ? 1 : page }), [kind, exam, problem, state, page]);
   const total = review.data?.exams.reduce((sum, item) => sum + item.count, 0) ?? 0;
   const pageCount = Math.max(1, Math.ceil((review.data?.count ?? 0) / PAGE_SIZE));
   const current = KINDS.find(item => item.id === kind);
@@ -66,7 +69,7 @@ export default function ExamMaintenance() {
     changed(`Question #${question.number} of ${question.exam_code} verified.`);
   });
 
-  const isExamEmpty = kind !== 'flags' && !isCases && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
+  const isExamEmpty = kind !== 'flags' && !hasOwnList && Boolean(exam) && Boolean(review.data) && !review.data.exams.some(item => item.slug === exam);
   const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
 
   useEffect(() => {
@@ -81,8 +84,8 @@ export default function ExamMaintenance() {
     setSearchParams(params, options);
   }
 
-  useClampedPage({ page, pageCount, isLoaded: kind !== 'flags' && !isCases && Boolean(review.data), goTo: next => show({ page: next }, { replace: true }) });
-  const tabLabel = item => `${item.label}${review.data && item.id !== 'cases' ? ` (${review.data.kinds[item.id] - (item.id === kind ? hidden.size : 0)})` : ''}`;
+  useClampedPage({ page, pageCount, isLoaded: kind !== 'flags' && !hasOwnList && Boolean(review.data), goTo: next => show({ page: next }, { replace: true }) });
+  const tabLabel = item => `${item.label}${review.data && !['cases', 'questions'].includes(item.id) ? ` (${review.data.kinds[item.id] - (item.id === kind ? hidden.size : 0)})` : ''}`;
 
   return (
     <>
@@ -97,11 +100,12 @@ export default function ExamMaintenance() {
       <div {...tabPanelProps('review', kind)}>
         <p className="editor-intro">{current.intro}</p>
         {notice && <p className="notice" role="status">{notice}</p>}
-        <Status isLoading={review.isLoading && !review.data} error={kind === 'flags' || isCases ? null : review.error} />
+        <Status isLoading={review.isLoading && !review.data} error={kind === 'flags' || hasOwnList ? null : review.error} />
         
         {isCases && <PanelsManager exam={exam} onExamChange={next => show({ exam: next })} />}
+        {kind === 'questions' && <QuestionBrowser exam={exam} onExamChange={next => show({ exam: next })} onChanged={() => { refreshUser(); review.reload(); }} />}
         {kind === 'flags' && <FlagReview exam={exam} onExamChange={next => show({ exam: next })} onChanged={review.reload} />}
-        {kind !== 'flags' && !isCases && review.data && (
+        {kind !== 'flags' && !hasOwnList && review.data && (
           <>
             <div className="toolbar">
               {kind === 'problems' && (

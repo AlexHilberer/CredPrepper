@@ -11,6 +11,7 @@ from .permissions import Permissions, require_maintainer
 from .problems import accepted_ids, problems_of, question_row
 from .question_validation import validate_submission
 from .retirement import MAX_REASON, set_retired
+from .similarity_text import clean, similarity_parts
 from .serializers import NO_AREA, NO_CONTEXT, question_data
 from .store import lifecycle, panels as panel_store, questions
 from .store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_VERIFIED, now_iso
@@ -59,6 +60,27 @@ def filtered(request, rows):
     return rows
 
 
+def text_filter(request, slug, rows):
+    """`?q=` keeps the questions whose number is the query (`123`, `#123`) or whose text (stem, answers; not the explanation) contains every word of it; this reads the documents."""
+    text = request.query_params.get("q", "").strip()
+    words = clean(text).split()
+    if not words:
+        return rows
+    number = int(text.lstrip("#")) if text.lstrip("#").isdigit() else None
+    kept = []
+    for start in range(0, len(rows), questions.FETCH_SIZE):
+        chunk = rows[start:start + questions.FETCH_SIZE]
+        found = questions.fetch((slug, row["number"]) for row in chunk)
+        for row in chunk:
+            question = found.get((slug, row["number"]))
+            if question is None:
+                continue
+            haystack = clean(" ".join([question.stem, *similarity_parts(question.type, "", question.answer_text, question.payload)[1:]]))
+            if row["number"] == number or all(word in haystack for word in words):
+                kept.append(row)
+    return kept
+
+
 def seeded_order(request, rows):
     """`?seed=<n>` puts the questions in a random order that stays the same for that seed, so paging works."""
     seed = request.query_params.get("seed")
@@ -74,7 +96,7 @@ def seeded_order(request, rows):
 class ExamQuestionList(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        envelope, page_rows = paginate(request, seeded_order(request, filtered(request, questions.scan(slug, retired=retired_mode(request)))))
+        envelope, page_rows = paginate(request, seeded_order(request, text_filter(request, slug, filtered(request, questions.scan(slug, retired=retired_mode(request))))))
         full = questions.fetch((slug, row["number"]) for row in page_rows)
         panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
         return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})

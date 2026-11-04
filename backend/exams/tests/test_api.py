@@ -113,6 +113,22 @@ class ApiTests(StorageTestCase):
         self.assertEqual(self.numbers("type=statements&type=answer_reveal"), [2, 3])
         self.assertEqual(self.client.get("/api/exams/demo-100/questions/?type=essay").status_code, 400)
 
+    def test_questions_can_be_searched_by_text_and_number(self):
+        self.assertEqual(self.numbers("q=SKY+blue"), [2])
+        self.assertEqual(self.numbers("q=sky%2C+BLUE%21"), [2])
+        self.assertEqual(self.numbers("q=yes"), [1])
+        self.assertEqual(self.numbers("q=%233"), [3])
+        self.assertEqual(self.numbers("q=3"), [3])
+        self.assertEqual(self.numbers("q=sky+yes"), [])
+        self.assertEqual(self.numbers("q=%23%21"), [1, 2, 3])
+
+    def test_the_text_search_ignores_the_explanation_and_follows_the_other_filters(self):
+        self.assertEqual(self.numbers("q=because"), [])
+        self.assertEqual(self.numbers("q=sky&type=statements"), [2])
+        self.assertEqual(self.numbers("q=sky&type=answer_reveal"), [])
+        question = self.client.get("/api/exams/demo-100/questions/?q=sky").json()
+        self.assertEqual(question["count"], 1)
+
     def test_signed_out_visitors_get_nothing(self):
         self.logout()
         for url in ["/api/providers/", "/api/exams/", "/api/exams/demo-100/", "/api/exams/demo-100/questions/", "/api/auth/me/"]:

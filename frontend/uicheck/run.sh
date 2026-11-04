@@ -2,7 +2,7 @@
 # Runs a browser check (review_flows.js or editor.js) in the Playwright image against http://localhost:5173; the backend must run with AUTH_MODE=local.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-script="${1:?usage: frontend/uicheck/run.sh review_flows|editor|runner|admin|imports}"
+script="${1:?usage: frontend/uicheck/run.sh review_flows|editor|runner|admin|imports|maintenance|review_layout}"
 source <(grep -E '^TEST_USER_(USERNAME|PASSWORD)=' .env | sed 's/^/export /')
 if [ "$script" = admin ]; then
   docker compose exec -T backend python manage.py shell -c "

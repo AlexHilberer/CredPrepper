@@ -107,6 +107,11 @@ export const api = {
     if (seed) params.set('seed', seed);
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },
+  searchQuestions: (examSlug, { text = '', page = 1, pageSize = 10 } = {}) => {
+    const params = new URLSearchParams({ page, page_size: pageSize, retired: 'show' });
+    if (text.trim()) params.set('q', text.trim());
+    return request(`/api/exams/${examSlug}/questions/?${params}`);
+  },
   flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),
   myFlags: ({ exam } = {}) => request(`/api/flags/mine/${exam ? `?exam=${exam}` : ''}`),
   flagsSeen: () => request('/api/flags/seen/', { method: 'POST' }),

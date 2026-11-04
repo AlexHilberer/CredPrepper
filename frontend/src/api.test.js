@@ -23,6 +23,15 @@ describe('query builders', () => {
     expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/questions/?page=2&page_size=10&verified_only=1&area=1&area=none&context=scenario&retired=only');
   });
 
+  it('searches the questions of an exam with retired ones shown', async () => {
+    const fetch = vi.fn(async () => reply(200, { results: [] }));
+    vi.stubGlobal('fetch', fetch);
+    await api.searchQuestions('az-900', { text: '  sky blue ', page: 2 });
+    await api.searchQuestions('az-900');
+    expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/questions/?page=2&page_size=10&retired=show&q=sky+blue');
+    expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/questions/?page=1&page_size=10&retired=show');
+  });
+
   it('leaves out empty review and progress options', async () => {
     const fetch = vi.fn(async () => reply(200, {}));
     vi.stubGlobal('fetch', fetch);

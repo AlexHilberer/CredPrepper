@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import useFetch from '../../hooks/useFetch.js';
-import { searchExams } from '../../search.js';
+import ExamPicker from '../ExamPicker.jsx';
 import RichText from '../RichText.jsx';
 import Status from '../Status.jsx';
 import PanelEditDialog from './PanelEditDialog.jsx';
@@ -14,25 +14,16 @@ const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 /** Every case study and scenario of the exams the person maintains (admins: all exams), to read and correct; the questions that use one stay linked. */
 export default function PanelsManager({ exam, onExamChange }) {
   const { user } = useAuth();
-  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const exams = useFetch(api.allExams, []);
   const panels = useFetch(() => (exam ? api.examPanels(exam) : Promise.resolve([])), [exam]);
   const mine = useMemo(() => (exams.data ?? []).filter(item => item.has_panels && (user.is_admin || user.maintained_exams?.includes(item.slug))), [exams.data, user]);
   const provider = (exams.data ?? []).find(item => item.slug === exam)?.provider;
-  const matches = (search.trim() ? searchExams(mine, search) : mine).slice(0, 200);
 
   return (
     <section className="panels-manager">
       <div className="toolbar">
-        <input className="search" type="search" placeholder="Search exams" value={search} onChange={event => setSearch(event.target.value)} aria-label="Search exams for case studies" />
-        <label className="field">
-          Exam
-          <select value={exam} onChange={event => onExamChange(event.target.value)}>
-            <option value="">Choose an exam…</option>
-            {matches.map(item => <option key={item.slug} value={item.slug}>{item.code} · {item.title}</option>)}
-          </select>
-        </label>
+        <ExamPicker exams={mine} exam={exam} onChange={onExamChange} searchLabel="Search exams for case studies" />
       </div>
       <Status fetch={exams} />
       {exam && <Status fetch={panels} />}
