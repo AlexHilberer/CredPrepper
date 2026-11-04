@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { NEW_PROVIDER } from '../../examChoice.js';
+import { searchExams } from '../../search.js';
 import { Field } from '../editor/FormBits.jsx';
 import Segmented from '../Segmented.jsx';
 import AreaList from './AreaList.jsx';
@@ -9,19 +10,27 @@ export const AREAS_HINT = 'An area is one of the skills an exam measures, as the
 /** Existing or new exam, and the fields that go with it: an exam to pick, or a provider (listed or newly named), a code and a title. */
 export function ExamFields({ value, onChange, exams, providers }) {
   const set = changes => onChange({ ...value, ...changes });
+  const [search, setSearch] = useState('');
   const sorted = useMemo(() => [...(exams ?? [])].sort((a, b) => `${a.provider_name} ${a.code}`.localeCompare(`${b.provider_name} ${b.code}`)), [exams]);
+  const shown = search.trim() ? searchExams(sorted, search).filter(item => item.slug !== value.exam) : sorted;
+  const chosen = sorted.find(item => item.slug === value.exam);
   return (
     <div className="exam-fields">
       <Segmented label="Existing or new exam" options={[['existing', 'An existing exam'], ['new', 'A new exam']]} value={value.mode} onChange={mode => set({ mode })} />
       {value.mode === 'existing' && exams && (
-        <Field label="Exam">
-          {control => (
-            <select {...control} value={value.exam} onChange={event => set({ exam: event.target.value })}>
-              <option value="">Choose an exam…</option>
-              {sorted.map(item => <option key={item.slug} value={item.slug}>{item.provider_name} · {item.code} · {item.title}</option>)}
-            </select>
-          )}
-        </Field>
+        <>
+          <Field label="Search exams" hint="Type words of the exam code, title or provider.">
+            {control => <input {...control} className="editor-input" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="For example fabric data engineer" />}
+          </Field>
+          <Field label="Exam">
+            {control => (
+              <select {...control} value={value.exam} onChange={event => set({ exam: event.target.value })}>
+                <option value="">{search.trim() && shown.length === 0 && !chosen ? 'No exam matches' : 'Choose an exam…'}</option>
+                {[...(chosen ? [chosen] : []), ...shown].map(item => <option key={item.slug} value={item.slug}>{item.provider_name} · {item.code} · {item.title}</option>)}
+              </select>
+            )}
+          </Field>
+        </>
       )}
       {value.mode === 'new' && providers && (
         <div className="form-grid">
