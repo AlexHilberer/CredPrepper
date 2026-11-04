@@ -4,7 +4,7 @@ import { Field } from '../editor/FormBits.jsx';
 import Segmented from '../Segmented.jsx';
 import AreaList from './AreaList.jsx';
 
-export const AREAS_HINT = 'The skills measured of the exam, as the provider lists them on its page or in its study guide (Microsoft: "Skills measured"). The model sorts every question of the PDF into one of them, and you can change that in the review. A JSON file or ZIP brings its own areas.';
+export const AREAS_HINT = 'An area is one of the skills an exam measures, as the provider lists them in the exam outline (Microsoft: "Skills measured", for example "Design identity, governance, and monitoring solutions"). Leave out the percentages. Every question belongs to one area, so people can practise one skill at a time.';
 
 /** Existing or new exam, and the fields that go with it: an exam to pick, or a provider (listed or newly named), a code and a title. */
 export function ExamFields({ value, onChange, exams, providers }) {

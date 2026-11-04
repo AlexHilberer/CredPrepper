@@ -32,8 +32,8 @@ export default function ImportDetails({ job, onStarted }) {
       <SectionCard number={1} title="Which exam are these questions for?" isDone={isChoiceReady(choice, false)}>
         <Status fetch={choice.mode === 'existing' ? exams : providers} />
         <ExamFields value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} />
-        {choice.mode === 'new' && (
-          <p className="hint">{user.is_admin ? 'You are an admin, so you can add the exam (and a new provider) yourself after the review.' : 'An admin approves a new exam, and a new provider, before its questions are added. You can review and edit the questions meanwhile.'}</p>
+        {choice.mode === 'new' && !user.is_admin && (
+          <p className="hint">An admin approves a new exam, and a new provider, before its questions are added. You can review and edit the questions meanwhile.</p>
         )}
       </SectionCard>
       {choice.mode === 'new' && (
