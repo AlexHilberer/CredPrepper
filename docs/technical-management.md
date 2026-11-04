@@ -626,6 +626,9 @@ Details that matter:
 - **Panels.** A candidate's own case study or scenario text is compared with the exam's existing panels by word overlap (containment counts, so a scenario whose tables are pictures still matches). A match is reused; the review shows a note saying so.
 - **New exam and new provider.** Starting an import for a new exam only records the proposal (provider chosen or *proposed by name*, code, title, and for a PDF the areas, required). Only an admin's commit creates the provider and the exam. An admin can change provider, code, title and areas in the review, or point the import at an existing exam; that requeues the job because matches and areas depend on it.
 - **Progress.** The worker writes `Adding questions n of m` onto the job; the page shows a progress bar and says that the person may leave.
+- **Instant decisions.** Add, Discard and Restore change the card and the counts in the browser at once (`importStatus.applyDecision`, the same counting as the server's `imports.summary`) and save in the background; the answer is only `{index, decision}`, and a failed save rolls the card back with a message. The counts are reconciled with the server when the tab or page changes. The commit button waits for saves that are still on their way.
+- **Bulk decisions go through the queue.** "Add all clean" and "Discard very likely duplicates" validate, set the job's stage and `done`/`total`, and queue `{job, action: "bulk", operation}`; the worker (`bulk.run_bulk`) rewrites the decisions in batches of 40 candidates (one transaction of up to 100 rows), reports progress, and always clears the stage. While the stage is set the screen polls like for a commit, single decisions are refused and the bulk buttons are disabled.
+- **Source pages.** For a PDF import each candidate keeps the page numbers it was read from (`ImportItem.pages`: the model lists them per window item, stitching unions the copies and joined fragments, pages that do not exist are dropped). The card has a "Source pages" box with thumbnails and a larger view of each page, served from the stored renders at `GET /api/imports/<job>/pages/<n>/` (owner or admin). The renders live in the job's `pages/` folder, so they disappear with the job or after the 14-day storage rule; JSON and ZIP imports and older jobs have no pages and show no box.
 
 ### 9.9 Delete
 
@@ -649,11 +652,11 @@ sequenceDiagram
 
 | Concern | Files (`backend/exams/bulk_import/`) |
 |---|---|
-| HTTP | `views.py` (list, start, retry, commit, delete, exam change), `upload_views.py` (pieces), `item_views.py` (candidates, decisions, bulk), `access.py` (ownership, capacity, abandoned uploads), `new_exam.py` (exam and provider proposals) |
+| HTTP | `views.py` (list, start, retry, commit, delete, exam change), `upload_views.py` (pieces), `item_views.py` (candidates, decisions, queued bulk), `access.py` (ownership, capacity, abandoned uploads), `new_exam.py` (exam and provider proposals) |
 | Reading files | `archive.py`, `json_format.py`, `json_v2.py`, `images.py`, `candidate.py` |
 | PDF | `pdf_prepare.py`, `pdf_extract.py`, `pdf_stitch.py`, `pdf_scenario.py`, `pdf_build.py`, `pdf_areas.py`, `pdf_job.py`, `pdf_prompts.py`, `pdf_shots.py`, `llm.py`, `prompts/`, `shots/` |
 | Staging and matching | `processing.py`, `duplicates.py`, `scenario.py`, `panel_match.py`, `preview.py` |
-| Commit | `commit.py` |
+| Commit and bulk decisions | `commit.py`, `bulk.py` |
 | Worker | `management/commands/process_imports.py` |
 | Data | `store/imports.py` (tables `imports`, `importitems`, queue `import-requests`, container `imports`) |
 
