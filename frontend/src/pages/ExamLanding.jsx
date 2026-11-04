@@ -14,6 +14,7 @@ import { loadSession } from '../examSession.js';
 import useFetch from '../hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../questionTypes.js';
+import Icon from '../components/Icon.jsx';
 
 function ExternalLink({ href, children }) {
   return <a className="external-link" href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;
@@ -57,10 +58,10 @@ export default function ExamLanding() {
           </section>
 
           <div className="exam-actions">
-            <Link to={hasProgress ? `${questionsUrl}?page=${progress.data.resume_page}` : questionsUrl} className="button button-primary">{hasProgress ? 'Continue practicing' : 'Start practicing'}</Link>
+            <Link to={hasProgress ? `${questionsUrl}?page=${progress.data.resume_page}` : questionsUrl} className="button button-primary"><><Icon name="arrow-right" />{hasProgress ? 'Continue practicing' : 'Start practicing'}</></Link>
             {exam.status_counts.Verified > 0 && <Link to={`/${providerSlug}/${examSlug}/exam`} className="button button-text">{loadSession(user.id, examSlug) ? 'Resume exam' : 'Start exam'}</Link>}
-            <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">+ Add a question</Link>
-            <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>Export PDF</button>
+            <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text"><Icon name="plus" />Add a question</Link>
+            <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}><Icon name="download" />Export PDF</button>
             {user.is_admin && <button type="button" className="button button-text is-danger exam-delete" onClick={() => setIsDeleteOpen(true)}>Delete exam</button>}
           </div>
 

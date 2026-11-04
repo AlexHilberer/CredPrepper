@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { describeProgress } from '../progress.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Status from './Status.jsx';
+import Icon from './Icon.jsx';
 
 export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -22,7 +23,7 @@ export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
       </div>
       <div className="progress-actions">
         <Link to={`${questionsUrl}?page=${data.resume_page}`} className="button button-primary">Continue</Link>
-        <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>Reset progress</button>
+        <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}><Icon name="undo" />Reset progress</button>
       </div>
       {isConfirming && (
         <ConfirmDialog

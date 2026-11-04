@@ -7,6 +7,7 @@ import ExamQuestion from './ExamQuestion.jsx';
 import Overview from './Overview.jsx';
 import QuestionNav from './QuestionNav.jsx';
 import ScenarioWarning from './ScenarioWarning.jsx';
+import Icon from '../Icon.jsx';
 
 const LOW_TIME_SECONDS = 300;
 
@@ -75,7 +76,7 @@ export default function ExamRunning({ session, now, actions }) {
       <div className="exam-actions exam-steps">
         <button type="button" className="button button-text" disabled={!reachable.has(session.index - 1)} onClick={() => actions.goTo(session.index - 1)}>Previous</button>
         {isLast
-          ? <button type="button" className="button button-primary" onClick={actions.openOverview}>Finish exam</button>
+          ? <button type="button" className="button button-primary" onClick={actions.openOverview}><Icon name="check" />Finish exam</button>
           : <button type="button" className="button button-primary" disabled={!reachable.has(session.index + 1)} onClick={() => actions.goTo(session.index + 1)}>Next</button>}
       </div>
       <QuestionNav questions={session.questions} responses={session.responses} locked={session.locked} reachable={reachable} current={session.index} onGo={actions.goTo} />

@@ -1,6 +1,7 @@
 import { answerState } from '../../examMode.js';
 import { emptyResponse } from '../../grading.js';
 import { typeLabel } from '../../questionTypes.js';
+import Icon from '../Icon.jsx';
 
 const STATE_TEXT = {
   answered: ['Answered', 'success'],
@@ -38,7 +39,7 @@ export default function Overview({ questions, responses, locked, reachable, onOp
         </table>
       </section>
       <div className="exam-actions">
-        <button type="button" className="button button-primary" onClick={onFinish}>Finish exam</button>
+        <button type="button" className="button button-primary" onClick={onFinish}><Icon name="check" />Finish exam</button>
         <button type="button" className="button button-text" onClick={onBack}>Back to the questions</button>
       </div>
     </>

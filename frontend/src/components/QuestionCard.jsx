@@ -87,13 +87,13 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
       <Renderer question={question} response={response} onChange={handleChange} isRevealed={isRevealed} />
       <div className="question-actions">
         {isRevealed ? (
-          <button type="button" className="button button-text" onClick={reset}>Try again</button>
+          <button type="button" className="button button-text" onClick={reset}><Icon name="undo" />Try again</button>
         ) : (
           <>
             {question.type !== 'answer_reveal' && (
-              <button type="button" className="button button-primary" disabled={!hasAnswer} onClick={() => setIsRevealed(true)}>Check answer</button>
+              <button type="button" className="button button-primary" disabled={!hasAnswer} onClick={() => setIsRevealed(true)}><Icon name="check" />Check answer</button>
             )}
-            <button type="button" className="button button-text" onClick={() => setIsRevealed(true)}>Show solution</button>
+            <button type="button" className="button button-text" onClick={() => setIsRevealed(true)}><Icon name="eye" />Show solution</button>
           </>
         )}
         {result && (

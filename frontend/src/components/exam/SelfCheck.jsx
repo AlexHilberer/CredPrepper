@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ContextPanel from '../ContextPanel.jsx';
 import RichText from '../RichText.jsx';
+import Icon from '../Icon.jsx';
 
 function RevealCard({ question, grade, onGrade }) {
   const [isRevealed, setIsRevealed] = useState(false);
@@ -19,7 +20,7 @@ function RevealCard({ question, grade, onGrade }) {
           </div>
         </>
       ) : (
-        <div className="question-actions"><button type="button" className="button button-primary" onClick={() => setIsRevealed(true)}>Show solution</button></div>
+        <div className="question-actions"><button type="button" className="button button-primary" onClick={() => setIsRevealed(true)}><Icon name="eye" />Show solution</button></div>
       )}
     </article>
   );

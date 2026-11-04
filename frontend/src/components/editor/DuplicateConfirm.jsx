@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog.jsx';
 import QuestionPreviewDialog from '../QuestionPreviewDialog.jsx';
+import Icon from '../Icon.jsx';
 
 /** Asks once before saving a question that looks like an existing one. */
 export default function DuplicateConfirm({ match, examCode, onSave, onClose }) {
@@ -12,7 +13,7 @@ export default function DuplicateConfirm({ match, examCode, onSave, onClose }) {
         title="Possible duplicate"
         message={`This looks like a duplicate of #${question.number}. Save anyway?`}
         confirmLabel="Save anyway"
-        extraAction={<button type="button" className="button button-text" onClick={() => setIsReviewing(true)}>Review the match</button>}
+        extraAction={<button type="button" className="button button-text" onClick={() => setIsReviewing(true)}><Icon name="eye" />Review the match</button>}
         onConfirm={onSave}
         onClose={onClose}
       />

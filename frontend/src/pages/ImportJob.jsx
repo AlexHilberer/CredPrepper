@@ -59,7 +59,7 @@ export default function ImportJob() {
             <>
               <p className="message message-error" role="alert">{data.error || 'The import failed.'}</p>
               <div className="form-actions">
-                <button type="button" className="button" disabled={retry.isBusy} onClick={retry.run}>Try again</button>
+                <button type="button" className="button" disabled={retry.isBusy} onClick={retry.run}><Icon name="refresh" />Try again</button>
               </div>
               <ErrorNote error={retry.error} />
             </>

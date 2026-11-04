@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { SWA_LOGIN_URL } from '../swaAuth.js';
+import Icon from '../components/Icon.jsx';
 
 function takeAuthError() {
   const params = new URLSearchParams(window.location.search);
@@ -70,7 +71,7 @@ export default function Login() {
       <section className="login">
         <h1>Can't reach the server</h1>
         <p className="login-hint">It may still be waking up. Try again in a moment.</p>
-        <button type="button" className="button button-primary" onClick={retry}>Try again</button>
+        <button type="button" className="button button-primary" onClick={retry}><Icon name="refresh" />Try again</button>
       </section>
     );
   }

@@ -7,6 +7,7 @@ import useAction from '../hooks/useAction.js';
 import { findVariant, STATE_LABELS } from '../exportOptions.js';
 import { formatDateTime } from '../format.js';
 import useFetch from '../hooks/useFetch.js';
+import Icon from './Icon.jsx';
 
 const POLL_MS = 5000;
 const PLACEMENTS = [['appendix', 'In appendix'], ['inline', 'With each question']];
@@ -69,7 +70,7 @@ export default function ExportDialog({ exam, onClose }) {
                   : choice.unverified ? 'This PDF has not been built yet.' : 'This PDF has not been built yet. Ask an admin to build it.'}
         </span>
         <button type="button" className="button button-text" onClick={onClose}>Close</button>
-        {selected?.url && <a className="button button-primary" href={selected.url}>Download PDF</a>}
+        {selected?.url && <a className="button button-primary" href={selected.url}><Icon name="download" />Download PDF</a>}
         {selected && choice.unverified && selected.state !== 'building' && (
           <button type="button" className={`button ${selected.url ? 'button-text' : 'button-primary'}`} onClick={build.run} disabled={build.isBusy}>{selected.url ? 'Rebuild' : 'Build this PDF'}</button>
         )}

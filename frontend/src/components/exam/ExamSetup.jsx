@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { analytics } from '../../analytics.js';
 import { api } from '../../api.js';
 import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../examMode.js';
+import Icon from '../Icon.jsx';
 
 export default function ExamSetup({ exam, onStarted }) {
   const available = exam.status_counts.Verified;
@@ -59,7 +60,7 @@ export default function ExamSetup({ exam, onStarted }) {
       )}
       {state.error && <p className="field-error" role="alert">{state.error}</p>}
       <div className="exam-actions">
-        <button type="submit" className="button button-primary" disabled={!isValid || state.isStarting}>{state.isStarting ? 'Preparing…' : 'Start exam'}</button>
+        <button type="submit" className="button button-primary" disabled={!isValid || state.isStarting}>{state.isStarting ? 'Preparing…' : <><Icon name="arrow-right" />Start exam</>}</button>
       </div>
     </form>
   );

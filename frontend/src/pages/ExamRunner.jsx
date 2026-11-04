@@ -17,6 +17,7 @@ import useRunnerParams from '../hooks/useRunnerParams.js';
 import { withId, withoutId } from '../optimistic.js';
 import { PAGE_SIZES } from '../pagination.js';
 import { shuffleQuestion } from '../shuffleOptions.js';
+import Icon from '../components/Icon.jsx';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
@@ -95,7 +96,7 @@ export default function ExamRunner() {
           {random && <button type="button" className="button button-text" onClick={() => goTo({ page: 1, random: String(Math.floor(Math.random() * 1e9)) })}>Shuffle again</button>}
           <Switch checked={isVerifiedOnly} onChange={verifiedOnly => goTo({ page: 1, verifiedOnly })}>Verified only</Switch>
           <Switch checked={isRevealedByDefault} onChange={setIsRevealedByDefault}>Show solutions immediately</Switch>
-          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>Export PDF</button>
+          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}><Icon name="download" />Export PDF</button>
         </div>
         {questions.data && (
           <div className="list-summary">
@@ -134,7 +135,7 @@ export default function ExamRunner() {
             );
           })}
           <div className="list-summary list-summary-bottom">
-            <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
+            <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="arrow-up" />Back to top</button>
             {pagination}
           </div>
         </div>

@@ -156,7 +156,7 @@ export default function ExamMaintenance() {
             </div>
             {remaining > 0 && (
               <div className="list-summary list-summary-bottom">
-                <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button>
+                <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="arrow-up" />Back to top</button>
                 <Pagination page={page} pageCount={pageCount} onChange={nextPage => { show({ page: nextPage }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
               </div>
             )}
