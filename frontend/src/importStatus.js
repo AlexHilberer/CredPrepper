@@ -139,6 +139,14 @@ export function applyCategory(counts, item, category) {
   return next;
 }
 
+/** Whether a candidate (as shown, with changes made here) still belongs to a tab; the same rules as the server's filters. */
+export function belongsToFilter(item, filter) {
+  const isPending = item.decision === 'pending';
+  if (filter === 'attention' || filter === 'duplicate' || filter === 'clean') return isPending && item.category === filter;
+  if (filter === 'reveal') return item.draft?.type === 'answer_reveal' && (isPending || item.decision === 'accepted');
+  return item.decision === filter;
+}
+
 /** A candidate as the screen shows it: the server's copy with the changes made here and not yet reloaded (decision, area and what the area change did to its category and problems). */
 export function shownItem(item, decision, areaChange) {
   if (!decision && !areaChange) return item;

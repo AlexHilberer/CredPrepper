@@ -6,7 +6,7 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
-import { applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
+import { applyBulk, applyCategory, applyDecision, belongsToFilter, bulkDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
 import { optimistically } from '../../optimistic.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
 import { parsePage } from '../../pagination.js';
@@ -104,6 +104,10 @@ export default function ImportReview({ job, reloadJob }) {
   });
   const commit = useAction({ label: 'Adding the questions', success: 'Adding started. You can leave this page; it carries on in the background.' }, async () => { await api.commitImport(job.id); setIsCommitRequested(true); analytics.trackEvent('import_committed', { accepted: jobCounts.accepted ?? 0 }); refreshUser(); changed(); });
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
+  // a candidate that was decided or moved to another category here leaves the tab it was listed in at once
+  const visible = (items.data?.results ?? []).map(server => shownItem(server, decisions[server.index], areaChanges[server.index]))
+    .filter(item => (!decisions[item.index] && !areaChanges[item.index]) || belongsToFilter(item, filter));
+  useEffect(() => { if (items.data?.results.length > 0 && visible.length === 0 && unsaved === 0) items.reload(); }, [visible.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const isBulkRunning = job.status === 'review' && Boolean(job.stage);
   const isWorking = commit.isBusy || isCommitRequested;
   const busy = isWorking || unsaved > 0 || bulk.isBusy || isBulkRunning;
@@ -148,7 +152,7 @@ export default function ImportReview({ job, reloadJob }) {
         <Status fetch={items} />
         {items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
-          {items.data?.results.map(server => shownItem(server, decisions[server.index], areaChanges[server.index])).map(item => <CandidateCard key={item.index} jobId={job.id} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
+          {visible.map(item => <CandidateCard key={item.index} jobId={job.id} item={item} thresholds={items.data.thresholds} isBusy={isWorking || isDone} areas={areas} onDecide={decide.run} onEdit={setEditing} onAreaChange={changeArea.run} />)}
         </div>
         {items.data?.count > 0 && <Pagination page={page} pageCount={pageCount} onChange={next => { show(filter, next); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </div>

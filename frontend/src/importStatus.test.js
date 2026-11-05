@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
+import { belongsToFilter, applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -219,5 +219,27 @@ describe('applyBulk', () => {
   it('moves the queued candidates from their category to the decision', () => {
     expect(applyBulk({ pending: 20, clean: 12, accepted: 1 }, 'accept_clean', 12)).toEqual({ pending: 8, clean: 0, accepted: 13 });
     expect(applyBulk({ pending: 5, duplicate: 3, discarded: 0 }, 'discard_duplicates', 2)).toEqual({ pending: 3, duplicate: 1, discarded: 2 });
+  });
+});
+
+describe('belongsToFilter', () => {
+  const shown = changes => item({ decision: 'pending', category: 'attention', draft: { type: 'multiple_choice' }, ...changes });
+  it('lists undecided candidates under their category only', () => {
+    expect(belongsToFilter(shown(), 'attention')).toBe(true);
+    expect(belongsToFilter(shown(), 'duplicate')).toBe(false);
+    expect(belongsToFilter(shown({ decision: 'accepted' }), 'attention')).toBe(false);
+    expect(belongsToFilter(shown({ decision: 'discarded', category: 'duplicate' }), 'duplicate')).toBe(false);
+  });
+  it('lists decided candidates under their decision', () => {
+    expect(belongsToFilter(shown({ decision: 'accepted' }), 'accepted')).toBe(true);
+    expect(belongsToFilter(shown({ decision: 'pending' }), 'accepted')).toBe(false);
+    expect(belongsToFilter(shown({ decision: 'discarded' }), 'discarded')).toBe(true);
+  });
+  it('keeps reveal-only candidates in their tab while undecided or to add', () => {
+    const reveal = changes => shown({ draft: { type: 'answer_reveal' }, ...changes });
+    expect(belongsToFilter(reveal(), 'reveal')).toBe(true);
+    expect(belongsToFilter(reveal({ decision: 'accepted' }), 'reveal')).toBe(true);
+    expect(belongsToFilter(reveal({ decision: 'discarded' }), 'reveal')).toBe(false);
+    expect(belongsToFilter(shown(), 'reveal')).toBe(false);
   });
 });
