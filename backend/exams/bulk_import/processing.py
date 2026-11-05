@@ -69,7 +69,7 @@ def claim(job_id, status="processing", started="Reading the file"):
     return imports.get_job(job_id)
 
 
-def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False, pages=()):
+def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False, pages=(), picture_notes=None):
     """Validate the questions (import format), find matches, store one row per candidate and leave the job in review."""
     areas = exam_areas(job, meta, area_names, raw)
     if areas is None:
@@ -77,6 +77,8 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
     candidates = json_format.translate(raw, areas, panels, v2)
     for candidate, found in zip(candidates, pages):
         candidate.pages = found
+    for index, note in (picture_notes or {}).items():
+        candidates[index].issues.append(note)
     for index, message in (image_problems or {}).items():
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
@@ -140,7 +142,12 @@ def process_document(job_id):
         if hasattr(found_files, "close"):
             found_files.close()
         os.unlink(path)
-    stage_candidates(job, meta, raw, panels, area_names, image_problems, v2=json_format.is_v2(document))
+    from .. import image_text
+
+    imports.set_progress(job_id, "Reading the pictures")
+    notes, unread = image_text.read_pictures(job_id, raw)
+    warnings = [f"{unread} pictures could not be checked for text and stay pictures."] if unread else []
+    stage_candidates(job, meta, raw, panels, area_names, image_problems, warnings=warnings, v2=json_format.is_v2(document), picture_notes=notes)
 
 
 def note_known_panels(job, candidates):

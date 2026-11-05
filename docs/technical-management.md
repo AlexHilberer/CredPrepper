@@ -534,11 +534,12 @@ flowchart TD
     E --> F["read_document: v2, v1 or legacy bank layout<br/>→ editor-shaped drafts, areas by name"]
     F --> G["rewrite image links:<br/>relative path from the ZIP or data: URI;<br/>remote URLs are refused"]
     G --> H["each image checked by magic bytes (PNG JPEG GIF WebP, 5 MB)<br/>and saved to imports/job/images at once"]
-    H --> I["validate every draft with the editor's own rules<br/>(errors by path in the user's own format)"]
+    H --> H2["pictures that are only a table, code or text<br/>become Markdown (one model call each, cached by content)"]
+    H2 --> I["validate every draft with the editor's own rules<br/>(errors by path in the user's own format)"]
     I --> J["stage: matches, panel notes, twins, one row per candidate"]
 ```
 
-A broken question never fails the file: it becomes a candidate with errors that sits under *Needs attention*.
+The picture check is the same conservative one used on the existing bank (`image_text.py`: convertible only when the whole picture is a table, code or text, confidence at least 0.9, tables with equal row widths); a converted question gets the issue "n pictures were read as text; check the text against the picture in the file", others keep their picture, and without a configured model or when a call fails the picture simply stays (a failure adds a job warning). A broken question never fails the file: it becomes a candidate with errors that sits under *Needs attention*.
 
 ### 9.6 The PDF path
 

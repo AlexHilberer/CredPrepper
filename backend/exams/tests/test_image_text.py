@@ -106,3 +106,54 @@ class ConvertTests(StorageTestCase):
         before = catalog.get_exam("quiz-1").version
         self.run_command("--exam", "quiz-1")
         self.assertNotEqual(catalog.get_exam("quiz-1").version, before)
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class ImportPictureTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        from exams.bulk_import import processing
+        from exams.store import imports
+        from .test_bulk_commit import AREAS, example_zip
+
+        self.add_exam("dp-700", areas=AREAS)
+        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING))
+        files.put("imports", processing.source_name("job1"), example_zip(), "application/zip")
+        self.processing, self.imports = processing, imports
+
+    def run_import(self, handler):
+        with mock.patch.object(llm, "FAKE_HANDLER", handler):
+            self.processing.process_document("job1")
+        job = self.imports.get_job("job1")
+        items = [self.imports.get_item("job1", row["index"]) for row in self.imports.scan_items("job1")]
+        return job, items
+
+    def with_pictures(self, items):
+        return [item for item in items if "/api/imports/job1/images/" in str(item.data)]
+
+    def test_text_only_pictures_become_text_and_the_reviewer_is_told(self):
+        job, items = self.run_import(lambda system, parts, schema: answer())
+        self.assertEqual((job.status, job.warnings), ("review", []))
+        converted = [item for item in items if TABLE in item.data["stem"]]
+        self.assertTrue(converted)
+        self.assertTrue(all(any("read as text" in note for note in item.issues) for item in converted))
+        self.assertTrue(all("/api/imports/job1/images/" not in item.data["stem"] for item in converted))
+
+    def test_pictures_that_are_not_text_stay_pictures_without_a_note(self):
+        job, items = self.run_import(lambda system, parts, schema: answer(convertible=False, kind="other", markdown=""))
+        self.assertTrue(self.with_pictures(items))
+        self.assertFalse(any("read as text" in note for item in items for note in item.issues))
+
+    def test_a_model_that_fails_leaves_the_pictures_and_adds_a_warning(self):
+        def broken(system, parts, schema):
+            raise llm.LlmError("the model is down")
+
+        job, items = self.run_import(broken)
+        self.assertEqual(job.status, "review")
+        self.assertTrue(self.with_pictures(items))
+        self.assertTrue(any("could not be checked for text" in warning for warning in job.warnings))
+
+    def test_without_a_model_the_import_is_unchanged(self):
+        job, items = self.run_import(None)
+        self.assertEqual((job.status, job.warnings), ("review", []))
+        self.assertTrue(self.with_pictures(items))

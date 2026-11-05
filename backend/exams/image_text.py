@@ -12,7 +12,7 @@ from .bulk_import.prompt_text import prompt
 from . import embeddings
 from .store import files, lifecycle, questions
 
-LINK = re.compile(r"!\[([^\]]*)\]\(((?:/api/media/|/api/uploads/)[^)\s]+)\)")
+LINK = re.compile(r"!\[([^\]]*)\]\(((?:/api/media/|/api/uploads/|/api/imports/[^/\s)]+/images/)[^)\s]+)\)")
 KINDS = {"table", "code", "text"}
 MIN_CONFIDENCE = 0.9
 MAX_CHARS = 8000
@@ -32,6 +32,9 @@ def location(link):
     """(container key, blob name) of an image link."""
     if link.startswith("/api/media/"):
         return "media", link.removeprefix("/api/media/")
+    if link.startswith("/api/imports/"):
+        job_id, _, name = link.removeprefix("/api/imports/").partition("/images/")
+        return "imports", f"{job_id}/images/{name}"
     return "uploads", link.removeprefix("/api/uploads/")
 
 
@@ -138,3 +141,41 @@ def run(exam_slug, limit=None, dry_run=False, workers=6, report=print):
     if counts["converted"] and not dry_run:
         lifecycle.recount(exam_slug)
     return counts
+
+
+RAW_TEXT_KEYS = ("stem", "text", "explanation", "answer", "answerText", "answer_text")
+
+
+def model_is_ready():
+    return bool(settings.FOUNDRY_ENDPOINT and (settings.FOUNDRY_API_KEY or (settings.FOUNDRY_ENDPOINT == llm.FAKE and llm.FAKE_HANDLER is not None)))
+
+
+def read_pictures(job_id, raw_questions, workers=6):
+    """Turns text-only pictures of an import file's questions (already staged in the job) into Markdown, in place; returns ({question index: note}, number of pictures the model could not be asked about)."""
+    if not model_is_ready():
+        return {}, 0
+    links = list(dict.fromkeys(match.group(2) for raw in raw_questions if isinstance(raw, dict) for key in RAW_TEXT_KEYS for match in LINK.finditer(raw[key] if isinstance(raw.get(key), str) else "")))
+    if not links:
+        return {}, 0
+
+    def work(link):
+        try:
+            return transcribe(link)[0]
+        except llm.LlmError:
+            return "failed"
+
+    with ThreadPoolExecutor(workers) as pool:
+        found = dict(zip(links, pool.map(work, links)))
+    replacements = {link: result["markdown"].strip() for link, result in found.items() if result not in (None, "failed") and acceptable(result)}
+    notes = {}
+    for index, raw in enumerate(raw_questions):
+        if not isinstance(raw, dict):
+            continue
+        used = set()
+        for key in RAW_TEXT_KEYS:
+            if isinstance(raw.get(key), str):
+                used |= {match.group(2) for match in LINK.finditer(raw[key])} & replacements.keys()
+                raw[key] = replace_links(raw[key], replacements)
+        if used:
+            notes[index] = f"{len(used)} picture{'s were' if len(used) > 1 else ' was'} read as text; check the text against the picture in the file."
+    return notes, sum(1 for result in found.values() if result == "failed")
