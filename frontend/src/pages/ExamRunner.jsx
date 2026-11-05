@@ -90,7 +90,6 @@ export default function ExamRunner() {
           </div>
         )}
       </div>
-      <Status fetch={myFlags} />
       {flagging && (
         <FlagDialog question={flagging} onClose={() => setFlagging(null)} onFlagged={() => { setFlagging(null); myFlags.reload(); }} />
       )}

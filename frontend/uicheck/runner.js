@@ -18,8 +18,19 @@ const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 
   await api('DELETE', '/api/exams/az-900/progress/');
   const url = '/microsoft/az-900/questions?size=10';
 
+  await page.route('**/api/flags/mine/**', async route => { await new Promise(resolve => setTimeout(resolve, 3000)); await route.continue(); });
   await page.goto(base + url);
   await page.waitForSelector('article.question-card');
+  check('no loading icon while the questions are shown (the flags load quietly)', (await page.locator('[role=status][aria-label=Loading]').count()) === 0);
+  await page.unroute('**/api/flags/mine/**');
+  await page.route('**/api/exams/*/progress/answers/**', async route => { await new Promise(resolve => setTimeout(resolve, 2500)); await route.continue(); });
+  await page.goto(base + url);
+  await page.waitForTimeout(1200);
+  const waitingCards = await page.locator('article.question-card').count();
+  const waitingSpinner = await page.locator('[role=status][aria-label=Loading]').count();
+  await page.waitForSelector('article.question-card', { timeout: 8000 });
+  check('while your saved answers load, the spinner shows instead of questions, never both', waitingCards === 0 && waitingSpinner > 0 && (await page.locator('[role=status][aria-label=Loading]').count()) === 0, `cards ${waitingCards}, spinner ${waitingSpinner} while waiting`);
+  await page.unroute('**/api/exams/*/progress/answers/**');
   check('the bar only keeps page size, Practice settings and Export', (await page.locator('.runner-controls .toolbar > *').count()) === 3 && await page.getByRole('button', { name: /Practice settings/ }).isVisible());
   check('no loose switches are left in the bar', (await page.locator('.runner-controls .toolbar .switch').count()) === 0);
   await page.getByRole('button', { name: /Practice settings/ }).click();
