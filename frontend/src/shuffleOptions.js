@@ -24,23 +24,57 @@ export function shuffled(items, random) {
 }
 
 function shuffleChoices(payload, random) {
-  if (payload.choices.some(choice => POSITIONAL.test(choice.text))) return payload;
+  if (payload.choices.some(choice => POSITIONAL.test(choice.text))) return { payload, labels: null };
   const order = shuffled(payload.choices, random);
   const relabelled = new Map(order.map((choice, index) => [choice.label, String.fromCharCode(65 + index)]));
   return {
-    ...payload,
-    choices: order.map(choice => ({ ...choice, label: relabelled.get(choice.label) })),
-    answers: payload.answers.map(label => relabelled.get(label)),
+    payload: {
+      ...payload,
+      choices: order.map(choice => ({ ...choice, label: relabelled.get(choice.label) })),
+      answers: payload.answers.map(label => relabelled.get(label)),
+    },
+    labels: Object.fromEntries(order.map((choice, index) => [String.fromCharCode(65 + index), choice.label])),
   };
 }
 
-/** The question with its answer options in a random but repeatable order (by seed and question), where order carries no meaning. */
+/**
+ * The question with its answer options in a random but repeatable order (by seed and question), where order carries no meaning.
+ * `mixMap` says which original option each shown one is: `labels` (shown letter to original letter) and `statements` (shown row to original row).
+ */
 export function shuffleQuestion(question, seed) {
   const random = randomGenerator(`${seed}:${question.id}`);
   const payload = question.payload;
-  if (question.type === 'multiple_choice') return { ...question, payload: shuffleChoices(payload, random) };
+  if (question.type === 'multiple_choice') {
+    const { payload: mixed, labels } = shuffleChoices(payload, random);
+    return { ...question, payload: mixed, mixMap: { labels } };
+  }
   if (question.type === 'dropdown') return { ...question, payload: { ...payload, blanks: payload.blanks.map(blank => ({ ...blank, options: shuffled(blank.options, random) })) } };
   if (question.type === 'drag_drop') return { ...question, payload: { ...payload, items: shuffled(payload.items, random) } };
-  if (question.type === 'statements') return { ...question, payload: { ...payload, statements: shuffled(payload.statements, random) } };
+  if (question.type === 'statements') {
+    const order = shuffled(payload.statements.map((_, index) => index), random);
+    return { ...question, payload: { ...payload, statements: order.map(index => payload.statements[index]) }, mixMap: { statements: order } };
+  }
   return question;
 }
+
+const invert = map => Object.fromEntries(Object.entries(map).map(([shown, original]) => [original, shown]));
+
+function remap(question, response, direction) {
+  const { labels, statements } = question.mixMap ?? {};
+  if (labels) {
+    const map = direction === 'store' ? labels : invert(labels);
+    return response.map(label => map[label] ?? label);
+  }
+  if (statements) {
+    const toOriginal = Object.fromEntries(statements.map((original, shown) => [shown, original]));
+    const map = direction === 'store' ? toOriginal : invert(toOriginal);
+    return Object.fromEntries(Object.entries(response).map(([key, value]) => [map[key] ?? key, value]));
+  }
+  return response;
+}
+
+/** An answer given to a mixed question, in the order of the original question (what is saved). Dropdown and drag and drop answers hold the chosen text, so they are the same either way. */
+export const toStoredResponse = (question, response) => (response == null ? response : remap(question, response, 'store'));
+
+/** A saved answer in the order the mixed question shows its options. */
+export const fromStoredResponse = (question, stored) => (stored == null ? stored : remap(question, stored, 'show'));

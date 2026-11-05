@@ -58,7 +58,7 @@ export default function PracticeOptions({ groups, filters, retired, retiredCount
             {random && <button type="button" className="button button-text settings-again" onClick={() => shuffle('random', true, true)}><Icon name="swap" />Shuffle again</button>}
             <div className="setting-row">
               <Switch checked={Boolean(mix)} onChange={isOn => shuffle('mix', isOn)}>Mix answer options</Switch>
-              <HelpTip label="Mix answer options">Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. Your answers are not saved while the options are mixed.</HelpTip>
+              <HelpTip label="Mix answer options">Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. Your answers are still saved, by the option you picked, not by its position.</HelpTip>
             </div>
             {mix && <button type="button" className="button button-text settings-again" onClick={() => shuffle('mix', true, true)}><Icon name="swap" />Mix again</button>}
           </section>

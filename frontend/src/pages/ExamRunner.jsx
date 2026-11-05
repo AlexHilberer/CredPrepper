@@ -14,7 +14,7 @@ import useFetch from '../hooks/useFetch.js';
 import useRunnerParams from '../hooks/useRunnerParams.js';
 import { withId, withoutId } from '../optimistic.js';
 import { PAGE_SIZES } from '../pagination.js';
-import { shuffleQuestion } from '../shuffleOptions.js';
+import { fromStoredResponse, shuffleQuestion, toStoredResponse } from '../shuffleOptions.js';
 import Icon from '../components/Icon.jsx';
 
 export default function ExamRunner() {
@@ -33,7 +33,7 @@ export default function ExamRunner() {
     () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
     [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired, random],
   );
-  const isRestoring = preferences.track_progress && !mix;
+  const isRestoring = preferences.track_progress;
   const answers = useFetch(() => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})), [examSlug, isRestoring]);
   if (answers.data) savedAnswers.current = { ...answers.data, ...savedAnswers.current };
   const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
@@ -50,8 +50,9 @@ export default function ExamRunner() {
   useClampedPage({ page, pageCount, isLoaded: Boolean(questions.data), goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }) });
 
   function saveProgress(question, result, response) {
-    if (!mix) savedAnswers.current[question.number] = response;
-    api.saveProgress(examSlug, question.number, result, mix ? null : response).catch(error => console.warn('Progress was not saved', error));
+    const stored = toStoredResponse(question, response);
+    savedAnswers.current[question.number] = stored;
+    api.saveProgress(examSlug, question.number, result, stored).catch(error => console.warn('Progress was not saved', error));
   }
 
   const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;
@@ -104,9 +105,9 @@ export default function ExamRunner() {
             const question = mix ? shuffleQuestion(source, mix) : source;
             return (
             <QuestionCard
-              key={question.id}
+              key={`${question.id}:${mix}`}
               question={question}
-              initialResponse={mix ? undefined : savedAnswers.current[question.number]}
+              initialResponse={fromStoredResponse(question, savedAnswers.current[question.number])}
               isRevealedByDefault={isRevealedByDefault}
               editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
               onDeleting={() => setHidden(previous => withId(previous, question.id))}

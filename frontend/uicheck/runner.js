@@ -71,10 +71,32 @@ const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 
   await answerFirstChoice();
   check('order shuffled only: the selected answer is saved', bodies.length > 0 && bodies[bodies.length - 1].response !== null && bodies[bodies.length - 1].response !== undefined, JSON.stringify(bodies[bodies.length - 1]));
   bodies.length = 0;
-  await page.goto(`${base}${url}&mix=222`);
+  // mixed options: the answer is saved by the original option and shown again, on the same option, under another mix
+  const pickInMixed = async () => {
+    await page.goto(`${base}${url}&mix=222`);
+    await page.waitForSelector('article.question-card');
+    const card = page.locator('article.question-card', { has: page.locator('.choice') }).first();
+    const number = (await card.locator('.question-number').innerText()).trim();
+    const choice = card.locator('.choice').nth(1);
+    const text = (await choice.innerText()).replace(/^[A-Z]\)?\s*/, '').replace(/[✓✗]/g, '').replace(/\s+/g, ' ').trim();
+    await choice.click();
+    await page.waitForTimeout(800);
+    return { number, text };
+  };
+  bodies.length = 0;
+  const picked = await pickInMixed();
+  const last = bodies[bodies.length - 1];
+  check('options mixed: the selected answer is saved too', Boolean(last) && Array.isArray(last.response) && last.response.length === 1, JSON.stringify(last));
+  const selectedText = async () => {
+    const card = page.locator('article.question-card', { has: page.locator('.question-number', { hasText: picked.number }) }).first();
+    return (await card.locator('.choice.is-selected').first().innerText().catch(() => '')).replace(/^[A-Z]\)?\s*/, '').replace(/[✓✗]/g, '').replace(/\s+/g, ' ').trim();
+  };
+  await page.goto(`${base}${url}&mix=333`);
   await page.waitForSelector('article.question-card');
-  await answerFirstChoice();
-  check('options mixed: the result is saved but not the answer', bodies.length > 0 && bodies[bodies.length - 1].response === null, JSON.stringify(bodies[bodies.length - 1]));
+  check('the answer is shown again on the same option under another mix', (await selectedText()) === picked.text, `${picked.text} / ${await selectedText()}`);
+  await page.goto(`${base}${url}`);
+  await page.waitForSelector('article.question-card');
+  check('and without mixing', (await selectedText()) === picked.text);
   await api('DELETE', '/api/exams/az-900/progress/');
   await browser.close();
   console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
