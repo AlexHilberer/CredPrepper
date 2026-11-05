@@ -15,6 +15,7 @@ import './styles/import.css';
 import './styles/examMode.css';
 import './styles/menu.css';
 import './styles/banner.css';
+import './styles/mobile.css';
 import './styles/light.css';
 
 createRoot(document.getElementById('root')).render(
