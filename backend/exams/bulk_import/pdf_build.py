@@ -21,7 +21,12 @@ from .processing import image_prefix
 REPAIRS = 2
 COMMUNITY_SHARE = 0.6
 LOW_CONFIDENCE = 0.6
-PADDING = 0.02
+PADDING_X = 0.03
+PADDING_Y = 0.025
+INK_BELOW = 235  # luminance under which a pixel counts as ink
+INK_SHARE = 0.003  # share of ink pixels in a strip that means the picture goes on
+GROW_STEP = 6
+MAX_GROWTH = 0.12  # most the crop may widen on one side, as a share of the page
 ANSWER_WORDS = re.compile(r"correct|answer|selected|the", re.I)
 
 
@@ -30,20 +35,48 @@ def letters_of(text):
     return sorted(set(re.findall(r"[A-Z]", ANSWER_WORDS.sub("", text or ""))))
 
 
+def has_ink(image, region):
+    """Whether the region (left, top, right, bottom in pixels) holds dark pixels: the figure continues there."""
+    left, top, right, bottom = region
+    if right <= left or bottom <= top:
+        return False
+    strip = image.crop(region).convert("L")
+    dark = sum(strip.histogram()[:INK_BELOW])
+    return dark > INK_SHARE * strip.size[0] * strip.size[1]
+
+
+def grow_box(image, box):
+    """The pixel box (left, top, right, bottom) widened on every side where the picture runs on past it, stopping at the first clean gap or after MAX_GROWTH of the page."""
+    width, height = image.size
+    left, top, right, bottom = box
+    limit_x, limit_y = int(MAX_GROWTH * width), int(MAX_GROWTH * height)
+    start = (left, top, right, bottom)
+    while left > 0 and start[0] - left < limit_x and has_ink(image, (max(0, left - GROW_STEP), top, left, bottom)):
+        left = max(0, left - GROW_STEP)
+    while right < width and right - start[2] < limit_x and has_ink(image, (right, top, min(width, right + GROW_STEP), bottom)):
+        right = min(width, right + GROW_STEP)
+    while top > 0 and start[1] - top < limit_y and has_ink(image, (left, max(0, top - GROW_STEP), right, top)):
+        top = max(0, top - GROW_STEP)
+    while bottom < height and bottom - start[3] < limit_y and has_ink(image, (left, bottom, right, min(height, bottom + GROW_STEP))):
+        bottom = min(height, bottom + GROW_STEP)
+    return left, top, right, bottom
+
+
 def crop(job_id, figure):
-    """JPEG bytes of a figure cut from its page render (with a little margin); the whole page when the box makes no sense; None without a page."""
+    """JPEG bytes of a figure cut from its page render: the model's box with a margin, widened where the picture continues; the whole page when the box makes no sense; None without a page."""
     from PIL import Image
 
     page = files.get("imports", page_blob(job_id, figure["page"], "jpg"))
     if page is None:
         return None
-    image = Image.open(io.BytesIO(page))
+    image = Image.open(io.BytesIO(page)).convert("RGB")
     width, height = image.size
     box = figure["box"]
     usable = len(box) == 4 and all(isinstance(value, (int, float)) for value in box) and box[2] - box[0] > 0.02 and box[3] - box[1] > 0.02
-    x0, y0, x1, y1 = (min(max(value, 0.0), 1.0) for value in ((box[0] - PADDING, box[1] - PADDING, box[2] + PADDING, box[3] + PADDING) if usable else (0, 0, 1, 1)))
+    x0, y0, x1, y1 = (min(max(value, 0.0), 1.0) for value in ((box[0] - PADDING_X, box[1] - PADDING_Y, box[2] + PADDING_X, box[3] + PADDING_Y) if usable else (0, 0, 1, 1)))
+    pixels = (int(x0 * width), int(y0 * height), int(x1 * width), int(y1 * height))
     buffer = io.BytesIO()
-    image.crop((int(x0 * width), int(y0 * height), int(x1 * width), int(y1 * height))).convert("RGB").save(buffer, "JPEG", quality=85)
+    image.crop(grow_box(image, pixels) if usable else pixels).save(buffer, "JPEG", quality=90)
     return buffer.getvalue()
 
 
