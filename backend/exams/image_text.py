@@ -1,0 +1,140 @@
+"""Turns the pictures of existing questions that are only text (tables, code, messages) into Markdown, conservatively; every change keeps the original so it can be reverted."""
+import hashlib
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+
+from django.conf import settings
+
+from .bulk_import import llm
+from .bulk_import.pdf_prompts import STR, strict
+from .bulk_import.prompt_text import prompt
+from . import embeddings
+from .store import files, lifecycle, questions
+
+LINK = re.compile(r"!\[([^\]]*)\]\(((?:/api/media/|/api/uploads/)[^)\s]+)\)")
+KINDS = {"table", "code", "text"}
+MIN_CONFIDENCE = 0.9
+MAX_CHARS = 8000
+SCHEMA = strict({
+    "convertible": {"type": "boolean"},
+    "kind": {"type": "string", "enum": ["table", "code", "text", "other"]},
+    "markdown": STR,
+    "confidence": {"type": "number"},
+})
+SYSTEM = prompt("image_text_system")
+FIELDS = ("stem", "explanation", "answer_text")
+CACHE = "imagetext/results"
+BACKUP = "imagetext/originals"
+
+
+def location(link):
+    """(container key, blob name) of an image link."""
+    if link.startswith("/api/media/"):
+        return "media", link.removeprefix("/api/media/")
+    return "uploads", link.removeprefix("/api/uploads/")
+
+
+def table_is_sound(markdown):
+    """Every table row has as many cells as the header (outside code fences)."""
+    rows = [line for line in markdown.splitlines() if line.strip().startswith("|")]
+    widths = {len(line.strip().strip("|").split("|")) for line in rows}
+    return len(widths) <= 1 and (not rows or len(rows) >= 2)
+
+
+def acceptable(result):
+    markdown = result["markdown"].strip()
+    return bool(result["convertible"] and result["kind"] in KINDS and markdown and len(markdown) <= MAX_CHARS and result["confidence"] >= MIN_CONFIDENCE and (result["kind"] != "table" or table_is_sound(markdown)))
+
+
+def transcribe(link):
+    """(result, Usage) for one image; results are cached by the image's content so a repeated run costs nothing. None when the image is missing."""
+    container, name = location(link)
+    data = files.get(container, name)
+    if data is None:
+        return None, llm.Usage()
+    key = f"{CACHE}/{hashlib.sha1(data).hexdigest()}.json"
+    stored = files.get("imports", key)
+    if stored is not None:
+        return json.loads(stored), llm.Usage()
+    result, usage = llm.chat(SYSTEM, [llm.text_part("Picture:"), llm.image_part(data)], SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium")
+    files.put("imports", key, json.dumps(result).encode(), "application/json")
+    return result, usage
+
+
+def links_of(question):
+    return list(dict.fromkeys(match.group(2) for field in FIELDS for match in LINK.finditer(getattr(question, field) or "")))
+
+
+def replace_links(text, replacements):
+    def swap(match):
+        markdown = replacements.get(match.group(2))
+        return f"\n\n{markdown}\n\n" if markdown else match.group(0)
+
+    return re.sub(r"\n{3,}", "\n\n", LINK.sub(swap, text or "")).strip()
+
+
+def convert_question(question, results):
+    """Replaces the converted pictures in stem, explanation and answer text; returns the links replaced (empty: unchanged). `results` maps link to the model's answer."""
+    replacements = {link: result["markdown"].strip() for link, result in results.items() if result and acceptable(result)}
+    if not replacements:
+        return []
+    done = [link for link in links_of(question) if link in replacements]
+    originals = {field: getattr(question, field) for field in FIELDS}
+    for field in FIELDS:
+        setattr(question, field, replace_links(getattr(question, field), replacements))
+    files.put("imports", f"{BACKUP}/{question.exam}/{question.number}.json", json.dumps({"fields": originals, "links": done}).encode(), "application/json")
+    return done
+
+
+def revert_question(question):
+    """Puts the original text back (the pictures were never deleted); False when nothing was converted."""
+    stored = files.get("imports", f"{BACKUP}/{question.exam}/{question.number}.json")
+    if stored is None:
+        return False
+    for field, text in json.loads(stored)["fields"].items():
+        setattr(question, field, text)
+    return True
+
+
+def run(exam_slug, limit=None, dry_run=False, workers=6, report=print):
+    """Converts the pictures of one exam's questions; returns counts. Verified status is kept and a question changed meanwhile is skipped."""
+    rows = questions.scan(exam_slug, retired="show")
+    candidates = [question for question in questions.fetch((exam_slug, row["number"]) for row in rows).values() if links_of(question)]
+    candidates.sort(key=lambda question: question.number)
+    candidates = candidates[:limit] if limit else candidates
+    counts = {"questions": len(candidates), "converted": 0, "images": 0, "converted_images": 0, "kept": 0, "failed": 0, "conflicts": 0}
+    links = list(dict.fromkeys(link for question in candidates for link in links_of(question)))
+
+    def work(link):
+        try:
+            return transcribe(link)[0]
+        except llm.LlmError as error:
+            report(f"{exam_slug}: {link}: {error}")
+            return "failed"
+
+    with ThreadPoolExecutor(workers) as pool:
+        found = dict(zip(links, pool.map(work, links)))
+    for question in candidates:
+        before = links_of(question)
+        results = {link: found[link] for link in before if found[link] not in (None, "failed")}
+        counts["images"] += len(before)
+        counts["failed"] += sum(1 for link in before if found[link] == "failed")
+        changed = [link for link, result in results.items() if acceptable(result)] if dry_run else convert_question(question, results)
+        counts["converted_images"] += len(changed)
+        counts["kept"] += len(before) - len(changed)
+        if not changed:
+            continue
+        counts["converted"] += 1
+        report(f"{exam_slug} #{question.number}: {len(changed)} of {len(before)} pictures became text")
+        if dry_run:
+            continue
+        try:
+            questions.save_question(question)
+        except questions.QuestionChanged:
+            counts["conflicts"] += 1
+            continue
+        embeddings.refresh_later(question)
+    if counts["converted"] and not dry_run:
+        lifecycle.recount(exam_slug)
+    return counts

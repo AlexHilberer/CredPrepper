@@ -48,7 +48,7 @@ class SystemConfigTests(SimpleTestCase):
 
 
 class PromptFileTests(SimpleTestCase):
-    NAMES = ("extract_system", "extract_examples", "convert_system", "convert_rescue_note", "area_sort_system", "answer_lookup_system")
+    NAMES = ("extract_system", "extract_examples", "convert_system", "convert_rescue_note", "area_sort_system", "answer_lookup_system", "image_text_system")
 
     def test_every_prompt_is_a_file_with_text(self):
         for name in self.NAMES:
@@ -59,6 +59,7 @@ class PromptFileTests(SimpleTestCase):
         self.assertEqual(pdf_prompts.EXTRACT_SYSTEM, prompt("extract_system"))
         self.assertEqual(pdf_prompts.CONVERT_SYSTEM, prompt("convert_system"))
         self.assertEqual(pdf_prompts.ANSWER_SYSTEM, prompt("answer_lookup_system"))
+        self.assertIn("untrusted", prompt("image_text_system").lower())
         self.assertTrue(pdf_extract.SYSTEM.startswith(prompt("extract_system")) and prompt("extract_examples") in pdf_extract.SYSTEM)
         self.assertIn(prompt("convert_rescue_note"), pdf_build.RESCUE_NOTE)
         self.assertEqual(pdf_areas.SYSTEM, prompt("area_sort_system"))

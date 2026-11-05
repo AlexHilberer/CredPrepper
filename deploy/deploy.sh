@@ -156,7 +156,8 @@ case "${1:-}" in
   restore) build_importer; run_manage_command restore_data "${@:2}" ;;
   redeploy) up; run_manage_command restore_data "${@:2}" ;;
   similar) build_importer; run_manage_command similar_report "${@:2}" ;;
+  images) build_importer; run_manage_command convert_images "${@:2}" ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|backup|restore|redeploy|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|images|backup|restore|redeploy|images|all|destroy" >&2; exit 2 ;;
 esac
