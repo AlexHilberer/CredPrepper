@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ImportDetails from '../components/import/ImportDetails.jsx';
 import ImportReview from '../components/import/ImportReview.jsx';
+import TaskProgress from '../components/import/TaskProgress.jsx';
 import ImportSteps from '../components/import/ImportSteps.jsx';
 import Status from '../components/Status.jsx';
 import useAction from '../hooks/useAction.js';
@@ -53,11 +54,8 @@ export default function ImportJob() {
           )}
           {data.status === 'uploaded' && <ImportDetails job={data} onStarted={job.reload} />}
           {isRunning(data) && data.status !== 'review' && (
-            <div className="card import-progress" role="status">
-              <div className="spinner" aria-hidden="true" />
-              <p><strong>{progressText(data)}</strong></p>
-              {data.progress?.total > 0 && <progress className="upload-progress" max={data.progress.total} value={data.progress.done} aria-label="Progress" />}
-              <p className="hint">You can leave this page. This carries on in the background and stays in your list of imports.</p>
+            <div className="card import-progress">
+              <TaskProgress title={progressText(data)} done={data.progress?.done ?? 0} total={data.progress?.total ?? 0} note="You can leave this page. This carries on in the background and stays in your list of imports." />
             </div>
           )}
           {data.status === 'uploading' && <p className="message" role="status">The upload was interrupted. Delete this import and upload the file again.</p>}
@@ -70,10 +68,12 @@ export default function ImportJob() {
               <ErrorNote error={retry.error} />
             </>
           )}
-          {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} />}
-          <div className="form-actions is-start">
-            <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}><Icon name="trash" />Delete this import</button>
-          </div>
+          {(data.status === 'review' || data.status === 'done') && <ImportReview job={data} reloadJob={job.reload} onDelete={() => setIsDeleting(true)} />}
+          {data.status !== 'review' && data.status !== 'done' && (
+            <div className="form-actions is-start">
+              <button type="button" className="button button-text" onClick={() => setIsDeleting(true)}><Icon name="trash" />Delete this import</button>
+            </div>
+          )}
         </>
       )}
       {isDeleting && (

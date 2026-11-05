@@ -117,6 +117,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.getByRole('button', { name: /Add all clean/ }).click();
   const clean_gone = await page.locator('article.import-item').first().waitFor({ state: 'detached', timeout: 900 }).then(() => true).catch(() => false);
   check('import: "Add all clean" empties the clean tab at once', clean_gone || (await page.locator('article.import-item').count()) === 0);
+  check('import: a progress banner with a bar shows while the bulk runs', await page.locator('.task-progress [role=progressbar]').first().waitFor({ timeout: 900 }).then(() => true).catch(() => false));
   await page.unroute('**/api/imports/*/bulk/');
   let accepted = 0;
   for (let attempt = 0; attempt < 30; attempt += 1) { await sleep(1000); accepted = (await api('GET', `/api/imports/${job.id}/`)).json.counts.accepted; if (accepted > 5) break; }
@@ -125,6 +126,19 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const stillUsable = await page.getByRole('button', { name: 'Undo' }).first().isEnabled().catch(() => false);
   check('import: the review stays usable while the bulk runs', stillUsable);
   check('import: "Add all clean" is queued and the worker applies it', accepted > 5, `accepted ${accepted}`);
+
+  // ---- the commit bar and the commit feedback (the request is held and then failed, so nothing is added)
+  await page.goto(`${base}/import/${job.id}?filter=accepted`);
+  await page.locator('article.import-item').first().waitFor();
+  const deleteBox = await page.getByRole('button', { name: 'Delete this import' }).boundingBox();
+  const addBox = await page.locator('.import-commit-bar .button-primary').boundingBox();
+  check('import: Delete this import and Add to exam share one row', Math.abs((deleteBox.y + deleteBox.height / 2) - (addBox.y + addBox.height / 2)) < 3, `${Math.round(deleteBox.y)} / ${Math.round(addBox.y)}`);
+  await page.route('**/api/imports/*/commit/', async route => { await sleep(1800); await route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"held back by the check"}' }); });
+  await page.locator('.import-commit-bar .button-primary').click();
+  check('import: the commit shows a progress banner at once', await page.getByText('Adding the questions', { exact: true }).first().waitFor({ timeout: 700 }).then(() => true).catch(() => false));
+  await page.screenshot({ path: 'commit-progress.png' });
+  await sleep(2500);
+  await page.unroute('**/api/imports/*/commit/');
 
   await sweep();
   await browser.close();

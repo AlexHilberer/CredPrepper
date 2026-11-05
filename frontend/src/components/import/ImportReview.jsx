@@ -6,6 +6,7 @@ import { useAuth } from '../../auth.jsx';
 import useAction from '../../hooks/useAction.js';
 import useClampedPage from '../../hooks/useClampedPage.js';
 import useFetch from '../../hooks/useFetch.js';
+import TaskProgress from './TaskProgress.jsx';
 import { applyBulk, applyCategory, applyDecision, belongsToFilter, bulkDecision, canCommit, commitLabel, FILTERS, filterCounts, firstFilterWithItems, needsApproval, PAGE_SIZES, shownItem } from '../../importStatus.js';
 import { optimistically } from '../../optimistic.js';
 import { TYPE_LABELS } from '../../questionTypes.js';
@@ -20,7 +21,7 @@ import Icon from '../Icon.jsx';
 
 
 /** Step 4: decide per question, then add the accepted ones. */
-export default function ImportReview({ job, reloadJob }) {
+export default function ImportReview({ job, reloadJob, onDelete }) {
   const { user, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? firstFilterWithItems(job.counts);
@@ -116,6 +117,8 @@ export default function ImportReview({ job, reloadJob }) {
 
   return (
     <div className="import-review">
+      {(isBulkRunning || bulk.isBusy) && <TaskProgress title="Updating the decisions" done={job.progress?.done ?? 0} total={job.progress?.total ?? 0} note="This carries on in the background; you can keep reviewing or leave this page." />}
+      {(commit.isBusy || isCommitRequested) && <TaskProgress title="Adding the questions" note="A worker is starting. This can take a minute; you can leave this page, it carries on in the background." />}
       <Tabs
         idPrefix="import"
         label="Filter the questions"
@@ -143,7 +146,6 @@ export default function ImportReview({ job, reloadJob }) {
         {!isDone && (
           <div className="toolbar">
             {counts.clean > 0 && <button type="button" className="button" disabled={busy} onClick={() => bulk.run('accept_clean')}><Icon name="check" />Add all clean ({counts.clean})</button>}
-            {isBulkRunning && <span className="hint" role="status">Updating the decisions in the background{job.progress?.total > 0 ? ` (${job.progress.done} of ${job.progress.total})` : ''}…</span>}
             {user.is_admin && <button type="button" className="button button-text" disabled={busy} onClick={() => setIsChangingExam(true)}><Icon name="swap" />Change exam or provider</button>}
           </div>
         )}
@@ -160,10 +162,11 @@ export default function ImportReview({ job, reloadJob }) {
       {isChangingExam && <ExamChangeDialog job={job} onSaved={changed} onClose={() => setIsChangingExam(false)} />}
       <div className="import-commit-bar">
         {isDone
-          ? <p>Done: {jobCounts.added ?? 0} questions were added as unverified. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>
+          ? <><p>Done: {jobCounts.added ?? 0} questions were added as unverified. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link></p>{onDelete && <button type="button" className="button button-text commit-delete" onClick={onDelete}><Icon name="trash" />Delete this import</button>}</>
           : (
             <>
               {(jobCounts.added ?? 0) > 0 && <p className="hint">{jobCounts.added} added so far. <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open them to verify</Link></p>}
+              {onDelete && <button type="button" className="button button-text commit-delete" onClick={onDelete}><Icon name="trash" />Delete this import</button>}
               <button type="button" className="button button-primary" disabled={busy || !canCommit(jobCounts) || isBlockedByApproval} onClick={commit.run}>
                 {commit.isBusy || isCommitRequested ? 'Adding…' : commitLabel(jobCounts, examCode)}
               </button>
