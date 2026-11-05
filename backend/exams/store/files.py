@@ -7,7 +7,9 @@ from .clients import container
 
 
 def put(container_key, name, data, content_type):
-    container(container_key).upload_blob(name, data, overwrite=True, content_settings=ContentSettings(content_type=content_type))
+    container(container_key).upload_blob(
+        name, data, overwrite=True, content_settings=ContentSettings(content_type=content_type)
+    )
 
 
 def block_id(index):
@@ -23,7 +25,10 @@ def commit_blocks(container_key, name, count, content_type):
     """Joins pieces 0..count-1 into the blob; raises ValueError when a piece was never uploaded."""
     client = container(container_key).get_blob_client(name)
     try:
-        client.commit_block_list([BlobBlock(block_id=block_id(index)) for index in range(count)], content_settings=ContentSettings(content_type=content_type))
+        client.commit_block_list(
+            [BlobBlock(block_id=block_id(index)) for index in range(count)],
+            content_settings=ContentSettings(content_type=content_type),
+        )
     except HttpResponseError as error:
         raise ValueError("A piece of the file is missing.") from error
 
@@ -31,7 +36,9 @@ def commit_blocks(container_key, name, count, content_type):
 def put_file(container_key, name, path, content_type):
     """Uploads a local file without reading it into memory."""
     with open(path, "rb") as handle:
-        container(container_key).upload_blob(name, handle, overwrite=True, content_settings=ContentSettings(content_type=content_type), max_concurrency=4)
+        container(container_key).upload_blob(
+            name, handle, overwrite=True, content_settings=ContentSettings(content_type=content_type), max_concurrency=4
+        )
 
 
 def names(container_key, prefix):

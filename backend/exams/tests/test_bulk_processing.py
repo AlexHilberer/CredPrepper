@@ -14,7 +14,11 @@ from .support import StorageTestCase
 EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-AREAS = ["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"]
+AREAS = [
+    "Implement and manage an analytics solution",
+    "Ingest and transform data",
+    "Monitor and optimize an analytics solution",
+]
 
 
 def example_zip():
@@ -30,7 +34,11 @@ def example_zip():
 class ProcessingTests(StorageTestCase):
     def start(self, data, exam=""):
         imports.delete_job("job1")
-        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam=exam, status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(
+                id="job1", user="ann", kind="zip", exam=exam, status="processing", stage=processing.WAITING
+            )
+        )
         if data is not None:
             files.put("imports", processing.source_name("job1"), data, "application/octet-stream")
         processing.process_document("job1")
@@ -56,13 +64,23 @@ class ProcessingTests(StorageTestCase):
         job = self.start(example_zip(), exam="dp-700")
         self.assertEqual(job.status, "review")
         self.assertGreater(job.counts["attention"], 0)
-        broken = [imports.get_item("job1", row["index"]) for row in imports.scan_items("job1") if row["category"] == "attention"]
+        broken = [
+            imports.get_item("job1", row["index"])
+            for row in imports.scan_items("job1")
+            if row["category"] == "attention"
+        ]
         self.assertTrue(all("area_id" in item.errors for item in broken))
 
     def test_a_candidate_like_an_existing_question_is_a_duplicate_with_its_matches(self):
         self.add_exam("dp-700", areas=AREAS)
         first = json.loads(EXAMPLE.read_text())["questions"][0]
-        stored = self.add_question("dp-700", 1, type="multiple_choice", stem=first["stem"], payload={"choices": [{"label": "A", "text": "x"}], "answers": ["A"]})
+        stored = self.add_question(
+            "dp-700",
+            1,
+            type="multiple_choice",
+            stem=first["stem"],
+            payload={"choices": [{"label": "A", "text": "x"}], "answers": ["A"]},
+        )
         embeddings.refresh_question(questions.get_question("dp-700", stored.number))
         self.start(example_zip(), exam="dp-700")
         item = imports.get_item("job1", 0)
@@ -80,7 +98,9 @@ class ProcessingTests(StorageTestCase):
         job = self.start(json.dumps(document).encode())
         self.assertEqual(imports.get_item("job1", 0).category, "attention")
         self.assertIn("images", imports.get_item("job1", 0).errors)
-        self.assertEqual(job.counts["attention"], 1 + 4)  # the four example questions that link images missing from a plain JSON
+        self.assertEqual(
+            job.counts["attention"], 1 + 4
+        )  # the four example questions that link images missing from a plain JSON
 
     def test_a_job_that_is_not_waiting_is_left_alone(self):
         self.start(example_zip(), exam="")
@@ -113,4 +133,7 @@ class ProcessingTests(StorageTestCase):
         document["questions"][0]["source_url"] = "javascript:alert(1)"
         document["questions"][1]["source_url"] = "https://example.com/q"
         self.start(json.dumps(document).encode(), exam="")
-        self.assertEqual((imports.get_item("job1", 0).source_url, imports.get_item("job1", 1).source_url), ("", "https://example.com/q"))
+        self.assertEqual(
+            (imports.get_item("job1", 0).source_url, imports.get_item("job1", 1).source_url),
+            ("", "https://example.com/q"),
+        )

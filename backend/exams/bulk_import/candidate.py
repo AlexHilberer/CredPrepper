@@ -3,7 +3,12 @@ class Candidate:
 
     def __init__(self, index, data, panel_key, area_name, retired, source_url, issues=(), source_number=0):
         self.index, self.data, self.panel_key, self.area_name = index, data, panel_key, area_name
-        self.retired, self.source_url, self.issues, self.source_number = retired, source_url, list(issues), source_number
+        self.retired, self.source_url, self.issues, self.source_number = (
+            retired,
+            source_url,
+            list(issues),
+            source_number,
+        )
         self.errors, self.cleaned = {}, None
         self.pages = []  # the pages of the source PDF the question was read from
 

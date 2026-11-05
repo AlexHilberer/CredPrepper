@@ -41,11 +41,24 @@ class SimilarQuestions(APIView):
         exam = load_exam(slug)
         data = body(request)
         check_draft(data)
-        envelope = {"enabled": is_enabled(), "threshold": settings.SIMILARITY_THRESHOLD, "strong_threshold": settings.SIMILARITY_STRONG, "results": []}
+        envelope = {
+            "enabled": is_enabled(),
+            "threshold": settings.SIMILARITY_THRESHOLD,
+            "strong_threshold": settings.SIMILARITY_STRONG,
+            "results": [],
+        }
         if not envelope["enabled"]:
             return Response(envelope)
         try:
-            found = embeddings.search(exam.slug, data["type"], data["stem"], data.get("answer_text", ""), data.get("payload", {}), data.get("exclude_number"), data.get("panel_id", ""))
+            found = embeddings.search(
+                exam.slug,
+                data["type"],
+                data["stem"],
+                data.get("answer_text", ""),
+                data.get("payload", {}),
+                data.get("exclude_number"),
+                data.get("panel_id", ""),
+            )
         except EmbeddingUnavailable as error:
             raise TemporarilyUnavailable("The duplicate check is not available right now.") from error
         full = questions.fetch((exam.slug, number) for _, number in found)
@@ -53,6 +66,7 @@ class SimilarQuestions(APIView):
         permissions = Permissions(request.user)
         envelope["results"] = [
             {"score": round(score, 4), "question": question_data(full[(exam.slug, number)], exam, panels, permissions)}
-            for score, number in found if (exam.slug, number) in full
+            for score, number in found
+            if (exam.slug, number) in full
         ]
         return Response(envelope)

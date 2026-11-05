@@ -13,17 +13,28 @@ TOKEN = "worker-secret-token"
 
 
 def queued_messages():
-    return [json.loads(message.content) for message in queue("export-requests").receive_messages(max_messages=32, visibility_timeout=1)]
+    return [
+        json.loads(message.content)
+        for message in queue("export-requests").receive_messages(max_messages=32, visibility_timeout=1)
+    ]
 
 
 class ExportOptionTests(StorageTestCase):
     def test_options_are_completed_and_normalised(self):
-        options = exports.normalize({"solutions": False, "explanations": True, "type": ["dropdown", "drag_drop", "dropdown"]})
-        self.assertEqual((options["explanations"], options["type"], options["order"], options["case_studies"], options["scenarios"]), (False, ["drag_drop", "dropdown"], "area", "appendix", "inline"))
+        options = exports.normalize(
+            {"solutions": False, "explanations": True, "type": ["dropdown", "drag_drop", "dropdown"]}
+        )
+        self.assertEqual(
+            (options["explanations"], options["type"], options["order"], options["case_studies"], options["scenarios"]),
+            (False, ["drag_drop", "dropdown"], "area", "appendix", "inline"),
+        )
 
     def test_invalid_options_are_reported_per_option(self):
         with self.assertRaises(ValidationError) as caught:
-            exports.normalize({"order": "chaos", "type": ["essay"], "area": ["9"], "solutions": "yes", "context": ["video"]}, area_ids=[1, 2])
+            exports.normalize(
+                {"order": "chaos", "type": ["essay"], "area": ["9"], "solutions": "yes", "context": ["video"]},
+                area_ids=[1, 2],
+            )
         self.assertEqual(set(caught.exception.detail), {"order", "type", "area", "solutions", "context"})
 
     def test_equivalent_requests_share_one_key(self):
@@ -45,16 +56,36 @@ class ExportApiTests(StorageTestCase):
 
     def mark_ready(self, key, options, version=None, content=b"%PDF-1.7 fake"):
         exam = catalog.get_exam("demo-100")
-        export_store.save_export(ExportRecord(exam="demo-100", key=key, options=options, status="ready", source_version=version or exam.version, generated_at=now_iso(), size=len(content)))
+        export_store.save_export(
+            ExportRecord(
+                exam="demo-100",
+                key=key,
+                options=options,
+                status="ready",
+                source_version=version or exam.version,
+                generated_at=now_iso(),
+                size=len(content),
+            )
+        )
         files.put("exports", export_store.pdf_name("microsoft", "demo-100", key), content, "application/pdf")
 
     def standard_keys(self):
-        return {variant["id"]: exports.key_of(exports.normalize(variant["options"])) for variant in exports.STANDARD_VARIANTS}
+        return {
+            variant["id"]: exports.key_of(exports.normalize(variant["options"]))
+            for variant in exports.STANDARD_VARIANTS
+        }
 
     def test_variants_cover_each_placement_only_where_the_exam_has_that_kind(self):
         body = self.client.get("/api/exams/demo-100/exports/").json()
         self.assertEqual(len(body["variants"]), 6)
-        self.assertEqual({(variant["content"], variant["case_studies"], variant["scenarios"]) for variant in body["variants"]}, {(content, placement, None) for content in ("questions", "solutions", "explained") for placement in ("appendix", "inline")})
+        self.assertEqual(
+            {(variant["content"], variant["case_studies"], variant["scenarios"]) for variant in body["variants"]},
+            {
+                (content, placement, None)
+                for content in ("questions", "solutions", "explained")
+                for placement in ("appendix", "inline")
+            },
+        )
         self.assertEqual({variant["state"] for variant in body["variants"]}, {"missing"})
         self.add_exam("plain-1")
         self.add_exam("both-1")
@@ -62,7 +93,9 @@ class ExportApiTests(StorageTestCase):
         exam.counts.update(case_study=1, scenario=1)
         catalog.save_exam(exam)
         self.assertEqual(len(exports.variants_for(catalog.get_exam("plain-1"))), 3)
-        self.assertEqual(len({exports.key_of(exports.normalize(variant["options"])) for variant in exports.variants_for(exam)}), 12)
+        self.assertEqual(
+            len({exports.key_of(exports.normalize(variant["options"])) for variant in exports.variants_for(exam)}), 12
+        )
 
     def test_a_ready_export_is_listed_with_its_download_url_and_served(self):
         key = self.standard_keys()["questions"]
@@ -70,8 +103,12 @@ class ExportApiTests(StorageTestCase):
         variant = self.client.get("/api/exams/demo-100/exports/").json()["variants"][0]
         self.assertEqual((variant["state"], variant["url"]), ("ready", f"/api/exports/microsoft/demo-100/{key}.pdf"))
         response = self.client.get(variant["url"])
-        self.assertEqual((b"".join(response.streaming_content), response["Content-Type"]), (b"%PDF-1.7 fake", "application/pdf"))
-        self.assertRegex(response["Content-Disposition"], r'^attachment; filename="DEMO-100_questions_\d{4}-\d{2}-\d{2}\.pdf"$')
+        self.assertEqual(
+            (b"".join(response.streaming_content), response["Content-Type"]), (b"%PDF-1.7 fake", "application/pdf")
+        )
+        self.assertRegex(
+            response["Content-Disposition"], r'^attachment; filename="DEMO-100_questions_\d{4}-\d{2}-\d{2}\.pdf"$'
+        )
         self.assertEqual(self.client.get("/api/exports/microsoft/demo-100/0000000000000000.pdf").status_code, 404)
         self.logout()
         self.assertEqual(self.client.get(variant["url"]).status_code, 302)
@@ -103,8 +140,17 @@ class ExportApiTests(StorageTestCase):
     def test_unverified_pdfs_are_listed_separately_and_anyone_may_ask_for_one(self):
         exam = catalog.get_exam("demo-100")
         listed = self.client.get("/api/exams/demo-100/exports/?unverified=1").json()["variants"]
-        self.assertEqual((len(listed), {variant["options"]["unverified"] for variant in listed}, {variant["state"] for variant in listed}), (6, {True}, {"missing"}))
-        self.assertFalse({variant["key"] for variant in listed} & {self.key_of(variant) for variant in exports.variants_for(exam)})
+        self.assertEqual(
+            (
+                len(listed),
+                {variant["options"]["unverified"] for variant in listed},
+                {variant["state"] for variant in listed},
+            ),
+            (6, {True}, {"missing"}),
+        )
+        self.assertFalse(
+            {variant["key"] for variant in listed} & {self.key_of(variant) for variant in exports.variants_for(exam)}
+        )
         first = self.post({"key": listed[0]["key"]})
         self.assertEqual((first.status_code, first.json()["state"]), (202, "building"))
         self.post({"key": listed[0]["key"]})
@@ -125,7 +171,13 @@ class ExportApiTests(StorageTestCase):
         self.assertEqual(len(queued_messages()), 1)
 
     def test_the_ready_made_list_does_not_contain_unverified_pdfs_and_the_weekly_job_skips_them(self):
-        self.assertEqual({variant["options"]["unverified"] for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"]}, {False})
+        self.assertEqual(
+            {
+                variant["options"]["unverified"]
+                for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"]
+            },
+            {False},
+        )
         self.login(self.admin)
         self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json")
         self.assertEqual({message["options"]["unverified"] for message in queued_messages()}, {False})
@@ -134,17 +186,34 @@ class ExportApiTests(StorageTestCase):
         exam = catalog.get_exam("demo-100")
         variant = exports.variants_for(exam)[0]
         options, key = exports.normalize(variant["options"]), self.key_of(variant)
-        export_store.save_export(ExportRecord(exam="demo-100", key=key, options=options, status="failed", error="! Undefined control sequence. l.12"))
+        export_store.save_export(
+            ExportRecord(
+                exam="demo-100", key=key, options=options, status="failed", error="! Undefined control sequence. l.12"
+            )
+        )
         self.login(self.admin)
-        failed = next(item for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if item["key"] == key)
+        failed = next(
+            item for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if item["key"] == key
+        )
         self.assertEqual((failed["state"], failed["error"]), ("failed", "! Undefined control sequence. l.12"))
-        self.assertEqual({item["error"] for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if item["key"] != key}, {""})
+        self.assertEqual(
+            {
+                item["error"]
+                for item in self.client.get("/api/exams/demo-100/exports/").json()["variants"]
+                if item["key"] != key
+            },
+            {""},
+        )
         overview = self.client.get("/api/admin/exports/").json()[0]["variants"]
-        self.assertEqual([item["error"] for item in overview if item["key"] == key], ["! Undefined control sequence. l.12"])
+        self.assertEqual(
+            [item["error"] for item in overview if item["key"] == key], ["! Undefined control sequence. l.12"]
+        )
 
     def test_file_names_say_what_the_pdf_contains(self):
         self.assertEqual(exports.file_label(exports.normalize({})), "questions")
-        self.assertEqual(exports.file_label(exports.normalize({"solutions": True, "case_studies": "inline"})), "explained-cs-inline")
+        self.assertEqual(
+            exports.file_label(exports.normalize({"solutions": True, "case_studies": "inline"})), "explained-cs-inline"
+        )
         self.assertEqual(exports.file_label(exports.normalize({"unverified": True})), "questions-unverified")
 
     def test_only_admins_can_refresh_and_a_refresh_queues_every_variant(self):
@@ -161,15 +230,21 @@ class ExportApiTests(StorageTestCase):
         self.mark_ready(key, exports.normalize({}))
         overview = self.client.get("/api/admin/exports/").json()
         self.assertEqual(sorted(variant["state"] for variant in overview[0]["variants"]), ["missing"] * 5 + ["ready"])
-        queued = self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json").json()["queued"]
+        queued = self.client.post(
+            "/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json"
+        ).json()["queued"]
         self.assertEqual(queued, 5)
-        again = self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json").json()["queued"]
+        again = self.client.post(
+            "/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json"
+        ).json()["queued"]
         self.assertEqual(again, 0)
 
     def test_the_weekly_job_can_rebuild_everything(self):
         self.logout()
         headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
-        queued = self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json", **headers).json()["queued"]
+        queued = self.client.post(
+            "/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json", **headers
+        ).json()["queued"]
         self.assertEqual(queued, 6)
 
     def test_every_content_change_marks_the_pdfs_outdated(self):
@@ -178,7 +253,11 @@ class ExportApiTests(StorageTestCase):
         key = exports.key_of(options)
 
         def state():
-            return next(variant["state"] for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"] if variant["key"] == key)
+            return next(
+                variant["state"]
+                for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"]
+                if variant["key"] == key
+            )
 
         for action in (
             lambda: self.client.post("/api/questions/demo-100.2/verify/"),
@@ -195,9 +274,20 @@ class ExportApiTests(StorageTestCase):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
         self.assertEqual(self.client.get("/api/exams/demo-100/", **headers).status_code, 200)
         self.assertEqual(self.client.get("/api/admin/exports/", **headers).status_code, 200)
-        self.assertEqual(self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json", **headers).status_code, 202)
-        for method, url in [("patch", "/api/exams/demo-100/"), ("delete", "/api/exams/demo-100/"), ("post", "/api/exams/demo-100/exports/refresh/")]:
-            self.assertEqual(getattr(self.client, method)(url, {}, content_type="application/json", **headers).status_code, 403, url)
+        self.assertEqual(
+            self.client.post(
+                "/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json", **headers
+            ).status_code,
+            202,
+        )
+        for method, url in [
+            ("patch", "/api/exams/demo-100/"),
+            ("delete", "/api/exams/demo-100/"),
+            ("post", "/api/exams/demo-100/exports/refresh/"),
+        ]:
+            self.assertEqual(
+                getattr(self.client, method)(url, {}, content_type="application/json", **headers).status_code, 403, url
+            )
         self.assertEqual(self.client.get("/api/exams/demo-100/", HTTP_AUTHORIZATION="Bearer wrong").status_code, 403)
         self.assertEqual(self.client.get("/api/exams/demo-100/").status_code, 403)
 

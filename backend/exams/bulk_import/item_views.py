@@ -41,24 +41,44 @@ def match_cards(exam, items, permissions):
 
 def item_data(job, exam, item, cards):
     return {
-        "index": item.index, "category": item.category, "decision": item.decision, "edited": item.edited, "number": item.number or None,
-        "errors": item.errors, "issues": item.issues, "retired": item.retired, "source_number": item.source_number or None, "source_url": item.source_url or None, "pages": item.pages,
-        "draft": item.data, "preview": preview_of(job, exam, item),
-        "matches": [{"score": match["score"], "question": cards.get(match["number"])} for match in item.matches if cards.get(match["number"])],
+        "index": item.index,
+        "category": item.category,
+        "decision": item.decision,
+        "edited": item.edited,
+        "number": item.number or None,
+        "errors": item.errors,
+        "issues": item.issues,
+        "retired": item.retired,
+        "source_number": item.source_number or None,
+        "source_url": item.source_url or None,
+        "pages": item.pages,
+        "draft": item.data,
+        "preview": preview_of(job, exam, item),
+        "matches": [
+            {"score": match["score"], "question": cards.get(match["number"])}
+            for match in item.matches
+            if cards.get(match["number"])
+        ],
     }
 
 
 def narrow(job_id, rows, kinds, text):
-    """The rows whose candidate has one of the question types `kinds` and contains `text` (part of its question text, any case); this reads the documents."""
+    """The rows whose candidate has one of the question types `kinds` and contains `text` (part of its
+    question text, any case); this reads the documents.
+    """
     if not kinds and not text:
         return rows
     kept = []
     for start in range(0, len(rows), imports.FETCH_SIZE):
-        chunk = rows[start:start + imports.FETCH_SIZE]
+        chunk = rows[start : start + imports.FETCH_SIZE]
         items = imports.fetch_items(job_id, [row["index"] for row in chunk])
         for row in chunk:
             item = items.get(row["index"])
-            if item and (not kinds or item.data.get("type") in kinds) and (not text or text in str(item.data.get("stem", "")).lower()):
+            if (
+                item
+                and (not kinds or item.data.get("type") in kinds)
+                and (not text or text in str(item.data.get("stem", "")).lower())
+            ):
                 kept.append(row)
     return kept
 
@@ -70,13 +90,24 @@ class ImportItems(APIView):
         if name not in FILTERS:
             raise ValidationError({"filter": f"Use one of {sorted(FILTERS)}."})
         rows = [row for row in imports.scan_items(job.id) if FILTERS[name](row)]
-        rows = narrow(job.id, rows, set(request.query_params.getlist("type")), request.query_params.get("q", "").strip().lower())
+        rows = narrow(
+            job.id, rows, set(request.query_params.getlist("type")), request.query_params.get("q", "").strip().lower()
+        )
         envelope, page = paginate(request, rows)
         items = imports.fetch_items(job.id, [row["index"] for row in page])
         exam = exam_of(job)
         shown = [items[row["index"]] for row in page if row["index"] in items]
         cards = match_cards(exam, shown, Permissions(request.user))
-        return Response({**envelope, "thresholds": {"threshold": settings.SIMILARITY_THRESHOLD, "strong_threshold": settings.SIMILARITY_STRONG}, "results": [item_data(job, exam, item, cards) for item in shown]})
+        return Response(
+            {
+                **envelope,
+                "thresholds": {
+                    "threshold": settings.SIMILARITY_THRESHOLD,
+                    "strong_threshold": settings.SIMILARITY_STRONG,
+                },
+                "results": [item_data(job, exam, item, cards) for item in shown],
+            }
+        )
 
 
 def load_item(request, job_id, index):
@@ -96,7 +127,11 @@ class ImportItemDetail(APIView):
         exam = exam_of(job)
         data = dict(body(request))
         cleaned = clean(job, exam, data)
-        areas = exam.areas if exam else [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
+        areas = (
+            exam.areas
+            if exam
+            else [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
+        )
         matches = (duplicates.closest(job.exam, [data]) or [[]])[0] if job.exam else []
 
         def apply(stored):
@@ -130,7 +165,9 @@ class ImportItemDecision(APIView):
 
 
 class ImportBulk(APIView):
-    """Queue "accept every undecided clean candidate" or "discard every undecided very likely duplicate"; the worker applies it and reports progress."""
+    """Queue "accept every undecided clean candidate" or "discard every undecided very likely
+    duplicate"; the worker applies it and reports progress.
+    """
 
     def post(self, request, job_id):
         job = load_job(request, job_id)

@@ -16,13 +16,17 @@ describe('attempt', () => {
   });
 
   it('turns a rejection into an error result', async () => {
-    const result = await attempt(async () => { throw new Error('Broken'); });
+    const result = await attempt(async () => {
+      throw new Error('Broken');
+    });
     expect(result.ok).toBe(false);
     expect(result.error.message).toBe('Broken');
   });
 
   it('also catches a synchronous throw', async () => {
-    const result = await attempt(() => { throw new TypeError(''); });
+    const result = await attempt(() => {
+      throw new TypeError('');
+    });
     expect(result.ok).toBe(false);
     expect(result.error.message).toMatch(/went wrong/);
   });

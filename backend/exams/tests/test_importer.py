@@ -24,7 +24,9 @@ class ImportExamsTests(StorageTestCase):
         self.assertEqual(len(questions.scan("demo-100")), 3)
         self.assertEqual(len(panel_store.list_panels("demo-100")), 1)
         self.assertEqual(sum(1 for row in questions.scan("demo-100") if row["panel_id"]), 2)
-        self.assertEqual(exam.counts, {"questions": 3, "Verified": 3, "Unverified": 0, "case_study": 2, "scenario": 0, "retired": 0})
+        self.assertEqual(
+            exam.counts, {"questions": 3, "Verified": 3, "Unverified": 0, "case_study": 2, "scenario": 0, "retired": 0}
+        )
 
     def test_rewrites_relative_image_links_to_media_urls(self):
         self.import_fixtures()
@@ -57,12 +59,16 @@ class ImportExamsTests(StorageTestCase):
         exam.areas.append({"id": 9, "name": "Networking", "position": 5})
         catalog.save_exam(exam)
         self.import_fixtures()
-        self.assertEqual([area["name"] for area in catalog.get_exam("demo-100").areas], ["Compute", "Storage", "Networking"])
+        self.assertEqual(
+            [area["name"] for area in catalog.get_exam("demo-100").areas], ["Compute", "Storage", "Networking"]
+        )
 
     def test_reimport_keeps_user_questions_and_their_case_study(self):
         self.import_fixtures()
         panel = panel_store.list_panels("demo-100")[0]
-        self.add_question("demo-100", 4, stem="Mine", answer_text="Yes", created_by="tester", panel_id=panel.id, panel_kind=panel.kind)
+        self.add_question(
+            "demo-100", 4, stem="Mine", answer_text="Yes", created_by="tester", panel_id=panel.id, panel_kind=panel.kind
+        )
         self.import_fixtures()
         mine = questions.get_question("demo-100", 4)
         self.assertEqual((mine.created_by, mine.panel_id), ("tester", panel.id))
@@ -96,7 +102,9 @@ class ImportExamsTests(StorageTestCase):
 
     def test_reimport_leaves_a_question_verified_by_a_person_untouched(self):
         self.import_fixtures()
-        self.change_question("demo-100", 2, stem="Rewritten by a reviewer", verified_by="reviewer", verified_at="2026-11-02T10:00:00Z")
+        self.change_question(
+            "demo-100", 2, stem="Rewritten by a reviewer", verified_by="reviewer", verified_at="2026-11-02T10:00:00Z"
+        )
         self.import_fixtures()
         question = questions.get_question("demo-100", 2)
         self.assertEqual((question.stem, question.verified_by), ("Rewritten by a reviewer", "reviewer"))

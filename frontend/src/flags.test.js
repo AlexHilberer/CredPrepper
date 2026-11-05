@@ -4,11 +4,18 @@ import { FLAG_KINDS, flagKindLabel, outcomeLabel, validateFlag, validateResoluti
 describe('validateFlag', () => {
   it('needs a kind and a reason, and the link is optional', () => {
     expect(validateFlag({ kind: 'retired', reason: 'The service was retired in March.', link: '' })).toEqual({});
-    expect(validateFlag({ kind: '', reason: 'short', link: '' })).toEqual({ kind: 'Choose what is wrong.', reason: 'Explain it in at least 10 characters.' });
+    expect(validateFlag({ kind: '', reason: 'short', link: '' })).toEqual({
+      kind: 'Choose what is wrong.',
+      reason: 'Explain it in at least 10 characters.',
+    });
   });
   it('accepts only web addresses as proof', () => {
-    expect(validateFlag({ kind: 'retired', reason: 'long enough reason', link: 'https://learn.microsoft.com/x' })).toEqual({});
-    expect(validateFlag({ kind: 'retired', reason: 'long enough reason', link: 'javascript:alert(1)' }).link).toMatch(/http/);
+    expect(
+      validateFlag({ kind: 'retired', reason: 'long enough reason', link: 'https://learn.microsoft.com/x' }),
+    ).toEqual({});
+    expect(validateFlag({ kind: 'retired', reason: 'long enough reason', link: 'javascript:alert(1)' }).link).toMatch(
+      /http/,
+    );
   });
 });
 

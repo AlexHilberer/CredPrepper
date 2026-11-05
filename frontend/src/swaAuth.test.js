@@ -3,7 +3,15 @@ import { nameFromPrincipal } from './swaAuth.js';
 
 describe('nameFromPrincipal', () => {
   it('reads the name claim', () => {
-    const payload = { clientPrincipal: { userDetails: 'ada@example.com', claims: [{ typ: 'email', val: 'ada@example.com' }, { typ: 'name', val: ' Ada Lovelace ' }] } };
+    const payload = {
+      clientPrincipal: {
+        userDetails: 'ada@example.com',
+        claims: [
+          { typ: 'email', val: 'ada@example.com' },
+          { typ: 'name', val: ' Ada Lovelace ' },
+        ],
+      },
+    };
     expect(nameFromPrincipal(payload)).toBe('Ada Lovelace');
   });
 

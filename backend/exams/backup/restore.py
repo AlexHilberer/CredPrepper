@@ -1,4 +1,7 @@
-"""Reads a backup into this system: every table, then the images; refuses a system that already holds data unless told to overwrite."""
+"""Reads a backup into this system: every table, then the images; refuses a system that already holds
+data unless told to overwrite.
+"""
+
 import gzip
 import json
 import os
@@ -61,33 +64,43 @@ def restore_table(source, stamp, name):
 
 
 def restore_images(source, container_name, listed, say):
-    """Copies the images of one container that this system does not hold yet (same name and size); returns how many were copied."""
+    """Copies the images of one container that this system does not hold yet (same name and size);
+    returns how many were copied.
+    """
     target = clients.container(container_name)
     held = {blob.name: blob.size for blob in target.list_blobs()}
     copied = 0
     for image in listed:
         if held.get(image["name"]) != image["size"]:
-            target.upload_blob(image["name"], source.download_blob(f"blobs/{container_name}/{image['name']}").chunks(), overwrite=True)
+            target.upload_blob(
+                image["name"], source.download_blob(f"blobs/{container_name}/{image['name']}").chunks(), overwrite=True
+            )
             copied += 1
     say(f"  {container_name}: {len(listed)} files, {copied} copied")
     return copied
 
 
 def restore(source, backup="latest", overwrite=False, say=print):
-    """Restores `backup` (a name, or `latest`) from `source` (a container client) into this system and returns the manifest."""
+    """Restores `backup` (a name, or `latest`) from `source` (a container client) into this system and
+    returns the manifest.
+    """
     stamp = chosen_backup(source, backup)
     manifest = read_json(source, f"{stamp}/manifest.json")
     if manifest.get("format") != layout.FORMAT:
         raise RestoreRefused(f"Unknown backup format {manifest.get('format')!r}.")
     clients.create_storage()
     if not overwrite and not is_empty():
-        raise RestoreRefused("This system already holds data. Restore into a fresh one, or pass --overwrite to write the backup over it.")
+        raise RestoreRefused(
+            "This system already holds data. Restore into a fresh one, or pass --overwrite to write the backup over it."
+        )
     say(f"Restoring {stamp}")
     for name, info in manifest["tables"].items():
         rows = restore_table(source, stamp, name)
         say(f"  {name}: {rows} rows")
         if rows != info["rows"]:
-            raise RestoreRefused(f"{name} holds {rows} rows in the backup file but its manifest says {info['rows']}; the backup is damaged.")
+            raise RestoreRefused(
+                f"{name} holds {rows} rows in the backup file but its manifest says {info['rows']}; the backup is damaged."
+            )
     for container_name, listed in manifest["images"].items():
         restore_images(source, container_name, listed, say)
     say(f"Restored {stamp}.")

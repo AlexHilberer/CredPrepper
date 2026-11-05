@@ -4,7 +4,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .catalog_serializers import ExamCreateSerializer, ExamUpdateSerializer, ProviderCreateSerializer, ProviderLevelsSerializer
+from .catalog_serializers import (
+    ExamCreateSerializer,
+    ExamUpdateSerializer,
+    ProviderCreateSerializer,
+    ProviderLevelsSerializer,
+)
 from .inputs import body
 from .lookups import load_exam
 from .permissions import AdminOnlyForWrites, IsAppAdmin, Permissions, require_maintainer
@@ -27,7 +32,12 @@ def health(request):
 class ProviderList(AdminOnlyForWrites, APIView):
     def get(self, request):
         exams = catalog.list_exams()
-        return Response([provider_data(provider, [exam for exam in exams if exam.provider == provider.slug]) for provider in catalog.list_providers()])
+        return Response(
+            [
+                provider_data(provider, [exam for exam in exams if exam.provider == provider.slug])
+                for provider in catalog.list_providers()
+            ]
+        )
 
     def post(self, request):
         serializer = ProviderCreateSerializer(data=request.data)
@@ -88,10 +98,17 @@ class ExamDetail(APIView):
         provider = catalog.get_provider(exam.provider)
         if provider is None:
             raise NotFound("Provider not found.")
-        return Response(exam_detail(
-            exam, provider, catalog.list_exams(provider=provider.slug), questions.scan(slug), panel_store.list_panel_summaries(slug),
-            Permissions(request.user), request.query_params.get("verified_only") == "1",
-        ))
+        return Response(
+            exam_detail(
+                exam,
+                provider,
+                catalog.list_exams(provider=provider.slug),
+                questions.scan(slug),
+                panel_store.list_panel_summaries(slug),
+                Permissions(request.user),
+                request.query_params.get("verified_only") == "1",
+            )
+        )
 
     def patch(self, request, slug):
         exam = load_exam(slug)

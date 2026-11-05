@@ -3,13 +3,32 @@ import { createCache, invalidates, isCacheable } from './requestCache.js';
 
 describe('isCacheable', () => {
   it('covers the stable reads', () => {
-    for (const path of ['/api/providers/', '/api/providers/microsoft/exams/', '/api/exams/', '/api/exams/az-900/', '/api/exams/az-900/?verified_only=1', '/api/exams/az-900/questions/?page=2&page_size=10&area=3']) {
+    for (const path of [
+      '/api/providers/',
+      '/api/providers/microsoft/exams/',
+      '/api/exams/',
+      '/api/exams/az-900/',
+      '/api/exams/az-900/?verified_only=1',
+      '/api/exams/az-900/questions/?page=2&page_size=10&area=3',
+    ]) {
       expect(isCacheable(path), path).toBe(true);
     }
   });
 
   it('leaves user-specific, admin and fast-changing reads alone', () => {
-    for (const path of ['/api/auth/me/', '/api/auth/config/', '/api/review/?kind=problems', '/api/admin/stats/', '/api/users/', '/api/exams/az-900/exports/', '/api/exams/az-900/progress/?size=5', '/api/exams/az-900/attempts/', '/api/exams/az-900/areas/', '/api/questions/az-900.1/', '/api/exams/az-900/questions/similar/']) {
+    for (const path of [
+      '/api/auth/me/',
+      '/api/auth/config/',
+      '/api/review/?kind=problems',
+      '/api/admin/stats/',
+      '/api/users/',
+      '/api/exams/az-900/exports/',
+      '/api/exams/az-900/progress/?size=5',
+      '/api/exams/az-900/attempts/',
+      '/api/exams/az-900/areas/',
+      '/api/questions/az-900.1/',
+      '/api/exams/az-900/questions/similar/',
+    ]) {
       expect(isCacheable(path), path).toBe(false);
     }
   });
@@ -29,7 +48,13 @@ describe('invalidates', () => {
   it('keeps it for reads and for writes that change nothing it holds', () => {
     expect(invalidates('/api/exams/az-900/', 'GET')).toBe(false);
     expect(invalidates('/api/exams/az-900/progress/', 'PUT')).toBe(false);
-    for (const path of ['/api/imports/', '/api/imports/ab12/start/', '/api/imports/ab12/bulk/', '/api/imports/ab12/items/3/decision/']) expect(invalidates(path, 'POST')).toBe(false);
+    for (const path of [
+      '/api/imports/',
+      '/api/imports/ab12/start/',
+      '/api/imports/ab12/bulk/',
+      '/api/imports/ab12/items/3/decision/',
+    ])
+      expect(invalidates(path, 'POST')).toBe(false);
     for (const path of ['/api/imports/ab12/commit/']) expect(invalidates(path, 'POST')).toBe(true);
     expect(invalidates('/api/imports/ab12/', 'DELETE')).toBe(true);
     expect(invalidates('/api/exams/az-900/attempts/', 'POST')).toBe(false);

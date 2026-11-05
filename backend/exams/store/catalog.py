@@ -13,7 +13,10 @@ def visible(record, include_deleted):
 
 def list_providers(include_deleted=False):
     providers = list_records(PROVIDERS, PROVIDER_PARTITION, Provider)
-    return sorted((provider for provider in providers if include_deleted or not provider.deleted_at), key=lambda provider: provider.name.lower())
+    return sorted(
+        (provider for provider in providers if include_deleted or not provider.deleted_at),
+        key=lambda provider: provider.name.lower(),
+    )
 
 
 def get_provider(slug, include_deleted=False):
@@ -26,7 +29,10 @@ def save_provider(provider):
 
 def list_exams(provider=None, include_deleted=False):
     exams = list_records(EXAMS, EXAM_PARTITION, Exam)
-    return sorted((exam for exam in exams if provider in (None, exam.provider) and (include_deleted or not exam.deleted_at)), key=lambda exam: exam.code)
+    return sorted(
+        (exam for exam in exams if provider in (None, exam.provider) and (include_deleted or not exam.deleted_at)),
+        key=lambda exam: exam.code,
+    )
 
 
 def get_exam(slug, include_deleted=False):

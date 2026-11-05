@@ -5,12 +5,23 @@ export default function QuestionNav({ questions, responses, locked, reachable, c
   return (
     <nav className="exam-nav" aria-label="Questions">
       {questions.map((question, index) => {
-        const state = answerState(question, responses[question.number] ?? emptyResponse(question), locked.includes(question.number));
+        const state = answerState(
+          question,
+          responses[question.number] ?? emptyResponse(question),
+          locked.includes(question.number),
+        );
         return (
           <button
             key={question.number}
             type="button"
-            className={`exam-nav-item ${index === current ? 'is-current' : ''} ${state === 'answered' ? 'is-done' : ''} ${state === 'locked' ? 'is-locked' : ''}`}
+            className={[
+              'exam-nav-item',
+              index === current && 'is-current',
+              state === 'answered' && 'is-done',
+              state === 'locked' && 'is-locked',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-current={index === current ? 'step' : undefined}
             disabled={!reachable.has(index)}
             onClick={() => onGo(index)}

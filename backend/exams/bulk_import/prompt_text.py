@@ -1,4 +1,5 @@
 """The prompts of the PDF importer live as files in prompts/ so they can be read and changed without touching code."""
+
 from functools import lru_cache
 from pathlib import Path
 

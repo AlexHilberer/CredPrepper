@@ -1,15 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { answerQuestion, backFromOverview, finishSession, goTo, openFromOverview, openOverview, restoreSession, startSession, unansweredCount } from './examFlow.js';
+import {
+  answerQuestion,
+  backFromOverview,
+  finishSession,
+  goTo,
+  openFromOverview,
+  openOverview,
+  restoreSession,
+  startSession,
+  unansweredCount,
+} from './examFlow.js';
 
 const ordinary = number => ({ number, type: 'multiple_choice', payload: { answers: ['A'] } });
-const scenario = number => ({ number, type: 'multiple_choice', panel: { kind: 'scenario' }, payload: { answers: ['A'] } });
+const scenario = number => ({
+  number,
+  type: 'multiple_choice',
+  panel: { kind: 'scenario' },
+  payload: { answers: ['A'] },
+});
 const reveal = { number: 9, type: 'answer_reveal', payload: {} };
 
 const begin = (questions, now = 0) => startSession({ questions, pass_percent: 70 }, 600, now);
 
 describe('startSession', () => {
   it('starts running on the first question with a deadline', () => {
-    expect(begin([ordinary(1)], 1000)).toMatchObject({ phase: 'running', index: 0, deadline: 601000, limit: 600, passPercent: 70, locked: [] });
+    expect(begin([ordinary(1)], 1000)).toMatchObject({
+      phase: 'running',
+      index: 0,
+      deadline: 601000,
+      limit: 600,
+      passPercent: 70,
+      locked: [],
+    });
   });
 });
 

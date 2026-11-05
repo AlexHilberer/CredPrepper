@@ -1,4 +1,5 @@
 """Reads an uploaded .json or .zip safely: size limits, no path tricks, images by content."""
+
 import io
 import json
 import zipfile
@@ -49,7 +50,9 @@ def read_upload(source):
 
 
 class ZipImages:
-    """The images of a ZIP by path, each read from the archive only when it is asked for; `close()` when done (the archive stays open until then)."""
+    """The images of a ZIP by path, each read from the archive only when it is asked for; `close()`
+    when done (the archive stays open until then).
+    """
 
     def __init__(self, archive, handle, entries):
         self.archive, self.handle, self.entries = archive, handle, entries
@@ -90,7 +93,7 @@ def read_zip(handle):
             raise ValidationError({"file": f"The ZIP contains an unsafe path: {entry.filename!r}."})
         names[name] = entry
     prefix = common_folder(names)
-    names = {name[len(prefix):]: entry for name, entry in names.items()}
+    names = {name[len(prefix) :]: entry for name, entry in names.items()}
     documents = [name for name in names if name.lower().endswith(".json") and not name.startswith(PANEL_FOLDERS)]
     if len(documents) != 1:
         raise ValidationError({"file": f"Put exactly one JSON file in the ZIP (found {len(documents)})."})
@@ -101,7 +104,9 @@ def read_zip(handle):
         if too_big:
             raise ValidationError({"file": f"{too_big!r} is larger than {MAX_IMAGE_BYTES // 2**20} MB."})
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error) as error:
-        raise ValidationError({"file": f"The ZIP cannot be read (damaged, encrypted or unsupported compression): {error}"}) from error
+        raise ValidationError(
+            {"file": f"The ZIP cannot be read (damaged, encrypted or unsupported compression): {error}"}
+        ) from error
     return document, ZipImages(archive, handle, pictures)
 
 

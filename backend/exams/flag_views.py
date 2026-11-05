@@ -14,8 +14,17 @@ from .store.records import now_iso
 
 def flag_data(flag, show_user=False):
     data = {
-        "id": flag_store.public_id(flag), "exam": flag.exam, "number": flag.number, "kind": flag.kind, "reason": flag.reason, "link": flag.link,
-        "status": flag.status, "note": flag.note, "retired_question": flag.retired_question, "created_at": flag.created_at, "resolved_at": flag.resolved_at or None,
+        "id": flag_store.public_id(flag),
+        "exam": flag.exam,
+        "number": flag.number,
+        "kind": flag.kind,
+        "reason": flag.reason,
+        "link": flag.link,
+        "status": flag.status,
+        "note": flag.note,
+        "retired_question": flag.retired_question,
+        "created_at": flag.created_at,
+        "resolved_at": flag.resolved_at or None,
     }
     return {**data, "username": flag.username} if show_user else data
 
@@ -28,7 +37,6 @@ def load_flag(exam_slug, public):
 
 
 class QuestionFlags(APIView):
-
     def post(self, request, pk):
         question, _ = load_question(pk)
         data = body(request)
@@ -50,12 +58,25 @@ class MyFlags(APIView):
             if question is None:
                 continue
             exam = exams[flag.exam]
-            results.append({**flag_data(flag), "seen": bool(flag.seen_at) or flag.status == flag_store.STATUS_OPEN, "exam_code": exam.code, "exam_slug": exam.slug, "provider_slug": exam.provider, "stem": question.stem[:400], "question_retired": question.retired})
+            results.append(
+                {
+                    **flag_data(flag),
+                    "seen": bool(flag.seen_at) or flag.status == flag_store.STATUS_OPEN,
+                    "exam_code": exam.code,
+                    "exam_slug": exam.slug,
+                    "provider_slug": exam.provider,
+                    "stem": question.stem[:400],
+                    "question_retired": question.retired,
+                }
+            )
         return Response({**summary_of(mine), "results": results})
 
 
 def summary_of(mine):
-    return {"unseen": sum(flag.status != flag_store.STATUS_OPEN and not flag.seen_at for flag in mine), "open": sum(flag.status == flag_store.STATUS_OPEN for flag in mine)}
+    return {
+        "unseen": sum(flag.status != flag_store.STATUS_OPEN and not flag.seen_at for flag in mine),
+        "open": sum(flag.status == flag_store.STATUS_OPEN for flag in mine),
+    }
 
 
 class FlagsSeen(APIView):
@@ -82,7 +103,12 @@ class FlagResolve(APIView):
         question, exam = load_question(f"{exam_slug}.{flag.number}")
         data = body(request)
         resolved = flags.resolve(flag, question, request.user, data)
-        return Response({"flag": flag_data(resolved, show_user=True), "question": question_data(question, exam, panels_of(exam_slug, [question]), Permissions(request.user))})
+        return Response(
+            {
+                "flag": flag_data(resolved, show_user=True),
+                "question": question_data(question, exam, panels_of(exam_slug, [question]), Permissions(request.user)),
+            }
+        )
 
 
 class ReviewFlags(APIView):
@@ -94,7 +120,13 @@ class ReviewFlags(APIView):
             raise PermissionDenied("Only maintainers can review flags.")
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         wanted = request.query_params.get("exam")
-        groups = flags.open_groups({slug: exams[slug] for slug in sorted(exams, key=lambda slug: exams[slug].code) if not wanted or slug == wanted})
+        groups = flags.open_groups(
+            {
+                slug: exams[slug]
+                for slug in sorted(exams, key=lambda slug: exams[slug].code)
+                if not wanted or slug == wanted
+            }
+        )
         full = questions.fetch((slug, number) for slug, number, _ in groups)
         panels, results = panels_for(full.values()), []
         for (slug, number, kind), items in groups.items():
@@ -102,9 +134,18 @@ class ReviewFlags(APIView):
             if question is None or question.deleted_at:
                 continue
             exam = exams[slug]
-            results.append({
-                "question": question_data(question, exam, panels.get(slug, {}), permissions), "exam_slug": slug, "exam_code": exam.code, "provider_slug": exam.provider,
-                "kind": kind, "flag_id": flag_store.public_id(items[0]), "flags": [flag_data(item, show_user=True) for item in items],
-            })
+            results.append(
+                {
+                    "question": question_data(question, exam, panels.get(slug, {}), permissions),
+                    "exam_slug": slug,
+                    "exam_code": exam.code,
+                    "provider_slug": exam.provider,
+                    "kind": kind,
+                    "flag_id": flag_store.public_id(items[0]),
+                    "flags": [flag_data(item, show_user=True) for item in items],
+                }
+            )
         counts = count_by(({"exam": result["exam_slug"]} for result in results), "exam")
-        return Response({"count": len(results), "results": results, "exams": exam_filter_list(exams, counts, with_areas=False)})
+        return Response(
+            {"count": len(results), "results": results, "exams": exam_filter_list(exams, counts, with_areas=False)}
+        )

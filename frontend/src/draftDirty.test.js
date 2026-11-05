@@ -10,7 +10,12 @@ describe('isDirty', () => {
   it('is true after any change, nested ones included', () => {
     const initial = emptyDraft();
     expect(isDirty(initial, { ...initial, stem: 'x' })).toBe(true);
-    expect(isDirty(initial, { ...initial, choices: initial.choices.map((choice, index) => (index === 1 ? { ...choice, isCorrect: true } : choice)) })).toBe(true);
+    expect(
+      isDirty(initial, {
+        ...initial,
+        choices: initial.choices.map((choice, index) => (index === 1 ? { ...choice, isCorrect: true } : choice)),
+      }),
+    ).toBe(true);
   });
 
   it('is false again when the change is undone', () => {

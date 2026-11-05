@@ -2,7 +2,10 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { parseRetired, parseSeed, runnerQuery, runnerSettings } from '../preferences.js';
 
-/** The runner's page, size, filters, shuffle seeds (`random` orders the questions, `mix` mixes the answer options) and flags as read from the URL (validated), with `goTo` to change them. */
+/**
+ * The runner's page, size, filters, shuffle seeds (`random` orders the questions, `mix` mixes the
+ * answer options) and flags as read from the URL (validated), with `goTo` to change them.
+ */
 export default function useRunnerParams() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { preferences } = useAuth().user;

@@ -7,8 +7,12 @@ from exams.store import catalog, questions
 
 from .support import StorageTestCase
 
-CHOICES = {"type": "multiple_choice", "stem": "Which report? ![x](images/a.png)", "answer_text": "",
-           "payload": {"choices": [{"label": "A", "text": "One"}, {"label": "B", "text": "Two"}], "answers": ["B"]}}
+CHOICES = {
+    "type": "multiple_choice",
+    "stem": "Which report? ![x](images/a.png)",
+    "answer_text": "",
+    "payload": {"choices": [{"label": "A", "text": "One"}, {"label": "B", "text": "Two"}], "answers": ["B"]},
+}
 
 
 class ApplyEditsTests(StorageTestCase):
@@ -21,9 +25,13 @@ class ApplyEditsTests(StorageTestCase):
         return apply_edits(list(entries))
 
     def test_a_reveal_question_becomes_multiple_choice_and_needs_a_new_review(self):
-        self.assertEqual(self.apply({"exam": "demo-100", "number": 3, "set": CHOICES}), {"changed": 1, "unchanged": 0, "skipped": 0})
+        self.assertEqual(
+            self.apply({"exam": "demo-100", "number": 3, "set": CHOICES}), {"changed": 1, "unchanged": 0, "skipped": 0}
+        )
         question = questions.get_question("demo-100", 3)
-        self.assertEqual((question.type, question.status, question.updated_by), ("multiple_choice", "Unverified", "question-edits"))
+        self.assertEqual(
+            (question.type, question.status, question.updated_by), ("multiple_choice", "Unverified", "question-edits")
+        )
         self.assertEqual(question.payload["answers"], ["B"])
         self.assertIn("(/api/media/microsoft/demo-100/images/a.png)", question.stem)
         self.assertEqual(catalog.get_exam("demo-100").counts["Unverified"], 1)
@@ -36,16 +44,27 @@ class ApplyEditsTests(StorageTestCase):
         self.client.post("/api/questions/demo-100.3/verify/")
         version = catalog.get_exam("demo-100").version
         self.assertEqual(self.apply(entry), {"changed": 0, "unchanged": 0, "skipped": 1})
-        self.assertEqual((questions.get_question("demo-100", 3).status, catalog.get_exam("demo-100").version), ("Verified", version))
+        self.assertEqual(
+            (questions.get_question("demo-100", 3).status, catalog.get_exam("demo-100").version), ("Verified", version)
+        )
 
     def test_a_stem_is_edited_by_replacement_once(self):
         question = questions.get_question("demo-100", 3)
         question.stem = "HOTSPOT\n\nWhat? ![Question Image](/api/media/microsoft/demo-100/images/q.png)"
         questions.save_question(question)
-        entry = {"exam": "demo-100", "number": 3, "set": {"answer_text": "Use the portal."}, "stem_replace": [["![Question Image](images/q.png)", ""]], "accept": ["reveal_only"]}
+        entry = {
+            "exam": "demo-100",
+            "number": 3,
+            "set": {"answer_text": "Use the portal."},
+            "stem_replace": [["![Question Image](images/q.png)", ""]],
+            "accept": ["reveal_only"],
+        }
         self.apply(entry)
         question = questions.get_question("demo-100", 3)
-        self.assertEqual((question.stem, question.answer_text, question.type, question.accepted), ("HOTSPOT\n\nWhat?", "Use the portal.", "answer_reveal", "reveal_only"))
+        self.assertEqual(
+            (question.stem, question.answer_text, question.type, question.accepted),
+            ("HOTSPOT\n\nWhat?", "Use the portal.", "answer_reveal", "reveal_only"),
+        )
         self.assertEqual(self.apply(entry)["changed"], 0)
 
     def test_an_area_is_set_by_name_and_an_unknown_name_is_an_error(self):
@@ -75,14 +94,24 @@ class ApplyEditsTests(StorageTestCase):
         self.client.cookies.clear()
         self.login(self.admin)
         self.client.delete("/api/questions/demo-100.2/")
-        counts = self.apply({"exam": "demo-100", "number": 2, "area": "Compute"}, {"exam": "demo-100", "number": 99, "area": "Compute"}, {"exam": "nope", "number": 1, "area": "Compute"})
+        counts = self.apply(
+            {"exam": "demo-100", "number": 2, "area": "Compute"},
+            {"exam": "demo-100", "number": 99, "area": "Compute"},
+            {"exam": "nope", "number": 1, "area": "Compute"},
+        )
         self.assertEqual(counts, {"changed": 0, "unchanged": 0, "skipped": 3})
 
     def test_a_re_import_followed_by_the_edits_gives_the_same_result(self):
-        entries = [{"exam": "demo-100", "number": 3, "set": CHOICES}, {"exam": "demo-100", "number": 2, "area": "Compute"}]
+        entries = [
+            {"exam": "demo-100", "number": 3, "set": CHOICES},
+            {"exam": "demo-100", "number": 2, "area": "Compute"},
+        ]
         self.apply(*entries)
         self.import_fixtures()
-        self.assertEqual((questions.get_question("demo-100", 3).type, questions.get_question("demo-100", 2).area_id), ("answer_reveal", self.area_id("Compute")))
+        self.assertEqual(
+            (questions.get_question("demo-100", 3).type, questions.get_question("demo-100", 2).area_id),
+            ("answer_reveal", self.area_id("Compute")),
+        )
         self.apply(*entries)
         self.assertEqual(questions.get_question("demo-100", 3).type, "multiple_choice")
 
@@ -102,10 +131,14 @@ class ApplyEditsTests(StorageTestCase):
         lines = []
         counts = apply_edits([{"exam": "demo-100", "number": 3, "set": CHOICES}], lines.append)
         self.assertEqual(counts, {"changed": 0, "unchanged": 0, "skipped": 1})
-        self.assertEqual((questions.get_question("demo-100", 3).type, lines), ("answer_reveal", ["skipped demo-100.3: verified by reviewer"]))
+        self.assertEqual(
+            (questions.get_question("demo-100", 3).type, lines),
+            ("answer_reveal", ["skipped demo-100.3: verified by reviewer"]),
+        )
 
     def test_the_command_reads_a_file(self):
         import json, tempfile
+
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             json.dump([{"exam": "demo-100", "number": 2, "area": "Compute"}], handle)
         call_command("apply_question_edits", "--file", handle.name, stdout=__import__("io").StringIO())
@@ -120,7 +153,9 @@ class ShippedEditsTests(SimpleTestCase):
             key = (entry["exam"], entry["number"])
             self.assertNotIn(key, seen, key)
             seen.add(key)
-            self.assertTrue(set(entry) <= {"exam", "number", "set", "area", "accept", "stem_replace", "delete", "note"}, key)
+            self.assertTrue(
+                set(entry) <= {"exam", "number", "set", "area", "accept", "stem_replace", "delete", "note"}, key
+            )
             self.assertTrue(entry.get("set") or entry.get("area") or entry.get("accept") or entry.get("delete"), key)
             if "type" in entry.get("set", {}):
                 errors = Errors()

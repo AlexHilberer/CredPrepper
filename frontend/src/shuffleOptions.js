@@ -38,8 +38,10 @@ function shuffleChoices(payload, random) {
 }
 
 /**
- * The question with its answer options in a random but repeatable order (by seed and question), where order carries no meaning.
- * `mixMap` says which original option each shown one is: `labels` (shown letter to original letter) and `statements` (shown row to original row).
+ * The question with its answer options in a random but repeatable order (by seed and question),
+ * where order carries no meaning.
+ * `mixMap` says which original option each shown one is: `labels` (shown letter to original letter)
+ * and `statements` (shown row to original row).
  */
 export function shuffleQuestion(question, seed) {
   const random = randomGenerator(`${seed}:${question.id}`);
@@ -48,11 +50,26 @@ export function shuffleQuestion(question, seed) {
     const { payload: mixed, labels } = shuffleChoices(payload, random);
     return { ...question, payload: mixed, mixMap: { labels } };
   }
-  if (question.type === 'dropdown') return { ...question, payload: { ...payload, blanks: payload.blanks.map(blank => ({ ...blank, options: shuffled(blank.options, random) })) } };
-  if (question.type === 'drag_drop') return { ...question, payload: { ...payload, items: shuffled(payload.items, random) } };
+  if (question.type === 'dropdown')
+    return {
+      ...question,
+      payload: {
+        ...payload,
+        blanks: payload.blanks.map(blank => ({ ...blank, options: shuffled(blank.options, random) })),
+      },
+    };
+  if (question.type === 'drag_drop')
+    return { ...question, payload: { ...payload, items: shuffled(payload.items, random) } };
   if (question.type === 'statements') {
-    const order = shuffled(payload.statements.map((_, index) => index), random);
-    return { ...question, payload: { ...payload, statements: order.map(index => payload.statements[index]) }, mixMap: { statements: order } };
+    const order = shuffled(
+      payload.statements.map((_, index) => index),
+      random,
+    );
+    return {
+      ...question,
+      payload: { ...payload, statements: order.map(index => payload.statements[index]) },
+      mixMap: { statements: order },
+    };
   }
   return question;
 }
@@ -73,8 +90,12 @@ function remap(question, response, direction) {
   return response;
 }
 
-/** An answer given to a mixed question, in the order of the original question (what is saved). Dropdown and drag and drop answers hold the chosen text, so they are the same either way. */
-export const toStoredResponse = (question, response) => (response == null ? response : remap(question, response, 'store'));
+/**
+ * An answer given to a mixed question, in the order of the original question (what is saved).
+ * Dropdown and drag and drop answers hold the chosen text, so they are the same either way.
+ */
+export const toStoredResponse = (question, response) =>
+  response == null ? response : remap(question, response, 'store');
 
 /** A saved answer in the order the mixed question shows its options. */
 export const fromStoredResponse = (question, stored) => (stored == null ? stored : remap(question, stored, 'show'));

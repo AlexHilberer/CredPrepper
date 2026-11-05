@@ -6,11 +6,16 @@ export default function QuestionPreviewDialog({ question, title, onClose, childr
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="dialog-body">
-        <QuestionCard question={{ ...question, can_edit: false, can_delete: false, can_verify: false }} isRevealedByDefault />
+        <QuestionCard
+          question={{ ...question, can_edit: false, can_delete: false, can_verify: false }}
+          isRevealedByDefault
+        />
       </div>
       <div className="dialog-footer dialog-footer-end">
         {children}
-        <button type="button" className="button button-text" onClick={onClose}>Close</button>
+        <button type="button" className="button button-text" onClick={onClose}>
+          Close
+        </button>
       </div>
     </Dialog>
   );

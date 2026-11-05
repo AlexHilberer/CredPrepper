@@ -1,9 +1,21 @@
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 // Reads that change rarely and are the same for every request of a session; everything else always goes to the server.
-const CACHEABLE = /^\/api\/(providers\/?|providers\/[^/?]+\/exams\/?|exams\/?|exams\/[^/?]+\/?|exams\/[^/?]+\/questions\/?)(\?.*)?$/;
+const CACHEABLE =
+  /^\/api\/(providers\/?|providers\/[^/?]+\/exams\/?|exams\/?|exams\/[^/?]+\/?|exams\/[^/?]+\/questions\/?)(\?.*)?$/;
 // Writes that never change what the cached reads show.
-const HARMLESS_WRITES = /^\/api\/(auth\/(?!login|logout)|exams\/[^/]+\/(progress|attempts|exam|exports|questions\/similar)\/|questions\/[^/]+\/flags\/|imports\/([^/]+\/(start|bulk|items)\/|$)|flags\/(seen\/|[^/]+\/[^/]+\/$)|users\/)/;
+const HARMLESS_WRITES = new RegExp(
+  '^/api/(' +
+    [
+      'auth/(?!login|logout)',
+      'exams/[^/]+/(progress|attempts|exam|exports|questions/similar)/',
+      'questions/[^/]+/flags/',
+      'imports/([^/]+/(start|bulk|items)/|$)',
+      'flags/(seen/|[^/]+/[^/]+/$)',
+      'users/',
+    ].join('|') +
+    ')',
+);
 
 export const isCacheable = path => CACHEABLE.test(path);
 

@@ -5,7 +5,10 @@ from exams.management.reports import report_counts
 
 
 class Command(BaseCommand):
-    help = "Fill exam descriptions, official pages and levels from the checked-in file (fields that already have a value are kept)"
+    help = (
+        "Fill exam descriptions, official pages and levels from the checked-in file (fields that "
+        "already have a value are kept)"
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--file", default=str(INFO_FILE))

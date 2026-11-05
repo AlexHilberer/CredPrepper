@@ -13,13 +13,24 @@ export default function DuplicateConfirm({ match, examCode, onSave, onClose }) {
         title="Possible duplicate"
         message={`This looks like a duplicate of #${question.number}. Save anyway?`}
         confirmLabel="Save anyway"
-        extraAction={<button type="button" className="button button-text" onClick={() => setIsReviewing(true)}><Icon name="eye" />Review the match</button>}
+        extraAction={
+          <button type="button" className="button button-text" onClick={() => setIsReviewing(true)}>
+            <Icon name="eye" />
+            Review the match
+          </button>
+        }
         onConfirm={onSave}
         onClose={onClose}
       />
       {isReviewing && (
-        <QuestionPreviewDialog question={question} title={`Question #${question.number}`} onClose={() => setIsReviewing(false)}>
-          <span className="similar-note">{examCode} #{question.number}</span>
+        <QuestionPreviewDialog
+          question={question}
+          title={`Question #${question.number}`}
+          onClose={() => setIsReviewing(false)}
+        >
+          <span className="similar-note">
+            {examCode} #{question.number}
+          </span>
         </QuestionPreviewDialog>
       )}
     </>

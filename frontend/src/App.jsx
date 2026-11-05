@@ -25,7 +25,9 @@ import VoicePractice from './pages/VoicePractice.jsx';
 export default function App() {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  useEffect(() => { analytics.trackPage(pathname); }, [pathname]);
+  useEffect(() => {
+    analytics.trackPage(pathname);
+  }, [pathname]);
   return (
     <>
       <header className="app-bar">
@@ -52,8 +54,16 @@ export default function App() {
               <Route path="/review" element={<ExamMaintenance />} />
               <Route path="/flags" element={<MyFlags />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/admin" element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>} />
-              <Route path="/voice" element={user.is_admin ? <VoicePractice /> : <p className="message">Only admins can open voice practice.</p>} />
+              <Route
+                path="/admin"
+                element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>}
+              />
+              <Route
+                path="/voice"
+                element={
+                  user.is_admin ? <VoicePractice /> : <p className="message">Only admins can open voice practice.</p>
+                }
+              />
               <Route path="/panel" element={<Navigate to="/admin" replace />} />
               <Route path="*" element={<p className="message">Page not found.</p>} />
             </Routes>

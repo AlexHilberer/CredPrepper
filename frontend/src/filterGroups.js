@@ -17,7 +17,11 @@ export function filterGroups(exam) {
       key: 'context',
       title: 'Question type',
       unit: 'types',
-      options: contexts.map(context => ({ value: context.kind, label: CONTEXT_LABELS[context.kind] ?? context.kind, count: context.count })),
+      options: contexts.map(context => ({
+        value: context.kind,
+        label: CONTEXT_LABELS[context.kind] ?? context.kind,
+        count: context.count,
+      })),
     });
   }
   return groups;
@@ -25,10 +29,12 @@ export function filterGroups(exam) {
 
 /** The selection without values the groups do not offer (a stale or hand-edited URL). */
 export function knownSelection(groups, selected) {
-  return Object.fromEntries(groups.map(group => {
-    const offered = group.options.map(option => option.value);
-    return [group.key, (selected[group.key] ?? []).filter(value => offered.includes(value))];
-  }));
+  return Object.fromEntries(
+    groups.map(group => {
+      const offered = group.options.map(option => option.value);
+      return [group.key, (selected[group.key] ?? []).filter(value => offered.includes(value))];
+    }),
+  );
 }
 
 export function summarize(groups, selected) {
@@ -37,7 +43,9 @@ export function summarize(groups, selected) {
     .filter(group => known[group.key].length > 0)
     .map(group => {
       const values = known[group.key];
-      return values.length === 1 ? group.options.find(option => option.value === values[0]).label : `${values.length} ${group.unit}`;
+      return values.length === 1
+        ? group.options.find(option => option.value === values[0]).label
+        : `${values.length} ${group.unit}`;
     });
   return parts.length ? parts.join(' · ') : 'All questions';
 }

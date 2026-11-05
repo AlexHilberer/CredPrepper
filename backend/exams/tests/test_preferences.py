@@ -18,10 +18,14 @@ class PreferenceTests(StorageTestCase):
         response = self.patch({"page_size": 10, "reveal_solutions": True})
         self.assertEqual(response.status_code, 200)
         preferences = self.client.get("/api/auth/me/").json()["preferences"]
-        self.assertEqual((preferences["page_size"], preferences["reveal_solutions"], preferences["verified_only"]), (10, True, True))
+        self.assertEqual(
+            (preferences["page_size"], preferences["reveal_solutions"], preferences["verified_only"]), (10, True, True)
+        )
 
     def test_invalid_preferences_are_rejected(self):
-        errors = self.patch({"page_size": 7, "verified_only": "chaos", "reveal_solutions": "yes", "theme": "pink"}).json()
+        errors = self.patch(
+            {"page_size": 7, "verified_only": "chaos", "reveal_solutions": "yes", "theme": "pink"}
+        ).json()
         self.assertEqual(set(errors), {"page_size", "verified_only", "reveal_solutions", "theme"})
         self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], DEFAULT_PREFERENCES)
 

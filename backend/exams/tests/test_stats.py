@@ -16,13 +16,17 @@ class StatsTests(StorageTestCase):
         self.login(self.admin)
         stats = self.client.get("/api/admin/stats/").json()
         self.assertEqual(stats["users"], {"total": 2, "user": 1, "maintainer": 0, "admin": 1})
-        self.assertEqual(stats["questions"], {"total": 4, "verified": 3, "unverified": 1, "imported": 3, "submitted": 1})
+        self.assertEqual(
+            stats["questions"], {"total": 4, "verified": 3, "unverified": 1, "imported": 3, "submitted": 1}
+        )
         self.assertEqual(len(stats["activity"]), 12)
         this_week = stats["activity"][-1]
         self.assertEqual((this_week["submitted"], this_week["verified"]), (1, 1))
         self.assertEqual(stats["top_contributors"], [{"username": "writer", "name": "Wanda Writer", "count": 1}])
         self.assertEqual(stats["top_reviewers"], [{"username": "boss", "name": "boss", "count": 1}])
-        self.assertEqual(stats["review_queue"], [{"exam": "demo-100", "code": "DEMO-100", "provider": "microsoft", "count": 1}])
+        self.assertEqual(
+            stats["review_queue"], [{"exam": "demo-100", "code": "DEMO-100", "provider": "microsoft", "count": 1}]
+        )
         self.assertEqual(stats["providers"], [{"slug": "microsoft", "name": "Microsoft", "exams": 1, "questions": 4}])
 
     def test_non_admins_cannot_see_statistics(self):

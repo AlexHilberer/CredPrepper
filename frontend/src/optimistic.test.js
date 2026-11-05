@@ -4,7 +4,14 @@ import { optimistically, withId, withoutId } from './optimistic.js';
 describe('optimistically', () => {
   it('applies first, saves, and keeps the result when saving works', async () => {
     const steps = [];
-    const result = await optimistically({ apply: () => steps.push('apply'), revert: () => steps.push('revert'), save: async () => { steps.push('save'); return 'saved'; } });
+    const result = await optimistically({
+      apply: () => steps.push('apply'),
+      revert: () => steps.push('revert'),
+      save: async () => {
+        steps.push('save');
+        return 'saved';
+      },
+    });
     expect(result).toBe('saved');
     expect(steps).toEqual(['apply', 'save']);
   });
@@ -12,7 +19,14 @@ describe('optimistically', () => {
   it('shows the change before the save has finished', async () => {
     let finish;
     const apply = vi.fn();
-    const pending = optimistically({ apply, revert: vi.fn(), save: () => new Promise(resolve => { finish = resolve; }) });
+    const pending = optimistically({
+      apply,
+      revert: vi.fn(),
+      save: () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    });
     expect(apply).toHaveBeenCalledOnce();
     finish('late');
     await expect(pending).resolves.toBe('late');
@@ -21,7 +35,15 @@ describe('optimistically', () => {
   it('undoes the change and passes the error on when saving fails', async () => {
     const steps = [];
     const failure = new Error('409 changed by someone else');
-    await expect(optimistically({ apply: () => steps.push('apply'), revert: () => steps.push('revert'), save: async () => { throw failure; } })).rejects.toBe(failure);
+    await expect(
+      optimistically({
+        apply: () => steps.push('apply'),
+        revert: () => steps.push('revert'),
+        save: async () => {
+          throw failure;
+        },
+      }),
+    ).rejects.toBe(failure);
     expect(steps).toEqual(['apply', 'revert']);
   });
 });

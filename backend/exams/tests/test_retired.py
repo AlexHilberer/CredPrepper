@@ -14,14 +14,21 @@ class RetiredQuestionTests(StorageTestCase):
     def retire(self, user, number=2, **body):
         self.client.cookies.clear()
         self.login(user)
-        return self.client.post(f"/api/questions/demo-100.{number}/retire/", {"retired": True, "reason": "Service retired", **body}, content_type="application/json")
+        return self.client.post(
+            f"/api/questions/demo-100.{number}/retire/",
+            {"retired": True, "reason": "Service retired", **body},
+            content_type="application/json",
+        )
 
     def as_user(self, user):
         self.client.cookies.clear()
         self.login(user)
 
     def numbers(self, query=""):
-        return [q["number"] for q in self.client.get(f"/api/exams/demo-100/questions/?page_size=50{query}").json()["results"]]
+        return [
+            q["number"]
+            for q in self.client.get(f"/api/exams/demo-100/questions/?page_size=50{query}").json()["results"]
+        ]
 
     def test_a_maintainer_retires_a_question_and_it_leaves_every_practice_view(self):
         before = catalog.get_exam("demo-100")
@@ -35,7 +42,10 @@ class RetiredQuestionTests(StorageTestCase):
         self.assertNotIn(2, self.numbers())
         detail = self.client.get("/api/exams/demo-100/").json()
         self.assertEqual((detail["question_count"], detail["retired_count"]), (before.counts["questions"] - 1, 1))
-        self.assertEqual(self.client.post("/api/exams/demo-100/exam/", {"count": 1}, content_type="application/json").status_code, 200)
+        self.assertEqual(
+            self.client.post("/api/exams/demo-100/exam/", {"count": 1}, content_type="application/json").status_code,
+            200,
+        )
 
     def test_the_filter_shows_retired_questions_or_only_them(self):
         self.retire(self.keeper)
@@ -68,10 +78,13 @@ class RetiredQuestionTests(StorageTestCase):
 
     def test_import_and_edits_leave_a_retired_question_alone(self):
         from exams.question_edits import apply_edits
+
         self.retire(self.keeper, 3)
         stem = questions.get_question("demo-100", 3).stem
         self.import_fixtures()
-        self.assertEqual((questions.get_question("demo-100", 3).retired, questions.get_question("demo-100", 3).stem), (True, stem))
+        self.assertEqual(
+            (questions.get_question("demo-100", 3).retired, questions.get_question("demo-100", 3).stem), (True, stem)
+        )
         lines = []
         apply_edits([{"exam": "demo-100", "number": 3, "set": {"stem": "Changed"}}], lines.append)
         self.assertEqual((questions.get_question("demo-100", 3).stem, lines), (stem, ["skipped demo-100.3: retired"]))

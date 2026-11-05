@@ -20,19 +20,25 @@ export default function Admin() {
     <>
       <PageTitle>Admin</PageTitle>
       <p className="editor-intro">How the question banks are growing, and who can do what.</p>
-      <Tabs idPrefix="admin" label="Admin sections" tabs={ADMIN_TABS} activeId={tab} onChange={id => setSearchParams(id === ADMIN_TABS[0].id ? {} : { tab: id })} />
+      <Tabs
+        idPrefix="admin"
+        label="Admin sections"
+        tabs={ADMIN_TABS}
+        activeId={tab}
+        onChange={id => setSearchParams(id === ADMIN_TABS[0].id ? {} : { tab: id })}
+      />
       <div {...tabPanelProps('admin', tab)}>
-      {tab === 'overview' && <Overview version={version} />}
-      {tab === 'activity' && <ActivityLog />}
-      {tab === 'catalog' && (
-        <>
-          <CatalogManager onChanged={changed} />
-          <AreasManager onChanged={changed} />
-        </>
-      )}
-      {tab === 'pdfs' && <ExportsManager />}
-      {tab === 'users' && <UsersTable examsVersion={version} />}
-      {tab === 'deleted' && <DeletedItems onChanged={changed} />}
+        {tab === 'overview' && <Overview version={version} />}
+        {tab === 'activity' && <ActivityLog />}
+        {tab === 'catalog' && (
+          <>
+            <CatalogManager onChanged={changed} />
+            <AreasManager onChanged={changed} />
+          </>
+        )}
+        {tab === 'pdfs' && <ExportsManager />}
+        {tab === 'users' && <UsersTable examsVersion={version} />}
+        {tab === 'deleted' && <DeletedItems onChanged={changed} />}
       </div>
     </>
   );

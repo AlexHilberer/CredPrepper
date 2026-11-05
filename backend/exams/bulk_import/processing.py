@@ -1,4 +1,5 @@
 """Turns an uploaded JSON or ZIP into reviewable candidates: validate, stage images, find the closest questions."""
+
 import json
 import logging
 import os
@@ -47,16 +48,29 @@ def category_of(errors, top_score):
 
 
 def exam_areas(job, meta, area_names, raw):
-    """The areas to validate against: the exam's own, or the file's list (else the names its questions use) for a proposed exam."""
+    """The areas to validate against: the exam's own, or the file's list (else the names its questions
+    use) for a proposed exam.
+    """
     if job.exam:
         exam = catalog.get_exam(job.exam)
         return exam.areas if exam else None
-    names = area_names or sorted({name for question in raw if isinstance(question, dict) for name in [question.get("area") or question.get("topic")] if isinstance(name, str) and name.strip()})
+    names = area_names or sorted(
+        {
+            name
+            for question in raw
+            if isinstance(question, dict)
+            for name in [question.get("area") or question.get("topic")]
+            if isinstance(name, str) and name.strip()
+        }
+    )
     return [{"id": position, "name": name} for position, name in enumerate(names, 1)]
 
 
 def claim(job_id, status="processing", started="Reading the file"):
-    """The job when it waits for a worker in `status` (now marked as started), else None; two workers cannot both get it."""
+    """The job when it waits for a worker in `status` (now marked as started), else None; two workers
+    cannot both get it.
+    """
+
     def mark(stored):
         if stored.status != status or stored.stage != WAITING:
             raise NotWaiting(stored.status)
@@ -69,7 +83,9 @@ def claim(job_id, status="processing", started="Reading the file"):
     return imports.get_job(job_id)
 
 
-def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False, pages=(), picture_notes=None):
+def stage_candidates(
+    job, meta, raw, panels, area_names, image_problems=None, warnings=(), v2=False, pages=(), picture_notes=None
+):
     """Validate the questions (import format), find matches, store one row per candidate and leave the job in review."""
     areas = exam_areas(job, meta, area_names, raw)
     if areas is None:
@@ -85,14 +101,25 @@ def stage_candidates(job, meta, raw, panels, area_names, image_problems=None, wa
     matches = find_matches(job, candidates)
     note_known_panels(job, candidates)
     twins = find_twins(job, candidates)
-    imports.save_items([item_of(job.id, candidate, matches[position] if matches else [], twins.get(position)) for position, candidate in enumerate(candidates)])
+    imports.save_items(
+        [
+            item_of(job.id, candidate, matches[position] if matches else [], twins.get(position))
+            for position, candidate in enumerate(candidates)
+        ]
+    )
     counts = imports.summary(job.id)
 
     def finish(stored):
         stored.status, stored.counts, stored.stage = "review", counts, ""
-        stored.warnings = list(warnings) + ([] if matches is not None or not stored.exam else ["Duplicate check was not available."])
+        stored.warnings = list(warnings) + (
+            [] if matches is not None or not stored.exam else ["Duplicate check was not available."]
+        )
         if not stored.exam:
-            stored.new_exam = {**{key: value for key, value in meta.items() if key not in ("provider", "provider_name")}, **stored.new_exam, "areas": [area["name"] for area in areas]}
+            stored.new_exam = {
+                **{key: value for key, value in meta.items() if key not in ("provider", "provider_name")},
+                **stored.new_exam,
+                "areas": [area["name"] for area in areas],
+            }
 
     imports.update_job(job.id, finish)
 
@@ -136,7 +163,9 @@ def process_document(job_id):
         except ValidationError as error:
             return fail(job_id, message_of(error))
         # the images are read one by one from the archive and saved at once, so a big ZIP never sits in memory
-        store = lambda name, content: files.put("imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
+        store = lambda name, content: files.put(
+            "imports", f"{job_id}/images/{name}", content, CONTENT_TYPES[name.rsplit(".", 1)[1]]
+        )
         raw, panels, _, image_problems = images.rewrite_all(raw, panels, found_files, image_prefix(job_id), put=store)
     finally:
         if hasattr(found_files, "close"):
@@ -147,22 +176,42 @@ def process_document(job_id):
     imports.set_progress(job_id, "Reading the pictures")
     notes, unread = image_text.read_pictures(job_id, raw)
     warnings = [f"{unread} pictures could not be checked for text and stay pictures."] if unread else []
-    stage_candidates(job, meta, raw, panels, area_names, image_problems, warnings=warnings, v2=json_format.is_v2(document), picture_notes=notes)
+    stage_candidates(
+        job,
+        meta,
+        raw,
+        panels,
+        area_names,
+        image_problems,
+        warnings=warnings,
+        v2=json_format.is_v2(document),
+        picture_notes=notes,
+    )
 
 
 def note_known_panels(job, candidates):
-    """Tells the reviewer which candidates come with a case study or scenario the exam already has: that one is used when they are added."""
+    """Tells the reviewer which candidates come with a case study or scenario the exam already has:
+    that one is used when they are added.
+    """
     if not job.exam:
         return
     known = panel_match.known_panels(job.exam)
     for candidate in candidates:
-        same = panel_match.find(known, (candidate.data.get("new_panel") or {}).get("markdown")) if candidate.data.get("new_panel") else None
+        same = (
+            panel_match.find(known, (candidate.data.get("new_panel") or {}).get("markdown"))
+            if candidate.data.get("new_panel")
+            else None
+        )
         if same:
-            candidate.issues.append(f"Its {same.kind.replace('_', ' ')} matches the existing “{same.title}”; that one is used instead of adding a copy.")
+            candidate.issues.append(
+                f"Its {same.kind.replace('_', ' ')} matches the existing “{same.title}”; that one is used instead of adding a copy."
+            )
 
 
 def find_twins(job, candidates):
-    """{position: (earlier position, score)} of the candidates that repeat an earlier one of the same file; empty when the check is unavailable."""
+    """{position: (earlier position, score)} of the candidates that repeat an earlier one of the same
+    file; empty when the check is unavailable.
+    """
     try:
         return duplicates.within_file([None if candidate.errors else candidate.data for candidate in candidates])
     except EmbeddingUnavailable as error:
@@ -171,14 +220,18 @@ def find_twins(job, candidates):
 
 
 def find_matches(job, candidates):
-    """Closest questions per candidate for an existing exam; None when there is no exam to compare with or detection is unavailable."""
+    """Closest questions per candidate for an existing exam; None when there is no exam to compare with
+    or detection is unavailable.
+    """
     if not job.exam:
         return None
     valid = [candidate for candidate in candidates if not candidate.errors]
     exam_panels = [panel.markdown or panel.html for panel in panel_store.list_panels(job.exam)]
     own_panels = [(candidate.data.get("new_panel") or {}).get("markdown", "") for candidate in candidates]
     try:
-        found = duplicates.closest(job.exam, [candidate.data for candidate in valid], case_studies=exam_panels + own_panels)
+        found = duplicates.closest(
+            job.exam, [candidate.data for candidate in valid], case_studies=exam_panels + own_panels
+        )
     except EmbeddingUnavailable as error:
         logger.warning("Duplicate check of import %s failed: %r", job.id, error)
         return None
@@ -189,7 +242,9 @@ def find_matches(job, candidates):
 
 
 def shrunk(data):
-    """The draft itself, or for an invalid one of absurd size a short stand-in, so one bad question cannot fail the whole job."""
+    """The draft itself, or for an invalid one of absurd size a short stand-in, so one bad question
+    cannot fail the whole job.
+    """
     if len(json.dumps(data, default=str)) <= MAX_DRAFT_CHARS:
         return data
     return {"type": data.get("type"), "stem": str(data.get("stem"))[:2000], "area_id": data.get("area_id")}
@@ -199,8 +254,22 @@ def item_of(job_id, candidate, matches, twin=None):
     """`twin` is (position, score) of an earlier candidate of the same file that this one repeats."""
     data = {**shrunk(candidate.data), "area_id": candidate.data.get("area_id") or 0}
     top = max([match["score"] for match in matches] + ([twin[1]] if twin else []), default=0.0)
-    issues = candidate.issues + ([f"Repeats question #{twin[0] + 1} of this file ({round(twin[1] * 100)}%)."] if twin else [])
+    issues = candidate.issues + (
+        [f"Repeats question #{twin[0] + 1} of this file ({round(twin[1] * 100)}%)."] if twin else []
+    )
     return imports.ImportItem(
-        job=job_id, index=candidate.index, data=data, area_name=candidate.area_name, panel_key=candidate.panel_key or "", source_url=candidate.source_url,
-        retired=candidate.retired, source_number=candidate.source_number, pages=candidate.pages, errors=candidate.errors, issues=issues, twin_score=twin[1] if twin else 0.0, matches=matches, category=category_of(candidate.errors, top),
+        job=job_id,
+        index=candidate.index,
+        data=data,
+        area_name=candidate.area_name,
+        panel_key=candidate.panel_key or "",
+        source_url=candidate.source_url,
+        retired=candidate.retired,
+        source_number=candidate.source_number,
+        pages=candidate.pages,
+        errors=candidate.errors,
+        issues=issues,
+        twin_score=twin[1] if twin else 0.0,
+        matches=matches,
+        category=category_of(candidate.errors, top),
     )

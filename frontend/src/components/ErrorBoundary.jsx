@@ -24,7 +24,9 @@ export default class ErrorBoundary extends Component {
       <section className="message message-error" role="alert">
         <h1>Something went wrong</h1>
         <p>This page could not be shown. Reloading usually fixes it.</p>
-        <button type="button" className="button button-primary" onClick={() => window.location.reload()}>Reload page</button>
+        <button type="button" className="button button-primary" onClick={() => window.location.reload()}>
+          Reload page
+        </button>
       </section>
     );
   }

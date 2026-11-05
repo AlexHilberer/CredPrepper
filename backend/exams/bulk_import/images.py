@@ -1,4 +1,5 @@
 """Finds image links in a document, checks the files and rewrites the links to where the staged copies are served."""
+
 import base64
 import binascii
 import hashlib
@@ -54,6 +55,7 @@ def rewrite(value, files, base_url, found):
             name = f"{hashlib.sha1(data).hexdigest()[:20]}.{extension}"
             found[name] = data
             return f"{match.group(1)}{base_url}{name}{match.group(3)}"
+
         return IMAGE_LINK.sub(replace, value)
     if isinstance(value, list):
         return [rewrite(item, files, base_url, found) for item in value]
@@ -63,7 +65,9 @@ def rewrite(value, files, base_url, found):
 
 
 class Sink:
-    """Stands in for the dict of staged images: each image is handed to `put` the first time it is seen and then forgotten, so memory holds one image at a time."""
+    """Stands in for the dict of staged images: each image is handed to `put` the first time it is seen
+    and then forgotten, so memory holds one image at a time.
+    """
 
     def __init__(self, put):
         self.put, self.names = put, set()
@@ -75,7 +79,9 @@ class Sink:
 
 
 def rewrite_all(raw_questions, panels, files, base_url, put=None):
-    """(questions, panels, staged images or their names, {question index: message}); a question with a bad image stays unchanged."""
+    """(questions, panels, staged images or their names, {question index: message}); a question with a
+    bad image stays unchanged.
+    """
     found, problems = (Sink(put) if put else {}), {}
     fixed_panels, bad_panels = {}, {}
     for key, panel in panels.items():

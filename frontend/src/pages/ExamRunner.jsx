@@ -19,7 +19,17 @@ import Icon from '../components/Icon.jsx';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
-  const { page, pageSize, filters: urlFilters, isVerifiedOnly, retired, random, mix, goTo, preferences } = useRunnerParams();
+  const {
+    page,
+    pageSize,
+    filters: urlFilters,
+    isVerifiedOnly,
+    retired,
+    random,
+    mix,
+    goTo,
+    preferences,
+  } = useRunnerParams();
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
   const [flagging, setFlagging] = useState(null);
@@ -34,7 +44,10 @@ export default function ExamRunner() {
     [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired, random],
   );
   const isRestoring = preferences.track_progress;
-  const answers = useFetch(() => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})), [examSlug, isRestoring]);
+  const answers = useFetch(
+    () => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})),
+    [examSlug, isRestoring],
+  );
   if (answers.data) savedAnswers.current = { ...answers.data, ...savedAnswers.current };
   const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
   useEffect(() => setHidden(new Set()), [questions.data]);
@@ -44,15 +57,23 @@ export default function ExamRunner() {
   const lastShown = Math.min(page * pageSize, total);
 
   useEffect(() => {
-    if (groups && JSON.stringify(filters) !== JSON.stringify(urlFilters)) goTo({ filters }, { replace: true, scroll: false });
+    if (groups && JSON.stringify(filters) !== JSON.stringify(urlFilters))
+      goTo({ filters }, { replace: true, scroll: false });
   }, [exam.data, JSON.stringify(urlFilters)]);
 
-  useClampedPage({ page, pageCount, isLoaded: Boolean(questions.data), goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }) });
+  useClampedPage({
+    page,
+    pageCount,
+    isLoaded: Boolean(questions.data),
+    goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }),
+  });
 
   function saveProgress(question, result, response) {
     const stored = toStoredResponse(question, response);
     savedAnswers.current[question.number] = stored;
-    api.saveProgress(examSlug, question.number, result, stored).catch(error => console.warn('Progress was not saved', error));
+    api
+      .saveProgress(examSlug, question.number, result, stored)
+      .catch(error => console.warn('Progress was not saved', error));
   }
 
   const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;
@@ -60,7 +81,11 @@ export default function ExamRunner() {
   return (
     <>
       <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="questions" />
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
       <Status fetch={exam} />
       {exam.data && (
         <section className="exam-header">
@@ -75,52 +100,86 @@ export default function ExamRunner() {
           <label className="field">
             Questions per page
             <select value={pageSize} onChange={event => goTo({ page: 1, size: Number(event.target.value) })}>
-              {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+              {PAGE_SIZES.map(size => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
             </select>
           </label>
           <PracticeOptions
-            groups={groups} filters={filters} retired={retired} retiredCount={exam.data?.retired_count ?? 0} isVerifiedOnly={isVerifiedOnly} isRevealed={isRevealedByDefault} random={random} mix={mix}
-            onChange={changes => goTo({ page: 1, ...changes })} onRevealChange={setIsRevealedByDefault}
+            groups={groups}
+            filters={filters}
+            retired={retired}
+            retiredCount={exam.data?.retired_count ?? 0}
+            isVerifiedOnly={isVerifiedOnly}
+            isRevealed={isRevealedByDefault}
+            random={random}
+            mix={mix}
+            onChange={changes => goTo({ page: 1, ...changes })}
+            onRevealChange={setIsRevealedByDefault}
           />
-          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}><Icon name="download" />Export PDF</button>
+          <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>
+            <Icon name="download" />
+            Export PDF
+          </button>
         </div>
         {questions.data && (
           <div className="list-summary">
-            <span>Page {page} of {pageCount} · Questions {firstShown}–{lastShown} of {total}</span>
+            <span>
+              Page {page} of {pageCount} · Questions {firstShown}–{lastShown} of {total}
+            </span>
             {pagination}
           </div>
         )}
       </div>
       {flagging && (
-        <FlagDialog question={flagging} onClose={() => setFlagging(null)} onFlagged={() => { setFlagging(null); myFlags.reload(); }} />
+        <FlagDialog
+          question={flagging}
+          onClose={() => setFlagging(null)}
+          onFlagged={() => {
+            setFlagging(null);
+            myFlags.reload();
+          }}
+        />
       )}
-      {isExportOpen && exam.data && (
-        <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />
-      )}
+      {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status fetch={questions} />
       <Status fetch={answers} />
       {questions.data && (answers.data || answers.error) && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
-          {questions.data.results.filter(source => !hidden.has(source.id)).map(source => {
-            const question = mix ? shuffleQuestion(source, mix) : source;
-            return (
-            <QuestionCard
-              key={`${question.id}:${mix}`}
-              question={question}
-              initialResponse={fromStoredResponse(question, savedAnswers.current[question.number])}
-              isRevealedByDefault={isRevealedByDefault}
-              editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
-              onDeleting={() => setHidden(previous => withId(previous, question.id))}
-              onDeleteFailed={() => setHidden(previous => withoutId(previous, question.id))}
-              onDeleted={() => { exam.reload(); questions.reload(); }}
-              onChecked={preferences.track_progress ? saveProgress : undefined}
-              myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
-              onFlag={() => setFlagging(question)}
-            />
-            );
-          })}
+          {questions.data.results
+            .filter(source => !hidden.has(source.id))
+            .map(source => {
+              const question = mix ? shuffleQuestion(source, mix) : source;
+              return (
+                <QuestionCard
+                  key={`${question.id}:${mix}`}
+                  question={question}
+                  initialResponse={fromStoredResponse(question, savedAnswers.current[question.number])}
+                  isRevealedByDefault={isRevealedByDefault}
+                  editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
+                  onDeleting={() => setHidden(previous => withId(previous, question.id))}
+                  onDeleteFailed={() => setHidden(previous => withoutId(previous, question.id))}
+                  onDeleted={() => {
+                    exam.reload();
+                    questions.reload();
+                  }}
+                  onChecked={preferences.track_progress ? saveProgress : undefined}
+                  myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
+                  onFlag={() => setFlagging(question)}
+                />
+              );
+            })}
           <div className="list-summary list-summary-bottom">
-            <button type="button" className="button button-text" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="arrow-up" />Back to top</button>
+            <button
+              type="button"
+              className="button button-text"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              <Icon name="arrow-up" />
+              Back to top
+            </button>
             {pagination}
           </div>
         </div>

@@ -7,13 +7,18 @@ from exams.store import catalog, lifecycle, questions
 
 
 class Command(BaseCommand):
-    help = "Replace pictures that are only a table, code or text in questions by Markdown (keeps the Verified status); --revert puts the originals back, --dry-run only reports"
+    help = (
+        "Replace pictures that are only a table, code or text in questions by Markdown (keeps the "
+        "Verified status); --revert puts the originals back, --dry-run only reports"
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--exam", help="Only this exam slug")
         parser.add_argument("--limit", type=int, help="At most this many questions per exam")
         parser.add_argument("--dry-run", action="store_true", help="Ask the model and report, change nothing")
-        parser.add_argument("--revert", action="store_true", help="Restore the original text of every question converted before")
+        parser.add_argument(
+            "--revert", action="store_true", help="Restore the original text of every question converted before"
+        )
 
     def handle(self, exam=None, limit=None, dry_run=False, revert=False, **options):
         if exam and catalog.get_exam(exam) is None:

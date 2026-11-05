@@ -1,4 +1,7 @@
-"""Weekly job: asks the site to queue a rebuild of every PDF, one exam per request to stay under the 45 s request limit."""
+"""Weekly job: asks the site to queue a rebuild of every PDF, one exam per request to stay under the 45
+s request limit.
+"""
+
 import logging
 import os
 import sys

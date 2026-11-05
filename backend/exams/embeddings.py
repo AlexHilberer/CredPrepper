@@ -39,9 +39,13 @@ def digest_of(question):
 
 
 def refresh_batch(items):
-    """Embed (question, text, stem, hash) items, each as full text and as stem alone, in one call; raises EmbeddingUnavailable."""
-    vectors = unit_vectors([text for _, text, _, _ in items] + [stem or text for _, text, stem, _ in items])  # an empty input is rejected with HTTP 400, so a question without stem text uses its full text for both
-    full, stems = vectors[:len(items)], vectors[len(items):]
+    """Embed (question, text, stem, hash) items, each as full text and as stem alone, in one call;
+    raises EmbeddingUnavailable.
+    """
+    vectors = unit_vectors(
+        [text for _, text, _, _ in items] + [stem or text for _, text, stem, _ in items]
+    )  # an empty input is rejected with HTTP 400, so a question without stem text uses its full text for both
+    full, stems = vectors[: len(items)], vectors[len(items) :]
     for (question, _, _, digest), vector, stem_vector in zip(items, full, stems):
         store.save_row(question.exam, question.number, vector, stem_vector, digest, model_name())
 
@@ -65,18 +69,26 @@ def refresh_question(question):
 
 
 def refresh_later(question):
-    """After a save: the worker embeds the question, so the person does not wait for the model; with no queue it is done here."""
+    """After a save: the worker embeds the question, so the person does not wait for the model; with no
+    queue it is done here.
+    """
     if not is_enabled():
         return
     try:
-        queue(imports.QUEUE).send_message(json.dumps({"action": "embed", "exam": question.exam, "number": question.number}))
+        queue(imports.QUEUE).send_message(
+            json.dumps({"action": "embed", "exam": question.exam, "number": question.number})
+        )
     except Exception as error:
-        logger.warning("Could not queue the embedding of %s.%s, embedding it now: %r", question.exam, question.number, error)
+        logger.warning(
+            "Could not queue the embedding of %s.%s, embedding it now: %r", question.exam, question.number, error
+        )
         refresh_question(question)
 
 
 def refresh_queued(exam_slug, number):
-    """The worker's side of `refresh_later`: embeds the question as it is now (nothing when it is gone or its vector is current)."""
+    """The worker's side of `refresh_later`: embeds the question as it is now (nothing when it is gone
+    or its vector is current).
+    """
     question = questions.get_question(exam_slug, number)
     if question is not None and not question.deleted_at:
         refresh_question(question)
@@ -89,7 +101,7 @@ def coverage(exam_slug):
     counts = {"questions": len(rows), "current": 0, "missing": 0, "stale": 0}
     pending = []
     for start in range(0, len(rows), BATCH):
-        full = questions.fetch((exam_slug, row["number"]) for row in rows[start:start + BATCH])
+        full = questions.fetch((exam_slug, row["number"]) for row in rows[start : start + BATCH])
         for question in full.values():
             text = text_of_question(question)
             digest = digest_of(question)
@@ -113,12 +125,14 @@ def refresh_exam(exam_slug, batch_size=BATCH):
         logger.warning("Embedding of exam %s failed: %r", exam_slug, error)
         return result
     for start in range(0, len(pending), batch_size):
-        batch = pending[start:start + batch_size]
+        batch = pending[start : start + batch_size]
         try:
             refresh_batch(batch)
             result["embedded"] += len(batch)
         except Exception as error:
-            logger.warning("Embedding of %d questions of exam %s failed: %r; trying them one by one", len(batch), exam_slug, error)
+            logger.warning(
+                "Embedding of %d questions of exam %s failed: %r; trying them one by one", len(batch), exam_slug, error
+            )
             for single in batch:
                 try:
                     refresh_batch([single])
@@ -138,7 +152,9 @@ def dot(first, second):
 
 
 def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude_number=None, panel_id=""):
-    """[(score, number)] of the questions most like this draft, best first, within the same panel or among standalone ones."""
+    """[(score, number)] of the questions most like this draft, best first, within the same panel or
+    among standalone ones.
+    """
     payload = payload or {}
     stem_clean = stem_text(stem)
     if len(stem_clean) < MIN_QUERY_CHARS:
@@ -147,7 +163,11 @@ def search(exam_slug, question_type, stem, answer_text="", payload=None, exclude
     texts = [similarity_text(question_type, stem, answer_text, payload), stem_clean] if with_answers else [stem_clean]
     query = unit_vectors(texts)
     query_full, query_stem = (query[0], query[1]) if with_answers else (None, query[0])
-    shown = {row["number"] for row in questions.scan(exam_slug, retired="show") if row["number"] != exclude_number and (row["panel_id"] or "") == panel_id}
+    shown = {
+        row["number"]
+        for row in questions.scan(exam_slug, retired="show")
+        if row["number"] != exclude_number and (row["panel_id"] or "") == panel_id
+    }
     scored = []
     for number, (vector, stem_vector, _) in store.load_exam_vectors(exam_slug).items():
         if number in shown:

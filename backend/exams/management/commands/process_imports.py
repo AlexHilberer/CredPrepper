@@ -17,7 +17,9 @@ POLL_SECONDS = setting("imports", "queue_poll_seconds")
 
 
 def handle_message(message):
-    """Do what a message asks (an import job, or embedding one question); a job failure is stored on the job (processing is deterministic, so a message is never retried)."""
+    """Do what a message asks (an import job, or embedding one question); a job failure is stored on
+    the job (processing is deterministic, so a message is never retried).
+    """
     try:
         request = json.loads(message.content)
         action = request.get("action", "process")
@@ -33,15 +35,22 @@ def handle_message(message):
         if action == "bulk":
             bulk.run_bulk(job_id, request.get("operation"))
         else:
-            {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(job_id)
+            {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(
+                job_id
+            )
     except Exception as error:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):
-            processing.fail(job_id, f"Unexpected error: {error}")  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See CLAUDE.md#pitfalls
+            processing.fail(
+                job_id, f"Unexpected error: {error}"
+            )  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See CLAUDE.md#pitfalls
 
 
 class Command(BaseCommand):
-    help = "Process uploaded import files from the import-requests queue (--once for a queue-triggered job, --forever locally)"
+    help = (
+        "Process uploaded import files from the import-requests queue (--once for a queue-triggered "
+        "job, --forever locally)"
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--forever", action="store_true")
@@ -54,11 +63,16 @@ class Command(BaseCommand):
             for message in messages:
                 try:
                     if message.dequeue_count > 1:
-                        logger.warning("Dropped an import message that was handed out before and not finished: %r", message.content[:200])
+                        logger.warning(
+                            "Dropped an import message that was handed out before and not finished: %r",
+                            message.content[:200],
+                        )
                     else:
                         handle_message(message)
                 finally:
-                    client.delete_message(message)  # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
+                    client.delete_message(
+                        message
+                    )  # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
             if not forever and (once or not messages):
                 return
             if not messages:

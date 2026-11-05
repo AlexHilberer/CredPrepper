@@ -29,8 +29,26 @@ class VoiceTurnTests(StorageTestCase):
     def setUp(self):
         super().setUp()
         self.add_exam("az-1", code="AZ-1", areas=["Storage"])
-        self.add_question("az-1", 1, type="multiple_choice", payload=PAYLOAD, stem="Which service stores blobs?", explanation="Blob storage stores blobs.", area_id=1, status="Verified")
-        self.add_question("az-1", 2, type="multiple_choice", payload=PAYLOAD, stem="Second question?", explanation="Because.", area_id=1, status="Verified")
+        self.add_question(
+            "az-1",
+            1,
+            type="multiple_choice",
+            payload=PAYLOAD,
+            stem="Which service stores blobs?",
+            explanation="Blob storage stores blobs.",
+            area_id=1,
+            status="Verified",
+        )
+        self.add_question(
+            "az-1",
+            2,
+            type="multiple_choice",
+            payload=PAYLOAD,
+            stem="Second question?",
+            explanation="Because.",
+            area_id=1,
+            status="Verified",
+        )
         self.admin = self.make_user("root", role="admin")
         self.login(self.admin)
         patches = [mock.patch.object(llm, "FAKE_HANDLER", fake_model), self.settings(FOUNDRY_ENDPOINT="fake")]

@@ -2,7 +2,12 @@ import { useRef } from 'react';
 import { nextTabIndex } from '../tabKeys.js';
 
 /** Props for the element that shows the active tab's content. */
-export const tabPanelProps = (idPrefix, activeId) => ({ role: 'tabpanel', id: `${idPrefix}-panel`, 'aria-labelledby': `${idPrefix}-tab-${activeId}`, tabIndex: 0 });
+export const tabPanelProps = (idPrefix, activeId) => ({
+  role: 'tabpanel',
+  id: `${idPrefix}-panel`,
+  'aria-labelledby': `${idPrefix}-tab-${activeId}`,
+  tabIndex: 0,
+});
 
 /** Tab strip with roving tabindex and arrow keys; `tabs` are `{ id, label }`, pair it with `tabPanelProps`. */
 export default function Tabs({ idPrefix, label, tabs, activeId, onChange }) {
@@ -21,7 +26,9 @@ export default function Tabs({ idPrefix, label, tabs, activeId, onChange }) {
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
-          ref={element => { buttons.current[index] = element; }}
+          ref={element => {
+            buttons.current[index] = element;
+          }}
           type="button"
           role="tab"
           id={`${idPrefix}-tab-${tab.id}`}

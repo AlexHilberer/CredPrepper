@@ -1,4 +1,10 @@
-export const STATE_LABELS = { ready: 'Up to date', outdated: 'Outdated', building: 'Building', missing: 'Not built yet', failed: 'Failed' };
+export const STATE_LABELS = {
+  ready: 'Up to date',
+  outdated: 'Outdated',
+  building: 'Building',
+  missing: 'Not built yet',
+  failed: 'Failed',
+};
 
 const PLACEMENT_TEXT = {
   case_studies: { appendix: 'Case studies in an appendix', inline: 'Case studies with each question' },
@@ -21,7 +27,10 @@ const CONTENT_OF = (solutions, explanations) => (solutions ? (explanations ? 'ex
 /** The pre-built PDF that matches the chosen options, if the exam offers one. */
 export function findVariant(variants, { solutions, explanations, caseStudies, scenarios }) {
   const content = CONTENT_OF(solutions, explanations);
-  return variants.find(variant => variant.content === content
-    && (variant.case_studies ?? caseStudies) === caseStudies
-    && (variant.scenarios ?? scenarios) === scenarios);
+  return variants.find(
+    variant =>
+      variant.content === content &&
+      (variant.case_studies ?? caseStudies) === caseStudies &&
+      (variant.scenarios ?? scenarios) === scenarios,
+  );
 }

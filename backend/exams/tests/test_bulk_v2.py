@@ -33,7 +33,10 @@ class ReadingTests(SimpleTestCase):
     def test_the_example_is_valid_and_covers_every_type(self):
         candidates, _, panels = candidates_of(V2)
         self.assertEqual([c.errors for c in candidates if c.errors], [])
-        self.assertEqual({question["type"] for question in V2["questions"]}, {"choice", "dropdown", "matching", "ordering", "statements", "reveal"})
+        self.assertEqual(
+            {question["type"] for question in V2["questions"]},
+            {"choice", "dropdown", "matching", "ordering", "statements", "reveal"},
+        )
         self.assertEqual({panel["kind"] for panel in panels.values()}, {"case_study", "scenario"})
 
     def test_it_says_the_same_as_the_older_example(self):
@@ -41,7 +44,10 @@ class ReadingTests(SimpleTestCase):
         old, _, _ = candidates_of(V1)
         for first, second in zip(new, old):
             a, b = first.data, second.data
-            self.assertEqual(canonical(a["type"], a["stem"], a["explanation"], a["answer_text"], a["payload"]), canonical(b["type"], b["stem"], b["explanation"], b["answer_text"], b["payload"]))
+            self.assertEqual(
+                canonical(a["type"], a["stem"], a["explanation"], a["answer_text"], a["payload"]),
+                canonical(b["type"], b["stem"], b["explanation"], b["answer_text"], b["payload"]),
+            )
             self.assertEqual((first.retired, first.panel_key), (second.retired, second.panel_key))
 
     def test_a_case_study_is_carried_and_retired_and_source_links_are_kept(self):
@@ -110,7 +116,9 @@ def v2_zip():
 @override_settings(FOUNDRY_ENDPOINT="fake")
 class ProcessingV2Tests(StorageTestCase):
     def test_a_v2_zip_becomes_reviewable_candidates_with_images(self):
-        imports.create_job(imports.ImportJob(id="v2", user="ann", kind="zip", status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(id="v2", user="ann", kind="zip", status="processing", stage=processing.WAITING)
+        )
         files.put("imports", processing.source_name("v2"), v2_zip(), "application/zip")
         processing.process_document("v2")
         job = imports.get_job("v2")

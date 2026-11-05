@@ -16,7 +16,10 @@ def clean_history(history):
     """The last turns of the conversation as the page keeps them; anything else is a 400."""
     if history is None:
         return []
-    valid = isinstance(history, list) and all(isinstance(item, dict) and item.get("role") in ("user", "assistant") and isinstance(item.get("content"), str) for item in history)
+    valid = isinstance(history, list) and all(
+        isinstance(item, dict) and item.get("role") in ("user", "assistant") and isinstance(item.get("content"), str)
+        for item in history
+    )
     if not valid:
         raise ValidationError({"history": "Send a list of {role: user or assistant, content}."})
     return [{"role": item["role"], "content": item["content"][:MAX_HISTORY_CHARS]} for item in history[-MAX_HISTORY:]]
@@ -40,7 +43,9 @@ class VoiceTurn(APIView):
         if len(utterance) > MAX_UTTERANCE or command not in ("", *voice.COMMANDS):
             raise ValidationError({"utterance": f"Send at most {MAX_UTTERANCE} characters and a known command."})
         try:
-            return Response(voice.turn(request.user, exam, token, utterance.strip(), command, clean_history(data.get("history"))))
+            return Response(
+                voice.turn(request.user, exam, token, utterance.strip(), command, clean_history(data.get("history")))
+            )
         except service.AssistantError as error:
             raise ValidationError({"detail": str(error)}) from error
         except LlmError as error:

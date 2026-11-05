@@ -21,12 +21,16 @@ class PieceUploadTests(StorageTestCase):
         self.login(self.ann)
 
     def create(self, size=20):
-        response = self.client.post("/api/imports/", {"filename": "dump.pdf", "size": size}, content_type="application/json")
+        response = self.client.post(
+            "/api/imports/", {"filename": "dump.pdf", "size": size}, content_type="application/json"
+        )
         return response, response.json().get("id")
 
     def test_pieces_become_one_pdf_that_waits_for_its_details(self):
         response, job_id = self.create()
-        self.assertEqual((response.status_code, response.json()["status"], response.json()["kind"]), (201, "uploading", ""))
+        self.assertEqual(
+            (response.status_code, response.json()["status"], response.json()["kind"]), (201, "uploading", "")
+        )
         self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/1/", b"second").status_code, 204)
         self.assertEqual(put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7 first ").status_code, 204)
         done = self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 2}, content_type="application/json")
@@ -36,7 +40,12 @@ class PieceUploadTests(StorageTestCase):
     def test_a_missing_piece_or_a_file_that_is_no_pdf_is_refused(self):
         _, job_id = self.create()
         put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7")
-        self.assertEqual(self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 2}, content_type="application/json").status_code, 400)
+        self.assertEqual(
+            self.client.post(
+                f"/api/imports/{job_id}/complete/", {"pieces": 2}, content_type="application/json"
+            ).status_code,
+            400,
+        )
         _, other = self.create()
         put(self.client, f"/api/imports/{other}/pieces/0/", b"hello world")
         refused = self.client.post(f"/api/imports/{other}/complete/", {"pieces": 1}, content_type="application/json")
@@ -63,15 +72,33 @@ class PieceUploadTests(StorageTestCase):
             self.assertEqual(done.json()["kind"], kind)
         _, job_id = self.create()
         put(self.client, f"/api/imports/{job_id}/pieces/0/", b"plain text")
-        self.assertEqual(self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json").status_code, 400)
+        self.assertEqual(
+            self.client.post(
+                f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json"
+            ).status_code,
+            400,
+        )
         _, job_id = self.create()
         put(self.client, f"/api/imports/{job_id}/pieces/0/", b'{"questions": []}')
         with mock.patch.object(upload_views, "MAX_JSON_FILE_BYTES", 5):
-            self.assertEqual(self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json").status_code, 400)
+            self.assertEqual(
+                self.client.post(
+                    f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json"
+                ).status_code,
+                400,
+            )
 
     def test_bad_input_and_foreign_jobs_are_refused(self):
-        self.assertEqual(self.client.post("/api/imports/", {"filename": "", "size": 5}, content_type="application/json").status_code, 400)
-        self.assertEqual(self.client.post("/api/imports/", {"filename": "a.pdf", "size": "x"}, content_type="application/json").status_code, 400)
+        self.assertEqual(
+            self.client.post("/api/imports/", {"filename": "", "size": 5}, content_type="application/json").status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/imports/", {"filename": "a.pdf", "size": "x"}, content_type="application/json"
+            ).status_code,
+            400,
+        )
         with mock.patch.object(upload_views, "MAX_UPLOAD_BYTES", 10):
             self.assertEqual(self.create(11)[0].status_code, 400)
         _, job_id = self.create()

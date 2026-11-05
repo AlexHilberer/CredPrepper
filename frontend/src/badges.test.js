@@ -3,7 +3,10 @@ import { readBadges } from './badges.js';
 
 describe('readBadges', () => {
   it('prefers the badges answer', () => {
-    expect(readBadges({ flag_review_count: 2, unseen_flags: 1 }, { flag_review_count: 9, unseen_flags: 9 })).toEqual({ flagReviewCount: 2, unseenFlags: 1 });
+    expect(readBadges({ flag_review_count: 2, unseen_flags: 1 }, { flag_review_count: 9, unseen_flags: 9 })).toEqual({
+      flagReviewCount: 2,
+      unseenFlags: 1,
+    });
   });
 
   it('falls back to the user, then to zero', () => {
@@ -13,6 +16,9 @@ describe('readBadges', () => {
   });
 
   it('keeps a real zero from the badges answer', () => {
-    expect(readBadges({ flag_review_count: 0, unseen_flags: 0 }, { flag_review_count: 5, unseen_flags: 5 })).toEqual({ flagReviewCount: 0, unseenFlags: 0 });
+    expect(readBadges({ flag_review_count: 0, unseen_flags: 0 }, { flag_review_count: 5, unseen_flags: 5 })).toEqual({
+      flagReviewCount: 0,
+      unseenFlags: 0,
+    });
   });
 });

@@ -6,10 +6,14 @@ function countMatches(expected, response) {
 export function expectedAnswers(question) {
   const { payload } = question;
   switch (question.type) {
-    case 'dropdown': return payload.blanks.map(blank => [blank.id, blank.answer]);
-    case 'drag_drop': return payload.slots.map(slot => [slot.id, slot.answer]);
-    case 'statements': return payload.statements.map((statement, index) => [index, statement.answer]);
-    default: return [];
+    case 'dropdown':
+      return payload.blanks.map(blank => [blank.id, blank.answer]);
+    case 'drag_drop':
+      return payload.slots.map(slot => [slot.id, slot.answer]);
+    case 'statements':
+      return payload.statements.map((statement, index) => [index, statement.answer]);
+    default:
+      return [];
   }
 }
 

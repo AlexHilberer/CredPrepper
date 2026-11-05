@@ -10,7 +10,9 @@ from .store import catalog, exports as export_store, files, imports
 
 def is_safe_path(path):
     segments = path.split("/")
-    return all(segment not in ("", "..") for segment in segments) and not any(char == "\\" or ord(char) < 32 or ord(char) == 127 for char in path)
+    return all(segment not in ("", "..") for segment in segments) and not any(
+        char == "\\" or ord(char) < 32 or ord(char) == 127 for char in path
+    )
 
 
 def stream(container_key, path):
@@ -49,7 +51,9 @@ def serve_upload(request, path):
 
 @login_required
 def serve_import_page(request, job_id, number):
-    """The render of one page of an uploaded PDF, for the import's owner or an admin (shown next to the question read from it)."""
+    """The render of one page of an uploaded PDF, for the import's owner or an admin (shown next to the
+    question read from it).
+    """
     job = imports.get_job(job_id)
     if job is None or not (request.user.is_admin or job.user == request.user.username):
         raise Http404

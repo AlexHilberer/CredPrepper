@@ -16,11 +16,26 @@ describe('problem notices', () => {
 });
 
 describe('leavesOpenList', () => {
-  const both = { problems: [{ id: 'no_area', accepted: false }, { id: 'reveal_only', accepted: false }] };
+  const both = {
+    problems: [
+      { id: 'no_area', accepted: false },
+      { id: 'reveal_only', accepted: false },
+    ],
+  };
 
   it('is true only when the resolved problem was the last open one', () => {
     expect(leavesOpenList(both, 'no_area')).toBe(false);
     expect(leavesOpenList({ problems: [{ id: 'no_area', accepted: false }] }, 'no_area')).toBe(true);
-    expect(leavesOpenList({ problems: [{ id: 'no_area', accepted: false }, { id: 'reveal_only', accepted: true }] }, 'no_area')).toBe(true);
+    expect(
+      leavesOpenList(
+        {
+          problems: [
+            { id: 'no_area', accepted: false },
+            { id: 'reveal_only', accepted: true },
+          ],
+        },
+        'no_area',
+      ),
+    ).toBe(true);
   });
 });

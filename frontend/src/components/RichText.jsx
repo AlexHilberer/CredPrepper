@@ -10,9 +10,6 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
 });
 
 export default function RichText({ markdown, html, className = '' }) {
-  const safeHtml = useMemo(
-    () => DOMPurify.sanitize(html ?? marked.parse(markdown || '')),
-    [markdown, html],
-  );
+  const safeHtml = useMemo(() => DOMPurify.sanitize(html ?? marked.parse(markdown || '')), [markdown, html]);
   return <div className={`rich-text ${className}`} dangerouslySetInnerHTML={{ __html: safeHtml }} />;
 }

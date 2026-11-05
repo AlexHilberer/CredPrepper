@@ -9,7 +9,8 @@ export const TYPE_LABELS = {
 };
 
 /** The label of a question's type; an ordering is shown as such although it is stored as a drag and drop. */
-export const typeLabel = question => (question.type === 'drag_drop' && isOrdering(question.payload) ? 'Ordering' : TYPE_LABELS[question.type]);
+export const typeLabel = question =>
+  question.type === 'drag_drop' && isOrdering(question.payload) ? 'Ordering' : TYPE_LABELS[question.type];
 
 export const CONTEXT_LABELS = { case_study: 'Case studies', scenario: 'Scenarios', none: 'Standalone questions' };
 
@@ -18,5 +19,8 @@ export const TYPE_DETAILS = {
   dropdown: { symbol: '▾', description: 'Choose the right option in each gap, e.g. inside a command.' },
   drag_drop: { symbol: '⇄', description: 'Drag items onto the targets they belong to.' },
   statements: { symbol: 'Y/N', description: 'Answer each statement with yes or no.' },
-  answer_reveal: { symbol: '◎', description: 'Anything the other types cannot hold: show an exhibit, the answer is revealed as text or an image.' },
+  answer_reveal: {
+    symbol: '◎',
+    description: 'Anything the other types cannot hold: show an exhibit, the answer is revealed as text or an image.',
+  },
 };

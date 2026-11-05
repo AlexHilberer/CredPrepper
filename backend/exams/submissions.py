@@ -19,7 +19,11 @@ def new_panel_of(exam, cleaned, user):
 def apply_content(question, cleaned, panel):
     """Copy validated content onto a question; any change sends it back to review."""
     question.type, question.stem = cleaned["type"], cleaned["stem"]
-    question.explanation, question.answer_text, question.payload = cleaned["explanation"], cleaned["answer_text"], cleaned["payload"]
+    question.explanation, question.answer_text, question.payload = (
+        cleaned["explanation"],
+        cleaned["answer_text"],
+        cleaned["payload"],
+    )
     question.area_id = cleaned["area"]["id"]
     question.panel_id, question.panel_kind = (panel.id, panel.kind) if panel else ("", "")
     question.status = STATUS_UNVERIFIED
@@ -41,9 +45,12 @@ def save_with_panel(cleaned, exam, user, save):
 
 def create_submission(exam, cleaned, user):
     """Save a validated question as unverified, numbered after the exam's last question."""
+
     def save(panel):
         for _ in range(NUMBER_ATTEMPTS):
-            question = Question(exam=exam.slug, number=questions.next_number(exam.slug), type=cleaned["type"], created_by=user.username)
+            question = Question(
+                exam=exam.slug, number=questions.next_number(exam.slug), type=cleaned["type"], created_by=user.username
+            )
             apply_content(question, cleaned, panel)
             try:
                 questions.create_question(question)

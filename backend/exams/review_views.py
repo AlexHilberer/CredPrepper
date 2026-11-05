@@ -15,7 +15,9 @@ REVIEW_KINDS = ("unverified", "problems", "flags", "retired")
 
 
 class ReviewList(APIView):
-    """Questions that need work in the exams the user maintains: `kind=unverified` (oldest first) or `kind=problems` (such as no area; `state` open, accepted or all)."""
+    """Questions that need work in the exams the user maintains: `kind=unverified` (oldest first) or
+    `kind=problems` (such as no area; `state` open, accepted or all).
+    """
 
     def get(self, request):
         permissions = Permissions(request.user)
@@ -33,10 +35,20 @@ class ReviewList(APIView):
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         problem_list = problem_rows(exams)
         found = {
-            "unverified": [row for slug, exam in exams.items() if exam.counts[STATUS_UNVERIFIED] for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})],
+            "unverified": [
+                row
+                for slug, exam in exams.items()
+                if exam.counts[STATUS_UNVERIFIED]
+                for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})
+            ],
             "problems": [row for row in problem_list if has_open_problem(row)],
             "flags": [],  # listed by /api/review/flags/; here only counted
-            "retired": [row for slug, exam in exams.items() if exam.counts.get("retired") for row in questions.scan(slug, retired="only")],
+            "retired": [
+                row
+                for slug, exam in exams.items()
+                if exam.counts.get("retired")
+                for row in questions.scan(slug, retired="only")
+            ],
         }
         open_problems = {}
         for row in found["problems"]:
@@ -44,13 +56,25 @@ class ReviewList(APIView):
                 open_problems[item["id"]] = open_problems.get(item["id"], 0) + (not item["accepted"])
         rows = found[kind]
         if kind == "problems":
-            rows = [row for row in problem_list if any(matches_filter(item, problem, state) for item in problems_of(row))]
+            rows = [
+                row for row in problem_list if any(matches_filter(item, problem, state) for item in problems_of(row))
+            ]
         counts = count_by(rows, "exam")
         wanted = request.query_params.get("exam")
-        order = (lambda row: (row["created_at"], row["exam"], row["number"])) if kind == "unverified" else (lambda row: (exams[row["exam"]].code, row["number"]))
+        order = (
+            (lambda row: (row["created_at"], row["exam"], row["number"]))
+            if kind == "unverified"
+            else (lambda row: (exams[row["exam"]].code, row["number"]))
+        )
         shown = sorted((row for row in rows if not wanted or row["exam"] == wanted), key=order)
         envelope, page_rows = paginate(request, shown)
-        return Response({
-            **envelope, "results": question_cards(page_rows, exams, permissions), "kind": kind, "kinds": {**{name: len(items) for name, items in found.items()}, "flags": len(open_flag_groups(exams))},
-            "problem_kinds": open_problems, "exams": exam_filter_list(exams, counts),
-        })
+        return Response(
+            {
+                **envelope,
+                "results": question_cards(page_rows, exams, permissions),
+                "kind": kind,
+                "kinds": {**{name: len(items) for name, items in found.items()}, "flags": len(open_flag_groups(exams))},
+                "problem_kinds": open_problems,
+                "exams": exam_filter_list(exams, counts),
+            }
+        )

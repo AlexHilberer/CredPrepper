@@ -58,7 +58,6 @@ def load_user(request):
 
 
 class UserMiddleware:
-
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -71,7 +70,9 @@ class UserMiddleware:
 
 
 class UserAuthentication(SessionAuthentication):
-    """Session login with CSRF tokens locally; behind Static Web Apps, which drops cookies, a custom header that cross-site forms cannot send."""
+    """Session login with CSRF tokens locally; behind Static Web Apps, which drops cookies, a custom
+    header that cross-site forms cannot send.
+    """
 
     def enforce_csrf(self, request):
         if settings.AUTH_MODE != "swa":
@@ -85,4 +86,5 @@ def login_required(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         return view(request, *args, **kwargs) if request.user.is_authenticated else HttpResponseRedirect("/")
+
     return wrapped

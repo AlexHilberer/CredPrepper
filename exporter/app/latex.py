@@ -29,7 +29,12 @@ def breakable_escape(text):
         if len(word) < MIN_BREAK_LENGTH:
             words.append(latex_escape(word))
         else:
-            words.append("".join(latex_escape(character) + ("\\allowbreak{}" if character in WORD_BREAK_AFTER else "") for character in word))
+            words.append(
+                "".join(
+                    latex_escape(character) + ("\\allowbreak{}" if character in WORD_BREAK_AFTER else "")
+                    for character in word
+                )
+            )
     return " ".join(words)
 
 
@@ -38,6 +43,9 @@ def code_block(text):
     lines = []
     for line in text.split("\n"):
         indent = len(line) - len(line.lstrip(" "))
-        escaped = "".join(latex_escape(character) + ("\\allowbreak{}" if character in BREAK_AFTER else "") for character in line.lstrip(" "))
+        escaped = "".join(
+            latex_escape(character) + ("\\allowbreak{}" if character in BREAK_AFTER else "")
+            for character in line.lstrip(" ")
+        )
         lines.append("~" * indent + escaped if line.strip() else "\\mbox{}")
     return "\\begin{codetext}\n" + "\\par\n".join(lines) + "\n\\end{codetext}"

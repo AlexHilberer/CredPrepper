@@ -23,7 +23,9 @@ def by_panel(rows, kind):
 
 
 def allocate(slots, weights, capacity):
-    """Split `slots` over the keys of `weights` by largest remainder, never above `capacity`; returns (counts, slots left over)."""
+    """Split `slots` over the keys of `weights` by largest remainder, never above `capacity`; returns
+    (counts, slots left over).
+    """
     counts = dict.fromkeys(weights, 0)
     active = {key for key, weight in weights.items() if weight > 0 and capacity[key] > 0}
     remaining = slots
@@ -42,7 +44,9 @@ def allocate(slots, weights, capacity):
 
 
 def spread_over_areas(rows, slots, weights, rng):
-    """`slots` random rows, spread over areas by the wished weights (equal by default); areas that run out hand their share on."""
+    """`slots` random rows, spread over areas by the wished weights (equal by default); areas that run
+    out hand their share on.
+    """
     by_area = defaultdict(list)
     for row in rows:
         by_area[row["area_id"]].append(row)

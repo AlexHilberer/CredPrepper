@@ -19,10 +19,18 @@ def get_row(exam_slug, number):
 
 
 def save_row(exam_slug, number, vector, stem_vector, text_hash, model):
-    table(EMBEDDINGS).upsert_entity({
-        "PartitionKey": exam_slug, "RowKey": row_key(number), "vec": array("f", vector).tobytes(), "stem_vec": array("f", stem_vector).tobytes(),
-        "text_hash": text_hash, "model": model, "updated_at": now_iso(),
-    }, mode="replace")
+    table(EMBEDDINGS).upsert_entity(
+        {
+            "PartitionKey": exam_slug,
+            "RowKey": row_key(number),
+            "vec": array("f", vector).tobytes(),
+            "stem_vec": array("f", stem_vector).tobytes(),
+            "text_hash": text_hash,
+            "model": model,
+            "updated_at": now_iso(),
+        },
+        mode="replace",
+    )
 
 
 def unpack(data):
@@ -33,8 +41,13 @@ def unpack(data):
 
 def load_exam_vectors(exam_slug):
     """{question number: (vector, stem vector, text hash)} for one exam."""
-    entities = table(EMBEDDINGS).query_entities("PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey", "vec", "stem_vec", "text_hash"])
-    return {int(entity["RowKey"]): (unpack(entity["vec"]), unpack(entity.get("stem_vec")), entity["text_hash"]) for entity in entities}
+    entities = table(EMBEDDINGS).query_entities(
+        "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey", "vec", "stem_vec", "text_hash"]
+    )
+    return {
+        int(entity["RowKey"]): (unpack(entity["vec"]), unpack(entity.get("stem_vec")), entity["text_hash"])
+        for entity in entities
+    }
 
 
 def delete_row(exam_slug, number):

@@ -17,7 +17,8 @@ describe('pageNumbers', () => {
 describe('parsePage', () => {
   it('accepts whole numbers from 1 and falls back to 1', () => {
     expect(parsePage('3')).toBe(3);
-    for (const bad of [null, '', '0', '-2', '1.5', 'abc', 'NaN', 'Infinity']) expect(parsePage(bad), String(bad)).toBe(1);
+    for (const bad of [null, '', '0', '-2', '1.5', 'abc', 'NaN', 'Infinity'])
+      expect(parsePage(bad), String(bad)).toBe(1);
   });
 });
 

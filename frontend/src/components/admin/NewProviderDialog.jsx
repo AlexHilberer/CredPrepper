@@ -30,19 +30,47 @@ export default function NewProviderDialog({ onClose, onCreated }) {
       <form className="dialog-form" onSubmit={handleSubmit} noValidate>
         <div className="dialog-body">
           <Field label="Name" error={errors.name} isRequired>
-            {control => <input {...control} className="editor-input" value={name} onChange={event => setName(event.target.value)} placeholder="HashiCorp" autoFocus />}
+            {control => (
+              <input
+                {...control}
+                className="editor-input"
+                value={name}
+                onChange={event => setName(event.target.value)}
+                placeholder="HashiCorp"
+                autoFocus
+              />
+            )}
           </Field>
           <Field label="Website" error={errors.website_url}>
-            {control => <input {...control} className="editor-input" value={websiteUrl} onChange={event => setWebsiteUrl(event.target.value)} placeholder="https://www.hashicorp.com" />}
+            {control => (
+              <input
+                {...control}
+                className="editor-input"
+                value={websiteUrl}
+                onChange={event => setWebsiteUrl(event.target.value)}
+                placeholder="https://www.hashicorp.com"
+              />
+            )}
           </Field>
           <Field label="Logo" hint="PNG, JPEG, GIF or WebP, up to 5 MB." error={errors.logo}>
-            {control => <input {...control} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={event => setLogo(event.target.files[0] ?? null)} />}
+            {control => (
+              <input
+                {...control}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                onChange={event => setLogo(event.target.files[0] ?? null)}
+              />
+            )}
           </Field>
           <FieldError message={errors.form} />
         </div>
         <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-text" onClick={onClose} disabled={isSaving}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={isSaving}>{isSaving ? 'Creating…' : 'Create provider'}</button>
+          <button type="button" className="button button-text" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </button>
+          <button type="submit" className="button button-primary" disabled={isSaving}>
+            {isSaving ? 'Creating…' : 'Create provider'}
+          </button>
         </footer>
       </form>
     </Dialog>

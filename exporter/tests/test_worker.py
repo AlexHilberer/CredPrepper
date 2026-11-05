@@ -22,7 +22,10 @@ REQUEST = {"exam": "demo-100", "provider": "microsoft", "key": "k1", "options": 
 def storage(monkeypatch):
     prefix = f"w{uuid4().hex[:10]}"
     monkeypatch.setenv("STORAGE_PREFIX", prefix)
-    queues, tables, blobs = (client.from_connection_string(CONNECTION) for client in (QueueServiceClient, TableServiceClient, BlobServiceClient))
+    queues, tables, blobs = (
+        client.from_connection_string(CONNECTION)
+        for client in (QueueServiceClient, TableServiceClient, BlobServiceClient)
+    )
     queues.create_queue(f"{prefix}export-requests")
     tables.create_table(f"{prefix}exports")
     blobs.create_container(f"{prefix}exports")
@@ -33,7 +36,16 @@ def storage(monkeypatch):
 
 
 def seed_record(storage, **fields):
-    record = {"exam": "demo-100", "key": "k1", "options": REQUEST["options"], "status": "queued", "source_version": "", "generated_at": "", "size": 0, "error": ""}
+    record = {
+        "exam": "demo-100",
+        "key": "k1",
+        "options": REQUEST["options"],
+        "status": "queued",
+        "source_version": "",
+        "generated_at": "",
+        "size": 0,
+        "error": "",
+    }
     storage.table.upsert_entity({"PartitionKey": "demo-100", "RowKey": "k1", "d00": json.dumps({**record, **fields})})
 
 

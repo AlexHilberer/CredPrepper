@@ -24,7 +24,8 @@ export async function readJson(response) {
 
 export function failureOf(response, data, path) {
   const fields = fieldErrors(data);
-  const message = data?.detail ?? (fields ? Object.values(fields)[0] : null) ?? `Request failed (${response.status}): ${path}`;
+  const message =
+    data?.detail ?? (fields ? Object.values(fields)[0] : null) ?? `Request failed (${response.status}): ${path}`;
   const error = new Error(typeof message === 'string' ? message : `Request failed (${response.status}): ${path}`);
   error.fields = fields;
   error.status = response.status;

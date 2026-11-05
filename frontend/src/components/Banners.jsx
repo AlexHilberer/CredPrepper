@@ -9,11 +9,24 @@ export default function Banners() {
   return (
     <div className="banners" role="region" aria-label="Notifications">
       {banners.map(banner => (
-        <div key={banner.id} className={`banner banner-${banner.tone}`} role={banner.tone === 'error' ? 'alert' : 'status'}>
-          <span className="banner-icon" aria-hidden="true">{ICONS[banner.tone]}</span>
+        <div
+          key={banner.id}
+          className={`banner banner-${banner.tone}`}
+          role={banner.tone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="banner-icon" aria-hidden="true">
+            {ICONS[banner.tone]}
+          </span>
           <p>{banner.text}</p>
           {banner.tone === 'slow' && <span className="spinner banner-spinner" aria-hidden="true" />}
-          <button type="button" className="icon-button" onClick={() => dismiss(banner.id)} aria-label="Close this message">×</button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => dismiss(banner.id)}
+            aria-label="Close this message"
+          >
+            ×
+          </button>
         </div>
       ))}
     </div>

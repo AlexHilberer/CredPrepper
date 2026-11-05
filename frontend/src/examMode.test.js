@@ -1,11 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { isScenario, percentOf, stepBackTarget, answerState, defaultMinutes, formatClock, groupLabel, isPassed, lockAfterLeaving, maxPoints, needsSelfCheck, reachableIndexes, remainingSeconds, scoreExam, scoreQuestion, weightsBody } from './examMode.js';
+import {
+  isScenario,
+  percentOf,
+  stepBackTarget,
+  answerState,
+  defaultMinutes,
+  formatClock,
+  groupLabel,
+  isPassed,
+  lockAfterLeaving,
+  maxPoints,
+  needsSelfCheck,
+  reachableIndexes,
+  remainingSeconds,
+  scoreExam,
+  scoreQuestion,
+  weightsBody,
+} from './examMode.js';
 
-const dragDrop = { number: 1, type: 'drag_drop', area: 'Compute', payload: { slots: [{ id: 'a', answer: 'x' }, { id: 'b', answer: 'y' }, { id: 'c', answer: 'z' }] } };
+const dragDrop = {
+  number: 1,
+  type: 'drag_drop',
+  area: 'Compute',
+  payload: {
+    slots: [
+      { id: 'a', answer: 'x' },
+      { id: 'b', answer: 'y' },
+      { id: 'c', answer: 'z' },
+    ],
+  },
+};
 const choice = { number: 2, type: 'multiple_choice', area: 'Compute', payload: { answers: ['A', 'C'] } };
-const statements = { number: 3, type: 'statements', area: 'Network', payload: { statements: [{ answer: true }, { answer: false }] } };
+const statements = {
+  number: 3,
+  type: 'statements',
+  area: 'Network',
+  payload: { statements: [{ answer: true }, { answer: false }] },
+};
 const reveal = { number: 4, type: 'answer_reveal', area: 'Network', payload: {} };
-const caseQuestion = { number: 5, type: 'multiple_choice', area: 'Compute', panel: { kind: 'case_study' }, payload: { answers: ['B'] } };
+const caseQuestion = {
+  number: 5,
+  type: 'multiple_choice',
+  area: 'Compute',
+  panel: { kind: 'case_study' },
+  payload: { answers: ['B'] },
+};
 
 describe('scoring', () => {
   it('counts every solution as a point', () => {
@@ -28,7 +67,7 @@ describe('scoring', () => {
     expect(scoreQuestion(choice, [])).toEqual({ points: 0, max: 2 });
   });
 
-  it('scores a reveal question by the user\'s own verdict', () => {
+  it("scores a reveal question by the user's own verdict", () => {
     expect(scoreQuestion(reveal, {}, true)).toEqual({ points: 1, max: 1 });
     expect(scoreQuestion(reveal, {}, false)).toEqual({ points: 0, max: 1 });
   });
@@ -41,7 +80,11 @@ describe('scoreExam', () => {
   it('totals the points and groups them by area, with case study and scenario as groups of their own', () => {
     const result = scoreExam(questions, responses, { 4: true });
     expect(result).toMatchObject({ points: 6, max: 9, percent: 67 });
-    expect(result.groups.map(group => [group.label, group.points, group.max])).toEqual([['Compute', 4, 5], ['Network', 1, 3], ['Case study', 1, 1]]);
+    expect(result.groups.map(group => [group.label, group.points, group.max])).toEqual([
+      ['Compute', 4, 5],
+      ['Network', 1, 3],
+      ['Case study', 1, 1],
+    ]);
   });
 
   it('counts blank questions as zero', () => {
@@ -94,7 +137,12 @@ describe('setup helpers', () => {
 
 describe('the scenario lock', () => {
   const ordinary = number => ({ number, type: 'multiple_choice', payload: { answers: ['A'] } });
-  const scenario = number => ({ number, type: 'multiple_choice', panel: { kind: 'scenario' }, payload: { answers: ['A'] } });
+  const scenario = number => ({
+    number,
+    type: 'multiple_choice',
+    panel: { kind: 'scenario' },
+    payload: { answers: ['A'] },
+  });
   const questions = [ordinary(1), ordinary(2), scenario(10), scenario(11), scenario(12)];
 
   it('locks a scenario question once it is left, and only those', () => {

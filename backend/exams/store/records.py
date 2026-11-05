@@ -22,7 +22,18 @@ class Record:
         return asdict(self)
 
 
-DEFAULT_PAYLOAD = {"choices": [], "answers": [], "blanks": [], "statements": [], "columns": [], "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False}
+DEFAULT_PAYLOAD = {
+    "choices": [],
+    "answers": [],
+    "blanks": [],
+    "statements": [],
+    "columns": [],
+    "slots": [],
+    "items": [],
+    "template": "",
+    "templateMode": "",
+    "reuse": False,
+}
 
 
 def full_payload(payload):
@@ -105,7 +116,9 @@ class Question(Record):
     updated_at: str = ""
     verified_by: str = ""
     verified_at: str = ""
-    source_pages: list = field(default_factory=list)  # [{page, url}]: PDF pages the question was read from, until a reviewer has checked it
+    source_pages: list = field(
+        default_factory=list
+    )  # [{page, url}]: PDF pages the question was read from, until a reviewer has checked it
     source_file: str = ""
 
     @property

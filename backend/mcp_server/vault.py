@@ -1,4 +1,7 @@
-"""Where the OAuth side of the MCP server keeps its records: registered apps, pending sign-ins, one-time codes and hashed tokens, each with an expiry."""
+"""Where the OAuth side of the MCP server keeps its records: registered apps, pending sign-ins,
+one-time codes and hashed tokens, each with an expiry.
+"""
+
 import hashlib
 import time
 
@@ -49,8 +52,12 @@ def take(table_key, row):
 
 
 def count(table_key):
-    return sum(1 for _ in table(table_key).query_entities("PartitionKey eq @p", parameters={"p": PARTITION}, select=["RowKey"]))
+    return sum(
+        1 for _ in table(table_key).query_entities("PartitionKey eq @p", parameters={"p": PARTITION}, select=["RowKey"])
+    )
 
 
 def rows_of(table_key, where, parameters):
-    return [decode(row) | {"row": row["RowKey"]} for row in table(table_key).query_entities(where, parameters=parameters)]
+    return [
+        decode(row) | {"row": row["RowKey"]} for row in table(table_key).query_entities(where, parameters=parameters)
+    ]

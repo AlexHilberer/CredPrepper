@@ -8,16 +8,33 @@ describe('uploadPieces', () => {
   it('sends every piece in order and reports bytes sent', async () => {
     const sent = [];
     const progress = [];
-    const count = await uploadPieces(file, { pieceSize: 4, send: async (index, piece) => sent.push([index, piece.size]), onProgress: value => progress.push(value), ...noWait });
+    const count = await uploadPieces(file, {
+      pieceSize: 4,
+      send: async (index, piece) => sent.push([index, piece.size]),
+      onProgress: value => progress.push(value),
+      ...noWait,
+    });
     expect(count).toBe(3);
-    expect(sent).toEqual([[0, 4], [1, 4], [2, 2]]);
-    expect(progress).toEqual([{ sent: 4, total: 10 }, { sent: 8, total: 10 }, { sent: 10, total: 10 }]);
+    expect(sent).toEqual([
+      [0, 4],
+      [1, 4],
+      [2, 2],
+    ]);
+    expect(progress).toEqual([
+      { sent: 4, total: 10 },
+      { sent: 8, total: 10 },
+      { sent: 10, total: 10 },
+    ]);
   });
 
   it('retries a failed piece with growing pauses and then gives up', async () => {
     const pauses = [];
     const sleep = async milliseconds => pauses.push(milliseconds);
-    const flaky = vi.fn().mockRejectedValueOnce(new Error('network')).mockRejectedValueOnce(Object.assign(new Error('busy'), { status: 503 })).mockResolvedValue();
+    const flaky = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockRejectedValueOnce(Object.assign(new Error('busy'), { status: 503 }))
+      .mockResolvedValue();
     await uploadPieces(file, { pieceSize: 20, send: flaky, sleep });
     expect(flaky).toHaveBeenCalledTimes(3);
     expect(pauses).toEqual([1000, 2000]);
@@ -34,13 +51,24 @@ describe('uploadPieces', () => {
       await expect(uploadPieces(file, { pieceSize: 20, send: refused, ...noWait })).rejects.toThrow('no');
       expect(refused).toHaveBeenCalledTimes(1);
     }
-    await expect(uploadPieces(file, { pieceSize: 4, send: async () => {}, isCancelled: () => true, ...noWait })).rejects.toThrow('cancelled');
+    await expect(
+      uploadPieces(file, { pieceSize: 4, send: async () => {}, isCancelled: () => true, ...noWait }),
+    ).rejects.toThrow('cancelled');
   });
 
   it('stops waiting to retry when cancelled meanwhile', async () => {
     let cancelled = false;
     const send = vi.fn().mockRejectedValue(new Error('network'));
-    await expect(uploadPieces(file, { pieceSize: 20, send, isCancelled: () => cancelled, sleep: async () => { cancelled = true; } })).rejects.toThrow('cancelled');
+    await expect(
+      uploadPieces(file, {
+        pieceSize: 20,
+        send,
+        isCancelled: () => cancelled,
+        sleep: async () => {
+          cancelled = true;
+        },
+      }),
+    ).rejects.toThrow('cancelled');
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
@@ -52,6 +80,12 @@ describe('retry rules', () => {
 
   it('retries only what waiting can fix', () => {
     expect([undefined, 429, 500, 503].map(status => isRetryable({ status }))).toEqual([true, true, true, true]);
-    expect([400, 401, 403, 404, 413].map(status => isRetryable({ status }))).toEqual([false, false, false, false, false]);
+    expect([400, 401, 403, 404, 413].map(status => isRetryable({ status }))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });

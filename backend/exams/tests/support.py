@@ -9,7 +9,17 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.accounts import SESSION_KEY
 from exams.store import catalog, lifecycle, questions, users as user_store
-from exams.store.clients import CONTAINERS, QUEUES, TABLES, blob_service, container_name, create_storage, queue_service, table_name, table_service
+from exams.store.clients import (
+    CONTAINERS,
+    QUEUES,
+    TABLES,
+    blob_service,
+    container_name,
+    create_storage,
+    queue_service,
+    table_name,
+    table_service,
+)
 from exams.store.records import Exam, Question, User
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -30,7 +40,9 @@ class StorageTestCase(SimpleTestCase):
     extra_settings = {}
 
     def setUp(self):
-        overrides = override_settings(**{"STORAGE_PREFIX": f"t{uuid4().hex[:10]}", "AUTH_MODE": "local", **self.extra_settings})
+        overrides = override_settings(
+            **{"STORAGE_PREFIX": f"t{uuid4().hex[:10]}", "AUTH_MODE": "local", **self.extra_settings}
+        )
         overrides.enable()
         self.addCleanup(overrides.disable)
         create_storage()
@@ -57,12 +69,20 @@ class StorageTestCase(SimpleTestCase):
         return next(area["id"] for area in catalog.get_exam(exam).areas if area["name"] == name)
 
     def add_exam(self, slug, code=None, provider="microsoft", areas=()):
-        exam = Exam(provider=provider, slug=slug, code=code or slug.upper(), title=slug.title(), areas=[{"id": index + 1, "name": name, "position": index} for index, name in enumerate(areas)])
+        exam = Exam(
+            provider=provider,
+            slug=slug,
+            code=code or slug.upper(),
+            title=slug.title(),
+            areas=[{"id": index + 1, "name": name, "position": index} for index, name in enumerate(areas)],
+        )
         catalog.save_exam(exam)
         return exam
 
     def add_question(self, exam, number, **fields):
-        question = Question(exam=exam, number=number, **{"type": "answer_reveal", "stem": "Q?", "answer_text": "a", **fields})
+        question = Question(
+            exam=exam, number=number, **{"type": "answer_reveal", "stem": "Q?", "answer_text": "a", **fields}
+        )
         questions.save_question(question)
         lifecycle.recount(exam)
         return question

@@ -1,4 +1,7 @@
-"""Turns stitched PDF questions into questions of the public format v2: plain choices directly, the rest through the converter."""
+"""Turns stitched PDF questions into questions of the public format v2: plain choices directly, the
+rest through the converter.
+"""
+
 import hashlib
 import io
 import json
@@ -46,24 +49,36 @@ def has_ink(image, region):
 
 
 def grow_box(image, box):
-    """The pixel box (left, top, right, bottom) widened on every side where the picture runs on past it, stopping at the first clean gap or after MAX_GROWTH of the page."""
+    """The pixel box (left, top, right, bottom) widened on every side where the picture runs on past
+    it, stopping at the first clean gap or after MAX_GROWTH of the page.
+    """
     width, height = image.size
     left, top, right, bottom = box
     limit_x, limit_y = int(MAX_GROWTH * width), int(MAX_GROWTH * height)
     start = (left, top, right, bottom)
     while left > 0 and start[0] - left < limit_x and has_ink(image, (max(0, left - GROW_STEP), top, left, bottom)):
         left = max(0, left - GROW_STEP)
-    while right < width and right - start[2] < limit_x and has_ink(image, (right, top, min(width, right + GROW_STEP), bottom)):
+    while (
+        right < width
+        and right - start[2] < limit_x
+        and has_ink(image, (right, top, min(width, right + GROW_STEP), bottom))
+    ):
         right = min(width, right + GROW_STEP)
     while top > 0 and start[1] - top < limit_y and has_ink(image, (left, max(0, top - GROW_STEP), right, top)):
         top = max(0, top - GROW_STEP)
-    while bottom < height and bottom - start[3] < limit_y and has_ink(image, (left, bottom, right, min(height, bottom + GROW_STEP))):
+    while (
+        bottom < height
+        and bottom - start[3] < limit_y
+        and has_ink(image, (left, bottom, right, min(height, bottom + GROW_STEP)))
+    ):
         bottom = min(height, bottom + GROW_STEP)
     return left, top, right, bottom
 
 
 def crop(job_id, figure):
-    """JPEG bytes of a figure cut from its page render: the model's box with a margin, widened where the picture continues; the whole page when the box makes no sense; None without a page."""
+    """JPEG bytes of a figure cut from its page render: the model's box with a margin, widened where
+    the picture continues; the whole page when the box makes no sense; None without a page.
+    """
     from PIL import Image
 
     page = files.get("imports", page_blob(job_id, figure["page"], "jpg"))
@@ -72,8 +87,18 @@ def crop(job_id, figure):
     image = Image.open(io.BytesIO(page)).convert("RGB")
     width, height = image.size
     box = figure["box"]
-    usable = len(box) == 4 and all(isinstance(value, (int, float)) for value in box) and box[2] - box[0] > 0.02 and box[3] - box[1] > 0.02
-    x0, y0, x1, y1 = (min(max(value, 0.0), 1.0) for value in ((box[0] - PADDING_X, box[1] - PADDING_Y, box[2] + PADDING_X, box[3] + PADDING_Y) if usable else (0, 0, 1, 1)))
+    usable = (
+        len(box) == 4
+        and all(isinstance(value, (int, float)) for value in box)
+        and box[2] - box[0] > 0.02
+        and box[3] - box[1] > 0.02
+    )
+    x0, y0, x1, y1 = (
+        min(max(value, 0.0), 1.0)
+        for value in (
+            (box[0] - PADDING_X, box[1] - PADDING_Y, box[2] + PADDING_X, box[3] + PADDING_Y) if usable else (0, 0, 1, 1)
+        )
+    )
     pixels = (int(x0 * width), int(y0 * height), int(x1 * width), int(y1 * height))
     buffer = io.BytesIO()
     image.crop(grow_box(image, pixels) if usable else pixels).save(buffer, "JPEG", quality=90)
@@ -103,10 +128,16 @@ def with_images(text, links, label):
 
 def answer_letters(question):
     """(letters to use, notes): the source's answer, or the community's when most voters disagree with it."""
-    site, community, share = letters_of(question["answer_site"]), letters_of(question["answer_community"]), question["community_share"] or 0
+    site, community, share = (
+        letters_of(question["answer_site"]),
+        letters_of(question["answer_community"]),
+        question["community_share"] or 0,
+    )
     notes = []
     if community and site and community != site:
-        notes.append(f"Source answer {''.join(site)}; the community prefers {''.join(community)} ({round(share * 100)}%).")
+        notes.append(
+            f"Source answer {''.join(site)}; the community prefers {''.join(community)} ({round(share * 100)}%)."
+        )
         if share >= COMMUNITY_SHARE:
             notes.append("The community answer is used.")
             return community, notes
@@ -122,11 +153,22 @@ def direct_choice(question, figures):
     if len(options) < 2 or not correct:
         return None
     exhibits = [link for role, _, link in figures if role == "exhibit"]
-    return {"type": "choice", "text": with_images(question["stem"], exhibits, "Exhibit"), "choices": [{"text": option["text"], **({"correct": True} if index in correct else {})} for index, option in enumerate(options)], **({"explanation": question["explanation"]} if question["explanation"] else {}), "notes": notes}
+    return {
+        "type": "choice",
+        "text": with_images(question["stem"], exhibits, "Exhibit"),
+        "choices": [
+            {"text": option["text"], **({"correct": True} if index in correct else {})}
+            for index, option in enumerate(options)
+        ],
+        **({"explanation": question["explanation"]} if question["explanation"] else {}),
+        "notes": notes,
+    }
 
 
 def problems_of(result):
-    """{path in the question format: message} for what is wrong with the model's answer; empty when it is a valid question."""
+    """{path in the question format: message} for what is wrong with the model's answer; empty when it
+    is a valid question.
+    """
     question = compact(result["question"])
     shape = check_question(question)
     if shape:
@@ -142,7 +184,10 @@ def problems_of(result):
 
 
 def convert_parts(question, figures):
-    shown = {key: question[key] for key in ("number", "question_type", "stem", "options", "answer_site", "explanation", "issues")}
+    shown = {
+        key: question[key]
+        for key in ("number", "question_type", "stem", "options", "answer_site", "explanation", "issues")
+    }
     parts = [llm.text_part("Extracted question:\n" + json.dumps(shown, ensure_ascii=False))]
     for number, (role, data, _) in enumerate(figures, 1):
         parts += [llm.text_part(f"Image {number} role={role}"), llm.image_part(data)]
@@ -153,22 +198,32 @@ RESCUE_NOTE = "\n" + prompt("convert_rescue_note")
 
 
 def ask(system, parts, shots=(), repairs=0):
-    """(result, Usage) of one converter call; with `repairs`, a result that fails the validators is sent back with its problems that many times."""
+    """(result, Usage) of one converter call; with `repairs`, a result that fails the validators is
+    sent back with its problems that many times.
+    """
     usage = llm.Usage()
-    result, used = llm.chat(system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots)
+    result, used = llm.chat(
+        system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots
+    )
     usage.add(used)
     for _ in range(repairs):
         problems = problems_of(result)
         if not problems:
             break
         again = parts + [llm.text_part(feedback(result, problems))]
-        result, used = llm.chat(system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots)
+        result, used = llm.chat(
+            system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots
+        )
         usage.add(used)
     return result, usage
 
 
 def feedback(result, problems):
-    return f"Your previous answer:\n{json.dumps(result['question'], ensure_ascii=False)}\n" + (f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else." if problems else "It is reveal-only; try to express it as one of the other types.")
+    return f"Your previous answer:\n{json.dumps(result['question'], ensure_ascii=False)}\n" + (
+        f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else."
+        if problems
+        else "It is reveal-only; try to express it as one of the other types."
+    )
 
 
 def is_reveal(result):
@@ -180,7 +235,9 @@ def needs_rescue(result):
 
 
 def better(first, second):
-    """The valid attempt; when both are valid, the second only if it is no longer reveal-only (or supplies the text answer the first lacked); when neither is, the first."""
+    """The valid attempt; when both are valid, the second only if it is no longer reveal-only (or
+    supplies the text answer the first lacked); when neither is, the first.
+    """
     first_valid, second_valid = not problems_of(first), not problems_of(second)
     if first_valid != second_valid:
         return first if first_valid else second
@@ -196,7 +253,12 @@ def convert(question, figures):
     first, usage = ask(CONVERT_SYSTEM, parts, pdf_shots.worked_examples(kind))
     if not needs_rescue(first):
         return first, usage
-    second, used = ask(CONVERT_SYSTEM + RESCUE_NOTE, parts + [llm.text_part(feedback(first, problems_of(first)))], pdf_shots.worked_examples(), REPAIRS)
+    second, used = ask(
+        CONVERT_SYSTEM + RESCUE_NOTE,
+        parts + [llm.text_part(feedback(first, problems_of(first)))],
+        pdf_shots.worked_examples(),
+        REPAIRS,
+    )
     usage.add(used)
     return better(first, second), usage
 
@@ -204,7 +266,9 @@ def convert(question, figures):
 def converted(question, figures, result):
     """The model's answer as a public-format question, with the pictures it asked to keep."""
     public = compact(result["question"])
-    chosen = [figures[number - 1] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures)]
+    chosen = [
+        figures[number - 1] for number in dict.fromkeys(result.get("keep_images", [])) if 1 <= number <= len(figures)
+    ]
     kept = [link for role, _, link in chosen if role == "exhibit"]
     answers = [link for role, _, link in figures if role == "answer"]
     notes = list(result["notes"])
@@ -224,7 +288,10 @@ def converted(question, figures, result):
 def build_question(job_id, question):
     """(question of the public format, Usage) for one stitched question."""
     figures = figures_of(job_id, question)
-    built, usage = (direct_choice(question, figures) if question["question_type"] == "multiple_choice" else None), llm.Usage()
+    built, usage = (
+        (direct_choice(question, figures) if question["question_type"] == "multiple_choice" else None),
+        llm.Usage(),
+    )
     if built is None:
         result, usage = convert(question, figures)
         built = converted(question, figures, result)

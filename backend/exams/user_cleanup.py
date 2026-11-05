@@ -1,4 +1,7 @@
-"""Deleting a person: their account and their own data go; what they submitted (questions, flags, panels, finished imports) stays."""
+"""Deleting a person: their account and their own data go; what they submitted (questions, flags,
+panels, finished imports) stays.
+"""
+
 from mcp_server import vault
 
 from .store import attempts, imports, progress, users

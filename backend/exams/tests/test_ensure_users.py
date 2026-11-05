@@ -26,7 +26,10 @@ class EnsureUsersTests(StorageTestCase):
         self.run_command(CREDENTIALS)
         admin, tester = user_store.find_user("admin"), user_store.find_user("tester")
         self.assertEqual((admin.role, tester.role), ("admin", "admin"))
-        self.assertTrue(check_password("admin-password", admin.password_hash) and check_password("tester-password", tester.password_hash))
+        self.assertTrue(
+            check_password("admin-password", admin.password_hash)
+            and check_password("tester-password", tester.password_hash)
+        )
 
     def test_test_user_gets_the_configured_role(self):
         self.run_command({**CREDENTIALS, "TEST_USER_ROLE": "maintainer"})
@@ -39,5 +42,11 @@ class EnsureUsersTests(StorageTestCase):
         self.assertTrue(check_password("new-password", user_store.find_user("tester").password_hash))
 
     def test_skips_users_without_credentials(self):
-        self.run_command({"DJANGO_SUPERUSER_USERNAME": "admin", "TEST_USER_USERNAME": "tester", "TEST_USER_PASSWORD": "tester-password"})
+        self.run_command(
+            {
+                "DJANGO_SUPERUSER_USERNAME": "admin",
+                "TEST_USER_USERNAME": "tester",
+                "TEST_USER_PASSWORD": "tester-password",
+            }
+        )
         self.assertEqual([user.username for user in user_store.list_users()], ["tester"])

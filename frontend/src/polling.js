@@ -2,7 +2,10 @@ const RETRY_MS = 4000;
 const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
 
 /** Calls `check` until it returns something, or gives up (timeout, or the caller no longer cares). */
-export async function pollUntil(check, { sleep, isCancelled = () => false, now = Date.now, timeoutMs = BUILD_TIMEOUT_MS, retryMs = RETRY_MS }) {
+export async function pollUntil(
+  check,
+  { sleep, isCancelled = () => false, now = Date.now, timeoutMs = BUILD_TIMEOUT_MS, retryMs = RETRY_MS },
+) {
   const deadline = now() + timeoutMs;
   while (!isCancelled()) {
     try {

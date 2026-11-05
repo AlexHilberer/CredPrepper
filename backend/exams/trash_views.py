@@ -11,11 +11,16 @@ from .store import catalog, panels as panel_store
 
 
 class DeletedItems(APIView):
-
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def get(self, request):
-        return Response({"questions": trash.deleted_questions(), "exams": trash.deleted_exams(), "providers": trash.deleted_providers()})
+        return Response(
+            {
+                "questions": trash.deleted_questions(),
+                "exams": trash.deleted_exams(),
+                "providers": trash.deleted_providers(),
+            }
+        )
 
 
 class DeletedQuestion(APIView):
@@ -49,7 +54,6 @@ class RestoreItem(APIView):
 
 
 class PurgeItem(APIView):
-
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def post(self, request):

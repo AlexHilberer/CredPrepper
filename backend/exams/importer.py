@@ -11,7 +11,18 @@ from . import embeddings
 from .store import catalog, files, lifecycle, panels as panel_store, questions
 from .store.records import STATUS_VERIFIED, Exam, Panel, Provider, Question
 
-PAYLOAD_FIELDS = ["choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse"]
+PAYLOAD_FIELDS = [
+    "choices",
+    "answers",
+    "blanks",
+    "statements",
+    "columns",
+    "slots",
+    "items",
+    "template",
+    "templateMode",
+    "reuse",
+]
 FLAG_FIELDS = ["source_explanation_fallback", "source_choice_repair", "source_explanation_missing"]
 IMAGE_LINK = re.compile(r'(\]\(|src=")(?:\.\./)?images/')
 RETIRED_SUFFIX = " Retired"
@@ -46,7 +57,9 @@ def upload_images(exam_dir):
     def upload(path):
         name = prefix + path.name
         if files.size_of("media", name) != path.stat().st_size:
-            files.put("media", name, path.read_bytes(), mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+            files.put(
+                "media", name, path.read_bytes(), mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            )
 
     with ThreadPoolExecutor(UPLOAD_THREADS) as pool:
         list(pool.map(upload, images))
@@ -85,11 +98,15 @@ def hash_source(exam_dir):
 def import_exam(exam_file, with_images=True):
     exam_dir = exam_file.parent
     data = json.loads(exam_file.read_text(encoding="utf-8"))
-    provider = catalog.get_provider(exam_dir.parent.name, include_deleted=True) or Provider(slug=exam_dir.parent.name, name=data["provider"])
+    provider = catalog.get_provider(exam_dir.parent.name, include_deleted=True) or Provider(
+        slug=exam_dir.parent.name, name=data["provider"]
+    )
     provider.name = data["provider"]
     catalog.save_provider(provider)
     title = data["exam_title"]
-    exam = catalog.get_exam(exam_dir.name, include_deleted=True) or Exam(provider=provider.slug, slug=exam_dir.name, code="", title="")
+    exam = catalog.get_exam(exam_dir.name, include_deleted=True) or Exam(
+        provider=provider.slug, slug=exam_dir.name, code="", title=""
+    )
     if exam.deleted_at or provider.deleted_at:
         return exam, 0  # deleted exams stay deleted until an admin restores them
     exam.provider, exam.code, exam.title = provider.slug, data["exam_code"], title.removesuffix(RETIRED_SUFFIX)
@@ -117,7 +134,10 @@ def import_exam(exam_file, with_images=True):
     # Questions a person verified or retired are never touched again, and the rest is upserted so readers never see a gap.
     protected = {row["number"] for row in imported if row["verified_by"] or row["retired"]}
     source_numbers = {raw["number"] for raw in data["questions"]}
-    questions.delete_questions(exam.slug, [row["number"] for row in imported if row["number"] not in source_numbers and row["number"] not in protected])
+    questions.delete_questions(
+        exam.slug,
+        [row["number"] for row in imported if row["number"] not in source_numbers and row["number"] not in protected],
+    )
 
     base_url = f"{settings.MEDIA_URL}{exam_dir.parent.name}/{exam_dir.name}/"
     panels, records = {}, []
@@ -130,17 +150,25 @@ def import_exam(exam_file, with_images=True):
             panel = load_panel(exam, exam_dir, raw["case_study_ref"], "case_study", base_url, panels)
         elif raw["scenario_ref"]:
             panel = load_panel(exam, exam_dir, raw["scenario_ref"], "scenario", base_url, panels)
-        records.append(Question(
-            exam=exam.slug, number=raw["number"], type=raw["type"],
-            status=previous_statuses.get(raw["number"], raw["status"] or STATUS_VERIFIED),
-            area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else previous_areas.get(raw["number"], 0),
-            accepted=previous_accepted.get(raw["number"], ""),
-            deleted_at=previous_deleted.get(raw["number"], ("", ""))[0], deleted_by=previous_deleted.get(raw["number"], ("", ""))[1],
-            stem=raw["stemRaw"] or "", explanation=raw["explanation"] or "", answer_text=raw["answerText"] or "",
-            payload={field: raw[field] for field in PAYLOAD_FIELDS},
-            flags={field: raw[field] for field in FLAG_FIELDS if field in raw},
-            panel_id=panel.id if panel else "", panel_kind=panel.kind if panel else "",
-        ))
+        records.append(
+            Question(
+                exam=exam.slug,
+                number=raw["number"],
+                type=raw["type"],
+                status=previous_statuses.get(raw["number"], raw["status"] or STATUS_VERIFIED),
+                area_id=area_id_for(exam, raw["topic"]) if raw["topic"] else previous_areas.get(raw["number"], 0),
+                accepted=previous_accepted.get(raw["number"], ""),
+                deleted_at=previous_deleted.get(raw["number"], ("", ""))[0],
+                deleted_by=previous_deleted.get(raw["number"], ("", ""))[1],
+                stem=raw["stemRaw"] or "",
+                explanation=raw["explanation"] or "",
+                answer_text=raw["answerText"] or "",
+                payload={field: raw[field] for field in PAYLOAD_FIELDS},
+                flags={field: raw[field] for field in FLAG_FIELDS if field in raw},
+                panel_id=panel.id if panel else "",
+                panel_kind=panel.kind if panel else "",
+            )
+        )
     questions.save_questions(records)
     if with_images:
         upload_images(exam_dir)

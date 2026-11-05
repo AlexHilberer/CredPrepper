@@ -23,7 +23,9 @@ def check_entry(slug, entry, provider):
 
 
 def apply_info(info, overwrite=False, write=lambda text: None):
-    """Fill provider levels and exam description, official page and level; fields with a value are kept unless `overwrite`."""
+    """Fill provider levels and exam description, official page and level; fields with a value are kept
+    unless `overwrite`.
+    """
     counts = {"changed": 0, "unchanged": 0, "skipped": 0}
     for slug, entry in info.get("providers", {}).items():
         provider = catalog.get_provider(slug, include_deleted=True)

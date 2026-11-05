@@ -28,4 +28,4 @@ def paginate(request, items):
     previous_url = None
     if page > 1:
         previous_url = remove_query_param(url, "page") if page == 2 else replace_query_param(url, "page", page - 1)
-    return {"count": len(items), "next": next_url, "previous": previous_url}, items[(page - 1) * size:page * size]
+    return {"count": len(items), "next": next_url, "previous": previous_url}, items[(page - 1) * size : page * size]

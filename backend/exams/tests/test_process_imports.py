@@ -17,10 +17,21 @@ from .test_bulk_api import EXAMPLE
 class ProcessImportsTests(StorageTestCase):
     def setUp(self):
         super().setUp()
-        self.add_exam("dp-700", areas=["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"])
+        self.add_exam(
+            "dp-700",
+            areas=[
+                "Implement and manage an analytics solution",
+                "Ingest and transform data",
+                "Monitor and optimize an analytics solution",
+            ],
+        )
 
     def job(self, job_id="j1", data=EXAMPLE.read_bytes()):
-        imports.create_job(imports.ImportJob(id=job_id, user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(
+                id=job_id, user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+            )
+        )
         files.put("imports", processing.source_name(job_id), data, "application/json")
         imports.enqueue(job_id)
 
@@ -39,7 +50,14 @@ class ProcessImportsTests(StorageTestCase):
         self.job()
         self.run_once()
         imports.update_item("j1", 0, lambda item: setattr(item, "decision", "accepted"))
-        imports.update_job("j1", lambda job: (setattr(job, "status", "committing"), setattr(job, "stage", processing.WAITING), setattr(job, "committer", "ann")))
+        imports.update_job(
+            "j1",
+            lambda job: (
+                setattr(job, "status", "committing"),
+                setattr(job, "stage", processing.WAITING),
+                setattr(job, "committer", "ann"),
+            ),
+        )
         imports.enqueue("j1", "commit")
         self.run_once()
         job = imports.get_job("j1")

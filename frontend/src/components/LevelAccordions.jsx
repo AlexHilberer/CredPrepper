@@ -10,7 +10,10 @@ function readRemembered(storageKey) {
   }
 }
 
-/** One accordion per level group, all open at first except Retired; what the person opens or closes is remembered, and all open while searching. */
+/**
+ * One accordion per level group, all open at first except Retired; what the person opens or closes
+ * is remembered, and all open while searching.
+ */
 export default function LevelAccordions({ groups, providerSlug, isSearching }) {
   const storageKey = `levels:${providerSlug}`;
   const [choices, setChoices] = useState(() => readRemembered(storageKey));
@@ -34,15 +37,25 @@ export default function LevelAccordions({ groups, providerSlug, isSearching }) {
         return (
           <section key={group.key} className={`level-group ${group.key === 'retired' ? 'is-retired' : ''}`}>
             <h2 className="level-heading">
-              <button type="button" className="level-toggle" aria-expanded={isOpen} aria-controls={panelId} onClick={() => !isSearching && toggle(group.key)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l8 7-8 7z" /></svg>
+              <button
+                type="button"
+                className="level-toggle"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => !isSearching && toggle(group.key)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 5l8 7-8 7z" />
+                </svg>
                 <span className="level-name">{group.label}</span>
                 <span className="level-count">{group.exams.length}</span>
               </button>
             </h2>
             {isOpen && (
               <div id={panelId} className="card-grid">
-                {group.exams.map(exam => <ExamCard key={exam.slug} exam={exam} providerSlug={providerSlug} />)}
+                {group.exams.map(exam => (
+                  <ExamCard key={exam.slug} exam={exam} providerSlug={providerSlug} />
+                ))}
               </div>
             )}
           </section>

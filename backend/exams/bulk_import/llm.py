@@ -1,4 +1,5 @@
 """Chat client for the import pipeline: images, strict JSON-schema answers, retries, pacing and token counts."""
+
 import base64
 import json
 import logging
@@ -72,41 +73,68 @@ def text_part(text):
 
 
 def image_part(data, mime="image/jpeg"):
-    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}", "detail": "high"}}
+    return {
+        "type": "image_url",
+        "image_url": {"url": f"data:{mime};base64,{base64.b64encode(data).decode()}", "detail": "high"},
+    }
 
 
 def estimate_tokens(system, parts, shots=()):
     """A rough input size: 4 characters per token for text and about 3,500 per image."""
-    return len(system) // 4 + sum(3500 if part["type"] == "image_url" else len(part["text"]) // 4 for part in [*parts, *(part for shot_parts, _ in shots for part in shot_parts)]) + sum(len(json.dumps(answer)) // 4 for _, answer in shots)
+    return (
+        len(system) // 4
+        + sum(
+            3500 if part["type"] == "image_url" else len(part["text"]) // 4
+            for part in [*parts, *(part for shot_parts, _ in shots for part in shot_parts)]
+        )
+        + sum(len(json.dumps(answer)) // 4 for _, answer in shots)
+    )
 
 
 def wait_time(error, attempt):
     try:
-        wait = float(error.headers.get("Retry-After")) if isinstance(error, urllib.error.HTTPError) else 2 ** attempt
+        wait = float(error.headers.get("Retry-After")) if isinstance(error, urllib.error.HTTPError) else 2**attempt
     except (TypeError, ValueError):
-        wait = 2 ** attempt
+        wait = 2**attempt
     return min(max(wait, 1), MAX_WAIT)
 
 
 def request_body(system, parts, schema, effort, max_output, shots=()):
     messages = [{"role": "developer", "content": system}]
     for shot_parts, shot_answer in shots:
-        messages += [{"role": "user", "content": shot_parts}, {"role": "assistant", "content": json.dumps(shot_answer, ensure_ascii=False)}]
-    body = {"messages": messages + [{"role": "user", "content": parts}], "max_completion_tokens": max_output, "reasoning_effort": effort}
-    body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}
+        messages += [
+            {"role": "user", "content": shot_parts},
+            {"role": "assistant", "content": json.dumps(shot_answer, ensure_ascii=False)},
+        ]
+    body = {
+        "messages": messages + [{"role": "user", "content": parts}],
+        "max_completion_tokens": max_output,
+        "reasoning_effort": effort,
+    }
+    body["response_format"] = {
+        "type": "json_schema",
+        "json_schema": {"name": "answer", "strict": True, "schema": schema},
+    }
     return body
 
 
 def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
     url = f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/{quote(deployment)}/chat/completions?api-version={API_VERSION}"
-    request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"api-key": settings.FOUNDRY_API_KEY, "Content-Type": "application/json"})
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        method="POST",
+        headers={"api-key": settings.FOUNDRY_API_KEY, "Content-Type": "application/json"},
+    )
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             if error.code != 429 and error.code < 500:
-                raise LlmError(f"The model rejected the request (HTTP {error.code}): {error.read().decode(errors='replace')[:300]}") from error
+                raise LlmError(
+                    f"The model rejected the request (HTTP {error.code}): {error.read().decode(errors='replace')[:300]}"
+                ) from error
             failure = error
         except (urllib.error.URLError, OSError, ValueError) as error:
             failure = error
@@ -115,7 +143,9 @@ def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
         time.sleep(min(wait_time(failure, attempt), timeout))
 
 
-def chat(system, parts, schema, deployment=None, effort="low", max_output=16000, shots=(), attempts=ATTEMPTS, timeout=TIMEOUT):
+def chat(
+    system, parts, schema, deployment=None, effort="low", max_output=16000, shots=(), attempts=ATTEMPTS, timeout=TIMEOUT
+):
     """(answer matching `schema`, Usage); raises LlmError."""
     if settings.FOUNDRY_ENDPOINT == FAKE:
         if FAKE_HANDLER is None:
@@ -124,7 +154,12 @@ def chat(system, parts, schema, deployment=None, effort="low", max_output=16000,
     if not settings.FOUNDRY_ENDPOINT:
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
     pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
-    answer = post(deployment or settings.FOUNDRY_CHAT_DEPLOYMENT, request_body(system, parts, schema, effort, max_output, shots), attempts, timeout)
+    answer = post(
+        deployment or settings.FOUNDRY_CHAT_DEPLOYMENT,
+        request_body(system, parts, schema, effort, max_output, shots),
+        attempts,
+        timeout,
+    )
     try:
         choice = answer["choices"][0]
         if choice.get("finish_reason") == "length":

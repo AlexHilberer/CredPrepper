@@ -16,14 +16,29 @@ export default function ConnectedAssistants() {
   return (
     <section className="exam-panel settings-card">
       <h2 className="panel-title">Assistants</h2>
-      <p className="setting-hint">Practice by voice or chat with any assistant that supports MCP connectors (Claude, ChatGPT and others). Add this address as a custom connector and sign in when asked. Your progress is shared with the web app.</p>
-      <input className="copy-field" readOnly value={data.url} aria-label="Connector address" onFocus={event => event.target.select()} />
+      <p className="setting-hint">
+        Practice by voice or chat with any assistant that supports MCP connectors (Claude, ChatGPT and others). Add this
+        address as a custom connector and sign in when asked. Your progress is shared with the web app.
+      </p>
+      <input
+        className="copy-field"
+        readOnly
+        value={data.url}
+        aria-label="Connector address"
+        onFocus={event => event.target.select()}
+      />
       {data.connections.length > 0 && (
         <ul className="plain-list">
           {data.connections.map(item => (
             <li key={item.id} className="setting-row">
-              <span><strong>{item.name}</strong><br /><span className="hint">Last active {formatDate(new Date(item.connected_at * 1000).toISOString())}</span></span>
-              <button type="button" className="button button-text is-danger" onClick={() => setDisconnecting(item)}>Disconnect</button>
+              <span>
+                <strong>{item.name}</strong>
+                <br />
+                <span className="hint">Last active {formatDate(new Date(item.connected_at * 1000).toISOString())}</span>
+              </span>
+              <button type="button" className="button button-text is-danger" onClick={() => setDisconnecting(item)}>
+                Disconnect
+              </button>
             </li>
           ))}
         </ul>
@@ -33,7 +48,11 @@ export default function ConnectedAssistants() {
           title={`Disconnect ${disconnecting.name}?`}
           message="It can no longer practice for you until you connect it again."
           confirmLabel="Disconnect"
-          onConfirm={async () => { await api.disconnectAssistant(disconnecting.id); analytics.trackEvent('assistant_disconnected'); assistants.reload(); }}
+          onConfirm={async () => {
+            await api.disconnectAssistant(disconnecting.id);
+            analytics.trackEvent('assistant_disconnected');
+            assistants.reload();
+          }}
           onClose={() => setDisconnecting(null)}
         />
       )}

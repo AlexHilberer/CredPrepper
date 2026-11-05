@@ -62,7 +62,9 @@ def filtered(request, rows):
 
 
 def text_filter(request, slug, rows):
-    """`?q=` keeps the questions whose number is the query (`123`, `#123`) or whose text (stem, answers; not the explanation) contains every word of it; this reads the documents."""
+    """`?q=` keeps the questions whose number is the query (`123`, `#123`) or whose text (stem,
+    answers; not the explanation) contains every word of it; this reads the documents.
+    """
     text = request.query_params.get("q", "").strip()
     words = clean(text).split()
     if not words:
@@ -70,13 +72,17 @@ def text_filter(request, slug, rows):
     number = int(text.lstrip("#")) if text.lstrip("#").isdigit() else None
     kept = []
     for start in range(0, len(rows), questions.FETCH_SIZE):
-        chunk = rows[start:start + questions.FETCH_SIZE]
+        chunk = rows[start : start + questions.FETCH_SIZE]
         found = questions.fetch((slug, row["number"]) for row in chunk)
         for row in chunk:
             question = found.get((slug, row["number"]))
             if question is None:
                 continue
-            haystack = clean(" ".join([question.stem, *similarity_parts(question.type, "", question.answer_text, question.payload)[1:]]))
+            haystack = clean(
+                " ".join(
+                    [question.stem, *similarity_parts(question.type, "", question.answer_text, question.payload)[1:]]
+                )
+            )
             if row["number"] == number or all(word in haystack for word in words):
                 kept.append(row)
     return kept
@@ -97,16 +103,33 @@ def seeded_order(request, rows):
 class ExamQuestionList(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        envelope, page_rows = paginate(request, seeded_order(request, text_filter(request, slug, filtered(request, questions.scan(slug, retired=retired_mode(request))))))
+        envelope, page_rows = paginate(
+            request,
+            seeded_order(
+                request,
+                text_filter(request, slug, filtered(request, questions.scan(slug, retired=retired_mode(request)))),
+            ),
+        )
         full = questions.fetch((slug, row["number"]) for row in page_rows)
         panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
-        return Response({**envelope, "results": [question_data(full[(slug, row["number"])], exam, panels, permissions) for row in page_rows if (slug, row["number"]) in full]})
+        return Response(
+            {
+                **envelope,
+                "results": [
+                    question_data(full[(slug, row["number"])], exam, panels, permissions)
+                    for row in page_rows
+                    if (slug, row["number"]) in full
+                ],
+            }
+        )
 
     def post(self, request, slug):
         exam = load_exam(slug)
         cleaned = validate_submission(exam, panel_store.list_panel_summaries(slug), request.data)
         question = create_submission(exam, cleaned, request.user)
-        return Response(question_data(question, exam, panels_of(slug, [question]), Permissions(request.user)), status=201)
+        return Response(
+            question_data(question, exam, panels_of(slug, [question]), Permissions(request.user)), status=201
+        )
 
 
 class QuestionDetail(APIView):
@@ -118,7 +141,9 @@ class QuestionDetail(APIView):
         question, exam = load_question(pk, request)
         permissions = Permissions(request.user)
         if not permissions.can_edit_question(question):
-            raise PermissionDenied("You can edit your own unverified questions, or any question of an exam you maintain.")
+            raise PermissionDenied(
+                "You can edit your own unverified questions, or any question of an exam you maintain."
+            )
         cleaned = validate_submission(exam, panel_store.list_panel_summaries(exam.slug), request.data)
         update_submission(question, exam, cleaned, request.user)
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
@@ -143,7 +168,9 @@ class QuestionVerify(APIView):
 
 
 class QuestionAccept(APIView):
-    """Maintainers accept (or reopen) a problem, e.g. a reveal-only answer that stays as it is, without touching review status or PDFs."""
+    """Maintainers accept (or reopen) a problem, e.g. a reveal-only answer that stays as it is, without
+    touching review status or PDFs.
+    """
 
     def post(self, request, pk):
         question, exam = load_question(pk, request)
@@ -153,18 +180,24 @@ class QuestionAccept(APIView):
         problem, accepted = data.get("problem"), data.get("accepted")
         present = {item["id"] for item in problems_of(question_row(question))}
         if not isinstance(problem, str) or problem not in present:
-            raise ValidationError({"problem": f"This question has no such problem; it has {sorted(present) or 'none'}."})
+            raise ValidationError(
+                {"problem": f"This question has no such problem; it has {sorted(present) or 'none'}."}
+            )
         if type(accepted) is not bool:
             raise ValidationError({"accepted": "Must be true or false."})
         ids = accepted_ids(question.accepted)
         ids = ids | {problem} if accepted else ids - {problem}
         question.accepted = ",".join(sorted(ids))
         questions.save_question(question)
-        return Response({**question_data(question, exam, panels_of(exam.slug, [question]), permissions), "problems": problems_of(question_row(question))})
+        return Response(
+            {
+                **question_data(question, exam, panels_of(exam.slug, [question]), permissions),
+                "problems": problems_of(question_row(question)),
+            }
+        )
 
 
 class QuestionRetire(APIView):
-
     def post(self, request, pk):
         question, exam = load_question(pk, request)
         require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can retire questions.")

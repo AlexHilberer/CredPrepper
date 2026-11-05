@@ -3,8 +3,12 @@ from exams.store.records import DEFAULT_PAYLOAD, full_payload
 
 from .support import StorageTestCase
 
-CHOICES = {"type": "multiple_choice", "stem": "Which one?", "answer_text": "",
-           "payload": {"choices": [{"label": "A", "text": "One"}, {"label": "B", "text": "Two"}], "answers": ["B"]}}
+CHOICES = {
+    "type": "multiple_choice",
+    "stem": "Which one?",
+    "answer_text": "",
+    "payload": {"choices": [{"label": "A", "text": "One"}, {"label": "B", "text": "Two"}], "answers": ["B"]},
+}
 
 
 class FullPayloadTests(StorageTestCase):
@@ -28,5 +32,6 @@ class FullPayloadTests(StorageTestCase):
 
     def test_an_edit_that_converts_a_question_stores_a_complete_payload(self):
         from exams.question_edits import apply_edits
+
         apply_edits([{"exam": "demo-100", "number": 3, "set": CHOICES}])
         self.assertEqual(set(questions.get_question("demo-100", 3).payload), set(DEFAULT_PAYLOAD))

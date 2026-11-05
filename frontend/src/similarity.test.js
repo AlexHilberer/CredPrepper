@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDraft } from './draftConvert.js';
-import { compareChoices, compareCue, DEFAULT_THRESHOLDS, INITIAL_SIMILAR_STATE, isSearchable, matchBand, matchLabel, similarReducer, similarityBody, similarityKey, strongMatch } from './similarity.js';
+import {
+  compareChoices,
+  compareCue,
+  DEFAULT_THRESHOLDS,
+  INITIAL_SIMILAR_STATE,
+  isSearchable,
+  matchBand,
+  matchLabel,
+  similarReducer,
+  similarityBody,
+  similarityKey,
+  strongMatch,
+} from './similarity.js';
 
 const draft = { ...emptyDraft(), stem: 'Which service stores blobs?', areaId: '3', explanation: 'because' };
 
@@ -30,20 +42,30 @@ describe('similarity within a case study or scenario', () => {
     expect(a).not.toBe(b);
     const longStem = { ...draft, stem: 'A question that is long enough to be searched for' };
     expect(isSearchable(similarityBody(longStem), longStem)).toBe(true);
-    expect(isSearchable(similarityBody({ ...longStem, panelMode: 'new' }), { ...longStem, panelMode: 'new' })).toBe(false);
+    expect(isSearchable(similarityBody({ ...longStem, panelMode: 'new' }), { ...longStem, panelMode: 'new' })).toBe(
+      false,
+    );
   });
 });
 
 describe('similarityKey', () => {
   it('ignores area, explanation and the text of a new panel', () => {
-    const other = { ...draft, areaId: '9', explanation: 'else', panelMode: 'new', newPanel: { kind: 'scenario', title: 'x', markdown: 'y' } };
+    const other = {
+      ...draft,
+      areaId: '9',
+      explanation: 'else',
+      panelMode: 'new',
+      newPanel: { kind: 'scenario', title: 'x', markdown: 'y' },
+    };
     expect(similarityKey(similarityBody(other))).toBe(similarityKey(similarityBody(draft)));
   });
 
   it('changes with the stem, the answers and the type', () => {
     const key = similarityKey(similarityBody(draft));
     expect(similarityKey(similarityBody({ ...draft, stem: 'Another stem entirely' }))).not.toBe(key);
-    expect(similarityKey(similarityBody({ ...draft, choices: draft.choices.map(choice => ({ ...choice, text: 'x' })) }))).not.toBe(key);
+    expect(
+      similarityKey(similarityBody({ ...draft, choices: draft.choices.map(choice => ({ ...choice, text: 'x' })) })),
+    ).not.toBe(key);
     expect(similarityKey(similarityBody({ ...draft, type: 'statements' }))).not.toBe(key);
   });
 });
@@ -68,7 +90,14 @@ describe('strongMatch', () => {
   const ready = results => ({ status: 'ready', results, thresholds: DEFAULT_THRESHOLDS });
   it('returns the best strong match only', () => {
     expect(strongMatch(ready([{ score: 0.9 }]))).toBeNull();
-    expect(strongMatch(ready([{ score: 0.94, id: 'a' }, { score: 0.97, id: 'b' }])).id).toBe('b');
+    expect(
+      strongMatch(
+        ready([
+          { score: 0.94, id: 'a' },
+          { score: 0.97, id: 'b' },
+        ]),
+      ).id,
+    ).toBe('b');
     expect(strongMatch({ ...ready([{ score: 0.99 }]), status: 'checking' })).toBeNull();
   });
 });
@@ -79,8 +108,15 @@ describe('similarReducer', () => {
   it('moves through checking to ready with the server thresholds', () => {
     let state = similarReducer(INITIAL_SIMILAR_STATE, { type: 'checking' });
     expect(state.status).toBe('checking');
-    state = similarReducer(state, answer({ enabled: true, threshold: 0.8, strong_threshold: 0.9, results: [{ score: 0.85 }] }));
-    expect(state).toEqual({ status: 'ready', results: [{ score: 0.85 }], thresholds: { threshold: 0.8, strong_threshold: 0.9 } });
+    state = similarReducer(
+      state,
+      answer({ enabled: true, threshold: 0.8, strong_threshold: 0.9, results: [{ score: 0.85 }] }),
+    );
+    expect(state).toEqual({
+      status: 'ready',
+      results: [{ score: 0.85 }],
+      thresholds: { threshold: 0.8, strong_threshold: 0.9 },
+    });
   });
 
   it('clears results when idle or unavailable', () => {
@@ -114,7 +150,11 @@ describe('compareChoices', () => {
 });
 
 describe('compareCue', () => {
-  const found = (...scores) => ({ status: 'ready', results: scores.map((score, id) => ({ score, question: { id } })), thresholds: DEFAULT_THRESHOLDS });
+  const found = (...scores) => ({
+    status: 'ready',
+    results: scores.map((score, id) => ({ score, question: { id } })),
+    thresholds: DEFAULT_THRESHOLDS,
+  });
 
   it('is quiet until the check is done and when nothing matched', () => {
     expect(compareCue(INITIAL_SIMILAR_STATE)).toEqual({ count: null, level: 'none' });

@@ -1,6 +1,14 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from exams.store import attempts as attempt_store, catalog, files, panels as panel_store, progress as progress_store, questions, users as user_store
+from exams.store import (
+    attempts as attempt_store,
+    catalog,
+    files,
+    panels as panel_store,
+    progress as progress_store,
+    questions,
+    users as user_store,
+)
 from exams.store.records import Attempt
 
 from .support import StorageTestCase
@@ -42,7 +50,14 @@ class SoftDeleteTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/exams/demo-100/").json()["question_count"], 2)
         self.assertNotIn(2, [q["number"] for q in self.client.get("/api/review/?kind=problems").json()["results"]])
         self.assertEqual(self.client.get("/api/exams/demo-100/progress/").json()["total"], 2)
-        self.assertEqual(len(self.client.post("/api/exams/demo-100/exam/", {"count": 2}, content_type="application/json").json()["questions"]), 2)
+        self.assertEqual(
+            len(
+                self.client.post("/api/exams/demo-100/exam/", {"count": 2}, content_type="application/json").json()[
+                    "questions"
+                ]
+            ),
+            2,
+        )
 
     def test_a_deleted_number_is_never_reused(self):
         self.delete(3)
@@ -73,7 +88,9 @@ class TrashTests(StorageTestCase):
         self.login(self.admin)
 
     def post(self, path, kind, item_id):
-        return self.client.post(f"/api/admin/deleted/{path}/", {"kind": kind, "id": item_id}, content_type="application/json")
+        return self.client.post(
+            f"/api/admin/deleted/{path}/", {"kind": kind, "id": item_id}, content_type="application/json"
+        )
 
     def listing(self):
         return self.client.get("/api/admin/deleted/").json()
@@ -103,7 +120,9 @@ class TrashTests(StorageTestCase):
             question = questions.get_question("demo-100", number)
             question.stem += f" ![]({link})"
             questions.save_question(question)
-        progress_store.save_progress(progress_store.Progress(user="u1", exam="demo-100", results={"2": [1, 1], "1": [1, 1]}, last_number=2))
+        progress_store.save_progress(
+            progress_store.Progress(user="u1", exam="demo-100", results={"2": [1, 1], "1": [1, 1]}, last_number=2)
+        )
         self.client.delete("/api/questions/demo-100.2/")
         self.assertEqual(self.post("purge", "question", "demo-100.2").status_code, 204)
         self.assertIsNone(questions.get_question("demo-100", 2))
@@ -117,7 +136,9 @@ class TrashTests(StorageTestCase):
         self.assertEqual(self.post("restore", "exam", "demo-100").status_code, 404)
         self.assertEqual(self.post("purge", "provider", "microsoft").status_code, 404)
         self.assertEqual(self.post("purge", "thing", "x").status_code, 400)
-        self.assertEqual(self.client.post("/api/admin/deleted/purge/", {}, content_type="application/json").status_code, 400)
+        self.assertEqual(
+            self.client.post("/api/admin/deleted/purge/", {}, content_type="application/json").status_code, 400
+        )
         self.assertIsNotNone(questions.get_question("demo-100", 2))
 
     def test_an_exam_is_restored_with_its_questions(self):
@@ -132,14 +153,35 @@ class TrashTests(StorageTestCase):
         files.put("media", "microsoft/demo-100/images/a.png", PNG, "image/png")
         files.put("exports", "microsoft/demo-100/key.pdf", b"%PDF", "application/pdf")
         progress_store.save_progress(progress_store.Progress(user="u1", exam="demo-100", results={"1": [1, 1]}))
-        attempt_store.save_attempt(Attempt(user="u1", exam="demo-100", id="1", taken_at="x", points=1, max_points=2, questions=1, time_limit=60, time_used=5, finished_by="submitted"))
+        attempt_store.save_attempt(
+            Attempt(
+                user="u1",
+                exam="demo-100",
+                id="1",
+                taken_at="x",
+                points=1,
+                max_points=2,
+                questions=1,
+                time_limit=60,
+                time_used=5,
+                finished_by="submitted",
+            )
+        )
         self.client.delete("/api/exams/demo-100/")
         self.assertEqual(self.post("purge", "exam", "demo-100").status_code, 204)
         self.assertIsNone(catalog.get_exam("demo-100", include_deleted=True))
-        self.assertEqual((questions.scan("demo-100", include_deleted=True), panel_store.list_panels("demo-100")), ([], []))
+        self.assertEqual(
+            (questions.scan("demo-100", include_deleted=True), panel_store.list_panels("demo-100")), ([], [])
+        )
         self.assertEqual(progress_store.get_progress("u1", "demo-100").results, {})
         self.assertEqual(attempt_store.list_attempts("u1", "demo-100"), [])
-        self.assertEqual((files.size_of("media", "microsoft/demo-100/images/a.png"), files.size_of("exports", "microsoft/demo-100/key.pdf")), (None, None))
+        self.assertEqual(
+            (
+                files.size_of("media", "microsoft/demo-100/images/a.png"),
+                files.size_of("exports", "microsoft/demo-100/key.pdf"),
+            ),
+            (None, None),
+        )
         self.assertNotIn("demo-100", user_store.get_user(self.keeper.id).maintained_exams)
 
     def test_a_provider_comes_back_with_the_exams_deleted_with_it_and_not_with_earlier_ones(self):
@@ -147,7 +189,10 @@ class TrashTests(StorageTestCase):
         self.client.delete("/api/exams/early-1/")
         self.client.delete("/api/providers/microsoft/")
         body = self.listing()
-        self.assertEqual(([item["slug"] for item in body["providers"]], [item["slug"] for item in body["exams"]]), (["microsoft"], ["early-1"]))
+        self.assertEqual(
+            ([item["slug"] for item in body["providers"]], [item["slug"] for item in body["exams"]]),
+            (["microsoft"], ["early-1"]),
+        )
         self.assertEqual(self.client.get("/api/exams/").json(), [])
         self.assertEqual(self.post("restore", "exam", "demo-100").status_code, 400)
         self.assertEqual(self.post("restore", "provider", "microsoft").status_code, 204)
@@ -155,8 +200,16 @@ class TrashTests(StorageTestCase):
         self.assertIsNotNone(catalog.get_exam("early-1", include_deleted=True).deleted_at)
 
     def test_purging_a_provider_removes_its_exams_and_logo(self):
-        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/api/uploads/")
-        self.client.post("/api/exams/", {"provider": "hashicorp", "code": "TA-004", "title": "T", "areas": ["A"]}, content_type="application/json")
+        logo = (
+            self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)})
+            .json()["logo_url"]
+            .removeprefix("/api/uploads/")
+        )
+        self.client.post(
+            "/api/exams/",
+            {"provider": "hashicorp", "code": "TA-004", "title": "T", "areas": ["A"]},
+            content_type="application/json",
+        )
         self.client.delete("/api/providers/hashicorp/")
         self.assertEqual(self.post("purge", "provider", "hashicorp").status_code, 204)
         self.assertIsNone(catalog.get_provider("hashicorp", include_deleted=True))
@@ -168,5 +221,9 @@ class TrashTests(StorageTestCase):
         self.import_fixtures()
         self.assertIsNone(catalog.get_exam("demo-100"))
         self.assertTrue(catalog.get_exam("demo-100", include_deleted=True).deleted_at)
-        response = self.client.post("/api/exams/", {"provider": "microsoft", "code": "DEMO-100", "title": "T", "areas": ["A"]}, content_type="application/json")
+        response = self.client.post(
+            "/api/exams/",
+            {"provider": "microsoft", "code": "DEMO-100", "title": "T", "areas": ["A"]},
+            content_type="application/json",
+        )
         self.assertEqual(response.status_code, 400)

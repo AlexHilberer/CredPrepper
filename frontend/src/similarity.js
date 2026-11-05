@@ -8,11 +8,19 @@ export const INITIAL_SIMILAR_STATE = { status: 'idle', results: [], thresholds: 
 export function similarityBody(draft, excludeNumber) {
   const { type, stem, answer_text, payload } = draftToSubmission(draft);
   const panelId = draft.panelMode === 'existing' ? String(draft.panelId ?? '') : '';
-  return { type, stem, answer_text, payload, panel_id: panelId, ...(excludeNumber ? { exclude_number: excludeNumber } : {}) };
+  return {
+    type,
+    stem,
+    answer_text,
+    payload,
+    panel_id: panelId,
+    ...(excludeNumber ? { exclude_number: excludeNumber } : {}),
+  };
 }
 
 /** Only the text that matters, so edits to area, explanation or panel do not search again. */
-export const similarityKey = ({ type, stem, answer_text, payload, panel_id }) => JSON.stringify([type, stem, answer_text, payload, panel_id]);
+export const similarityKey = ({ type, stem, answer_text, payload, panel_id }) =>
+  JSON.stringify([type, stem, answer_text, payload, panel_id]);
 
 /** A question in a case study or scenario that is still being written has nothing to be compared with. */
 export const isSearchable = (body, draft) => body.stem.trim().length >= MIN_STEM_LENGTH && draft?.panelMode !== 'new';
@@ -27,10 +35,16 @@ export function matchLabel(score, thresholds) {
 /** The best match that is strong enough to ask before saving, or null. */
 export function strongMatch({ status, results, thresholds }) {
   if (status !== 'ready') return null;
-  return results.filter(match => matchBand(match.score, thresholds) === 'strong').sort((a, b) => b.score - a.score)[0] ?? null;
+  return (
+    results.filter(match => matchBand(match.score, thresholds) === 'strong').sort((a, b) => b.score - a.score)[0] ??
+    null
+  );
 }
 
-/** Events: `idle`, `checking`, `unavailable`, `answer` (with the server's response). A disabled search stays disabled. */
+/**
+ * Events: `idle`, `checking`, `unavailable`, `answer` (with the server's response). A disabled
+ * search stays disabled.
+ */
 export function similarReducer(state, event) {
   if (state.status === 'disabled') return state;
   switch (event.type) {
@@ -41,7 +55,10 @@ export function similarReducer(state, event) {
     case 'unavailable':
       return { ...state, status: 'unavailable', results: [] };
     case 'answer': {
-      const thresholds = { threshold: event.response.threshold ?? state.thresholds.threshold, strong_threshold: event.response.strong_threshold ?? state.thresholds.strong_threshold };
+      const thresholds = {
+        threshold: event.response.threshold ?? state.thresholds.threshold,
+        strong_threshold: event.response.strong_threshold ?? state.thresholds.strong_threshold,
+      };
       if (!event.response.enabled) return { status: 'disabled', results: [], thresholds };
       return { status: 'ready', results: event.response.results, thresholds };
     }
@@ -58,7 +75,10 @@ export function compareChoices(results, selectedId) {
   return { top, selected: top.find(match => match.question.id === selectedId) ?? top[0] ?? null };
 }
 
-/** What the Compare tab should show: how many matches and how loud to be (none, similar, strong); count is null until the check is done. */
+/**
+ * What the Compare tab should show: how many matches and how loud to be (none, similar, strong);
+ * count is null until the check is done.
+ */
 export function compareCue(similar) {
   if (similar.status !== 'ready') return { count: null, level: 'none' };
   const count = similar.results.length;

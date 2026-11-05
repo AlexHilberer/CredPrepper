@@ -11,10 +11,16 @@ TEMPLATES = Path(__file__).with_name("templates")
 NO_AREA = "Questions without an area"
 ENVIRONMENT = Environment(
     loader=FileSystemLoader(TEMPLATES),
-    block_start_string="((*", block_end_string="*))",
-    variable_start_string="(((", variable_end_string=")))",
-    comment_start_string="((#", comment_end_string="#))",
-    trim_blocks=True, lstrip_blocks=True, autoescape=False, undefined=StrictUndefined,
+    block_start_string="((*",
+    block_end_string="*))",
+    variable_start_string="(((",
+    variable_end_string=")))",
+    comment_start_string="((#",
+    comment_end_string="#))",
+    trim_blocks=True,
+    lstrip_blocks=True,
+    autoescape=False,
+    undefined=StrictUndefined,
 )
 
 
@@ -32,7 +38,9 @@ def group_questions(questions, areas, order, seed):
 
 
 def build_sections(groups, models, panels, placements):
-    """Number questions in reading order; each panel kind is printed before every question that belongs to it (inline) or once in a numbered appendix."""
+    """Number questions in reading order; each panel kind is printed before every question that belongs
+    to it (inline) or once in a numbered appendix.
+    """
     sections, placed, appendix, sequence = [], set(), [], 0
     for title, questions in groups:
         entries = []
@@ -54,19 +62,28 @@ def build_sections(groups, models, panels, placements):
 
 def appendix_title(appendix):
     kinds = {panel["kind_key"] for panel in appendix}
-    return {frozenset({"case_study"}): "case studies", frozenset({"scenario"}): "scenarios"}.get(frozenset(kinds), "case studies \\& scenarios")
+    return {frozenset({"case_study"}): "case studies", frozenset({"scenario"}): "scenarios"}.get(
+        frozenset(kinds), "case studies \\& scenarios"
+    )
 
 
 def filter_summary(exam, options, panel_kinds):
     areas = {str(area["id"]): area["name"] or "No area" for area in exam["areas"]}
     lines = [
-        ("Solutions", ("included" + (" with explanations" if options["explanations"] else "")) if options["solutions"] else "not included"),
+        (
+            "Solutions",
+            ("included" + (" with explanations" if options["explanations"] else ""))
+            if options["solutions"]
+            else "not included",
+        ),
         ("Questions", "verified and unverified" if options["unverified"] else "verified only"),
         ("Order", "random" if options["order"] == "random" else "by area"),
     ]
     for kind, label in [("case_study", "Case studies"), ("scenario", "Scenarios")]:
         if kind in panel_kinds:
-            lines.append((label, "in the appendix" if options["placements"][kind] == "appendix" else "before each question"))
+            lines.append(
+                (label, "in the appendix" if options["placements"][kind] == "appendix" else "before each question")
+            )
     if options["area"]:
         lines.append(("Areas", ", ".join(areas.get(area, area) for area in options["area"])))
     if options["context"]:
@@ -83,7 +100,11 @@ def render_document(exam, questions, models, panels, options, logo_path=None):
     groups = group_questions(questions, exam["areas"], options["order"], options["seed"])
     sections, appendix = build_sections(groups, models, panels, options["placements"])
     return ENVIRONMENT.get_template("document.tex.j2").render(
-        exam={"code": latex_escape(exam["code"]), "title": latex_escape(exam["title"]), "provider": latex_escape(exam["provider"]["name"])},
+        exam={
+            "code": latex_escape(exam["code"]),
+            "title": latex_escape(exam["title"]),
+            "provider": latex_escape(exam["provider"]["name"]),
+        },
         logo_path=logo_path,
         question_count=len(questions),
         generated=latex_escape(date.today().strftime("%d %B %Y")),

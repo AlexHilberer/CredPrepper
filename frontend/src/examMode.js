@@ -6,7 +6,10 @@ const SCOPE_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
 export const defaultMinutes = count => Math.max(1, Math.round(count * MINUTES_PER_QUESTION));
 
-/** Every solution is one point: a blank, a drop target, a statement, a correct choice, or a self-graded reveal question. */
+/**
+ * Every solution is one point: a blank, a drop target, a statement, a correct choice, or a
+ * self-graded reveal question.
+ */
 export function maxPoints(question) {
   if (question.type === 'answer_reveal') return 1;
   if (question.type === 'multiple_choice') return question.payload.answers.length;
@@ -38,7 +41,11 @@ export function scoreExam(questions, responses, selfGrades) {
   let points = 0;
   let max = 0;
   for (const question of questions) {
-    const score = scoreQuestion(question, responses[question.number] ?? emptyResponse(question), selfGrades[question.number] === true);
+    const score = scoreQuestion(
+      question,
+      responses[question.number] ?? emptyResponse(question),
+      selfGrades[question.number] === true,
+    );
     const group = groups.get(groupLabel(question)) ?? { points: 0, max: 0 };
     groups.set(groupLabel(question), { points: group.points + score.points, max: group.max + score.max });
     points += score.points;
@@ -46,7 +53,9 @@ export function scoreExam(questions, responses, selfGrades) {
   }
   const scopeLast = label => Object.values(SCOPE_LABELS).indexOf(label) + 1;
   const rows = [...groups].map(([label, group]) => ({ label, ...group, percent: percentOf(group.points, group.max) }));
-  rows.sort((first, second) => scopeLast(first.label) - scopeLast(second.label) || first.label.localeCompare(second.label));
+  rows.sort(
+    (first, second) => scopeLast(first.label) - scopeLast(second.label) || first.label.localeCompare(second.label),
+  );
   return { points, max, percent: percentOf(points, max), groups: rows };
 }
 
@@ -62,7 +71,9 @@ export function formatClock(totalSeconds) {
 
 /** Weights typed per area (empty = no wish) as the API body, or undefined for an equal spread. */
 export function weightsBody(inputs) {
-  const entries = Object.entries(inputs).filter(([, text]) => text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) >= 0);
+  const entries = Object.entries(inputs).filter(
+    ([, text]) => text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) >= 0,
+  );
   const weights = Object.fromEntries(entries.map(([area, text]) => [area, Number(text)]));
   return Object.values(weights).some(weight => weight > 0) ? weights : undefined;
 }
@@ -71,17 +82,27 @@ export const needsSelfCheck = questions => questions.some(question => question.t
 
 export const isScenario = question => question.panel?.kind === 'scenario';
 
-/** Leaving a scenario question locks it for good: the same scenario comes back with another proposed solution, so there is no review. */
+/**
+ * Leaving a scenario question locks it for good: the same scenario comes back with another proposed
+ * solution, so there is no review.
+ */
 export function lockAfterLeaving(locked, question, hasSeenIt = true) {
   return hasSeenIt && isScenario(question) && !locked.includes(question.number) ? [...locked, question.number] : locked;
 }
 
-/** Indexes the examinee may open: every ordinary question, and of the scenario questions only the next one that is not locked. */
+/**
+ * Indexes the examinee may open: every ordinary question, and of the scenario questions only the
+ * next one that is not locked.
+ */
 export function reachableIndexes(questions, locked, current, hasSeenCurrent = true) {
   const afterLeaving = lockAfterLeaving(locked, questions[current], hasSeenCurrent);
   const next = questions.findIndex(question => isScenario(question) && !afterLeaving.includes(question.number));
   const isOpenNow = index => index === current && !locked.includes(questions[index].number);
-  return new Set(questions.flatMap((question, index) => (!isScenario(question) || index === next || isOpenNow(index) ? [index] : [])));
+  return new Set(
+    questions.flatMap((question, index) =>
+      !isScenario(question) || index === next || isOpenNow(index) ? [index] : [],
+    ),
+  );
 }
 
 export function answerState(question, response, isLocked) {

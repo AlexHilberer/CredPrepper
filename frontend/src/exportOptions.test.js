@@ -3,7 +3,10 @@ import { countStates, findVariant, placementNotes } from './exportOptions.js';
 
 describe('placementNotes', () => {
   it('names the placement of each kind the exam has', () => {
-    expect(placementNotes({ case_studies: 'inline', scenarios: 'appendix' })).toEqual(['Case studies with each question', 'Scenarios in an appendix']);
+    expect(placementNotes({ case_studies: 'inline', scenarios: 'appendix' })).toEqual([
+      'Case studies with each question',
+      'Scenarios in an appendix',
+    ]);
   });
 
   it('leaves out kinds the exam does not have', () => {
@@ -14,7 +17,13 @@ describe('placementNotes', () => {
 
 describe('countStates', () => {
   it('counts the variants per state', () => {
-    expect(countStates([{ state: 'ready' }, { state: 'outdated' }, { state: 'ready' }])).toEqual({ ready: 2, outdated: 1, building: 0, missing: 0, failed: 0 });
+    expect(countStates([{ state: 'ready' }, { state: 'outdated' }, { state: 'ready' }])).toEqual({
+      ready: 2,
+      outdated: 1,
+      building: 0,
+      missing: 0,
+      failed: 0,
+    });
   });
 });
 

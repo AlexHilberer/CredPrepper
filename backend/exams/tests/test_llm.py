@@ -7,11 +7,21 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.bulk_import import llm
 
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["ok"],
+    "properties": {"ok": {"type": "boolean"}},
+}
 
 
 def answer(content, finish="stop", prompt=10, completion=5):
-    return json.dumps({"choices": [{"finish_reason": finish, "message": {"content": content}}], "usage": {"prompt_tokens": prompt, "completion_tokens": completion}}).encode()
+    return json.dumps(
+        {
+            "choices": [{"finish_reason": finish, "message": {"content": content}}],
+            "usage": {"prompt_tokens": prompt, "completion_tokens": completion},
+        }
+    ).encode()
 
 
 def response(body):
@@ -21,10 +31,17 @@ def response(body):
 
 
 def http_error(code, retry_after=None):
-    return urllib.error.HTTPError("https://x", code, "err", {"Retry-After": retry_after} if retry_after else {}, io.BytesIO(b"bad"))
+    return urllib.error.HTTPError(
+        "https://x", code, "err", {"Retry-After": retry_after} if retry_after else {}, io.BytesIO(b"bad")
+    )
 
 
-@override_settings(FOUNDRY_ENDPOINT="https://foundry.example", FOUNDRY_API_KEY="k", FOUNDRY_CHAT_DEPLOYMENT="chat", FOUNDRY_CHAT_TOKENS_PER_MINUTE=10_000_000)
+@override_settings(
+    FOUNDRY_ENDPOINT="https://foundry.example",
+    FOUNDRY_API_KEY="k",
+    FOUNDRY_CHAT_DEPLOYMENT="chat",
+    FOUNDRY_CHAT_TOKENS_PER_MINUTE=10_000_000,
+)
 class ChatTests(SimpleTestCase):
     def chat(self, **kwargs):
         return llm.chat("system", [llm.text_part("hello"), llm.image_part(b"\xff\xd8\xff")], SCHEMA, **kwargs)
@@ -53,14 +70,22 @@ class ChatTests(SimpleTestCase):
         self.assertEqual(call.call_count, 1)
 
     def test_a_caller_can_ask_for_fewer_attempts_and_a_shorter_wait(self):
-        with mock.patch("urllib.request.urlopen", side_effect=[http_error(429, "40"), http_error(500)]) as call, mock.patch("time.sleep") as sleep, self.assertRaises(llm.LlmError):
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=[http_error(429, "40"), http_error(500)]) as call,
+            mock.patch("time.sleep") as sleep,
+            self.assertRaises(llm.LlmError),
+        ):
             self.chat(attempts=2, timeout=10)
         self.assertEqual(call.call_count, 2)
         self.assertEqual([item.args[0] for item in sleep.call_args_list], [10])
         self.assertEqual(call.call_args.kwargs["timeout"], 10)
 
     def test_it_gives_up_after_the_attempts(self):
-        with mock.patch("urllib.request.urlopen", side_effect=http_error(500)) as call, mock.patch("time.sleep"), self.assertRaises(llm.LlmError):
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=http_error(500)) as call,
+            mock.patch("time.sleep"),
+            self.assertRaises(llm.LlmError),
+        ):
             self.chat()
         self.assertEqual(call.call_count, llm.ATTEMPTS)
 

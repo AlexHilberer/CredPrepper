@@ -11,7 +11,8 @@ export const DEFAULT_ACTIVITY_KINDS = ['added', 'verified', 'import', 'flagged']
 
 /** `kinds` with `id` switched on or off; at least one kind always stays on. */
 export function toggleKind(kinds, id) {
-  if (!kinds.includes(id)) return ACTIVITY_KINDS.map(kind => kind.id).filter(item => item === id || kinds.includes(item));
+  if (!kinds.includes(id))
+    return ACTIVITY_KINDS.map(kind => kind.id).filter(item => item === id || kinds.includes(item));
   return kinds.length > 1 ? kinds.filter(item => item !== id) : kinds;
 }
 

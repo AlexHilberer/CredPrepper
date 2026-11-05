@@ -13,7 +13,9 @@ def row_key(user_id, attempt_id):
 
 
 def save_attempt(attempt):
-    table(ATTEMPTS).upsert_entity(encode(attempt.exam, row_key(attempt.user, attempt.id), attempt.to_dict()), mode="replace")
+    table(ATTEMPTS).upsert_entity(
+        encode(attempt.exam, row_key(attempt.user, attempt.id), attempt.to_dict()), mode="replace"
+    )
 
 
 def list_attempts(user_id, exam_slug):
@@ -39,7 +41,11 @@ def delete_attempts(user_id, exam_slug):
 
 def delete_for_user(user_id):
     """Every attempt of one person at any exam (a range over the `<user>|` row-key prefix across the partitions)."""
-    rows = table(ATTEMPTS).query_entities("RowKey ge @low and RowKey lt @high", parameters={"low": f"{user_id}|", "high": f"{user_id}}}"}, select=["PartitionKey", "RowKey"])
+    rows = table(ATTEMPTS).query_entities(
+        "RowKey ge @low and RowKey lt @high",
+        parameters={"low": f"{user_id}|", "high": f"{user_id}}}"},
+        select=["PartitionKey", "RowKey"],
+    )
     by_exam = {}
     for row in rows:
         by_exam.setdefault(row["PartitionKey"], []).append(row["RowKey"])

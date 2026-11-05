@@ -1,4 +1,5 @@
 """Processes an uploaded PDF dump: pages → windows read by the model → stitched questions → import-format candidates."""
+
 import logging
 import os
 import tempfile
@@ -44,7 +45,9 @@ def prepare_page(job_id, pdf_path, directory, page):
 
 
 def run_parallel(job_id, label, work, tasks):
-    """Results of `work(task)` in task order, run by a few threads, with the job's stage showing the progress; a failure is returned as the exception."""
+    """Results of `work(task)` in task order, run by a few threads, with the job's stage showing the
+    progress; a failure is returned as the exception.
+    """
     results, done = [None] * len(tasks), 0
 
     def guarded(position):
@@ -68,7 +71,9 @@ def dot(first, second):
 
 
 def area_input(raw):
-    """The text an area is chosen by: the cleaned question text, else the whole question's text; never empty, which the embedding service rejects."""
+    """The text an area is chosen by: the cleaned question text, else the whole question's text; never
+    empty, which the embedding service rejects.
+    """
     text = stem_text(raw["text"])
     if not text:
         try:
@@ -88,11 +93,13 @@ def by_embeddings(job, names, raws):
     except EmbeddingUnavailable as error:
         logger.warning("Area matching of import %s failed: %r", job.id, error)
         return None
-    return [max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0] for vector in vectors[len(names):]]
+    return [max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0] for vector in vectors[len(names) :]]
 
 
 def sort_into_given(job, names, raws, default=""):
-    """Sets `area` from a list of area names (the exam's own, or the ones the uploader listed): the model decides, embeddings fill in what it skipped, `default` is the last resort."""
+    """Sets `area` from a list of area names (the exam's own, or the ones the uploader listed): the
+    model decides, embeddings fill in what it skipped, `default` is the last resort.
+    """
     try:
         chosen, usage = pdf_areas.classify(names, [area_input(raw) for raw in raws])
         count_tokens(job.id, usage)
@@ -127,11 +134,24 @@ def assign_areas(job, raws):
 
 
 def panels_of(stitched_panels):
-    return {panel["title"]: {"kind": "case_study" if panel["question_type"] == "case_study" else "scenario", "title": panel["title"], "markdown": strip_boilerplate(panel["stem"])} for panel in stitched_panels}
+    return {
+        panel["title"]: {
+            "kind": "case_study" if panel["question_type"] == "case_study" else "scenario",
+            "title": panel["title"],
+            "markdown": strip_boilerplate(panel["stem"]),
+        }
+        for panel in stitched_panels
+    }
 
 
 def unreadable(question, error):
-    return {"type": "reveal", "text": question["stem"], "answer": "", "notes": [f"This question could not be converted: {error}"], "area": question["topic"].strip()}
+    return {
+        "type": "reveal",
+        "text": question["stem"],
+        "answer": "",
+        "notes": [f"This question could not be converted: {error}"],
+        "area": question["topic"].strip(),
+    }
 
 
 def valid_pages(item, page_count):
@@ -140,17 +160,35 @@ def valid_pages(item, page_count):
 
 
 def numberless(item):
-    """A question the model read without its number: converted like the others (the reviewer sees there is no number)."""
-    return {**item, "panel": None, "issues": item["issues"] + ["The question number was not read; check that it is not a copy of another question."]}
+    """A question the model read without its number: converted like the others (the reviewer sees there
+    is no number).
+    """
+    return {
+        **item,
+        "panel": None,
+        "issues": item["issues"]
+        + ["The question number was not read; check that it is not a copy of another question."],
+    }
 
 
 def fragment(item):
-    return {"type": "reveal", "text": item["stem"], "answer": "", "notes": ["Text without a question number that could not be joined to a question."], "area": ""}
+    return {
+        "type": "reveal",
+        "text": item["stem"],
+        "answer": "",
+        "notes": ["Text without a question number that could not be joined to a question."],
+        "area": "",
+    }
 
 
 def read_pages(job, pdf_path, pages):
     with tempfile.TemporaryDirectory() as directory:
-        failures = run_parallel(job.id, "Preparing page", lambda page: prepare_page(job.id, pdf_path, directory, page), list(range(1, pages + 1)))
+        failures = run_parallel(
+            job.id,
+            "Preparing page",
+            lambda page: prepare_page(job.id, pdf_path, directory, page),
+            list(range(1, pages + 1)),
+        )
     broken = [page for page, result in enumerate(failures, 1) if isinstance(result, Exception)]
     if len(broken) == pages:
         raise pdf_prepare.PdfError(f"No page could be read: {failures[0]}")
@@ -158,7 +196,9 @@ def read_pages(job, pdf_path, pages):
 
 
 def read_windows(job, windows):
-    results = run_parallel(job.id, "Reading pages, window", lambda window: pdf_extract.read_window(job.id, *window), windows)
+    results = run_parallel(
+        job.id, "Reading pages, window", lambda window: pdf_extract.read_window(job.id, *window), windows
+    )
     items, warnings, usage = [], [], llm.Usage()
     for (first, last), result in zip(windows, results):
         if isinstance(result, Exception):
@@ -172,11 +212,22 @@ def read_windows(job, windows):
 
 
 def find_missing_answers(job, stitched, page_count):
-    """Looks up the answer of every choice question that has none (it may be printed on a later page); returns warnings for lookups that failed."""
-    missing = [question for question in stitched if pdf_answers.needs_answer(question) and pdf_answers.page_range(question, page_count, 0)]
+    """Looks up the answer of every choice question that has none (it may be printed on a later page);
+    returns warnings for lookups that failed.
+    """
+    missing = [
+        question
+        for question in stitched
+        if pdf_answers.needs_answer(question) and pdf_answers.page_range(question, page_count, 0)
+    ]
     if not missing:
         return []
-    results = run_parallel(job.id, "Looking for missing answers", lambda question: pdf_answers.look_up(job.id, question, page_count), missing)
+    results = run_parallel(
+        job.id,
+        "Looking for missing answers",
+        lambda question: pdf_answers.look_up(job.id, question, page_count),
+        missing,
+    )
     warnings, usage = [], llm.Usage()
     for question, result in zip(missing, results):
         if isinstance(result, Exception):
@@ -189,7 +240,9 @@ def find_missing_answers(job, stitched, page_count):
 
 
 def build_questions(job, stitched):
-    results = run_parallel(job.id, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched)
+    results = run_parallel(
+        job.id, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched
+    )
     raws, usage = [], llm.Usage()
     for question, result in zip(stitched, results):
         if isinstance(result, Exception):
@@ -224,7 +277,9 @@ def process_pdf(job):
         source_pages = [valid_pages(item, pages) for item in questions + leftovers]
         set_stage(job.id, "Checking the questions")
         area_names = assign_areas(job, raws)
-        stage_candidates(job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings, v2=True, pages=source_pages)
+        stage_candidates(
+            job, dict(job.new_exam), raws, panels_of(panels), area_names, warnings=warnings, v2=True, pages=source_pages
+        )
     except (pdf_prepare.PdfError, llm.LlmError) as error:
         fail(job.id, str(error))
     finally:

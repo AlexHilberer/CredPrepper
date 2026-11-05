@@ -9,7 +9,13 @@ from .support import StorageTestCase
 
 INFO = {
     "providers": {"microsoft": {"levels": ["Fundamentals", "Associate", "Expert"]}},
-    "exams": {"demo-100": {"level": "Associate", "official_url": "https://learn.microsoft.com/demo", "description": "About the exam.\n\n**Skills measured**\n- One: 50%"}},
+    "exams": {
+        "demo-100": {
+            "level": "Associate",
+            "official_url": "https://learn.microsoft.com/demo",
+            "description": "About the exam.\n\n**Skills measured**\n- One: 50%",
+        }
+    },
 }
 
 
@@ -28,7 +34,10 @@ class ExamInfoTests(StorageTestCase):
     def test_info_fills_provider_levels_and_exam_fields_and_repeats_safely(self):
         self.assertEqual(apply_info(INFO), {"changed": 1, "unchanged": 0, "skipped": 0})
         exam = catalog.get_exam("demo-100")
-        self.assertEqual((exam.level, exam.official_url, exam.description.startswith("About")), ("Associate", "https://learn.microsoft.com/demo", True))
+        self.assertEqual(
+            (exam.level, exam.official_url, exam.description.startswith("About")),
+            ("Associate", "https://learn.microsoft.com/demo", True),
+        )
         self.assertEqual(catalog.get_provider("microsoft").levels, ["Fundamentals", "Associate", "Expert"])
         self.assertEqual(apply_info(INFO), {"changed": 0, "unchanged": 1, "skipped": 0})
 
@@ -57,29 +66,47 @@ class ExamInfoTests(StorageTestCase):
         apply_info({"providers": INFO["providers"]})
         self.assertEqual(self.patch(self.keeper, "/api/exams/demo-100/", {"level": "Wizard"}).status_code, 400)
         response = self.patch(self.keeper, "/api/exams/demo-100/", {"level": "Expert"})
-        self.assertEqual((response.status_code, response.json()["level"], catalog.get_exam("demo-100").level), (200, "Expert", "Expert"))
+        self.assertEqual(
+            (response.status_code, response.json()["level"], catalog.get_exam("demo-100").level),
+            (200, "Expert", "Expert"),
+        )
         self.assertEqual(self.patch(self.keeper, "/api/exams/demo-100/", {"level": ""}).json()["level"], "")
 
     def test_admins_rename_reorder_and_remove_provider_levels_and_exams_follow(self):
         apply_info({"providers": INFO["providers"], "exams": {"demo-100": {"level": "Expert"}}})
-        body = {"levels": [{"name": "Beginner", "was": "Fundamentals"}, {"name": "Associate"}, {"name": "Senior", "was": "Expert"}]}
+        body = {
+            "levels": [
+                {"name": "Beginner", "was": "Fundamentals"},
+                {"name": "Associate"},
+                {"name": "Senior", "was": "Expert"},
+            ]
+        }
         response = self.patch(self.admin, "/api/providers/microsoft/", body)
         self.assertEqual((response.status_code, response.json()["levels"]), (200, ["Beginner", "Associate", "Senior"]))
         self.assertEqual(catalog.get_exam("demo-100").level, "Senior")
         self.patch(self.admin, "/api/providers/microsoft/", {"levels": [{"name": "Associate"}]})
-        self.assertEqual((catalog.get_provider("microsoft").levels, catalog.get_exam("demo-100").level), (["Associate"], ""))
+        self.assertEqual(
+            (catalog.get_provider("microsoft").levels, catalog.get_exam("demo-100").level), (["Associate"], "")
+        )
 
     def test_provider_levels_are_validated_and_admin_only(self):
         self.assertEqual(self.patch(self.keeper, "/api/providers/microsoft/", {"levels": []}).status_code, 403)
-        self.assertEqual(self.patch(self.admin, "/api/providers/microsoft/", {"levels": [{"name": "A"}, {"name": "a"}]}).status_code, 400)
-        self.assertEqual(self.patch(self.admin, "/api/providers/microsoft/", {"levels": [{"name": " "}]}).status_code, 400)
+        self.assertEqual(
+            self.patch(self.admin, "/api/providers/microsoft/", {"levels": [{"name": "A"}, {"name": "a"}]}).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.patch(self.admin, "/api/providers/microsoft/", {"levels": [{"name": " "}]}).status_code, 400
+        )
 
     def test_summaries_carry_level_and_levels(self):
         apply_info(INFO)
         self.login(self.keeper)
         listing = self.client.get("/api/providers/microsoft/exams/").json()
         self.assertEqual([item["level"] for item in listing if item["slug"] == "demo-100"], ["Associate"])
-        self.assertEqual(self.client.get("/api/providers/").json()[0]["levels"], ["Fundamentals", "Associate", "Expert"])
+        self.assertEqual(
+            self.client.get("/api/providers/").json()[0]["levels"], ["Fundamentals", "Associate", "Expert"]
+        )
         self.assertEqual(self.client.get("/api/exams/demo-100/").json()["level"], "Associate")
 
 

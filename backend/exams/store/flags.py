@@ -25,11 +25,19 @@ def split_id(public):
 
 
 def columns_of(flag):
-    return {"user": flag.user, "status": flag.status, "kind": flag.kind, "number": flag.number, "created_at": flag.created_at}
+    return {
+        "user": flag.user,
+        "status": flag.status,
+        "kind": flag.kind,
+        "number": flag.number,
+        "created_at": flag.created_at,
+    }
 
 
 def save_flag(flag):
-    table(FLAGS).upsert_entity(encode(flag.exam, row_key(flag.number, flag.id), flag.to_dict(), columns_of(flag)), mode="replace")
+    table(FLAGS).upsert_entity(
+        encode(flag.exam, row_key(flag.number, flag.id), flag.to_dict(), columns_of(flag)), mode="replace"
+    )
 
 
 def update_flag(flag, change):
@@ -48,7 +56,11 @@ def get_flag(exam_slug, public):
 
 
 def query(where, parameters):
-    return sorted((Flag.from_dict(decode(row)) for row in table(FLAGS).query_entities(where, parameters=parameters)), key=lambda flag: flag.created_at, reverse=True)
+    return sorted(
+        (Flag.from_dict(decode(row)) for row in table(FLAGS).query_entities(where, parameters=parameters)),
+        key=lambda flag: flag.created_at,
+        reverse=True,
+    )
 
 
 def list_for_user(user_id, exam_slug=None):

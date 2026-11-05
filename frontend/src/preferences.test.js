@@ -5,40 +5,77 @@ const PREFERENCES = { page_size: 10, verified_only: false, reveal_solutions: tru
 
 describe('runnerSettings', () => {
   it('falls back to the saved practice defaults', () => {
-    expect(runnerSettings(new URLSearchParams(''), PREFERENCES)).toEqual({ page: 1, pageSize: 10, isVerifiedOnly: false });
+    expect(runnerSettings(new URLSearchParams(''), PREFERENCES)).toEqual({
+      page: 1,
+      pageSize: 10,
+      isVerifiedOnly: false,
+    });
   });
 
   it('lets the URL override the defaults', () => {
-    expect(runnerSettings(new URLSearchParams('page=3&size=50&verified=1'), PREFERENCES)).toEqual({ page: 3, pageSize: 50, isVerifiedOnly: true });
-    expect(runnerSettings(new URLSearchParams('verified=0'), { ...PREFERENCES, verified_only: true }).isVerifiedOnly).toBe(false);
+    expect(runnerSettings(new URLSearchParams('page=3&size=50&verified=1'), PREFERENCES)).toEqual({
+      page: 3,
+      pageSize: 50,
+      isVerifiedOnly: true,
+    });
+    expect(
+      runnerSettings(new URLSearchParams('verified=0'), { ...PREFERENCES, verified_only: true }).isVerifiedOnly,
+    ).toBe(false);
   });
 
   it('ignores invalid page and size values', () => {
     expect(runnerSettings(new URLSearchParams('page=0&size=7'), PREFERENCES)).toMatchObject({ page: 1, pageSize: 10 });
-    expect(runnerSettings(new URLSearchParams('page=abc&size=-5'), { ...PREFERENCES, page_size: 25 })).toMatchObject({ page: 1, pageSize: 25 });
+    expect(runnerSettings(new URLSearchParams('page=abc&size=-5'), { ...PREFERENCES, page_size: 25 })).toMatchObject({
+      page: 1,
+      pageSize: 25,
+    });
   });
 });
 
 describe('runnerQuery', () => {
   it('writes page, size and the filters', () => {
-    const query = runnerQuery({ page: 2, size: 25, filters: { area: ['1', '3'], context: ['scenario'] }, verifiedOnly: false, retired: 'hide' }, PREFERENCES);
+    const query = runnerQuery(
+      { page: 2, size: 25, filters: { area: ['1', '3'], context: ['scenario'] }, verifiedOnly: false, retired: 'hide' },
+      PREFERENCES,
+    );
     expect(query.toString()).toBe('page=2&size=25&area=1&area=3&context=scenario');
   });
 
   it('only writes verified and retired when they differ from the defaults', () => {
-    const query = runnerQuery({ page: 1, size: 10, filters: { area: [], context: [] }, verifiedOnly: true, retired: 'only' }, PREFERENCES);
+    const query = runnerQuery(
+      { page: 1, size: 10, filters: { area: [], context: [] }, verifiedOnly: true, retired: 'only' },
+      PREFERENCES,
+    );
     expect(query.toString()).toBe('page=1&size=10&verified=1&retired=only');
   });
 });
 
 describe('parseRetired', () => {
   it('accepts show and only, everything else hides', () => {
-    expect([parseRetired('show'), parseRetired('only'), parseRetired('x'), parseRetired(null)]).toEqual(['show', 'only', 'hide', 'hide']);
+    expect([parseRetired('show'), parseRetired('only'), parseRetired('x'), parseRetired(null)]).toEqual([
+      'show',
+      'only',
+      'hide',
+      'hide',
+    ]);
   });
 });
 
 describe('the two shuffles', () => {
-  const query = changes => runnerQuery({ page: 1, size: 10, filters: { area: [], context: [] }, verifiedOnly: false, retired: 'hide', random: '', mix: '', ...changes }, PREFERENCES).toString();
+  const query = changes =>
+    runnerQuery(
+      {
+        page: 1,
+        size: 10,
+        filters: { area: [], context: [] },
+        verifiedOnly: false,
+        retired: 'hide',
+        random: '',
+        mix: '',
+        ...changes,
+      },
+      PREFERENCES,
+    ).toString();
 
   it('are separate URL values, written only when on', () => {
     expect(query({})).toBe('page=1&size=10');
@@ -58,11 +95,28 @@ describe('the two shuffles', () => {
 });
 
 describe('activeOptionCount', () => {
-  const base = { filters: { area: [], context: [] }, retired: 'hide', isVerifiedOnly: false, isRevealed: false, random: '', mix: '' };
+  const base = {
+    filters: { area: [], context: [] },
+    retired: 'hide',
+    isVerifiedOnly: false,
+    isRevealed: false,
+    random: '',
+    mix: '',
+  };
 
   it('counts each option that is on, a filter group once', () => {
     expect(activeOptionCount(base)).toBe(0);
     expect(activeOptionCount({ ...base, filters: { area: ['1', '2'], context: ['none'] } })).toBe(1);
-    expect(activeOptionCount({ ...base, retired: 'only', isVerifiedOnly: true, isRevealed: true, random: '1', mix: '2', filters: { area: ['1'], context: [] } })).toBe(6);
+    expect(
+      activeOptionCount({
+        ...base,
+        retired: 'only',
+        isVerifiedOnly: true,
+        isRevealed: true,
+        random: '1',
+        mix: '2',
+        filters: { area: ['1'], context: [] },
+      }),
+    ).toBe(6);
   });
 });

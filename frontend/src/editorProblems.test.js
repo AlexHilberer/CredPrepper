@@ -18,14 +18,24 @@ describe('problemList', () => {
   });
 
   it('maps choices', () => {
-    expect(only('payload.choices.2.text')).toMatchObject({ label: 'Choice C: text', id: 'editor-choice-2', section: 2 });
+    expect(only('payload.choices.2.text')).toMatchObject({
+      label: 'Choice C: text',
+      id: 'editor-choice-2',
+      section: 2,
+    });
     expect(only('payload.answers')).toMatchObject({ id: 'editor-choice-0-correct' });
     expect(only('payload.choices').id).toBe('editor-choice-0');
   });
 
   it('maps dropdown blanks to human text and the first control', () => {
-    expect(only('payload.blanks.1.options')).toMatchObject({ label: 'Dropdown 2: options', id: 'editor-blank-1-option-0' });
-    expect(only('payload.blanks.0.answer')).toMatchObject({ label: 'Dropdown 1: correct option', id: 'editor-blank-0-answer-0' });
+    expect(only('payload.blanks.1.options')).toMatchObject({
+      label: 'Dropdown 2: options',
+      id: 'editor-blank-1-option-0',
+    });
+    expect(only('payload.blanks.0.answer')).toMatchObject({
+      label: 'Dropdown 1: correct option',
+      id: 'editor-blank-0-answer-0',
+    });
     expect(only('payload.blanks.2.label')).toMatchObject({ label: 'Dropdown 3: label', id: 'editor-blank-2-label' });
     expect(only('payload.blanks.0.id').id).toBe('editor-blank-0-label');
     expect(only('payload.template')).toMatchObject({ label: 'Template', id: 'editor-template' });
@@ -33,7 +43,10 @@ describe('problemList', () => {
 
   it('maps drag and drop', () => {
     expect(only('payload.items')).toMatchObject({ label: 'Items', id: 'editor-item-0' });
-    expect(only('payload.slots.0.answer')).toMatchObject({ label: 'Target 1: correct item', id: 'editor-slot-0-answer' });
+    expect(only('payload.slots.0.answer')).toMatchObject({
+      label: 'Target 1: correct item',
+      id: 'editor-slot-0-answer',
+    });
     expect(only('payload.slots.3.label')).toMatchObject({ label: 'Target 4: label', id: 'editor-slot-3-label' });
     expect(only('payload.slots').id).toBe('editor-slot-0-answer');
   });
@@ -49,7 +62,9 @@ describe('problemList', () => {
   });
 
   it('lists problems in section order', () => {
-    const keys = problemList({ 'new_panel.title': 'a', 'payload.items': 'b', stem: 'c', form: 'd' }).map(problem => problem.key);
+    const keys = problemList({ 'new_panel.title': 'a', 'payload.items': 'b', stem: 'c', form: 'd' }).map(
+      problem => problem.key,
+    );
     expect(keys).toEqual(['stem', 'payload.items', 'new_panel.title', 'form']);
   });
 });

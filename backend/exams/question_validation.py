@@ -17,8 +17,16 @@ MAX_ID = 50
 DEFAULT_COLUMNS = ["Yes", "No"]
 TEMPLATE_MODES = ["code", "prose"]
 EMPTY_PAYLOAD = {
-    "choices": [], "answers": [], "blanks": [], "statements": [], "columns": [],
-    "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False,
+    "choices": [],
+    "answers": [],
+    "blanks": [],
+    "statements": [],
+    "columns": [],
+    "slots": [],
+    "items": [],
+    "template": "",
+    "templateMode": "",
+    "reuse": False,
 }
 
 
@@ -96,7 +104,10 @@ def validate_dropdown(payload, errors):
     for index, blank in enumerate(errors.items(payload.get("blanks"), "payload.blanks", 1)):
         path = f"payload.blanks.{index}"
         blank_id = errors.unique_id(field(blank, "id"), f"{path}.id", ids)
-        options = [errors.text(option, f"{path}.options.{position}", limit=MAX_OPTION_TEXT) for position, option in enumerate(errors.items(field(blank, "options"), f"{path}.options", 2, MAX_OPTIONS))]
+        options = [
+            errors.text(option, f"{path}.options.{position}", limit=MAX_OPTION_TEXT)
+            for position, option in enumerate(errors.items(field(blank, "options"), f"{path}.options", 2, MAX_OPTIONS))
+        ]
         if len(set(options)) != len(options):
             errors.add(f"{path}.options", "Options must be distinct.")
         if field(blank, "answer") not in options:
@@ -110,7 +121,10 @@ def validate_dropdown(payload, errors):
 
 
 def validate_drag_drop(payload, errors):
-    items = [errors.text(item, f"payload.items.{index}", limit=MAX_OPTION_TEXT) for index, item in enumerate(errors.items(payload.get("items"), "payload.items", 2))]
+    items = [
+        errors.text(item, f"payload.items.{index}", limit=MAX_OPTION_TEXT)
+        for index, item in enumerate(errors.items(payload.get("items"), "payload.items", 2))
+    ]
     if len(set(items)) != len(items):
         errors.add("payload.items", "Items must be distinct.")
     reuse = bool(payload.get("reuse"))
@@ -131,7 +145,10 @@ def validate_drag_drop(payload, errors):
 
 def validate_statements(payload, errors):
     columns = payload.get("columns") or DEFAULT_COLUMNS
-    columns = [errors.text(column, f"payload.columns.{index}", limit=MAX_OPTION_TEXT) for index, column in enumerate(errors.items(columns, "payload.columns", 2, MAX_OPTIONS))]
+    columns = [
+        errors.text(column, f"payload.columns.{index}", limit=MAX_OPTION_TEXT)
+        for index, column in enumerate(errors.items(columns, "payload.columns", 2, MAX_OPTIONS))
+    ]
     if len(set(columns)) != len(columns):
         errors.add("payload.columns", "Columns must be distinct.")
     statements = []
@@ -157,7 +174,11 @@ def validate_panel(panels, data, errors):
     if panel_id is not None and new_panel:
         errors.add("panel_id", "Pick an existing case study or scenario, or write a new one, not both.")
     if panel_id is not None:
-        panel = next((candidate for candidate in panels if candidate.id == panel_id), None) if isinstance(panel_id, str) else None
+        panel = (
+            next((candidate for candidate in panels if candidate.id == panel_id), None)
+            if isinstance(panel_id, str)
+            else None
+        )
         if panel is None:
             errors.add("panel_id", "Choose a case study or scenario of this exam.")
         return panel, None
@@ -180,7 +201,9 @@ def validate_submission(exam, panels, data):
     if question_type not in QUESTION_TYPES:
         errors.add("type", f"Choose one of {QUESTION_TYPES}.")
     area_id = data.get("area_id")
-    area = next((candidate for candidate in exam.areas if candidate["id"] == area_id), None) if is_whole(area_id) else None
+    area = (
+        next((candidate for candidate in exam.areas if candidate["id"] == area_id), None) if is_whole(area_id) else None
+    )
     if area is None:
         errors.add("area_id", "Choose one of this exam's areas.")
     panel, new_panel = validate_panel(panels, data, errors)
@@ -193,7 +216,9 @@ def validate_submission(exam, panels, data):
         "area": area,
         "stem": errors.text(data.get("stem"), "stem", limit=MAX_LONG_TEXT),
         "explanation": errors.text(data.get("explanation") or "", "explanation", required=False, limit=MAX_LONG_TEXT),
-        "answer_text": errors.text(data.get("answer_text") or "", "answer_text", required=question_type == "answer_reveal", limit=MAX_LONG_TEXT),
+        "answer_text": errors.text(
+            data.get("answer_text") or "", "answer_text", required=question_type == "answer_reveal", limit=MAX_LONG_TEXT
+        ),
         "panel": panel,
         "new_panel": new_panel,
     }

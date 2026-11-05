@@ -1,4 +1,5 @@
 """For each candidate, the closest questions already in the exam (no threshold: the reviewer judges)."""
+
 import re
 
 from django.conf import settings
@@ -14,10 +15,16 @@ from ..store.records import full_payload
 from . import scenario
 
 MATCHES = setting("duplicates", "matches")
-ANSWER_OVERLAP = setting("duplicates", "answer_overlap")  # word overlap of the answer texts from which two questions count as the same
+ANSWER_OVERLAP = setting(
+    "duplicates", "answer_overlap"
+)  # word overlap of the answer texts from which two questions count as the same
 MIN_ANSWER_WORDS = setting("duplicates", "min_answer_words")  # short lists such as Yes/No say nothing
-SAME_ANSWERS = setting("duplicates", "same_answers_score")  # the score of two questions that have the same set of correct answers
-MIN_CORRECT = setting("duplicates", "min_correct_answers")  # at least this many correct answers, with at least this many words, for that to mean anything
+SAME_ANSWERS = setting(
+    "duplicates", "same_answers_score"
+)  # the score of two questions that have the same set of correct answers
+MIN_CORRECT = setting(
+    "duplicates", "min_correct_answers"
+)  # at least this many correct answers, with at least this many words, for that to mean anything
 MIN_CORRECT_WORDS = setting("duplicates", "min_correct_words")
 
 
@@ -26,7 +33,12 @@ def matrix_of(stored, dimension, position):
     import numpy
 
     zero = numpy.zeros(dimension, dtype=numpy.float32)
-    return numpy.stack([numpy.frombuffer(vectors[position], dtype=numpy.float32) if len(vectors[position]) == dimension else zero for vectors in stored.values()])
+    return numpy.stack(
+        [
+            numpy.frombuffer(vectors[position], dtype=numpy.float32) if len(vectors[position]) == dimension else zero
+            for vectors in stored.values()
+        ]
+    )
 
 
 LONG_STEM = setting("duplicates", "long_stem_chars")
@@ -34,25 +46,42 @@ TAIL_PARAGRAPHS = setting("duplicates", "tail_paragraphs")
 
 
 def tail_of(stem):
-    """The last paragraphs of a long stem, cleaned: the question itself, without case study text the model copied in front of it; None for a stem that is short or has no more than that many paragraphs."""
-    paragraphs = [part for part in re.split(r"\n\s*\n", stem) if stem_text(part) and not part.lstrip().upper().startswith("NOTE:")]
+    """The last paragraphs of a long stem, cleaned: the question itself, without case study text the
+    model copied in front of it; None for a stem that is short or has no more than that many
+    paragraphs.
+    """
+    paragraphs = [
+        part for part in re.split(r"\n\s*\n", stem) if stem_text(part) and not part.lstrip().upper().startswith("NOTE:")
+    ]
     if len(stem_text(stem)) <= LONG_STEM or len(paragraphs) <= TAIL_PARAGRAPHS:
         return None
     return stem_text("\n\n".join(paragraphs[-TAIL_PARAGRAPHS:])) or None
 
 
 def answer_words(payload):
-    """The words of what a learner picks from: choices, dropdown labels and options, statements, items, target labels and template; never the stem and never which answer is correct."""
+    """The words of what a learner picks from: choices, dropdown labels and options, statements, items,
+    target labels and template; never the stem and never which answer is correct.
+    """
     payload = full_payload(payload if isinstance(payload, dict) else {})
     texts = [choice.get("text") for choice in payload["choices"]] + [item.get("text") for item in payload["statements"]]
     for blank in payload["blanks"]:
         texts += [blank.get("label")] + list(blank.get("options") or [])
-    texts += list(payload["items"]) + [slot.get("label") for slot in payload["slots"] if not str(slot.get("label") or "").lower().startswith("step")] + [payload["template"]]
+    texts += (
+        list(payload["items"])
+        + [
+            slot.get("label")
+            for slot in payload["slots"]
+            if not str(slot.get("label") or "").lower().startswith("step")
+        ]
+        + [payload["template"]]
+    )
     return boilerplate.words(" ".join(text for text in texts if isinstance(text, str)))
 
 
 def correct_answers(question_type, payload):
-    """The correct answers of a dropdown, matching or ordering question as a set of normalized texts, or None when they say too little."""
+    """The correct answers of a dropdown, matching or ordering question as a set of normalized texts,
+    or None when they say too little.
+    """
     payload = full_payload(payload if isinstance(payload, dict) else {})
     if question_type == "dropdown":
         answers = [blank.get("answer") for blank in payload["blanks"]]
@@ -65,7 +94,9 @@ def correct_answers(question_type, payload):
 
 
 def answer_matches(exam_slug, drafts):
-    """[{number: score}] per draft: bank questions of the same exam that offer (nearly) the same answer texts, or have exactly the same correct answers, whatever their stems say."""
+    """[{number: score}] per draft: bank questions of the same exam that offer (nearly) the same answer
+    texts, or have exactly the same correct answers, whatever their stems say.
+    """
     rows = questions.scan(exam_slug, retired="show")
     bank = {}
     for question in questions.fetch([(exam_slug, row["number"]) for row in rows]).values():
@@ -75,7 +106,11 @@ def answer_matches(exam_slug, drafts):
         words, correct = answer_words(draft.get("payload")), correct_answers(draft["type"], draft.get("payload"))
         scores = {}
         for number, (other, other_correct) in bank.items():
-            if len(words) >= MIN_ANSWER_WORDS and len(other) >= MIN_ANSWER_WORDS and boilerplate.overlap(words, other) >= ANSWER_OVERLAP:
+            if (
+                len(words) >= MIN_ANSWER_WORDS
+                and len(other) >= MIN_ANSWER_WORDS
+                and boilerplate.overlap(words, other) >= ANSWER_OVERLAP
+            ):
                 scores[number] = round(boilerplate.overlap(words, other), 4)
             if correct and correct == other_correct:
                 scores[number] = max(scores.get(number, 0.0), SAME_ANSWERS)
@@ -88,11 +123,17 @@ def draft_texts(draft):
     stem = stem_text(draft.get("stem") or "")
     if len(stem) < embeddings.MIN_QUERY_CHARS:
         return None
-    return similarity_text(draft["type"], draft["stem"], draft.get("answer_text") or "", draft.get("payload") or {}), stem, tail_of(draft["stem"])
+    return (
+        similarity_text(draft["type"], draft["stem"], draft.get("answer_text") or "", draft.get("payload") or {}),
+        stem,
+        tail_of(draft["stem"]),
+    )
 
 
 def vector_matches(exam_slug, texts, k, allowed=None):
-    """[[{number, score}]] per draft by meaning: the best of full text, stem and the question's tail against the stored vectors; `allowed[i]` limits draft i to those question numbers."""
+    """[[{number, score}]] per draft by meaning: the best of full text, stem and the question's tail
+    against the stored vectors; `allowed[i]` limits draft i to those question numbers.
+    """
     allowed = allowed or [None] * len(texts)
     results = [[] for _ in texts]
     todo = [index for index, parts in enumerate(texts) if parts]
@@ -105,7 +146,7 @@ def vector_matches(exam_slug, texts, k, allowed=None):
     numbers = list(stored)
     matrices = None
     for start in range(0, len(todo), embeddings.BATCH):
-        group = todo[start:start + embeddings.BATCH]
+        group = todo[start : start + embeddings.BATCH]
         flat, owners = [], []
         for index in group:
             for kind, text in zip(("full", "stem", "tail"), texts[index]):
@@ -121,18 +162,29 @@ def vector_matches(exam_slug, texts, k, allowed=None):
             best[index] = numpy.maximum(best[index], against @ vector)
         for index in group:
             if allowed[index] is not None:
-                best[index] = best[index] * numpy.array([number in allowed[index] for number in numbers], dtype=numpy.float32)
+                best[index] = best[index] * numpy.array(
+                    [number in allowed[index] for number in numbers], dtype=numpy.float32
+                )
             order = numpy.argsort(-best[index])[:k]
-            results[index] = [{"number": numbers[row], "score": round(float(best[index][row]), 4)} for row in order if best[index][row] > 0]
+            results[index] = [
+                {"number": numbers[row], "score": round(float(best[index][row]), 4)}
+                for row in order
+                if best[index][row] > 0
+            ]
     return results
 
 
 def queries_of(exam_slug, drafts, stems):
-    """[(draft index, stem to compare, allowed question numbers or None)]; a draft in a panel is also compared with the questions of the same panel."""
+    """[(draft index, stem to compare, allowed question numbers or None)]; a draft in a panel is also
+    compared with the questions of the same panel.
+    """
     texts = [(draft.get("new_panel") or {}).get("markdown") or "" for draft in drafts]
     if not any(texts):
         return [(index, stem, None) for index, stem in enumerate(stems)]
-    known = [(panel.id, boilerplate.words(boilerplate.plain(panel.markdown or panel.html))) for panel in panel_store.list_panels(exam_slug)]
+    known = [
+        (panel.id, boilerplate.words(boilerplate.plain(panel.markdown or panel.html)))
+        for panel in panel_store.list_panels(exam_slug)
+    ]
     by_panel = {}
     for row in questions.scan(exam_slug, retired="show"):
         by_panel.setdefault(row["panel_id"] or "", set()).add(row["number"])
@@ -154,10 +206,14 @@ def merge(matches, same, k):
     merged = {match["number"]: match["score"] for match in matches}
     for number, overlap in same.items():
         merged[number] = max(merged.get(number, 0.0), overlap)
-    return [{"number": number, "score": score} for number, score in sorted(merged.items(), key=lambda pair: -pair[1])[:k]]
+    return [
+        {"number": number, "score": score} for number, score in sorted(merged.items(), key=lambda pair: -pair[1])[:k]
+    ]
 
 
-ROWS = setting("duplicates", "file_rows")  # candidates compared per matrix product, which keeps memory flat for very large files
+ROWS = setting(
+    "duplicates", "file_rows"
+)  # candidates compared per matrix product, which keeps memory flat for very large files
 
 
 def within_file(drafts):
@@ -171,7 +227,7 @@ def within_file(drafts):
     vectors = numpy.array(embeddings.unit_vectors([texts[index][0] for index in positions]), dtype=numpy.float32)
     twins = {}
     for start in range(0, len(positions), ROWS):
-        scores = vectors[start:start + ROWS] @ vectors.T
+        scores = vectors[start : start + ROWS] @ vectors.T
         for row, line in enumerate(scores):
             own = start + row
             if own == 0:
@@ -189,8 +245,16 @@ def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
         return None
     stems = scenario.comparison_stems([draft.get("stem") or "" for draft in drafts], case_studies)
     queries = queries_of(exam_slug, drafts, stems)
-    found = vector_matches(exam_slug, [draft_texts({**drafts[index], "stem": stem}) for index, stem, _ in queries], k, [allowed for _, _, allowed in queries])
+    found = vector_matches(
+        exam_slug,
+        [draft_texts({**drafts[index], "stem": stem}) for index, stem, _ in queries],
+        k,
+        [allowed for _, _, allowed in queries],
+    )
     results = [[] for _ in drafts]
     for (index, _, _), matches in zip(queries, found):
         results[index] = merge(results[index], {match["number"]: match["score"] for match in matches}, k)
-    return [merge(matches, same, k) if same else matches for matches, same in zip(results, answer_matches(exam_slug, drafts))]
+    return [
+        merge(matches, same, k) if same else matches
+        for matches, same in zip(results, answer_matches(exam_slug, drafts))
+    ]

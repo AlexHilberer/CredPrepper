@@ -31,7 +31,12 @@ export function AuthProvider({ children }) {
     async function start() {
       setUser(undefined);
       // A server that was asleep needs a moment: keep asking, and never guess the sign-in method.
-      const config = await pollUntil(() => api.authConfig(), { sleep: pause, isCancelled: () => isCancelled, timeoutMs: WAKE_TIMEOUT_MS, retryMs: WAKE_RETRY_MS });
+      const config = await pollUntil(() => api.authConfig(), {
+        sleep: pause,
+        isCancelled: () => isCancelled,
+        timeoutMs: WAKE_TIMEOUT_MS,
+        retryMs: WAKE_RETRY_MS,
+      });
       if (isCancelled) return;
       if (!config) throw new Error('The server did not answer.');
       const mode = config.auth_mode;
@@ -42,7 +47,8 @@ export function AuthProvider({ children }) {
       setUser(current);
       if (current && mode === 'swa') {
         const name = await fetchPrincipalName();
-        if (name && name !== current.display_name && !isCancelled) setUser(await api.updateProfile(name).catch(() => current));
+        if (name && name !== current.display_name && !isCancelled)
+          setUser(await api.updateProfile(name).catch(() => current));
       }
     }
 
@@ -63,8 +69,13 @@ export function AuthProvider({ children }) {
     setBadges(null);
     if (userId === undefined) return undefined;
     let isCurrent = true;
-    api.badges().then(next => isCurrent && setBadges(next)).catch(failure => console.warn('The counts could not be loaded', failure));
-    return () => { isCurrent = false; };
+    api
+      .badges()
+      .then(next => isCurrent && setBadges(next))
+      .catch(failure => console.warn('The counts could not be loaded', failure));
+    return () => {
+      isCurrent = false;
+    };
   }, [userId]);
 
   const value = {

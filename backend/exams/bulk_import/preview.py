@@ -1,4 +1,5 @@
 """A candidate in the shape the question card renders (answers shown), or the raw draft while it is invalid."""
+
 from rest_framework.exceptions import ValidationError
 
 from ..question_validation import validate_submission
@@ -22,5 +23,21 @@ def preview_of(job, exam, item):
     try:
         cleaned = clean(job, exam, item.data)
     except ValidationError:
-        return {"type": item.data.get("type"), "stem": item.data.get("stem") or "", "explanation": item.data.get("explanation") or "", "answer_text": item.data.get("answer_text") or "", "payload": full_payload(item.data.get("payload") or {}), "panel": item.data.get("new_panel"), "area": area["name"] if area else item.area_name or None}
-    return {"type": cleaned["type"], "stem": cleaned["stem"], "explanation": cleaned["explanation"], "answer_text": cleaned["answer_text"], "payload": full_payload(cleaned["payload"]), "panel": cleaned["new_panel"], "area": area["name"] if area else None}
+        return {
+            "type": item.data.get("type"),
+            "stem": item.data.get("stem") or "",
+            "explanation": item.data.get("explanation") or "",
+            "answer_text": item.data.get("answer_text") or "",
+            "payload": full_payload(item.data.get("payload") or {}),
+            "panel": item.data.get("new_panel"),
+            "area": area["name"] if area else item.area_name or None,
+        }
+    return {
+        "type": cleaned["type"],
+        "stem": cleaned["stem"],
+        "explanation": cleaned["explanation"],
+        "answer_text": cleaned["answer_text"],
+        "payload": full_payload(cleaned["payload"]),
+        "panel": cleaned["new_panel"],
+        "area": area["name"] if area else None,
+    }

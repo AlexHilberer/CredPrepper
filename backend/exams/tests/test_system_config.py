@@ -16,7 +16,11 @@ USED = re.compile(r'setting\(\s*"(\w+)",\s*"(\w+)"\s*\)')
 
 def keys_used_in_code():
     found = set()
-    for path in list((BACKEND / "exams").rglob("*.py")) + list((BACKEND / "mcp_server").rglob("*.py")) + [BACKEND / "config" / "settings.py"]:
+    for path in (
+        list((BACKEND / "exams").rglob("*.py"))
+        + list((BACKEND / "mcp_server").rglob("*.py"))
+        + [BACKEND / "config" / "settings.py"]
+    ):
         if "tests" in path.parts:
             continue
         found |= set(USED.findall(path.read_text(encoding="utf-8")))
@@ -32,23 +36,39 @@ class SystemConfigTests(SimpleTestCase):
 
     def test_a_value_can_be_overridden_by_the_environment_with_the_type_of_the_file(self):
         self.assertEqual(system_config.setting("pdf", "window_pages"), pdf_prepare.WINDOW_PAGES)
-        with mock.patch.dict(os.environ, {"CERTPREPPER_PDF_WINDOW_PAGES": "9", "CERTPREPPER_SIMILARITY_THRESHOLD": "0.9"}):
+        with mock.patch.dict(
+            os.environ, {"CERTPREPPER_PDF_WINDOW_PAGES": "9", "CERTPREPPER_SIMILARITY_THRESHOLD": "0.9"}
+        ):
             self.assertEqual(system_config.setting("pdf", "window_pages"), 9)
             self.assertEqual(system_config.setting("similarity", "threshold"), 0.9)
 
     def test_a_bad_override_and_an_unknown_key_say_what_is_wrong(self):
-        with mock.patch.dict(os.environ, {"CERTPREPPER_PDF_WINDOW_PAGES": "many"}), self.assertRaisesRegex(ValueError, "CERTPREPPER_PDF_WINDOW_PAGES"):
+        with (
+            mock.patch.dict(os.environ, {"CERTPREPPER_PDF_WINDOW_PAGES": "many"}),
+            self.assertRaisesRegex(ValueError, "CERTPREPPER_PDF_WINDOW_PAGES"),
+        ):
             system_config.setting("pdf", "window_pages")
         with self.assertRaisesRegex(KeyError, "no \\[pdf\\] nope"):
             system_config.setting("pdf", "nope")
 
     def test_the_documented_defaults_are_the_ones_in_force(self):
         self.assertEqual((pdf_prepare.WINDOW_PAGES, pdf_prepare.WINDOW_OVERLAP, pdf_prepare.MAX_PAGES), (7, 2, 1200))
-        self.assertEqual((system_config.setting("similarity", "threshold"), system_config.setting("similarity", "strong_threshold")), (0.85, 0.93))
+        self.assertEqual(
+            (system_config.setting("similarity", "threshold"), system_config.setting("similarity", "strong_threshold")),
+            (0.85, 0.93),
+        )
 
 
 class PromptFileTests(SimpleTestCase):
-    NAMES = ("extract_system", "extract_examples", "convert_system", "convert_rescue_note", "area_sort_system", "answer_lookup_system", "image_text_system")
+    NAMES = (
+        "extract_system",
+        "extract_examples",
+        "convert_system",
+        "convert_rescue_note",
+        "area_sort_system",
+        "answer_lookup_system",
+        "image_text_system",
+    )
 
     def test_every_prompt_is_a_file_with_text(self):
         for name in self.NAMES:
@@ -60,7 +80,9 @@ class PromptFileTests(SimpleTestCase):
         self.assertEqual(pdf_prompts.CONVERT_SYSTEM, prompt("convert_system"))
         self.assertEqual(pdf_prompts.ANSWER_SYSTEM, prompt("answer_lookup_system"))
         self.assertIn("untrusted", prompt("image_text_system").lower())
-        self.assertTrue(pdf_extract.SYSTEM.startswith(prompt("extract_system")) and prompt("extract_examples") in pdf_extract.SYSTEM)
+        self.assertTrue(
+            pdf_extract.SYSTEM.startswith(prompt("extract_system")) and prompt("extract_examples") in pdf_extract.SYSTEM
+        )
         self.assertIn(prompt("convert_rescue_note"), pdf_build.RESCUE_NOTE)
         self.assertEqual(pdf_areas.SYSTEM, prompt("area_sort_system"))
         for name in ("extract_system", "convert_system", "area_sort_system"):

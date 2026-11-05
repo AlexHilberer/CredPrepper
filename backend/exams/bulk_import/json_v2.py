@@ -1,4 +1,5 @@
 """Questions of the public format v2 (docs/question-schema.md) as import candidates."""
+
 from rest_framework.exceptions import ValidationError
 
 from ..question_schema import INTERNAL_TYPE, check_question, to_internal, v2_path
@@ -11,14 +12,25 @@ def read_v2(document):
     panels = {}
     for study in document.get("case_studies") or []:
         if isinstance(study, dict) and isinstance(study.get("id"), str):
-            panels[study["id"]] = {"kind": study.get("kind"), "title": study.get("title"), "markdown": study.get("text")}
+            panels[study["id"]] = {
+                "kind": study.get("kind"),
+                "title": study.get("title"),
+                "markdown": study.get("text"),
+            }
     return panels, [name for name in document.get("areas") or [] if isinstance(name, str) and name.strip()]
 
 
 def placeholder(raw):
     """What is shown for a question whose shape is too broken to convert."""
     text = raw.get("text") if isinstance(raw, dict) and isinstance(raw.get("text"), str) else ""
-    return {"type": INTERNAL_TYPE.get(raw.get("type")) if isinstance(raw, dict) else None, "stem": text, "explanation": "", "answer_text": "", "area_id": 0, "payload": {}}
+    return {
+        "type": INTERNAL_TYPE.get(raw.get("type")) if isinstance(raw, dict) else None,
+        "stem": text,
+        "explanation": "",
+        "answer_text": "",
+        "area_id": 0,
+        "payload": {},
+    }
 
 
 def translate_question(index, raw, areas, panels, short_notes, https_only):
@@ -34,7 +46,16 @@ def translate_question(index, raw, areas, panels, short_notes, https_only):
     data = {**to_internal(raw), "area_id": area["id"] if area else None}
     if case_study in panels:
         data["new_panel"] = panels[case_study]
-    candidate = Candidate(index, data, case_study, name, bool(raw.get("retired")), https_only(raw.get("source_url")), short_notes(raw.get("notes")), raw.get("source_number") or 0)
+    candidate = Candidate(
+        index,
+        data,
+        case_study,
+        name,
+        bool(raw.get("retired")),
+        https_only(raw.get("source_url")),
+        short_notes(raw.get("notes")),
+        raw.get("source_number") or 0,
+    )
     problems = {}
     if case_study is not None and case_study not in panels:
         problems["case_study"] = f"Unknown case study {case_study!r}; define it under case_studies."

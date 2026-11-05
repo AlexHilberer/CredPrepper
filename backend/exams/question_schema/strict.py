@@ -33,11 +33,16 @@ def to_strict(question):
 
 
 def compact(strict):
-    """The public form of a strict question: fields that hold nothing are left out, a rows layout without template is the default."""
+    """The public form of a strict question: fields that hold nothing are left out, a rows layout
+    without template is the default.
+    """
     question = {name: value for name, value in strict.items() if not (name in OPTIONAL and value in ("", [], False))}
     if question.get("layout") == "rows" and not question.get("template"):
         question.pop("layout")
     for name in ITEM_DEFAULTS:
         if isinstance(question.get(name), list):
-            question[name] = [{key: value for key, value in item.items() if not (key in OPTIONAL and value in ("", [], False))} for item in question[name]]
+            question[name] = [
+                {key: value for key, value in item.items() if not (key in OPTIONAL and value in ("", [], False))}
+                for item in question[name]
+            ]
     return question

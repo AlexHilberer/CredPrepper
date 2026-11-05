@@ -10,9 +10,17 @@ export default function FilterMenu({ groups, selected, onChange }) {
   return (
     <div className="field filter-menu" ref={container}>
       Filter
-      <button type="button" className={`filter-button ${activeCount ? 'is-active' : ''}`} onClick={toggle} aria-expanded={isOpen} aria-haspopup="true">
+      <button
+        type="button"
+        className={`filter-button ${activeCount ? 'is-active' : ''}`}
+        onClick={toggle}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
         {summarize(groups, selected)}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 10l5 5 5-5z" />
+        </svg>
       </button>
       {isOpen && (
         <div className="filter-panel">
@@ -24,7 +32,9 @@ export default function FilterMenu({ groups, selected, onChange }) {
                 <legend>
                   {group.title}
                   {groupSelection.length > 0 && (
-                    <button type="button" className="link-button" onClick={() => onChange(group.key, [])}>Select all</button>
+                    <button type="button" className="link-button" onClick={() => onChange(group.key, [])}>
+                      Select all
+                    </button>
                   )}
                 </legend>
                 {group.options.map(option => (

@@ -30,7 +30,9 @@ def test_long_summaries_are_cut():
 
 
 def test_a_failed_typesetting_run_says_why(tmp_path, monkeypatch):
-    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 1, stdout=UNDEFINED, stderr=""))
+    monkeypatch.setattr(
+        subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 1, stdout=UNDEFINED, stderr="")
+    )
     with pytest.raises(CompileError, match=r"could not be typeset: ! Undefined control sequence\. l\.123"):
         compile_pdf("x", tmp_path)
 

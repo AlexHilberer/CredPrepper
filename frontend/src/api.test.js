@@ -20,7 +20,9 @@ describe('query builders', () => {
     const fetch = vi.fn(async () => reply(200, { results: [] }));
     vi.stubGlobal('fetch', fetch);
     await api.questions('az-900', 2, 10, { area: ['1', 'none'], context: ['scenario'] }, true, 'only');
-    expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/questions/?page=2&page_size=10&verified_only=1&area=1&area=none&context=scenario&retired=only');
+    expect(fetch.mock.calls[0][0]).toBe(
+      '/api/exams/az-900/questions/?page=2&page_size=10&verified_only=1&area=1&area=none&context=scenario&retired=only',
+    );
   });
 
   it('searches the questions of an exam with retired ones shown', async () => {
@@ -52,46 +54,75 @@ describe('errors', () => {
   });
 
   it('treats a permission denial as a normal error', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(403, { detail: 'Only admins can delete exams.' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(403, { detail: 'Only admins can delete exams.' })),
+    );
     await expect(api.deleteExam('az-900')).rejects.toThrow('Only admins can delete exams.');
     expect(expired).not.toHaveBeenCalled();
   });
 
   it('signals an expired session on 401 and on a not-signed-in 403', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(401, { detail: 'Nope' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(401, { detail: 'Nope' })),
+    );
     await expect(api.users()).rejects.toThrow('Nope');
-    vi.stubGlobal('fetch', vi.fn(async () => reply(403, { detail: 'Authentication credentials were not provided.' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(403, { detail: 'Authentication credentials were not provided.' })),
+    );
     await expect(api.users()).rejects.toThrow();
     expect(expired).toHaveBeenCalledTimes(2);
   });
 
   it('does not signal expiry for auth endpoints', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(401, { detail: 'Bad credentials.' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(401, { detail: 'Bad credentials.' })),
+    );
     await expect(api.login('a', 'b')).rejects.toThrow('Bad credentials.');
     expect(expired).not.toHaveBeenCalled();
   });
 
   it('reads field errors and keeps the status', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(400, { stem: ['Required.'] })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(400, { stem: ['Required.'] })),
+    );
     const error = await api.submitQuestion('az-900', {}).catch(failure => failure);
     expect(error.fields).toEqual({ stem: 'Required.' });
     expect(error.status).toBe(400);
   });
 
   it('gives a readable error for a body that is not JSON', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(502, '<html>Bad gateway</html>', 'text/html')));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(502, '<html>Bad gateway</html>', 'text/html')),
+    );
     await expect(api.users()).rejects.toThrow('Request failed (502): /api/users/');
-    vi.stubGlobal('fetch', vi.fn(async () => reply(200, '<html>oops</html>', 'text/html')));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(200, '<html>oops</html>', 'text/html')),
+    );
     await expect(api.users()).rejects.toThrow('unreadable answer');
   });
 
   it('turns a network failure into a readable error', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     await expect(api.users()).rejects.toThrow('could not be reached');
   });
 
   it('accepts an empty 204 answer', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(204)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(204)),
+    );
     expect(await api.deleteQuestion('az-900.1')).toBeNull();
   });
 });
@@ -99,9 +130,13 @@ describe('errors', () => {
 describe('cache', () => {
   it('does not store a read that was in flight when a write cleared the cache', async () => {
     let finishRead;
-    const fetch = vi.fn(path => (path === '/api/providers/'
-      ? new Promise(resolve => { finishRead = () => resolve(reply(200, [{ slug: 'old' }])); })
-      : Promise.resolve(reply(200, {}))));
+    const fetch = vi.fn(path =>
+      path === '/api/providers/'
+        ? new Promise(resolve => {
+            finishRead = () => resolve(reply(200, [{ slug: 'old' }]));
+          })
+        : Promise.resolve(reply(200, {})),
+    );
     vi.stubGlobal('fetch', fetch);
     const read = api.providers();
     await api.updateExam('az-900', { is_retired: true });
@@ -112,11 +147,20 @@ describe('cache', () => {
   });
 
   it('clears the cache after a failed write too', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply(200, [{ slug: 'cached' }])));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(200, [{ slug: 'cached' }])),
+    );
     await api.allExams();
-    vi.stubGlobal('fetch', vi.fn(async () => reply(500, { detail: 'Boom' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(500, { detail: 'Boom' })),
+    );
     await expect(api.updateExam('az-900', {})).rejects.toThrow('Boom');
-    vi.stubGlobal('fetch', vi.fn(async () => reply(200, [{ slug: 'fresh' }])));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(200, [{ slug: 'fresh' }])),
+    );
     expect(await api.allExams()).toEqual([{ slug: 'fresh' }]);
   });
 });

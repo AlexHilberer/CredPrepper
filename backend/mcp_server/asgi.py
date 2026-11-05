@@ -1,4 +1,5 @@
 """Entry point for uvicorn: `uvicorn mcp_server.asgi:application`."""
+
 import os
 
 import django

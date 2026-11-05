@@ -28,20 +28,28 @@ MAX_RESPONSES_CHARS = setting("progress", "max_responses_chars")
 
 def record_result(user_id, exam_slug, number, correct, total, response=None, forget_response=False):
     """Store one checked question; concurrent saves of other questions are kept."""
+
     def change(saved):
         saved.results[str(number)] = [correct, total]
         if forget_response:
             saved.responses.pop(str(number), None)
-        elif response is not None and len(json.dumps(saved.responses)) + len(json.dumps(response)) <= MAX_RESPONSES_CHARS:
+        elif (
+            response is not None and len(json.dumps(saved.responses)) + len(json.dumps(response)) <= MAX_RESPONSES_CHARS
+        ):
             saved.responses[str(number)] = response
         saved.last_number, saved.updated_at = number, now_iso()
 
-    modify_record(table(PROGRESS), user_id, exam_slug, Progress, change, create=lambda: Progress(user=user_id, exam=exam_slug))
+    modify_record(
+        table(PROGRESS), user_id, exam_slug, Progress, change, create=lambda: Progress(user=user_id, exam=exam_slug)
+    )
 
 
 def list_progress(user_id):
     """One person's progress in every exam they started."""
-    return [Progress.from_dict(decode(row)) for row in table(PROGRESS).query_entities("PartitionKey eq @user", parameters={"user": user_id})]
+    return [
+        Progress.from_dict(decode(row))
+        for row in table(PROGRESS).query_entities("PartitionKey eq @user", parameters={"user": user_id})
+    ]
 
 
 def delete_progress(user_id, exam_slug):
@@ -53,7 +61,9 @@ def delete_progress(user_id, exam_slug):
 
 def delete_for_exam(exam_slug):
     """Every user's progress in one exam (rows are keyed by user, then exam)."""
-    rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", "RowKey"])
+    rows = table(PROGRESS).query_entities(
+        "RowKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", "RowKey"]
+    )
     for row in list(rows):
         delete_progress(row["PartitionKey"], row["RowKey"])
 

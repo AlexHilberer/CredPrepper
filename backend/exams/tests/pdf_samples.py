@@ -6,11 +6,13 @@ def make_pdf(pages):
     objects = ["<< /Type /Catalog /Pages 2 0 R >>", None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
     kids = []
     for text in pages:
-        lines = [text[start:start + 60] for start in range(0, len(text), 60)]
+        lines = [text[start : start + 60] for start in range(0, len(text), 60)]
         shown = " T* ".join(f"({line.replace('(', '[').replace(')', ']')}) Tj" for line in lines)
         content = f"BT /F1 12 Tf 14 TL 40 780 Td {shown} ET" if text else ""
         number = len(objects) + 1
-        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {number + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> >>")
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {number + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> >>"
+        )
         objects.append(f"<< /Length {len(content)} >>\nstream\n{content}\nendstream")
         kids.append(f"{number} 0 R")
     objects[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"

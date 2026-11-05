@@ -8,7 +8,18 @@ RUNS = 2
 TIMEOUT_SECONDS = 900
 # Writes stay inside the working directory and shell escape is off; reads cannot be restricted
 # because luaotfload loads its font cache by absolute path, and content never reaches TeX unescaped.
-PASSED_VARIABLES = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "TEXMF", "XDG_", "FONTCONFIG", "OSFONTDIR", "SOURCE_DATE_EPOCH")
+PASSED_VARIABLES = (
+    "PATH",
+    "HOME",
+    "LANG",
+    "LC_ALL",
+    "TMPDIR",
+    "TEXMF",
+    "XDG_",
+    "FONTCONFIG",
+    "OSFONTDIR",
+    "SOURCE_DATE_EPOCH",
+)
 
 
 def tool_environment(**extra):
@@ -26,7 +37,7 @@ def error_summary(log, limit=600):
     lines = log.splitlines()
     for index, line in enumerate(lines):
         if line.startswith("!"):
-            where = next((text for text in lines[index + 1:index + 8] if re.match(r"l\.\d+", text)), "")
+            where = next((text for text in lines[index + 1 : index + 8] if re.match(r"l\.\d+", text)), "")
             return " ".join(part.strip() for part in (line, where) if part)[:limit]
     tail = [line.strip() for line in lines if line.strip()][-3:]
     return " | ".join(tail)[:limit] or "LaTeX stopped without a message."
@@ -40,7 +51,14 @@ def compile_pdf(latex, workdir):
         # The first run only collects page references, so it can skip writing the PDF.
         flags = ["-draftmode"] if run < RUNS - 1 else []
         try:
-            result = subprocess.run(command[:1] + flags + command[1:], cwd=workdir, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=tool_environment(openout_any="p"))
+            result = subprocess.run(
+                command[:1] + flags + command[1:],
+                cwd=workdir,
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT_SECONDS,
+                env=tool_environment(openout_any="p"),
+            )
         except subprocess.TimeoutExpired as error:
             raise CompileError(f"Typesetting took longer than {TIMEOUT_SECONDS // 60} minutes.") from error
         if result.returncode != 0:

@@ -1,4 +1,5 @@
 """What a backup contains and how one row of a table is written as a line of text."""
+
 import base64
 import json
 from datetime import datetime, timezone
@@ -57,7 +58,9 @@ def decode_value(value):
 
 
 def entity_line(entity):
-    return json.dumps({key: encode_value(value) for key, value in entity.items()}, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(
+        {key: encode_value(value) for key, value in entity.items()}, ensure_ascii=False, separators=(",", ":")
+    )
 
 
 def entity_of_line(line):

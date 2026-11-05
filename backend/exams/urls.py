@@ -1,7 +1,26 @@
 from django.urls import path
 
 from .bulk_import import item_views as import_items, upload_views as import_uploads, views as import_views
-from . import activity_log, assistant_views, area_views, auth_views, panel_views, entra, export_views, flag_views, practice_views, question_views, review_views, similar_views, stats, trash_views, uploads, user_admin, views, voice_views
+from . import (
+    activity_log,
+    assistant_views,
+    area_views,
+    auth_views,
+    panel_views,
+    entra,
+    export_views,
+    flag_views,
+    practice_views,
+    question_views,
+    review_views,
+    similar_views,
+    stats,
+    trash_views,
+    uploads,
+    user_admin,
+    views,
+    voice_views,
+)
 
 urlpatterns = [
     path("health/", views.health),

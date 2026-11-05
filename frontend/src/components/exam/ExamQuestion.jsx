@@ -10,15 +10,23 @@ export default function ExamQuestion({ question, response, onChange, index, tota
   return (
     <article className="question-card">
       <header className="question-header">
-        <span className="question-number">Question {index + 1} of {total}</span>
+        <span className="question-number">
+          Question {index + 1} of {total}
+        </span>
         <span className="chip">{TYPE_LABELS[question.type]}</span>
-        <span className="chip">{points} {points === 1 ? 'point' : 'points'}</span>
+        <span className="chip">
+          {points} {points === 1 ? 'point' : 'points'}
+        </span>
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}
       <RichText markdown={question.stem} className="question-stem" />
-      {question.type === 'answer_reveal'
-        ? <p className="hint">Work out your answer. After the exam you will see the solution and say whether you were right.</p>
-        : <Renderer question={question} response={response} onChange={onChange} isRevealed={false} />}
+      {question.type === 'answer_reveal' ? (
+        <p className="hint">
+          Work out your answer. After the exam you will see the solution and say whether you were right.
+        </p>
+      ) : (
+        <Renderer question={question} response={response} onChange={onChange} isRevealed={false} />
+      )}
     </article>
   );
 }

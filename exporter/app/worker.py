@@ -1,4 +1,7 @@
-"""Builds the PDFs requested on the export queue. `--once` handles one request (queue-triggered job); `--forever` polls (local development)."""
+"""Builds the PDFs requested on the export queue. `--once` handles one request (queue-triggered job);
+`--forever` polls (local development).
+"""
+
 import json
 import logging
 import os
@@ -23,7 +26,9 @@ def process(storage, client, request):
     try:
         pdf, version = build_pdf(client, provider, exam, request["options"])
         storage.upload_pdf(provider, exam, key, pdf)
-        storage.update_record(exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error="")
+        storage.update_record(
+            exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error=""
+        )
         log.info("Built %s/%s %s (%d bytes)", provider, exam, key, len(pdf))
     except (BackendError, CompileError, ConvertError, NoQuestions) as error:
         storage.update_record(exam, key, status="failed", error=str(error)[:ERROR_LIMIT])
@@ -46,8 +51,19 @@ def run_once(storage, client):
         return True
     try:
         if message.dequeue_count > MAX_ATTEMPTS:
-            storage.update_record(request["exam"], request["key"], status="failed", error=f"Gave up after {MAX_ATTEMPTS} attempts; the worker stopped each time.")
-            log.error("Dropping %s/%s %s after %d attempts", request["provider"], request["exam"], request["key"], MAX_ATTEMPTS)
+            storage.update_record(
+                request["exam"],
+                request["key"],
+                status="failed",
+                error=f"Gave up after {MAX_ATTEMPTS} attempts; the worker stopped each time.",
+            )
+            log.error(
+                "Dropping %s/%s %s after %d attempts",
+                request["provider"],
+                request["exam"],
+                request["key"],
+                MAX_ATTEMPTS,
+            )
         else:
             process(storage, client, request)
     except RecordMissing as error:

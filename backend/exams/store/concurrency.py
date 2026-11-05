@@ -11,7 +11,9 @@ class UpdateConflict(Exception):
 
 
 def modify(table_client, partition, row, change, create=None):
-    """Read an entity, let `change(entity)` return the entity to write, and store it only if nobody wrote in between (else read again; `create()` starts a missing row)."""
+    """Read an entity, let `change(entity)` return the entity to write, and store it only if nobody
+    wrote in between (else read again; `create()` starts a missing row).
+    """
     for _ in range(ATTEMPTS):
         try:
             stored = table_client.get_entity(partition, row)
@@ -24,7 +26,9 @@ def modify(table_client, partition, row, change, create=None):
             if stored is None:
                 table_client.create_entity(updated)
             else:
-                table_client.update_entity(updated, mode="replace", etag=stored.metadata["etag"], match_condition=MatchConditions.IfNotModified)
+                table_client.update_entity(
+                    updated, mode="replace", etag=stored.metadata["etag"], match_condition=MatchConditions.IfNotModified
+                )
         except (ResourceModifiedError, ResourceExistsError):
             continue
         return updated
@@ -32,7 +36,10 @@ def modify(table_client, partition, row, change, create=None):
 
 
 def modify_record(table_client, partition, row, record_class, change, create=None, columns=None):
-    """`modify` for an entity holding one record document: `change(record)` edits it in place, `create()` starts a missing row, `columns(record)` gives its light columns."""
+    """`modify` for an entity holding one record document: `change(record)` edits it in place,
+    `create()` starts a missing row, `columns(record)` gives its light columns.
+    """
+
     def entity_of(record):
         return encode(partition, row, record.to_dict(), columns(record) if columns else None)
 

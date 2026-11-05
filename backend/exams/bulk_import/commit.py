@@ -1,4 +1,5 @@
 """Adds the accepted candidates of an import to their exam as unverified questions."""
+
 import hashlib
 import logging
 import re
@@ -73,7 +74,9 @@ def reserve_and_create(exam_slug, build, first_number):
 
 
 def already_created(exam_slug, item, cleaned, username):
-    """The question an earlier, interrupted commit already made for this item (same author, type and stem near the number it had reserved), else None."""
+    """The question an earlier, interrupted commit already made for this item (same author, type and
+    stem near the number it had reserved), else None.
+    """
     for number in range(item.number, item.number + NUMBER_ATTEMPTS):
         found = questions.get_question(exam_slug, number)
         if found and found.created_by == username and found.type == cleaned["type"] and found.stem == cleaned["stem"]:
@@ -84,7 +87,10 @@ def already_created(exam_slug, item, cleaned, username):
 def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     """Create questions for every accepted candidate, returning [(index, number)]."""
     rows = [row for row in imports.scan_items(job.id) if row["decision"] == "accepted"]
-    accepted = [imports.fetch_items(job.id, [row["index"] for row in rows[start:start + imports.FETCH_SIZE]]) for start in range(0, len(rows), imports.FETCH_SIZE)]
+    accepted = [
+        imports.fetch_items(job.id, [row["index"] for row in rows[start : start + imports.FETCH_SIZE]])
+        for start in range(0, len(rows), imports.FETCH_SIZE)
+    ]
     accepted = sorted((item for group in accepted for item in group.values()), key=lambda item: item.index)
     mapping = publish_images(job.id, accepted)
     existing_panels = panel_store.list_panel_summaries(exam.slug)
@@ -95,9 +101,17 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     for position, item in enumerate(accepted):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
-        same = panel_match.find(known, (data.get("new_panel") or {}).get("markdown")) if data.get("new_panel") and not data.get("panel_id") else None
+        same = (
+            panel_match.find(known, (data.get("new_panel") or {}).get("markdown"))
+            if data.get("new_panel") and not data.get("panel_id")
+            else None
+        )
         if same:
-            data = {**data, "new_panel": None, "panel_id": same.id}  # reword of a case study or scenario the exam already has
+            data = {
+                **data,
+                "new_panel": None,
+                "panel_id": same.id,
+            }  # reword of a case study or scenario the exam already has
         try:
             cleaned = validate_submission(exam, existing_panels, data)
         except ValidationError:
@@ -108,7 +122,13 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
             key = item.panel_key or f"item-{item.index}"
             if key not in made_panels:
                 panel_id = hashlib.sha1(f"{job.id}/{key}".encode()).hexdigest()[:16]
-                made_panels[key] = Panel(exam=exam.slug, id=panel_id, ref=f"import/{job.id}/{panel_id}", created_by=user.username, **cleaned["new_panel"])
+                made_panels[key] = Panel(
+                    exam=exam.slug,
+                    id=panel_id,
+                    ref=f"import/{job.id}/{panel_id}",
+                    created_by=user.username,
+                    **cleaned["new_panel"],
+                )
                 panel_store.save_panel(made_panels[key])
                 known.append((made_panels[key], boilerplate.words(boilerplate.plain(made_panels[key].markdown))))
             panel = made_panels[key]
@@ -117,24 +137,43 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
             question = Question(exam=exam.slug, number=number, type=cleaned["type"], created_by=user.username)
             apply_content(question, cleaned, panel)
             if item.pages:
-                question.source_pages, question.source_file = source_pages.links_for(exam.slug, number, item.pages), job.filename
+                question.source_pages, question.source_file = (
+                    source_pages.links_for(exam.slug, number, item.pages),
+                    job.filename,
+                )
             if item.retired and may_retire:
-                question.retired, question.retired_by, question.retired_at, question.retired_reason = True, user.username, now_iso(), "Marked retired in the import file."
+                question.retired, question.retired_by, question.retired_at, question.retired_reason = (
+                    True,
+                    user.username,
+                    now_iso(),
+                    "Marked retired in the import file.",
+                )
             return question
 
         question = already_created(exam.slug, item, cleaned, user.username) if item.number else None
         if question is None:
-            imports.update_item(job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number))
+            imports.update_item(
+                job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number)
+            )
             question = reserve_and_create(exam.slug, build, next_number)
         source_pages.copy_pages(job.id, question)
         next_number = max(next_number, question.number + 1)
-        imports.update_item(job.id, item.index, lambda stored, number=question.number: (setattr(stored, "decision", "added"), setattr(stored, "number", number)))
+        imports.update_item(
+            job.id,
+            item.index,
+            lambda stored, number=question.number: (
+                setattr(stored, "decision", "added"),
+                setattr(stored, "number", number),
+            ),
+        )
         created.append((item.index, question.number))
     return created
 
 
 def run_commit(job_id):
-    """Worker entry: add the questions the committing person accepted; a failure puts the job back into review with the reason."""
+    """Worker entry: add the questions the committing person accepted; a failure puts the job back into
+    review with the reason.
+    """
     job = claim(job_id, "committing", "Adding the questions")
     if job is None:
         return
@@ -146,18 +185,44 @@ def run_commit(job_id):
     except Exception as error:
         logger.exception("Adding the questions of import %s failed", job_id)
         message = f"Adding the questions failed ({error}); try again."
-        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "error", message), setattr(stored, "done", 0), setattr(stored, "total", 0)))
+        imports.update_job(
+            job_id,
+            lambda stored: (
+                setattr(stored, "status", "review"),
+                setattr(stored, "error", message),
+                setattr(stored, "done", 0),
+                setattr(stored, "total", 0),
+            ),
+        )
 
 
 def commit(job_id, user):
-    """Add the accepted candidates, recount once, refresh vectors once and update the job and items; returns the added numbers."""
+    """Add the accepted candidates, recount once, refresh vectors once and update the job and items;
+    returns the added numbers.
+    """
     job = imports.get_job(job_id)
     exam = catalog.get_exam(job.exam)
-    created = add_accepted(job, exam, user, lambda done, total: done % 10 == 0 and imports.set_progress(job_id, f"Adding questions {done} of {total}", done, total))
+    created = add_accepted(
+        job,
+        exam,
+        user,
+        lambda done, total: (
+            done % 10 == 0 and imports.set_progress(job_id, f"Adding questions {done} of {total}", done, total)
+        ),
+    )
     imports.set_progress(job_id, "Updating the duplicate search")
     if created:
         lifecycle.recount(exam.slug)
         embeddings.refresh_exam(exam.slug)
     counts = imports.summary(job_id)
-    imports.update_job(job_id, lambda stored: (setattr(stored, "counts", counts), setattr(stored, "error", ""), setattr(stored, "done", 0), setattr(stored, "total", 0), setattr(stored, "status", "review" if counts["pending"] else "done")))
+    imports.update_job(
+        job_id,
+        lambda stored: (
+            setattr(stored, "counts", counts),
+            setattr(stored, "error", ""),
+            setattr(stored, "done", 0),
+            setattr(stored, "total", 0),
+            setattr(stored, "status", "review" if counts["pending"] else "done"),
+        ),
+    )
     return [number for _, number in created]

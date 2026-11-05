@@ -1,6 +1,15 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from exams.store import attempts, catalog, files, imports, panels as panel_store, progress, questions, users as user_store
+from exams.store import (
+    attempts,
+    catalog,
+    files,
+    imports,
+    panels as panel_store,
+    progress,
+    questions,
+    users as user_store,
+)
 from exams.store.records import Attempt
 
 from .support import StorageTestCase
@@ -17,13 +26,28 @@ class AdminApiTests(StorageTestCase):
         self.login(self.admin)
 
     def exam_body(self, **overrides):
-        return {"provider": "microsoft", "code": "AZ-999", "title": "Azure Wizardry", "description": "Spells.", "official_url": "https://learn.microsoft.com/az-999", "areas": ["Plan", "Build"], **overrides}
+        return {
+            "provider": "microsoft",
+            "code": "AZ-999",
+            "title": "Azure Wizardry",
+            "description": "Spells.",
+            "official_url": "https://learn.microsoft.com/az-999",
+            "areas": ["Plan", "Build"],
+            **overrides,
+        }
 
     def patch_user(self, user, body):
         return self.client.patch(f"/api/users/{user.id}/", body, content_type="application/json")
 
     def test_admin_creates_provider_with_logo(self):
-        response = self.client.post("/api/providers/", {"name": "HashiCorp", "website_url": "https://www.hashicorp.com", "logo": SimpleUploadedFile("logo.png", PNG)})
+        response = self.client.post(
+            "/api/providers/",
+            {
+                "name": "HashiCorp",
+                "website_url": "https://www.hashicorp.com",
+                "logo": SimpleUploadedFile("logo.png", PNG),
+            },
+        )
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["slug"], "hashicorp")
         self.assertRegex(response.json()["logo_url"], r"^/api/uploads/providers/[0-9a-f]{32}\.png$")
@@ -39,15 +63,24 @@ class AdminApiTests(StorageTestCase):
         response = self.client.post("/api/exams/", self.exam_body(), content_type="application/json")
         self.assertEqual(response.status_code, 201, response.content)
         exam = catalog.get_exam("az-999")
-        self.assertEqual((exam.title, exam.provider, [(area["name"], area["position"]) for area in exam.areas]), ("Azure Wizardry", "microsoft", [("Plan", 0), ("Build", 1)]))
+        self.assertEqual(
+            (exam.title, exam.provider, [(area["name"], area["position"]) for area in exam.areas]),
+            ("Azure Wizardry", "microsoft", [("Plan", 0), ("Build", 1)]),
+        )
         self.assertEqual(response.json()["slug"], "az-999")
 
     def test_exam_rules(self):
-        errors = self.client.post("/api/exams/", self.exam_body(provider="nope", code="", areas=[], official_url="nah"), content_type="application/json").json()
+        errors = self.client.post(
+            "/api/exams/",
+            self.exam_body(provider="nope", code="", areas=[], official_url="nah"),
+            content_type="application/json",
+        ).json()
         self.assertEqual(set(errors), {"provider", "code", "areas", "official_url"})
         duplicate = self.client.post("/api/exams/", self.exam_body(code="DEMO-100"), content_type="application/json")
         self.assertIn("code", duplicate.json())
-        repeated_area = self.client.post("/api/exams/", self.exam_body(areas=["Plan", "plan "]), content_type="application/json")
+        repeated_area = self.client.post(
+            "/api/exams/", self.exam_body(areas=["Plan", "plan "]), content_type="application/json"
+        )
         self.assertIn("areas", repeated_area.json())
 
     def test_admin_lists_users_and_assigns_maintainers(self):
@@ -61,14 +94,23 @@ class AdminApiTests(StorageTestCase):
         self.assertIn("maintained_exams", self.patch_user(self.maintainer, {"maintained_exams": ["nope"]}).json())
         self.assertIn("role", self.patch_user(self.maintainer, {"role": "king"}).json())
         self.assertEqual(self.patch_user(self.admin, {"role": "user"}).status_code, 400)
-        self.assertEqual(self.client.patch("/api/users/nobody/", {"role": "user"}, content_type="application/json").status_code, 404)
+        self.assertEqual(
+            self.client.patch("/api/users/nobody/", {"role": "user"}, content_type="application/json").status_code, 404
+        )
 
     def test_admin_retires_and_reactivates_exam(self):
         for is_retired in [True, False]:
-            response = self.client.patch("/api/exams/demo-100/", {"is_retired": is_retired}, content_type="application/json")
+            response = self.client.patch(
+                "/api/exams/demo-100/", {"is_retired": is_retired}, content_type="application/json"
+            )
             self.assertEqual((response.status_code, response.json()["is_retired"]), (200, is_retired))
         self.login(self.make_user("keeper2", "maintainer", ["demo-100"]))
-        self.assertEqual(self.client.patch("/api/exams/demo-100/", {"is_retired": True}, content_type="application/json").status_code, 403)
+        self.assertEqual(
+            self.client.patch(
+                "/api/exams/demo-100/", {"is_retired": True}, content_type="application/json"
+            ).status_code,
+            403,
+        )
         self.assertFalse(catalog.get_exam("demo-100").is_retired)
 
     def test_admin_deleting_an_exam_hides_it_and_keeps_its_data(self):
@@ -81,8 +123,14 @@ class AdminApiTests(StorageTestCase):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 404)
 
     def test_admin_deleting_a_provider_hides_it_with_its_exams_and_keeps_the_logo(self):
-        logo = self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)}).json()["logo_url"].removeprefix("/api/uploads/")
-        self.client.post("/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json")
+        logo = (
+            self.client.post("/api/providers/", {"name": "HashiCorp", "logo": SimpleUploadedFile("logo.png", PNG)})
+            .json()["logo_url"]
+            .removeprefix("/api/uploads/")
+        )
+        self.client.post(
+            "/api/exams/", self.exam_body(provider="hashicorp", code="TA-004"), content_type="application/json"
+        )
         self.assertEqual(self.client.delete("/api/providers/hashicorp/").status_code, 204)
         self.assertIsNone(catalog.get_provider("hashicorp"))
         self.assertIsNone(catalog.get_exam("ta-004"))
@@ -91,10 +139,19 @@ class AdminApiTests(StorageTestCase):
 
     def test_non_admins_are_refused(self):
         self.login(self.make_user("keeper3", "maintainer", ["demo-100"]))
-        for method, url in [("post", "/api/providers/"), ("post", "/api/exams/"), ("get", "/api/users/"), ("patch", f"/api/users/{self.admin.id}/"),
-                            ("delete", f"/api/users/{self.maintainer.id}/"), ("delete", "/api/exams/demo-100/"), ("delete", "/api/providers/microsoft/")]:
+        for method, url in [
+            ("post", "/api/providers/"),
+            ("post", "/api/exams/"),
+            ("get", "/api/users/"),
+            ("patch", f"/api/users/{self.admin.id}/"),
+            ("delete", f"/api/users/{self.maintainer.id}/"),
+            ("delete", "/api/exams/demo-100/"),
+            ("delete", "/api/providers/microsoft/"),
+        ]:
             with self.subTest(url=url):
-                self.assertEqual(getattr(self.client, method)(url, {}, content_type="application/json").status_code, 403)
+                self.assertEqual(
+                    getattr(self.client, method)(url, {}, content_type="application/json").status_code, 403
+                )
         self.assertEqual(self.client.get("/api/providers/").status_code, 200)
 
 
@@ -111,10 +168,31 @@ class DeleteUserTests(StorageTestCase):
     def give_data(self, user):
         progress.record_result(user.id, "demo-100", 1, 1, 1)
         for exam in ("demo-100", "other-200"):
-            attempts.save_attempt(Attempt(exam=exam, user=user.id, id=f"a-{exam}", taken_at="2026-01-01T00:00:00Z", points=1, max_points=2, questions=2, time_limit=60, time_used=30, finished_by="submitted"))
+            attempts.save_attempt(
+                Attempt(
+                    exam=exam,
+                    user=user.id,
+                    id=f"a-{exam}",
+                    taken_at="2026-01-01T00:00:00Z",
+                    points=1,
+                    max_points=2,
+                    questions=2,
+                    time_limit=60,
+                    time_used=30,
+                    finished_by="submitted",
+                )
+            )
         from mcp_server import vault
 
-        vault.put(vault.TOKENS, vault.digest(user.id), {"kind": "access", "client_id": "app", "user": user.id}, 600, user=user.id, kind="access", client="app")
+        vault.put(
+            vault.TOKENS,
+            vault.digest(user.id),
+            {"kind": "access", "client_id": "app", "user": user.id},
+            600,
+            user=user.id,
+            kind="access",
+            client="app",
+        )
 
     def delete(self, user):
         return self.client.delete(f"/api/users/{user.id}/")
@@ -131,9 +209,14 @@ class DeleteUserTests(StorageTestCase):
         self.assertEqual([attempts.list_attempts(self.leaver.id, exam) for exam in ("demo-100", "other-200")], [[], []])
         self.assertIsNone(vault.fetch(vault.TOKENS, vault.digest(self.leaver.id)))
         self.assertEqual(len(progress.list_progress(self.stayer.id)), 1)
-        self.assertEqual([len(attempts.list_attempts(self.stayer.id, exam)) for exam in ("demo-100", "other-200")], [1, 1])
+        self.assertEqual(
+            [len(attempts.list_attempts(self.stayer.id, exam)) for exam in ("demo-100", "other-200")], [1, 1]
+        )
         self.assertIsNotNone(vault.fetch(vault.TOKENS, vault.digest(self.stayer.id)))
-        self.assertEqual((questions.get_question("demo-100", 77).created_by, questions.get_question("demo-100", 77).verified_by), ("leaver", "leaver"))
+        self.assertEqual(
+            (questions.get_question("demo-100", 77).created_by, questions.get_question("demo-100", 77).verified_by),
+            ("leaver", "leaver"),
+        )
         self.assertNotIn(self.leaver.id, [item["id"] for item in self.client.get("/api/users/").json()])
 
     def test_you_cannot_delete_yourself_and_an_unknown_person_is_a_404(self):

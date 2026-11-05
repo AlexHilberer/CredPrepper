@@ -23,7 +23,9 @@ class BackendError(Exception):
 
 
 def make_client(token, transport=None):
-    return httpx.Client(base_url=BACKEND_URL, headers={"Authorization": f"Bearer {token}"}, timeout=60, transport=transport)
+    return httpx.Client(
+        base_url=BACKEND_URL, headers={"Authorization": f"Bearer {token}"}, timeout=60, transport=transport
+    )
 
 
 def bad_request_message(response):
@@ -73,7 +75,9 @@ def fetch_questions(client, exam_slug, filters):
     """Fetch every page of questions; filters is a list of (name, value) query pairs."""
     questions, page = [], 1
     while True:
-        data = get_json(client, f"/api/exams/{exam_slug}/questions/", [("page_size", PAGE_SIZE), ("page", page), *filters])
+        data = get_json(
+            client, f"/api/exams/{exam_slug}/questions/", [("page_size", PAGE_SIZE), ("page", page), *filters]
+        )
         questions.extend(data["results"])
         if not data["next"]:
             return questions
@@ -118,4 +122,3 @@ def download_images(client, urls, workdir):
             continue
         images[url] = path.relative_to(workdir).as_posix()
     return images
-

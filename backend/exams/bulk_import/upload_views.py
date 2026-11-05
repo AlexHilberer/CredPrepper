@@ -1,4 +1,7 @@
-"""Uploads (PDF dumps, JSON, ZIP) arrive in small pieces through the API, because a request through the Static Web App may last 45 s at most."""
+"""Uploads (PDF dumps, JSON, ZIP) arrive in small pieces through the API, because a request through the
+Static Web App may last 45 s at most.
+"""
+
 from uuid import uuid4
 
 from rest_framework.exceptions import ValidationError
@@ -44,7 +47,11 @@ def create_upload_job(request):
     size = whole(data.get("size"), "size", 1)
     if size > MAX_UPLOAD_BYTES:
         raise ValidationError({"size": f"A file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
-    job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind="", filename=name.strip()[:200], status="uploading"))
+    job = imports.create_job(
+        imports.ImportJob(
+            id=uuid4().hex[:16], user=request.user.username, kind="", filename=name.strip()[:200], status="uploading"
+        )
+    )
     return Response({**job_data(job), "piece_size": MAX_PIECE_BYTES // 2}, status=201)
 
 
@@ -77,9 +84,15 @@ class ImportComplete(APIView):
             kind = detect_kind(files.read_range("imports", name, 0, 16))
             size = files.size_of("imports", name)
             if size > MAX_UPLOAD_BYTES or (kind == "json" and size > MAX_JSON_FILE_BYTES):
-                raise ValidationError({"file": f"A {kind.upper()} file can be at most {(MAX_JSON_FILE_BYTES if kind == 'json' else MAX_UPLOAD_BYTES) // 2**20} MB."})
+                raise ValidationError(
+                    {
+                        "file": f"A {kind.upper()} file can be at most {(MAX_JSON_FILE_BYTES if kind == 'json' else MAX_UPLOAD_BYTES) // 2**20} MB."
+                    }
+                )
         except ValidationError:
             files.delete("imports", name)
             raise
-        imports.update_job(job.id, lambda stored: (setattr(stored, "kind", kind), setattr(stored, "status", "uploaded")))
+        imports.update_job(
+            job.id, lambda stored: (setattr(stored, "kind", kind), setattr(stored, "status", "uploaded"))
+        )
         return Response(job_data(imports.get_job(job.id)))

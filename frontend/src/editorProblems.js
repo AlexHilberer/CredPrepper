@@ -1,6 +1,11 @@
 import { LETTERS } from './draftConvert.js';
 
-const BLANK_FIELDS = { label: ['label', 'label'], options: ['options', 'option-0'], answer: ['correct option', 'answer-0'], id: ['label', 'label'] };
+const BLANK_FIELDS = {
+  label: ['label', 'label'],
+  options: ['options', 'option-0'],
+  answer: ['correct option', 'answer-0'],
+  id: ['label', 'label'],
+};
 const SLOT_FIELDS = { label: ['label', 'label'], answer: ['correct item', 'answer'], id: ['label', 'label'] };
 
 const FIXED = {
@@ -31,21 +36,30 @@ function indexed(key) {
   if (family === 'statements') return { label: `Statement ${number}: ${field}`, id: `editor-statement-${index}` };
   const [name, target] = (family === 'blanks' ? BLANK_FIELDS : SLOT_FIELDS)[field] ?? [field, 'label'];
   const noun = family === 'blanks' ? 'Dropdown' : 'Target';
-  return { label: `${noun} ${number}: ${name}`, id: `editor-${family === 'blanks' ? 'blank' : 'slot'}-${index}-${target}` };
+  return {
+    label: `${noun} ${number}: ${name}`,
+    id: `editor-${family === 'blanks' ? 'blank' : 'slot'}-${index}-${target}`,
+  };
 }
 
-/** Every error as `{key, label, message, id, section}`: a human name, the DOM id of the field to focus (null if none) and the editor section it lives in (1-4). */
+/**
+ * Every error as `{key, label, message, id, section}`: a human name, the DOM id of the field to
+ * focus (null if none) and the editor section it lives in (1-4).
+ */
 export function problemList(errors) {
-  return Object.entries(errors).map(([key, message]) => {
-    if (key === 'form') return { key, label: message, message: '', id: null, section: null };
-    const found = FIXED[key] ?? (indexed(key) && { ...indexed(key), section: 2 });
-    return { key, message, label: found?.label ?? key, id: found?.id ?? null, section: found?.section ?? null };
-  }).sort((a, b) => (a.section ?? 9) - (b.section ?? 9));
+  return Object.entries(errors)
+    .map(([key, message]) => {
+      if (key === 'form') return { key, label: message, message: '', id: null, section: null };
+      const found = FIXED[key] ?? (indexed(key) && { ...indexed(key), section: 2 });
+      return { key, message, label: found?.label ?? key, id: found?.id ?? null, section: found?.section ?? null };
+    })
+    .sort((a, b) => (a.section ?? 9) - (b.section ?? 9));
 }
 
 /** The chip on a section card: problems win, then done, then optional, then required. */
 export function sectionStatus({ problemCount, isDone, isOptional }) {
-  if (problemCount > 0) return { label: `${problemCount} ${problemCount === 1 ? 'problem' : 'problems'}`, tone: 'danger' };
+  if (problemCount > 0)
+    return { label: `${problemCount} ${problemCount === 1 ? 'problem' : 'problems'}`, tone: 'danger' };
   if (isDone) return { label: 'Done', tone: 'success' };
   return isOptional ? { label: 'Optional', tone: 'neutral' } : { label: 'Required', tone: 'primary' };
 }

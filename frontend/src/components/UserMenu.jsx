@@ -7,7 +7,14 @@ import usePopover from '../hooks/usePopover.js';
 import ErrorNote from './ErrorNote.jsx';
 
 function initials(username) {
-  return username.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || '?';
+  return (
+    username
+      .split(/[\s._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || '?'
+  );
 }
 
 function moveFocus(event, container) {
@@ -42,24 +49,51 @@ export default function UserMenu() {
             {user.display_name !== user.username && <span>{user.username}</span>}
             <span>{user.role}</span>
           </div>
-          <Link to="/settings" role="menuitem" className="user-menu-item">Settings</Link>
-          <Link to="/import" role="menuitem" className="user-menu-item">Import questions</Link>
+          <Link to="/settings" role="menuitem" className="user-menu-item">
+            Settings
+          </Link>
+          <Link to="/import" role="menuitem" className="user-menu-item">
+            Import questions
+          </Link>
           <Link to="/flags" role="menuitem" className="user-menu-item">
-            My flags{unseenFlags > 0 && <span className="user-menu-badge" title="New answers">{unseenFlags}</span>}
+            My flags
+            {unseenFlags > 0 && (
+              <span className="user-menu-badge" title="New answers">
+                {unseenFlags}
+              </span>
+            )}
           </Link>
           {canReview && (
             <Link to="/review" role="menuitem" className="user-menu-item">
               Exam maintenance{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
             </Link>
           )}
-          {user.is_admin && <Link to="/voice" role="menuitem" className="user-menu-item">Voice practice</Link>}
-          {user.is_admin && <Link to="/admin" role="menuitem" className="user-menu-item">Admin</Link>}
-          <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={signOut.run} disabled={signOut.isBusy}>Log out</button>
+          {user.is_admin && (
+            <Link to="/voice" role="menuitem" className="user-menu-item">
+              Voice practice
+            </Link>
+          )}
+          {user.is_admin && (
+            <Link to="/admin" role="menuitem" className="user-menu-item">
+              Admin
+            </Link>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            className="user-menu-item is-danger"
+            onClick={signOut.run}
+            disabled={signOut.isBusy}
+          >
+            Log out
+          </button>
           <ErrorNote error={signOut.error} />
         </div>
       )}
       <button type="button" className="user-button" onClick={toggle} aria-expanded={isOpen} aria-haspopup="menu">
-        <span className="avatar-initials" aria-hidden="true">{initials(user.display_name)}</span>
+        <span className="avatar-initials" aria-hidden="true">
+          {initials(user.display_name)}
+        </span>
         <span className="user-button-text">
           <span className="user-button-name">{user.display_name}</span>
           <span className="user-button-role">{user.role}</span>

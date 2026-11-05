@@ -20,7 +20,9 @@ def find_user(username):
 
 
 def update_user(user_id, change, create=None):
-    """Change a stored user in place (`change(user)`), safe against concurrent saves; `create()` makes the user if missing."""
+    """Change a stored user in place (`change(user)`), safe against concurrent saves; `create()` makes
+    the user if missing.
+    """
     return modify_record(table(USERS), USER_PARTITION, user_id, User, change, create)
 
 

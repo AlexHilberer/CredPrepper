@@ -35,6 +35,7 @@ class ModifyTests(StorageTestCase):
     def bump(self, name):
         def change(entity):
             return {**entity, name: entity[name] + 1}
+
         return change
 
     def test_a_write_between_the_read_and_the_write_is_not_lost(self):
@@ -45,7 +46,13 @@ class ModifyTests(StorageTestCase):
         self.assertEqual((stored["mine"], stored["theirs"]), (1, 5))
 
     def test_a_missing_row_is_created_or_raises(self):
-        modify(self.client_table, "u", "new", lambda entity: {**entity, "mine": 1}, create=lambda: {"PartitionKey": "u", "RowKey": "new", "mine": 0})
+        modify(
+            self.client_table,
+            "u",
+            "new",
+            lambda entity: {**entity, "mine": 1},
+            create=lambda: {"PartitionKey": "u", "RowKey": "new", "mine": 0},
+        )
         self.assertEqual(self.client_table.get_entity("u", "new")["mine"], 1)
         with self.assertRaises(Exception):
             modify(self.client_table, "u", "absent", self.bump("mine"))
@@ -80,8 +87,14 @@ class UserWriteTests(StorageTestCase):
         self.login(user)
         rival = lambda: user_store.update_user(user.id, lambda stored: setattr(stored, "role", "maintainer"))
         client = table("users")
-        with rival_writes_after_read(client, rival, number=2), patch("exams.store.users.table", return_value=client), patch("exams.store.tables.table", return_value=client):
-            response = self.client.patch("/api/auth/preferences/", json.dumps({"page_size": 50}), content_type="application/json")
+        with (
+            rival_writes_after_read(client, rival, number=2),
+            patch("exams.store.users.table", return_value=client),
+            patch("exams.store.tables.table", return_value=client),
+        ):
+            response = self.client.patch(
+                "/api/auth/preferences/", json.dumps({"page_size": 50}), content_type="application/json"
+            )
         self.assertEqual((response.status_code, response.json()["page_size"]), (200, 50))
         self.assertEqual(user_store.get_user(user.id).role, "maintainer")
 
@@ -102,7 +115,15 @@ class FlagResolveTests(StorageTestCase):
         super().setUp()
         self.import_fixtures()
         self.keeper = self.make_user("keeper", "maintainer", maintained=["demo-100"])
-        self.flag = Flag(exam="demo-100", number=2, id="abc", kind="retired", reason="It is outdated now.", user="u1", username="reader")
+        self.flag = Flag(
+            exam="demo-100",
+            number=2,
+            id="abc",
+            kind="retired",
+            reason="It is outdated now.",
+            user="u1",
+            username="reader",
+        )
         flag_store.save_flag(self.flag)
 
     def test_a_flag_answered_meanwhile_is_refused_and_nothing_else_happens(self):

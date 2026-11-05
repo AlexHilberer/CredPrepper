@@ -18,18 +18,34 @@ class PermissionTests(StorageTestCase):
         self.admin = self.make_user("admin", "admin")
         self.verified = questions.get_question("demo-100", 1)
         self.own = self.add_question(
-            "demo-100", 4, type="multiple_choice", status="Unverified", area_id=self.area_id_value, stem="Mine?", created_by="creator",
+            "demo-100",
+            4,
+            type="multiple_choice",
+            status="Unverified",
+            area_id=self.area_id_value,
+            stem="Mine?",
+            created_by="creator",
             payload={**MC_PAYLOAD, "choices": [{"label": "A", "text": "Yes"}, {"label": "B", "text": "No"}]},
         )
 
     def edit(self, question, **changes):
-        body = {"type": "multiple_choice", "area_id": self.area_id_value, "stem": "Edited?", "payload": MC_PAYLOAD, **changes}
+        body = {
+            "type": "multiple_choice",
+            "area_id": self.area_id_value,
+            "stem": "Edited?",
+            "payload": MC_PAYLOAD,
+            **changes,
+        }
         return self.client.patch(f"/api/questions/{question.id}/", body, content_type="application/json")
 
     def test_edit_permissions(self):
         cases = [
-            (self.user, self.own, 403), (self.creator, self.own, 200), (self.creator, self.verified, 403),
-            (self.outsider, self.verified, 403), (self.maintainer, self.verified, 200), (self.admin, self.verified, 200),
+            (self.user, self.own, 403),
+            (self.creator, self.own, 200),
+            (self.creator, self.verified, 403),
+            (self.outsider, self.verified, 403),
+            (self.maintainer, self.verified, 200),
+            (self.admin, self.verified, 200),
         ]
         for user, question, status in cases:
             with self.subTest(user=user.username, question=question.number):
@@ -45,14 +61,20 @@ class PermissionTests(StorageTestCase):
     def test_any_edit_sends_the_question_back_to_review(self):
         self.login(self.maintainer)
         response = self.edit(self.verified, stem="Better wording?")
-        self.assertEqual((response.json()["status"], response.json()["stem"], response.json()["verified_by"]), ("Unverified", "Better wording?", None))
+        self.assertEqual(
+            (response.json()["status"], response.json()["stem"], response.json()["verified_by"]),
+            ("Unverified", "Better wording?", None),
+        )
         saved = questions.get_question("demo-100", 1)
         self.assertEqual((saved.updated_by, saved.status), ("maintainer", "Unverified"))
         self.assertEqual(catalog.get_exam("demo-100").counts["Unverified"], 2)
 
     def test_edit_is_validated(self):
         self.login(self.admin)
-        self.assertIn("payload.answers", self.edit(self.verified, payload={"choices": MC_PAYLOAD["choices"], "answers": []}).json())
+        self.assertIn(
+            "payload.answers",
+            self.edit(self.verified, payload={"choices": MC_PAYLOAD["choices"], "answers": []}).json(),
+        )
 
     def test_verify_records_who_verified(self):
         for user, status in [(self.creator, 403), (self.outsider, 403), (self.maintainer, 200)]:
@@ -86,11 +108,15 @@ class PermissionTests(StorageTestCase):
         for user, status in [(self.user, 403), (self.outsider, 403), (self.maintainer, 200)]:
             with self.subTest(user=user.username):
                 self.login(user)
-                self.assertEqual(self.client.patch("/api/exams/demo-100/", body, content_type="application/json").status_code, status)
+                self.assertEqual(
+                    self.client.patch("/api/exams/demo-100/", body, content_type="application/json").status_code, status
+                )
         exam = catalog.get_exam("demo-100")
         self.assertEqual((exam.description, exam.official_url), (body["description"], body["official_url"]))
         self.assertTrue(self.client.get("/api/exams/demo-100/").json()["can_maintain"])
-        bad_url = self.client.patch("/api/exams/demo-100/", {"official_url": "not a url"}, content_type="application/json")
+        bad_url = self.client.patch(
+            "/api/exams/demo-100/", {"official_url": "not a url"}, content_type="application/json"
+        )
         self.assertEqual(bad_url.status_code, 400)
 
     def test_review_queue_shows_unverified_questions_of_maintained_exams(self):
@@ -100,8 +126,13 @@ class PermissionTests(StorageTestCase):
         self.login(self.maintainer)
         review = self.client.get("/api/review/").json()
         self.assertEqual([(q["exam_slug"], q["number"]) for q in review["results"]], [("demo-100", 4)])
-        self.assertEqual([(item["slug"], item["code"], item["count"]) for item in review["exams"]], [("demo-100", "DEMO-100", 1)])
-        self.assertEqual((review["kind"], review["kinds"]), ("unverified", {"unverified": 1, "problems": 2, "flags": 0, "retired": 0}))
+        self.assertEqual(
+            [(item["slug"], item["code"], item["count"]) for item in review["exams"]], [("demo-100", "DEMO-100", 1)]
+        )
+        self.assertEqual(
+            (review["kind"], review["kinds"]),
+            ("unverified", {"unverified": 1, "problems": 2, "flags": 0, "retired": 0}),
+        )
         self.login(self.admin)
         self.assertEqual(self.client.get("/api/review/").json()["count"], 2)
         self.assertEqual(self.client.get("/api/review/?exam=other").json()["count"], 1)
@@ -114,19 +145,28 @@ class PermissionTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/review/?kind=problems").status_code, 403)
         self.login(self.maintainer)
         mine = self.client.get("/api/review/?kind=problems").json()
-        self.assertEqual([(q["exam_slug"], q["number"]) for q in mine["results"]], [("demo-100", 2), ("demo-100", 3), ("demo-100", 9)])
+        self.assertEqual(
+            [(q["exam_slug"], q["number"]) for q in mine["results"]],
+            [("demo-100", 2), ("demo-100", 3), ("demo-100", 9)],
+        )
         self.assertEqual(mine["kinds"]["problems"], 3)
         self.assertEqual(mine["results"][0]["problems"], [{"id": "no_area", "label": "No area", "accepted": False}])
         self.assertEqual([area["name"] for area in mine["exams"][0]["areas"]], ["Compute", "Storage"])
         self.login(self.admin)
         everything = self.client.get("/api/review/?kind=problems").json()
-        self.assertEqual([(q["exam_slug"], q["number"]) for q in everything["results"]], [("demo-100", 2), ("demo-100", 3), ("demo-100", 9), ("other", 1), ("other", 2)])
+        self.assertEqual(
+            [(q["exam_slug"], q["number"]) for q in everything["results"]],
+            [("demo-100", 2), ("demo-100", 3), ("demo-100", 9), ("other", 1), ("other", 2)],
+        )
         self.assertEqual(self.client.get("/api/review/?kind=problems&exam=other").json()["count"], 2)
         self.assertEqual(self.client.get("/api/review/?kind=weird").status_code, 400)
 
     def test_me_reports_role_and_maintained_exams(self):
         self.login(self.maintainer)
         me = self.client.get("/api/auth/me/").json()
-        self.assertEqual((me["username"], me["role"], me["is_admin"], me["maintained_exams"], me["review_count"]), ("maintainer", "maintainer", False, ["demo-100"], 1))
+        self.assertEqual(
+            (me["username"], me["role"], me["is_admin"], me["maintained_exams"], me["review_count"]),
+            ("maintainer", "maintainer", False, ["demo-100"], 1),
+        )
         self.login(self.admin)
         self.assertTrue(self.client.get("/api/auth/me/").json()["is_admin"])

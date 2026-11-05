@@ -19,20 +19,39 @@ class ExamModeApiTests(StorageTestCase):
         return self.client.post("/api/exams/quiz-1/exam/", body, content_type="application/json")
 
     def attempt(self, **changes):
-        body = {"points": 8, "max_points": 10, "questions": 10, "time_limit": 900, "time_used": 600, "finished_by": "submitted", **changes}
+        body = {
+            "points": 8,
+            "max_points": 10,
+            "questions": 10,
+            "time_limit": 900,
+            "time_used": 600,
+            "finished_by": "submitted",
+            **changes,
+        }
         return self.client.post("/api/exams/quiz-1/attempts/", body, content_type="application/json")
 
     def test_an_exam_has_the_chosen_number_of_distinct_verified_questions(self):
         body = self.start({"count": 8}).json()
         numbers = [question["number"] for question in body["questions"]]
-        self.assertEqual((len(numbers), len(set(numbers)), body["pass_percent"], body["groups"]), (8, 8, 70, {"case_study": 0, "scenario": 0}))
+        self.assertEqual(
+            (len(numbers), len(set(numbers)), body["pass_percent"], body["groups"]),
+            (8, 8, 70, {"case_study": 0, "scenario": 0}),
+        )
         self.assertNotIn(13, numbers)
 
     def test_the_default_size_is_sixty_or_everything_available(self):
         self.assertEqual(len(self.start({}).json()["questions"]), 12)
 
     def test_bad_sizes_and_weights_are_rejected(self):
-        for body in ({"count": 0}, {"count": 13}, {"count": "5"}, {"count": 5, "weights": {"99": 1}}, {"count": 5, "weights": {"1": -1}}, {"count": 5, "weights": {"1": 0}}, {"count": 5, "weights": []}):
+        for body in (
+            {"count": 0},
+            {"count": 13},
+            {"count": "5"},
+            {"count": 5, "weights": {"99": 1}},
+            {"count": 5, "weights": {"1": -1}},
+            {"count": 5, "weights": {"1": 0}},
+            {"count": 5, "weights": []},
+        ):
             self.assertEqual(self.start(body).status_code, 400, body)
 
     def test_wished_weights_shape_the_exam_and_the_rest_fills_up(self):
@@ -66,7 +85,9 @@ class ExamModeApiTests(StorageTestCase):
     def test_bad_attempts_are_rejected_and_tracking_off_saves_nothing(self):
         for changes in ({"points": 11}, {"max_points": 0}, {"finished_by": "gave_up"}, {"time_used": -1}):
             self.assertEqual(self.attempt(**changes).status_code, 400, changes)
-        self.client.patch("/api/auth/preferences/", json.dumps({"track_progress": False}), content_type="application/json")
+        self.client.patch(
+            "/api/auth/preferences/", json.dumps({"track_progress": False}), content_type="application/json"
+        )
         self.assertEqual(self.attempt().status_code, 204)
         self.assertEqual(self.client.get("/api/exams/quiz-1/attempts/").json(), [])
 

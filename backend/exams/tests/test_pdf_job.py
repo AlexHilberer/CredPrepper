@@ -16,7 +16,25 @@ PAGE_TEXT = "Question text of this page of the practice exam dump with enough wo
 
 
 def item(kind="question", number=None, stem="", **fields):
-    base = {"kind": kind, "number": number, "title": "", "case_study": "", "boilerplate": "", "stem": stem, "options": [], "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "topic": "", "question_type": "multiple_choice", "completeness": "complete", "figures": [], "confidence": 0.9, "issues": []}
+    base = {
+        "kind": kind,
+        "number": number,
+        "title": "",
+        "case_study": "",
+        "boilerplate": "",
+        "stem": stem,
+        "options": [],
+        "answer_site": "",
+        "answer_community": "",
+        "community_share": None,
+        "explanation": "",
+        "topic": "",
+        "question_type": "multiple_choice",
+        "completeness": "complete",
+        "figures": [],
+        "confidence": 0.9,
+        "issues": [],
+    }
     return {**base, **fields}
 
 
@@ -25,27 +43,75 @@ def options(*texts):
 
 
 WINDOW_ITEMS = [
-    item("panel", title="Contoso data platform", stem="Contoso plans two lakehouses and uses Azure Repos.", question_type="case_study"),
-    item(number=1, stem="Which item should you use to copy data from an on-premises SQL Server?", options=options("a dataflow", "a data pipeline", "a notebook"), answer_site="B", case_study="Contoso data platform"),
-    item(number=2, stem="HOTSPOT: complete the settings.", question_type="dropdown", answer_site="Box 1: Create", figures=[{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}]),
-    item(number=3, stem="Which feature rotates the encryption keys automatically?", options=options("Key rotation policy", "Soft delete"), answer_site="A", answer_community="B", community_share=0.85),
+    item(
+        "panel",
+        title="Contoso data platform",
+        stem="Contoso plans two lakehouses and uses Azure Repos.",
+        question_type="case_study",
+    ),
+    item(
+        number=1,
+        stem="Which item should you use to copy data from an on-premises SQL Server?",
+        options=options("a dataflow", "a data pipeline", "a notebook"),
+        answer_site="B",
+        case_study="Contoso data platform",
+    ),
+    item(
+        number=2,
+        stem="HOTSPOT: complete the settings.",
+        question_type="dropdown",
+        answer_site="Box 1: Create",
+        figures=[{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}],
+    ),
+    item(
+        number=3,
+        stem="Which feature rotates the encryption keys automatically?",
+        options=options("Key rotation policy", "Soft delete"),
+        answer_site="A",
+        answer_community="B",
+        community_share=0.85,
+    ),
 ]
+
+
 def strict_result(question, notes=(), keep=()):
     return {"question": to_strict(question), "keep_images": list(keep), "notes": list(notes)}
 
 
-DROPDOWN = strict_result({"type": "dropdown", "text": "Complete the settings.", "blanks": [{"id": "blank1", "label": "Vocabulary mode", "options": ["Create", "Update"], "correct": "Create"}]}, notes=["options read from the picture"])
+DROPDOWN = strict_result(
+    {
+        "type": "dropdown",
+        "text": "Complete the settings.",
+        "blanks": [{"id": "blank1", "label": "Vocabulary mode", "options": ["Create", "Update"], "correct": "Create"}],
+    },
+    notes=["options read from the picture"],
+)
 
 
 class Model:
     """A fake model: windows answer with `items`, the converter with `convert` results in turn."""
 
     def __init__(self, items=WINDOW_ITEMS, converts=(DROPDOWN,), fail_for=()):
-        self.items, self.converts, self.fail_for, self.window_calls, self.convert_calls = items, list(converts), fail_for, 0, 0
+        self.items, self.converts, self.fail_for, self.window_calls, self.convert_calls = (
+            items,
+            list(converts),
+            fail_for,
+            0,
+            0,
+        )
         self.systems = []
         self.area_calls = 0
         self.answer_calls = []
-        self.answer = {"found": False, "needs_more_pages": False, "needs_earlier_pages": False, "answer_site": "", "answer_community": "", "community_share": None, "explanation": "", "pages": []}
+        self.answer = {
+            "found": False,
+            "needs_more_pages": False,
+            "needs_earlier_pages": False,
+            "answer_site": "",
+            "answer_community": "",
+            "community_share": None,
+            "explanation": "",
+            "pages": [],
+        }
         self.answer_queue = []
         self.answer_error = None
 
@@ -79,7 +145,17 @@ class PdfJobTests(StorageTestCase):
 
     def run_job(self, model, pages=3, exam="dp-700", new_exam=None):
         imports.delete_job("pdf1")
-        imports.create_job(imports.ImportJob(id="pdf1", user="ann", kind="pdf", exam=exam, new_exam=new_exam or {}, status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(
+                id="pdf1",
+                user="ann",
+                kind="pdf",
+                exam=exam,
+                new_exam=new_exam or {},
+                status="processing",
+                stage=processing.WAITING,
+            )
+        )
         files.put("imports", processing.source_name("pdf1"), make_pdf([PAGE_TEXT] * pages), "application/pdf")
         with mock.patch.object(llm, "FAKE_HANDLER", model):
             processing.process_document("pdf1")
@@ -97,11 +173,22 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual((model.window_calls, model.convert_calls), (1, 1))
 
     def unanswered(self, number=1):
-        return [dict(entry, answer_site="", answer_community="", community_share=None, pages=[1]) if entry["number"] == number else entry for entry in WINDOW_ITEMS]
+        return [
+            dict(entry, answer_site="", answer_community="", community_share=None, pages=[1])
+            if entry["number"] == number
+            else entry
+            for entry in WINDOW_ITEMS
+        ]
 
     def test_a_question_without_an_answer_is_looked_up_on_the_pages_after_it(self):
         model = Model(self.unanswered())
-        model.answer = {**model.answer, "found": True, "answer_site": "B", "explanation": "Pipelines copy data.", "pages": [3]}
+        model.answer = {
+            **model.answer,
+            "found": True,
+            "answer_site": "B",
+            "explanation": "Pipelines copy data.",
+            "pages": [3],
+        }
         job = self.run_job(model, pages=5)
         self.assertEqual(len(model.answer_calls), 1)
         self.assertEqual(model.answer_calls[0], [f"--- page {page} ---" for page in (1, 2, 3)])
@@ -119,9 +206,17 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(self.items()[0].data["payload"]["answers"], ["C"])
 
     def test_the_model_can_ask_for_an_earlier_page(self):
-        items = [dict(entry, answer_site="", answer_community="", community_share=None, pages=[4]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
+        items = [
+            dict(entry, answer_site="", answer_community="", community_share=None, pages=[4])
+            if entry["number"] == 1
+            else entry
+            for entry in WINDOW_ITEMS
+        ]
         model = Model(items)
-        model.answer_queue = [{**model.answer, "needs_earlier_pages": True}, {**model.answer, "found": True, "answer_site": "B", "pages": [3]}]
+        model.answer_queue = [
+            {**model.answer, "needs_earlier_pages": True},
+            {**model.answer, "found": True, "answer_site": "B", "pages": [3]},
+        ]
         self.run_job(model, pages=8)
         self.assertEqual([call[0] for call in model.answer_calls], ["--- page 4 ---", "--- page 2 ---"])
         self.assertEqual(self.items()[0].data["payload"]["answers"], ["B"])
@@ -157,7 +252,10 @@ class PdfJobTests(StorageTestCase):
         self.run_job(model, pages=4)
         calls = len(model.answer_calls)
         with mock.patch.object(llm, "FAKE_HANDLER", model):
-            imports.update_job("pdf1", lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", processing.WAITING)))
+            imports.update_job(
+                "pdf1",
+                lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", processing.WAITING)),
+            )
             processing.process_document("pdf1")
         self.assertEqual(len(model.answer_calls), calls)
 
@@ -170,7 +268,9 @@ class PdfJobTests(StorageTestCase):
         self.assertIn("archive/pdf1/upload.json", names)
         self.assertIn("archive/pdf1/outcome.json", names)
         self.assertTrue(any(name.startswith("archive/pdf1/windows/") for name in names))
-        self.assertEqual(files.get("imports", "archive/pdf1/source.pdf"), files.get("imports", processing.source_name("pdf1")))
+        self.assertEqual(
+            files.get("imports", "archive/pdf1/source.pdf"), files.get("imports", processing.source_name("pdf1"))
+        )
         outcome = json.loads(files.get("imports", pdf_archive.key("pdf1", "outcome.json")))
         self.assertEqual(outcome["status"], "review")
         processing.purge("pdf1")
@@ -229,7 +329,14 @@ class PdfJobTests(StorageTestCase):
         self.assertTrue(all(candidate.data["area_id"] in (1, 2) for candidate in self.items().values()))
 
     def test_a_new_exam_gets_its_areas_from_the_topics_found_in_the_document(self):
-        items = [dict(entry, topic="Topic 1") if entry["number"] == 1 else dict(entry, topic="Topic 2") if entry["number"] == 3 else entry for entry in WINDOW_ITEMS]
+        items = [
+            dict(entry, topic="Topic 1")
+            if entry["number"] == 1
+            else dict(entry, topic="Topic 2")
+            if entry["number"] == 3
+            else entry
+            for entry in WINDOW_ITEMS
+        ]
         job = self.run_job(Model(items), exam="", new_exam={"provider": "microsoft", "code": "DP-701", "title": "New"})
         self.assertEqual((job.status, job.new_exam["areas"]), ("review", ["Topic 1", "Topic 2"]))
         self.assertTrue(all(candidate.errors == {} for candidate in self.items().values()))
@@ -242,7 +349,10 @@ class PdfJobTests(StorageTestCase):
     def test_questions_without_stem_text_still_get_an_area_and_no_empty_input_is_sent(self):
         from exams import embeddings
 
-        items = [dict(entry, stem="![Exhibit](/api/imports/x/images/a.jpg)") if entry["number"] == 3 else entry for entry in WINDOW_ITEMS]
+        items = [
+            dict(entry, stem="![Exhibit](/api/imports/x/images/a.jpg)") if entry["number"] == 3 else entry
+            for entry in WINDOW_ITEMS
+        ]
         real = embeddings.unit_vectors
 
         def checked(texts):
@@ -254,9 +364,24 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(self.items()[2].data["area_id"] in (1, 2), True)
 
     def test_the_exam_practice_preamble_is_not_stored_with_the_question_or_the_case_study(self):
-        preamble = "Note: This question is part of a series of questions that present the same scenario. Each question in the series contains a unique solution that might meet the stated goals. Some question sets might have more than one correct solution, while others might not have a correct solution.\n\nAfter you answer a question in this section, you will NOT be able to return to it. As a result, these questions will not appear in the review screen.\n\n"
-        intro = "This is a case study. Case studies are not timed separately. You can use as much exam time as you would like to complete each case.\n\n"
-        items = [dict(entry, stem=intro + entry["stem"]) if entry["kind"] == "panel" else dict(entry, stem=preamble + entry["stem"]) for entry in WINDOW_ITEMS]
+        preamble = (
+            "Note: This question is part of a series of questions that present the same scenario. "
+            "Each question in the series contains a unique solution that might meet the stated "
+            "goals. Some question sets might have more than one correct solution, while others might "
+            "not have a correct solution.\n\nAfter you answer a question in this section, you will "
+            "NOT be able to return to it. As a result, these questions will not appear in the review "
+            "screen.\n\n"
+        )
+        intro = (
+            "This is a case study. Case studies are not timed separately. You can use as much exam "
+            "time as you would like to complete each case.\n\n"
+        )
+        items = [
+            dict(entry, stem=intro + entry["stem"])
+            if entry["kind"] == "panel"
+            else dict(entry, stem=preamble + entry["stem"])
+            for entry in WINDOW_ITEMS
+        ]
         self.run_job(Model(items))
         first = self.items()[0]
         self.assertNotIn("series of questions", first.data["stem"])
@@ -264,7 +389,12 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(first.data["new_panel"]["markdown"], "Contoso plans two lakehouses and uses Azure Repos.")
 
     def test_the_exhibit_crop_is_staged_for_the_reviewer(self):
-        items = [dict(entry, figures=[{"page": 1, "box": [0.1, 0.1, 0.6, 0.4], "role": "exhibit"}]) if entry["number"] == 1 else entry for entry in WINDOW_ITEMS]
+        items = [
+            dict(entry, figures=[{"page": 1, "box": [0.1, 0.1, 0.6, 0.4], "role": "exhibit"}])
+            if entry["number"] == 1
+            else entry
+            for entry in WINDOW_ITEMS
+        ]
         self.run_job(Model(items))
         stem = self.items()[0].data["stem"]
         self.assertIn("/api/imports/pdf1/images/", stem)
@@ -281,7 +411,9 @@ class PdfJobTests(StorageTestCase):
         model = Model()
         self.run_job(model)
         calls = model.window_calls
-        imports.update_job("pdf1", lambda job: (setattr(job, "status", "processing"), setattr(job, "stage", processing.WAITING)))
+        imports.update_job(
+            "pdf1", lambda job: (setattr(job, "status", "processing"), setattr(job, "stage", processing.WAITING))
+        )
         with mock.patch.object(llm, "FAKE_HANDLER", model):
             processing.process_document("pdf1")
         self.assertEqual(model.window_calls, calls)
@@ -295,7 +427,9 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(self.items()[1].errors, {})
 
     def test_a_reveal_only_result_gets_a_second_pass_with_worked_examples(self):
-        reveal = strict_result({"type": "reveal", "text": "Complete the settings.", "answer": ""}, notes=["only a picture"])
+        reveal = strict_result(
+            {"type": "reveal", "text": "Complete the settings.", "answer": ""}, notes=["only a picture"]
+        )
         model = Model(converts=(reveal, DROPDOWN))
         self.run_job(model)
         self.assertEqual(model.convert_calls, 2)
@@ -310,10 +444,14 @@ class PdfJobTests(StorageTestCase):
 
     def test_a_text_answer_is_kept_when_the_second_pass_does_not_improve_it(self):
         transcribed = strict_result({"type": "reveal", "text": "Complete the settings.", "answer": "Box 1: Create"})
-        model = Model(converts=(transcribed, strict_result({"type": "reveal", "text": "Complete the settings.", "answer": ""})))
+        model = Model(
+            converts=(transcribed, strict_result({"type": "reveal", "text": "Complete the settings.", "answer": ""}))
+        )
         self.run_job(model)
         self.assertGreaterEqual(model.convert_calls, 2)
-        self.assertEqual((self.items()[1].data["type"], self.items()[1].data["answer_text"]), ("answer_reveal", "Box 1: Create"))
+        self.assertEqual(
+            (self.items()[1].data["type"], self.items()[1].data["answer_text"]), ("answer_reveal", "Box 1: Create")
+        )
 
     def test_a_picture_the_converter_asks_to_keep_stays_with_the_question_and_the_others_do_not(self):
         keeping = {**DROPDOWN, "keep_images": [1]}
@@ -327,14 +465,24 @@ class PdfJobTests(StorageTestCase):
         self.assertNotIn("/api/imports/pdf1/images/", self.items()[1].data["stem"])
 
     def diagram_items(self):
-        figures = [{"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"}, {"page": 2, "box": [0.1, 0.5, 0.9, 0.9], "role": "answer"}]
+        figures = [
+            {"page": 2, "box": [0.1, 0.1, 0.9, 0.5], "role": "exhibit"},
+            {"page": 2, "box": [0.1, 0.5, 0.9, 0.9], "role": "answer"},
+        ]
         return [dict(entry, figures=figures) if entry["number"] == 2 else entry for entry in WINDOW_ITEMS]
 
     def reveal(self, answer, keep=()):
-        return strict_result({"type": "reveal", "text": "Place the services in the diagram.", "answer": answer}, keep=keep)
+        return strict_result(
+            {"type": "reveal", "text": "Place the services in the diagram.", "answer": answer}, keep=keep
+        )
 
     def test_a_reveal_only_question_keeps_its_diagram_in_the_question_and_its_answer_picture_with_the_answer(self):
-        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),)))
+        self.run_job(
+            Model(
+                items=self.diagram_items(),
+                converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),),
+            )
+        )
         data = self.items()[1].data
         self.assertEqual(data["stem"].count("/api/imports/pdf1/images/"), 1)
         self.assertEqual(data["answer_text"].count("/api/imports/pdf1/images/"), 1)
@@ -342,7 +490,12 @@ class PdfJobTests(StorageTestCase):
         self.assertEqual(data["type"], "answer_reveal")
 
     def test_an_answer_picture_is_never_shown_in_the_question(self):
-        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1]),)))
+        self.run_job(
+            Model(
+                items=self.diagram_items(),
+                converts=(self.reveal("The gateway sits between the two subnets.", keep=[1]),),
+            )
+        )
         data = self.items()[1].data
         self.assertEqual(data["stem"].count("/api/imports/pdf1/images/"), 1)
         self.assertNotIn("/api/imports/pdf1/images/", data["answer_text"])
@@ -356,7 +509,12 @@ class PdfJobTests(StorageTestCase):
     def test_pictures_cut_from_a_pdf_are_published_with_the_accepted_question(self):
         from exams.bulk_import import commit
 
-        self.run_job(Model(items=self.diagram_items(), converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),)))
+        self.run_job(
+            Model(
+                items=self.diagram_items(),
+                converts=(self.reveal("The gateway sits between the two subnets.", keep=[1, 2]),),
+            )
+        )
         mapping = commit.publish_images("pdf1", [self.items()[1]])
         self.assertEqual(len(mapping), 2)
         for upload_link in mapping.values():
@@ -389,7 +547,11 @@ class PdfJobTests(StorageTestCase):
         self.assertIn("No questions", job.error)
 
     def test_a_broken_pdf_fails_with_a_reason(self):
-        imports.create_job(imports.ImportJob(id="pdf2", user="ann", kind="pdf", exam="dp-700", status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(
+                id="pdf2", user="ann", kind="pdf", exam="dp-700", status="processing", stage=processing.WAITING
+            )
+        )
         files.put("imports", processing.source_name("pdf2"), b"%PDF-1.4 nonsense", "application/pdf")
         with mock.patch.object(llm, "FAKE_HANDLER", Model()):
             processing.process_document("pdf2")

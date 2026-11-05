@@ -36,14 +36,23 @@ export function draftPayload(draft) {
     case 'dropdown':
       return {
         ...templateFields(draft.dropdown),
-        blanks: draft.dropdown.blanks.map(({ id, label, options, answerIndex }) => ({ id, label, options, answer: options[answerIndex] ?? null })),
+        blanks: draft.dropdown.blanks.map(({ id, label, options, answerIndex }) => ({
+          id,
+          label,
+          options,
+          answer: options[answerIndex] ?? null,
+        })),
       };
     case 'drag_drop':
       return {
         ...templateFields(draft.dragDrop),
         items: draft.dragDrop.items,
         reuse: draft.dragDrop.reuse,
-        slots: draft.dragDrop.slots.map(({ id, label, answerIndex }) => ({ id, label, answer: draft.dragDrop.items[answerIndex] ?? null })),
+        slots: draft.dragDrop.slots.map(({ id, label, answerIndex }) => ({
+          id,
+          label,
+          answer: draft.dragDrop.items[answerIndex] ?? null,
+        })),
       };
     case 'statements':
       return { statements: draft.statements, columns: draft.statementColumns };
@@ -66,7 +75,7 @@ export function draftToSubmission(draft) {
 }
 
 function layoutOf({ template, templateMode }) {
-  return template ? (templateMode || 'prose') : 'rows';
+  return template ? templateMode || 'prose' : 'rows';
 }
 
 function indexOrNull(list, value) {
@@ -88,13 +97,21 @@ export function questionToDraft(question) {
     panelId: question.panel ? String(question.panel.id) : '',
   };
   if (question.type === 'multiple_choice') {
-    draft.choices = payload.choices.map(choice => ({ text: choice.text, isCorrect: payload.answers.includes(choice.label) }));
+    draft.choices = payload.choices.map(choice => ({
+      text: choice.text,
+      isCorrect: payload.answers.includes(choice.label),
+    }));
   }
   if (question.type === 'dropdown') {
     draft.dropdown = {
       layout: layoutOf(payload),
       template: payload.template ?? '',
-      blanks: payload.blanks.map(({ id, label, options, answer }) => ({ id, label, options, answerIndex: indexOrNull(options, answer) })),
+      blanks: payload.blanks.map(({ id, label, options, answer }) => ({
+        id,
+        label,
+        options,
+        answerIndex: indexOrNull(options, answer),
+      })),
     };
   }
   if (question.type === 'drag_drop') {
@@ -103,7 +120,11 @@ export function questionToDraft(question) {
       template: payload.template ?? '',
       items: payload.items,
       reuse: payload.reuse,
-      slots: payload.slots.map(({ id, label, answer }) => ({ id, label, answerIndex: indexOrNull(payload.items, answer) })),
+      slots: payload.slots.map(({ id, label, answer }) => ({
+        id,
+        label,
+        answerIndex: indexOrNull(payload.items, answer),
+      })),
     };
   }
   if (question.type === 'statements') {
@@ -115,7 +136,19 @@ export function questionToDraft(question) {
 
 /** Build the same question shape the API returns, so QuestionCard can render a live preview. */
 export function draftToQuestion(draft, exam) {
-  const payload = { choices: [], answers: [], blanks: [], statements: [], columns: [], slots: [], items: [], template: '', templateMode: '', reuse: false, ...draftPayload(draft) };
+  const payload = {
+    choices: [],
+    answers: [],
+    blanks: [],
+    statements: [],
+    columns: [],
+    slots: [],
+    items: [],
+    template: '',
+    templateMode: '',
+    reuse: false,
+    ...draftPayload(draft),
+  };
   payload.choices = payload.choices.map((choice, index) => ({ label: LETTERS[index], text: choice.text }));
   payload.slots = payload.slots.map((slot, index) => ({ ...slot, group: '', index }));
   const existingPanel = exam?.panels.find(panel => String(panel.id) === String(draft.panelId));
@@ -129,7 +162,11 @@ export function draftToQuestion(draft, exam) {
     answer_text: draft.type === 'answer_reveal' ? draft.answerText : '',
     payload,
     flags: {},
-    panel: draft.panelMode === 'new' ? { ...draft.newPanel, html: '' }
-      : draft.panelMode === 'existing' && existingPanel ? { ...existingPanel, html: '', markdown: '' } : null,
+    panel:
+      draft.panelMode === 'new'
+        ? { ...draft.newPanel, html: '' }
+        : draft.panelMode === 'existing' && existingPanel
+          ? { ...existingPanel, html: '', markdown: '' }
+          : null,
   };
 }

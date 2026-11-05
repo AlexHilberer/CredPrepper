@@ -4,7 +4,14 @@ from .support import StorageTestCase
 
 
 def item(job, index, category="clean", decision="pending", matches=()):
-    return imports.ImportItem(job=job, index=index, data={"type": "multiple_choice", "stem": f"Question {index}"}, category=category, decision=decision, matches=list(matches))
+    return imports.ImportItem(
+        job=job,
+        index=index,
+        data={"type": "multiple_choice", "stem": f"Question {index}"},
+        category=category,
+        decision=decision,
+        matches=list(matches),
+    )
 
 
 class ImportStoreTests(StorageTestCase):
@@ -16,7 +23,11 @@ class ImportStoreTests(StorageTestCase):
         self.assertIsNone(imports.get_job("missing"))
 
     def test_jobs_are_listed_newest_first_and_per_user(self):
-        for job_id, user, created in (("a", "ann", "2026-01-01"), ("b", "bob", "2026-01-03"), ("c", "ann", "2026-01-02")):
+        for job_id, user, created in (
+            ("a", "ann", "2026-01-01"),
+            ("b", "bob", "2026-01-03"),
+            ("c", "ann", "2026-01-02"),
+        ):
             imports.create_job(imports.ImportJob(id=job_id, user=user, created_at=created))
         self.assertEqual([job.id for job in imports.list_jobs()], ["b", "c", "a"])
         self.assertEqual([job.id for job in imports.list_jobs("ann")], ["c", "a"])
@@ -35,12 +46,35 @@ class ImportStoreTests(StorageTestCase):
         self.assertEqual(found[229].data["stem"], "Question 229")
 
     def test_the_summary_counts_categories_of_the_undecided_and_all_decisions(self):
-        imports.save_items([item("j1", 0), item("j1", 1, "attention"), item("j1", 2, "duplicate"), item("j1", 3, "clean", "accepted"), item("j1", 4, "attention", "discarded")])
-        self.assertEqual(imports.summary("j1"), {"total": 5, "clean": 1, "attention": 1, "duplicate": 1, "pending": 3, "accepted": 1, "discarded": 1, "added": 0, "reveal": 0})
+        imports.save_items(
+            [
+                item("j1", 0),
+                item("j1", 1, "attention"),
+                item("j1", 2, "duplicate"),
+                item("j1", 3, "clean", "accepted"),
+                item("j1", 4, "attention", "discarded"),
+            ]
+        )
+        self.assertEqual(
+            imports.summary("j1"),
+            {
+                "total": 5,
+                "clean": 1,
+                "attention": 1,
+                "duplicate": 1,
+                "pending": 3,
+                "accepted": 1,
+                "discarded": 1,
+                "added": 0,
+                "reveal": 0,
+            },
+        )
 
     def test_updating_an_item_updates_its_light_columns(self):
         imports.save_items([item("j1", 0, "attention")])
-        imports.update_item("j1", 0, lambda stored: (setattr(stored, "decision", "accepted"), setattr(stored, "category", "clean")))
+        imports.update_item(
+            "j1", 0, lambda stored: (setattr(stored, "decision", "accepted"), setattr(stored, "category", "clean"))
+        )
         self.assertEqual(imports.scan_items("j1")[0]["decision"], "accepted")
         self.assertEqual(imports.scan_items("j1")[0]["category"], "clean")
 

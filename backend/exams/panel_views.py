@@ -1,4 +1,7 @@
-"""Admins and the maintainers of an exam read and edit its case studies and scenarios; a panel keeps its id, so the questions that use it stay linked."""
+"""Admins and the maintainers of an exam read and edit its case studies and scenarios; a panel keeps
+its id, so the questions that use it stay linked.
+"""
+
 import re
 
 from rest_framework.exceptions import NotFound, ValidationError
@@ -22,28 +25,51 @@ PREVIEW_CHARS = 140
 
 
 def question_lists(exam):
-    """{panel id: [the exam's questions that use it, by number]} with what a maintainer needs to find each one (retired ones too, deleted ones never)."""
+    """{panel id: [the exam's questions that use it, by number]} with what a maintainer needs to find
+    each one (retired ones too, deleted ones never).
+    """
     rows = [row for row in questions.scan(exam.slug, retired="show") if row["panel_id"]]
-    stems = {question.number: question.stem for question in questions.fetch((exam.slug, row["number"]) for row in rows).values()}
+    stems = {
+        question.number: question.stem
+        for question in questions.fetch((exam.slug, row["number"]) for row in rows).values()
+    }
     areas = {area["id"]: area["name"] for area in exam.areas}
     found = {}
     for row in sorted(rows, key=lambda row: row["number"]):
         text = plain_text(stems.get(row["number"], ""))[0]
-        found.setdefault(row["panel_id"], []).append({
-            "id": f"{exam.slug}.{row['number']}", "number": row["number"], "status": row["status"], "retired": bool(row["retired"]),
-            "area": areas.get(row["area_id"]), "preview": text[:PREVIEW_CHARS],
-        })
+        found.setdefault(row["panel_id"], []).append(
+            {
+                "id": f"{exam.slug}.{row['number']}",
+                "number": row["number"],
+                "status": row["status"],
+                "retired": bool(row["retired"]),
+                "area": areas.get(row["area_id"]),
+                "preview": text[:PREVIEW_CHARS],
+            }
+        )
     return found
 
 
 def panel_data(panel, lists):
     used = lists.get(panel.id, [])
-    return {"id": panel.id, "kind": panel.kind, "title": panel.title, "text": panel.markdown or panel.html, "is_html": bool(panel.html and not panel.markdown), "questions": len(used), "question_list": used}
+    return {
+        "id": panel.id,
+        "kind": panel.kind,
+        "title": panel.title,
+        "text": panel.markdown or panel.html,
+        "is_html": bool(panel.html and not panel.markdown),
+        "questions": len(used),
+        "question_list": used,
+    }
 
 
 def require_exam_maintainer(request, slug):
     exam = load_exam(slug)
-    require_maintainer(Permissions(request.user), slug, "Only admins and the maintainers of this exam can change its case studies and scenarios.")
+    require_maintainer(
+        Permissions(request.user),
+        slug,
+        "Only admins and the maintainers of this exam can change its case studies and scenarios.",
+    )
     return exam
 
 

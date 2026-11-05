@@ -11,7 +11,10 @@ function setPageInert(isInert) {
   else root.removeAttribute('inert');
 }
 
-/** Modal shell; children render the `.dialog-body` and `.dialog-footer`. Focus moves in, stays in, and returns on close. */
+/**
+ * Modal shell; children render the `.dialog-body` and `.dialog-footer`. Focus moves in, stays in,
+ * and returns on close.
+ */
 export default function Dialog({ title, onClose, isBusy = false, className = '', children }) {
   const titleId = useId();
   const dialog = useRef(null);
@@ -49,11 +52,26 @@ export default function Dialog({ title, onClose, isBusy = false, className = '',
   }
 
   return createPortal(
-    <div className={`dialog-backdrop ${className}`} onMouseDown={event => event.target === event.currentTarget && !isBusy && onClose()}>
-      <section className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialog} onKeyDown={keepFocusInside}>
+    <div
+      className={`dialog-backdrop ${className}`}
+      onMouseDown={event => event.target === event.currentTarget && !isBusy && onClose()}
+    >
+      <section
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={dialog}
+        onKeyDown={keepFocusInside}
+      >
         <header className="dialog-header">
-          <h2 id={titleId} className="panel-title">{title}</h2>
-          <button type="button" className="row-remove" onClick={onClose} disabled={isBusy} aria-label="Close">×</button>
+          <h2 id={titleId} className="panel-title">
+            {title}
+          </h2>
+          <button type="button" className="row-remove" onClick={onClose} disabled={isBusy} aria-label="Close">
+            ×
+          </button>
         </header>
         {children}
       </section>

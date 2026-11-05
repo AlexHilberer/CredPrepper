@@ -6,7 +6,10 @@ import useDebouncedValue from './useDebouncedValue.js';
 
 const SEARCH_DELAY_MS = 700;
 
-/** Searches for questions like the draft once typing pauses; `status` is idle, checking, ready, unavailable or disabled. */
+/**
+ * Searches for questions like the draft once typing pauses; `status` is idle, checking, ready,
+ * unavailable or disabled.
+ */
 export default function useSimilarQuestions(examSlug, draft, excludeNumber) {
   const [state, dispatch] = useReducer(similarReducer, INITIAL_SIMILAR_STATE);
   const latest = useRef(createLatest());
@@ -22,7 +25,8 @@ export default function useSimilarQuestions(examSlug, draft, excludeNumber) {
     }
     const isCurrent = latest.current.begin();
     dispatch({ type: 'checking' });
-    api.similarQuestions(examSlug, body)
+    api
+      .similarQuestions(examSlug, body)
       .then(response => isCurrent() && dispatch({ type: 'answer', response }))
       .catch(() => isCurrent() && dispatch({ type: 'unavailable' }));
     return () => latest.current.cancel();

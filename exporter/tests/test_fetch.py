@@ -16,7 +16,10 @@ def test_site_images_are_found_under_the_api_prefix_and_the_legacy_one():
         None,
     ]
     assert image_urls(texts) == [
-        "/api/media/microsoft/az-104/images/a.png", "/api/media/microsoft/az-104/images/c.png", "/api/uploads/questions/b.png", "/media/old/d.png",
+        "/api/media/microsoft/az-104/images/a.png",
+        "/api/media/microsoft/az-104/images/c.png",
+        "/api/uploads/questions/b.png",
+        "/media/old/d.png",
     ]
 
 
@@ -37,11 +40,14 @@ def test_the_image_cap_is_logged(tmp_path, monkeypatch, caplog):
     assert "Only the first 1 of 2 images" in caplog.text
 
 
-@pytest.mark.parametrize("response, message", [
-    (httpx.Response(400, json={"area": ["bad"]}), "bad"),
-    (httpx.Response(400, json=["list problem"]), "list problem"),
-    (httpx.Response(400, text="<html>nope</html>"), "nope"),
-])
+@pytest.mark.parametrize(
+    "response, message",
+    [
+        (httpx.Response(400, json={"area": ["bad"]}), "bad"),
+        (httpx.Response(400, json=["list problem"]), "list problem"),
+        (httpx.Response(400, text="<html>nope</html>"), "nope"),
+    ],
+)
 def test_a_bad_request_is_explained_whatever_the_body(response, message):
     client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(lambda request: response))
     with pytest.raises(BackendError, match=message):
@@ -65,7 +71,9 @@ def test_a_server_error_or_timeout_is_asked_again(monkeypatch):
 def test_a_server_error_that_persists_is_reported_after_the_last_attempt(monkeypatch):
     monkeypatch.setattr(fetch.time, "sleep", lambda seconds: None)
     calls = []
-    client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(lambda request: calls.append(1) or httpx.Response(500)))
+    client = httpx.Client(
+        base_url="http://backend", transport=httpx.MockTransport(lambda request: calls.append(1) or httpx.Response(500))
+    )
     with pytest.raises(httpx.HTTPStatusError):
         get_json(client, "/api/exams/x/")
     assert len(calls) == fetch.ATTEMPTS

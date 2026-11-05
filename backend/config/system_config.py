@@ -1,4 +1,5 @@
 """Reads system.toml once; the environment variable CERTPREPPER_<SECTION>_<KEY> overrides a value."""
+
 import os
 import tomllib
 from functools import lru_cache
@@ -14,7 +15,9 @@ def load():
 
 
 def setting(section, key):
-    """The value of `key` in `[section]`, with the type of the file's value (a bad override raises a ValueError naming the variable)."""
+    """The value of `key` in `[section]`, with the type of the file's value (a bad override raises a
+    ValueError naming the variable).
+    """
     try:
         value = load()[section][key]
     except KeyError as error:

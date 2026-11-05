@@ -10,7 +10,10 @@ import { validateDraft } from '../draftValidate.js';
 import { focusFirstProblem } from '../focusField.js';
 import useFetch from './useFetch.js';
 
-/** Everything the question editor page needs: loading, the draft, validation, the save flow and the unsaved-changes guard. */
+/**
+ * Everything the question editor page needs: loading, the draft, validation, the save flow and the
+ * unsaved-changes guard.
+ */
 export default function useQuestionEditor() {
   const { providerSlug, examSlug, questionId } = useParams();
   const navigate = useNavigate();
@@ -27,7 +30,8 @@ export default function useQuestionEditor() {
   const update = patch => setDraft(current => ({ ...current, ...patch }));
   const landingUrl = `/${providerSlug}/${examSlug}`;
   const isEditing = Boolean(questionId);
-  const returnUrl = location.state?.from ?? (isFromReview ? '/review' : isEditing ? `${landingUrl}/questions` : landingUrl);
+  const returnUrl =
+    location.state?.from ?? (isFromReview ? '/review' : isEditing ? `${landingUrl}/questions` : landingUrl);
   const areas = exam.data?.areas.filter(area => area.id !== 'none') ?? [];
   const hasChanges = isDirty(initial, draft);
   const shouldWarn = hasChanges && !isSaved;
@@ -62,7 +66,11 @@ export default function useQuestionEditor() {
         const question = await api.submitQuestion(examSlug, draftToSubmission(draft));
         setIsSaved(true);
         analytics.trackEvent('question_submitted', { type: draft.type });
-        navigate(landingUrl, { state: { notice: `Question #${question.number} submitted. It stays unverified until a maintainer reviews it.` } });
+        navigate(landingUrl, {
+          state: {
+            notice: `Question #${question.number} submitted. It stays unverified until a maintainer reviews it.`,
+          },
+        });
         return;
       }
       const question = await api.updateQuestion(questionId, draftToSubmission(draft), existing.data?.version);
@@ -80,7 +88,24 @@ export default function useQuestionEditor() {
   }
 
   return {
-    providerSlug, examSlug, questionId, isEditing, isFromReview, exam, existing, draft, update, errors, liveProblems, problems: problemList(errors), areas,
-    isSubmitting, isDirty: hasChanges, returnUrl, canVerify: isEditing && Boolean(existing.data?.can_verify), save, leave: () => navigate(returnUrl),
+    providerSlug,
+    examSlug,
+    questionId,
+    isEditing,
+    isFromReview,
+    exam,
+    existing,
+    draft,
+    update,
+    errors,
+    liveProblems,
+    problems: problemList(errors),
+    areas,
+    isSubmitting,
+    isDirty: hasChanges,
+    returnUrl,
+    canVerify: isEditing && Boolean(existing.data?.can_verify),
+    save,
+    leave: () => navigate(returnUrl),
   };
 }

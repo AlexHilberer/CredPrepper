@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { belongsToFilter, applyBulk, applyCategory, applyDecision, bulkDecision, canCommit, importStep, isInterrupted, listedStatus, megabytesText, STEPS, candidateQuestion, commitLabel, filterCounts, firstFilterWithItems, issueChips, isRunning, needsApproval, pagesLabel, progressText, shownItem } from './importStatus.js';
+import {
+  belongsToFilter,
+  applyBulk,
+  applyCategory,
+  applyDecision,
+  bulkDecision,
+  canCommit,
+  importStep,
+  isInterrupted,
+  listedStatus,
+  megabytesText,
+  STEPS,
+  candidateQuestion,
+  commitLabel,
+  filterCounts,
+  firstFilterWithItems,
+  issueChips,
+  isRunning,
+  needsApproval,
+  pagesLabel,
+  progressText,
+  shownItem,
+} from './importStatus.js';
 
 const THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 const item = (changes = {}) => ({
@@ -9,13 +31,23 @@ const item = (changes = {}) => ({
   matches: [],
   retired: false,
   edited: false,
-  preview: { type: 'multiple_choice', stem: 'Which?', explanation: '', answer_text: '', area: 'Compute', panel: null, payload: { choices: [], answers: [] } },
+  preview: {
+    type: 'multiple_choice',
+    stem: 'Which?',
+    explanation: '',
+    answer_text: '',
+    area: 'Compute',
+    panel: null,
+    payload: { choices: [], answers: [] },
+  },
   ...changes,
 });
 
 describe('filterCounts', () => {
   it('reads the summary for every tab and has no all tab', () => {
-    expect(filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 })).toEqual({ attention: 3, duplicate: 2, clean: 10, reveal: 0, accepted: 4, discarded: 1, added: 0 });
+    expect(
+      filterCounts({ total: 15, clean: 10, attention: 3, duplicate: 2, accepted: 4, discarded: 1, added: 0 }),
+    ).toEqual({ attention: 3, duplicate: 2, clean: 10, reveal: 0, accepted: 4, discarded: 1, added: 0 });
   });
   it('is all zeros before the job has a summary', () => {
     expect(Object.values(filterCounts(undefined)).every(count => count === 0)).toBe(true);
@@ -24,32 +56,79 @@ describe('filterCounts', () => {
 
 describe('issueChips', () => {
   it('shows every problem with a readable field name', () => {
-    const chips = issueChips(item({ errors: { stem: 'This field is required.', 'payload.answers': 'Answers must be distinct choice labels.', area_id: 'Unknown area' } }), THRESHOLDS);
-    expect(chips.map(chip => chip.text)).toEqual(['Question text: This field is required.', 'Correct answers: Answers must be distinct choice labels.', 'Area: Unknown area']);
+    const chips = issueChips(
+      item({
+        errors: {
+          stem: 'This field is required.',
+          'payload.answers': 'Answers must be distinct choice labels.',
+          area_id: 'Unknown area',
+        },
+      }),
+      THRESHOLDS,
+    );
+    expect(chips.map(chip => chip.text)).toEqual([
+      'Question text: This field is required.',
+      'Correct answers: Answers must be distinct choice labels.',
+      'Area: Unknown area',
+    ]);
     expect(chips.every(chip => chip.tone === 'danger')).toBe(true);
   });
   it('names the part of a dropdown, drop target or choice that is wrong', () => {
-    const chips = issueChips(item({ errors: { 'payload.blanks.2.options': 'Add at least 2.', 'payload.choices.0.text': 'This field is required.', 'payload.slots.1.answer': 'Pick one of the items.' } }), THRESHOLDS);
-    expect(chips.map(chip => chip.text)).toEqual(['Dropdown 3 options: Add at least 2.', 'Choice 1 text: This field is required.', 'Drop target 2 answer: Pick one of the items.']);
+    const chips = issueChips(
+      item({
+        errors: {
+          'payload.blanks.2.options': 'Add at least 2.',
+          'payload.choices.0.text': 'This field is required.',
+          'payload.slots.1.answer': 'Pick one of the items.',
+        },
+      }),
+      THRESHOLDS,
+    );
+    expect(chips.map(chip => chip.text)).toEqual([
+      'Dropdown 3 options: Add at least 2.',
+      'Choice 1 text: This field is required.',
+      'Drop target 2 answer: Pick one of the items.',
+    ]);
   });
   it('flags only matches at or above the threshold, strongly when very likely a duplicate', () => {
     expect(issueChips(item({ matches: [{ score: 0.8 }] }), THRESHOLDS)).toEqual([]);
-    expect(issueChips(item({ matches: [{ score: 0.9 }] }), THRESHOLDS)[0]).toEqual({ text: '90% match', tone: 'warning' });
+    expect(issueChips(item({ matches: [{ score: 0.9 }] }), THRESHOLDS)[0]).toEqual({
+      text: '90% match',
+      tone: 'warning',
+    });
     expect(issueChips(item({ matches: [{ score: 0.95 }] }), THRESHOLDS)[0].tone).toBe('danger');
   });
   it('mentions retired, edited and the notes', () => {
-    expect(issueChips(item({ retired: true, edited: true, issues: ['Check the answer'] }), THRESHOLDS).map(chip => chip.text)).toEqual(['Marked retired in the file', 'Edited', 'Check the answer']);
+    expect(
+      issueChips(item({ retired: true, edited: true, issues: ['Check the answer'] }), THRESHOLDS).map(
+        chip => chip.text,
+      ),
+    ).toEqual(['Marked retired in the file', 'Edited', 'Check the answer']);
   });
 });
 
 describe('candidateQuestion', () => {
   it('looks like a served question that nobody can change', () => {
     const question = candidateQuestion(item());
-    expect(question).toMatchObject({ id: 'import-4', number: 5, type: 'multiple_choice', status: 'Unverified', area: 'Compute', can_edit: false, can_delete: false, can_verify: false, panel: null });
+    expect(question).toMatchObject({
+      id: 'import-4',
+      number: 5,
+      type: 'multiple_choice',
+      status: 'Unverified',
+      area: 'Compute',
+      can_edit: false,
+      can_delete: false,
+      can_verify: false,
+      panel: null,
+    });
   });
   it('carries a new case study or scenario', () => {
     const panel = { kind: 'case_study', title: 'Contoso', markdown: 'Text' };
-    expect(candidateQuestion(item({ preview: { ...item().preview, panel } })).panel).toMatchObject({ kind: 'case_study', title: 'Contoso', markdown: 'Text' });
+    expect(candidateQuestion(item({ preview: { ...item().preview, panel } })).panel).toMatchObject({
+      kind: 'case_study',
+      title: 'Contoso',
+      markdown: 'Text',
+    });
   });
 });
 
@@ -88,8 +167,23 @@ describe('firstFilterWithItems', () => {
 });
 
 describe('applyDecision', () => {
-  const counts = { total: 5, clean: 3, attention: 1, duplicate: 1, pending: 5, accepted: 0, discarded: 0, added: 0, reveal: 1 };
-  const candidate = (changes = {}) => ({ decision: 'pending', category: 'clean', draft: { type: 'multiple_choice' }, ...changes });
+  const counts = {
+    total: 5,
+    clean: 3,
+    attention: 1,
+    duplicate: 1,
+    pending: 5,
+    accepted: 0,
+    discarded: 0,
+    added: 0,
+    reveal: 1,
+  };
+  const candidate = (changes = {}) => ({
+    decision: 'pending',
+    category: 'clean',
+    draft: { type: 'multiple_choice' },
+    ...changes,
+  });
 
   it('moves a candidate from undecided to accepted like the server counts it', () => {
     expect(applyDecision(counts, candidate(), 'accepted')).toEqual({ ...counts, clean: 2, pending: 4, accepted: 1 });
@@ -104,7 +198,9 @@ describe('applyDecision', () => {
     const reveal = candidate({ category: 'attention', draft: { type: 'answer_reveal' } });
     expect(applyDecision(counts, reveal, 'accepted').reveal).toBe(1);
     expect(applyDecision(counts, reveal, 'discarded').reveal).toBe(0);
-    expect(applyDecision(counts, candidate({ decision: 'discarded', draft: { type: 'answer_reveal' } }), 'pending').reveal).toBe(2);
+    expect(
+      applyDecision(counts, candidate({ decision: 'discarded', draft: { type: 'answer_reveal' } }), 'pending').reveal,
+    ).toBe(2);
   });
 
   it('changes nothing for the same decision and never goes below zero', () => {
@@ -114,7 +210,9 @@ describe('applyDecision', () => {
 
   it('is undone by applying the way back, so a failed save can be rolled back', () => {
     const there = applyDecision(counts, candidate({ category: 'duplicate' }), 'discarded');
-    expect(applyDecision(there, candidate({ category: 'duplicate', decision: 'discarded' }), 'pending')).toEqual(counts);
+    expect(applyDecision(there, candidate({ category: 'duplicate', decision: 'discarded' }), 'pending')).toEqual(
+      counts,
+    );
   });
 });
 
@@ -141,7 +239,10 @@ describe('applyCategory', () => {
   const counts = { attention: 2, clean: 1 };
 
   it('moves an undecided candidate between categories', () => {
-    expect(applyCategory(counts, { decision: 'pending', category: 'attention' }, 'clean')).toEqual({ attention: 1, clean: 2 });
+    expect(applyCategory(counts, { decision: 'pending', category: 'attention' }, 'clean')).toEqual({
+      attention: 1,
+      clean: 2,
+    });
   });
 
   it('leaves the counts alone for a decided candidate or an unchanged category', () => {
@@ -151,7 +252,13 @@ describe('applyCategory', () => {
 });
 
 describe('shownItem', () => {
-  const server = { index: 3, decision: 'pending', category: 'attention', errors: { area: 'Set the area.' }, draft: { area_id: 0, stem: 'Q' } };
+  const server = {
+    index: 3,
+    decision: 'pending',
+    category: 'attention',
+    errors: { area: 'Set the area.' },
+    draft: { area_id: 0, stem: 'Q' },
+  };
 
   it('is the server copy until something changed here', () => {
     expect(shownItem(server)).toBe(server);
@@ -162,8 +269,16 @@ describe('shownItem', () => {
   });
 
   it('shows the new area at once and the category and problems once the server answered', () => {
-    expect(shownItem(server, undefined, { areaId: 2 })).toMatchObject({ draft: { area_id: 2, stem: 'Q' }, category: 'attention', errors: { area: 'Set the area.' } });
-    expect(shownItem(server, undefined, { areaId: 2, category: 'clean', errors: {} })).toMatchObject({ draft: { area_id: 2 }, category: 'clean', errors: {} });
+    expect(shownItem(server, undefined, { areaId: 2 })).toMatchObject({
+      draft: { area_id: 2, stem: 'Q' },
+      category: 'attention',
+      errors: { area: 'Set the area.' },
+    });
+    expect(shownItem(server, undefined, { areaId: 2, category: 'clean', errors: {} })).toMatchObject({
+      draft: { area_id: 2 },
+      category: 'clean',
+      errors: {},
+    });
   });
 });
 
@@ -178,8 +293,14 @@ describe('interrupted uploads', () => {
   });
 
   it('is listed as Interrupted, else with its usual label', () => {
-    expect(listedStatus(job('uploading', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'Interrupted', tone: 'warning' });
-    expect(listedStatus(job('review', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'Ready to review', tone: 'primary' });
+    expect(listedStatus(job('uploading', '2026-11-04T09:00:00Z'), now)).toEqual({
+      label: 'Interrupted',
+      tone: 'warning',
+    });
+    expect(listedStatus(job('review', '2026-11-04T09:00:00Z'), now)).toEqual({
+      label: 'Ready to review',
+      tone: 'primary',
+    });
     expect(listedStatus(job('weird', '2026-11-04T09:00:00Z'), now)).toEqual({ label: 'weird', tone: 'neutral' });
   });
 });
@@ -187,8 +308,11 @@ describe('interrupted uploads', () => {
 describe('importStep', () => {
   it('maps every status to one of the four steps', () => {
     const steps = status => importStep({ status });
-    expect(['created', 'uploading', 'uploaded', 'processing', 'failed', 'cancelled', 'review', 'committing', 'done'].map(steps))
-      .toEqual(['upload', 'upload', 'details', 'processing', 'processing', 'processing', 'review', 'review', 'review']);
+    expect(
+      ['created', 'uploading', 'uploaded', 'processing', 'failed', 'cancelled', 'review', 'committing', 'done'].map(
+        steps,
+      ),
+    ).toEqual(['upload', 'upload', 'details', 'processing', 'processing', 'processing', 'review', 'review', 'review']);
     expect(STEPS.map(step => step.id)).toEqual(['upload', 'details', 'processing', 'review']);
   });
 });
@@ -217,13 +341,22 @@ describe('bulkDecision', () => {
 
 describe('applyBulk', () => {
   it('moves the queued candidates from their category to the decision', () => {
-    expect(applyBulk({ pending: 20, clean: 12, accepted: 1 }, 'accept_clean', 12)).toEqual({ pending: 8, clean: 0, accepted: 13 });
-    expect(applyBulk({ pending: 5, duplicate: 3, discarded: 0 }, 'discard_duplicates', 2)).toEqual({ pending: 3, duplicate: 1, discarded: 2 });
+    expect(applyBulk({ pending: 20, clean: 12, accepted: 1 }, 'accept_clean', 12)).toEqual({
+      pending: 8,
+      clean: 0,
+      accepted: 13,
+    });
+    expect(applyBulk({ pending: 5, duplicate: 3, discarded: 0 }, 'discard_duplicates', 2)).toEqual({
+      pending: 3,
+      duplicate: 1,
+      discarded: 2,
+    });
   });
 });
 
 describe('belongsToFilter', () => {
-  const shown = changes => item({ decision: 'pending', category: 'attention', draft: { type: 'multiple_choice' }, ...changes });
+  const shown = changes =>
+    item({ decision: 'pending', category: 'attention', draft: { type: 'multiple_choice' }, ...changes });
   it('lists undecided candidates under their category only', () => {
     expect(belongsToFilter(shown(), 'attention')).toBe(true);
     expect(belongsToFilter(shown(), 'duplicate')).toBe(false);

@@ -49,23 +49,52 @@ class StatsView(APIView):
         today = datetime.now(timezone.utc).date()
         this_week = today - timedelta(days=today.weekday())
         weeks = [this_week - timedelta(weeks=offset) for offset in reversed(range(WEEKS_OF_ACTIVITY))]
-        submitted_weeks, verified_weeks = weekly_counts(submitted, "created_at", weeks[0]), weekly_counts(verified, "verified_at", weeks[0])
-        queue = sorted((exam for exam in exams if exam.counts[STATUS_UNVERIFIED]), key=lambda exam: (-exam.counts[STATUS_UNVERIFIED], exam.code))
-        return Response({
-            "users": {"total": len(users), **{role: sum(user.role == role for user in users) for role in ROLES}},
-            "questions": {
-                "total": total,
-                "verified": sum(exam.counts[STATUS_VERIFIED] for exam in exams),
-                "unverified": sum(exam.counts[STATUS_UNVERIFIED] for exam in exams),
-                "imported": total - len(submitted),
-                "submitted": len(submitted),
-            },
-            "activity": [{"week": week.isoformat(), "submitted": submitted_weeks.get(week, 0), "verified": verified_weeks.get(week, 0)} for week in weeks],
-            "top_contributors": leaders(submitted, "created_by", names),
-            "top_reviewers": leaders([row for row in verified if row["verified_by"]], "verified_by", names),
-            "review_queue": [{"exam": exam.slug, "code": exam.code, "provider": exam.provider, "count": exam.counts[STATUS_UNVERIFIED]} for exam in queue],
-            "providers": [
-                {"slug": provider.slug, "name": provider.name, "exams": len(owned), "questions": sum(exam.counts["questions"] for exam in owned)}
-                for provider in providers for owned in [[exam for exam in exams if exam.provider == provider.slug]]
-            ],
-        })
+        submitted_weeks, verified_weeks = (
+            weekly_counts(submitted, "created_at", weeks[0]),
+            weekly_counts(verified, "verified_at", weeks[0]),
+        )
+        queue = sorted(
+            (exam for exam in exams if exam.counts[STATUS_UNVERIFIED]),
+            key=lambda exam: (-exam.counts[STATUS_UNVERIFIED], exam.code),
+        )
+        return Response(
+            {
+                "users": {"total": len(users), **{role: sum(user.role == role for user in users) for role in ROLES}},
+                "questions": {
+                    "total": total,
+                    "verified": sum(exam.counts[STATUS_VERIFIED] for exam in exams),
+                    "unverified": sum(exam.counts[STATUS_UNVERIFIED] for exam in exams),
+                    "imported": total - len(submitted),
+                    "submitted": len(submitted),
+                },
+                "activity": [
+                    {
+                        "week": week.isoformat(),
+                        "submitted": submitted_weeks.get(week, 0),
+                        "verified": verified_weeks.get(week, 0),
+                    }
+                    for week in weeks
+                ],
+                "top_contributors": leaders(submitted, "created_by", names),
+                "top_reviewers": leaders([row for row in verified if row["verified_by"]], "verified_by", names),
+                "review_queue": [
+                    {
+                        "exam": exam.slug,
+                        "code": exam.code,
+                        "provider": exam.provider,
+                        "count": exam.counts[STATUS_UNVERIFIED],
+                    }
+                    for exam in queue
+                ],
+                "providers": [
+                    {
+                        "slug": provider.slug,
+                        "name": provider.name,
+                        "exams": len(owned),
+                        "questions": sum(exam.counts["questions"] for exam in owned),
+                    }
+                    for provider in providers
+                    for owned in [[exam for exam in exams if exam.provider == provider.slug]]
+                ],
+            }
+        )

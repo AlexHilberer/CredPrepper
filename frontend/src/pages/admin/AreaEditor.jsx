@@ -40,22 +40,93 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove =
       <ul className="area-edit-list">
         {rows.map((row, index) => (
           <li key={row.key}>
-            <input className="editor-input" value={row.name} onChange={event => edit(current => current.map(item => (item.key === row.key ? { ...item, name: event.target.value } : item)))} aria-label={`Area ${index + 1} name`} placeholder="Area name" />
-            <span className="hint">{row.count} question{row.count === 1 ? '' : 's'}</span>
-            <button type="button" className="icon-button" onClick={() => edit(current => move(current, index, -1))} disabled={index === 0} aria-label={`Move ${row.name || 'area'} up`}>↑</button>
-            <button type="button" className="icon-button" onClick={() => edit(current => move(current, index, 1))} disabled={index === rows.length - 1} aria-label={`Move ${row.name || 'area'} down`}>↓</button>
-            {canRemove && <button type="button" className="card-action is-danger" onClick={() => edit(current => current.filter(item => item.key !== row.key))}>Remove</button>}
+            <input
+              className="editor-input"
+              value={row.name}
+              onChange={event =>
+                edit(current =>
+                  current.map(item => (item.key === row.key ? { ...item, name: event.target.value } : item)),
+                )
+              }
+              aria-label={`Area ${index + 1} name`}
+              placeholder="Area name"
+            />
+            <span className="hint">
+              {row.count} question{row.count === 1 ? '' : 's'}
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => edit(current => move(current, index, -1))}
+              disabled={index === 0}
+              aria-label={`Move ${row.name || 'area'} up`}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => edit(current => move(current, index, 1))}
+              disabled={index === rows.length - 1}
+              aria-label={`Move ${row.name || 'area'} down`}
+            >
+              ↓
+            </button>
+            {canRemove && (
+              <button
+                type="button"
+                className="card-action is-danger"
+                onClick={() => edit(current => current.filter(item => item.key !== row.key))}
+              >
+                Remove
+              </button>
+            )}
           </li>
         ))}
       </ul>
       <div>
-        <button type="button" className="button button-text" onClick={() => { edit(current => addRow(current, serial)); setSerial(serial + 1); }}>+ Add area</button>
+        <button
+          type="button"
+          className="button button-text"
+          onClick={() => {
+            edit(current => addRow(current, serial));
+            setSerial(serial + 1);
+          }}
+        >
+          + Add area
+        </button>
       </div>
       {(isDirty || save.error) && (
         <div className="catalog-savebar" role="status">
-          <span>{save.error ? <ErrorNote error={save.error} /> : problem ?? (lost ? `Unsaved changes · ${lost} question${lost === 1 ? '' : 's'} will lose their area` : 'Unsaved changes')}</span>
-          <button type="button" className="button button-text" onClick={() => { setDraft(null); save.clearError(); }} disabled={save.isBusy}>Discard</button>
-          <button type="button" className="button button-primary" onClick={lost ? () => setIsConfirmingSave(true) : save.run} disabled={save.isBusy || Boolean(problem) || !isDirty}>{save.isBusy ? 'Saving…' : 'Save areas'}</button>
+          <span>
+            {save.error ? (
+              <ErrorNote error={save.error} />
+            ) : (
+              (problem ??
+              (lost
+                ? `Unsaved changes · ${lost} question${lost === 1 ? '' : 's'} will lose their area`
+                : 'Unsaved changes'))
+            )}
+          </span>
+          <button
+            type="button"
+            className="button button-text"
+            onClick={() => {
+              setDraft(null);
+              save.clearError();
+            }}
+            disabled={save.isBusy}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={lost ? () => setIsConfirmingSave(true) : save.run}
+            disabled={save.isBusy || Boolean(problem) || !isDirty}
+          >
+            {save.isBusy ? 'Saving…' : 'Save areas'}
+          </button>
         </div>
       )}
       {isConfirmingSave && (

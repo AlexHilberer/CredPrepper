@@ -9,13 +9,17 @@ export default function Statements({ question, response, onChange, isRevealed })
       <thead>
         <tr>
           <th>Statement</th>
-          {columns.map(column => <th key={column}>{column}</th>)}
+          {columns.map(column => (
+            <th key={column}>{column}</th>
+          ))}
         </tr>
       </thead>
       <tbody>
         {statements.map((statement, index) => (
           <tr key={index}>
-            <td><RichText markdown={statement.text} /></td>
+            <td>
+              <RichText markdown={statement.text} />
+            </td>
             {columns.map(column => {
               const isSelected = response[index] === column;
               const isAnswer = statement.answer === column;

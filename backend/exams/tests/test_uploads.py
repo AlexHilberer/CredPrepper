@@ -21,7 +21,9 @@ class UploadTests(StorageTestCase):
         self.assertEqual(b"".join(self.client.get(url).streaming_content), PNG)
 
     def test_extension_comes_from_the_content(self):
-        self.assertTrue(self.upload(b"\xff\xd8\xff\xe0" + b"\x00" * 16, name="photo.png").json()["url"].endswith(".jpg"))
+        self.assertTrue(
+            self.upload(b"\xff\xd8\xff\xe0" + b"\x00" * 16, name="photo.png").json()["url"].endswith(".jpg")
+        )
         self.assertTrue(self.upload(b"RIFF\x00\x00\x00\x00WEBPVP8 ", name="a.gif").json()["url"].endswith(".webp"))
 
     def test_non_images_are_rejected(self):

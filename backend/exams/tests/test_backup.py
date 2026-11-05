@@ -16,9 +16,22 @@ from .support import StorageTestCase
 
 class LayoutTests(SimpleTestCase):
     def test_every_kind_of_value_survives_a_line_of_text(self):
-        entity = {"PartitionKey": "p", "RowKey": "1", "text": "Grüße ✓", "n": 3, "x": 0.5, "flag": True, "vec": b"\x00\x01\xfe", "big": EntityProperty(2**40, EdmType.INT64), "when": datetime(2026, 11, 3, tzinfo=timezone.utc)}
+        entity = {
+            "PartitionKey": "p",
+            "RowKey": "1",
+            "text": "Grüße ✓",
+            "n": 3,
+            "x": 0.5,
+            "flag": True,
+            "vec": b"\x00\x01\xfe",
+            "big": EntityProperty(2**40, EdmType.INT64),
+            "when": datetime(2026, 11, 3, tzinfo=timezone.utc),
+        }
         back = layout.entity_of_line(layout.entity_line(entity))
-        self.assertEqual({key: back[key] for key in ("PartitionKey", "text", "n", "x", "flag", "vec", "when")}, {key: entity[key] for key in ("PartitionKey", "text", "n", "x", "flag", "vec", "when")})
+        self.assertEqual(
+            {key: back[key] for key in ("PartitionKey", "text", "n", "x", "flag", "vec", "when")},
+            {key: entity[key] for key in ("PartitionKey", "text", "n", "x", "flag", "vec", "when")},
+        )
         self.assertEqual((back["big"].value, back["big"].edm_type), (2**40, EdmType.INT64))
 
     def test_exports_are_only_backed_up_together(self):
@@ -38,7 +51,9 @@ class BackupTests(StorageTestCase):
     def setUp(self):
         super().setUp()
         self.import_fixtures()
-        panels.save_panel(Panel(exam="demo-100", id="p1", kind="scenario", ref="r", title="Series", markdown="Text of the series"))
+        panels.save_panel(
+            Panel(exam="demo-100", id="p1", kind="scenario", ref="r", title="Series", markdown="Text of the series")
+        )
         embedding_store.save_row("demo-100", 1, [0.25, 0.5], [0.75, 1.0], "hash", "model")
         files.put("media", "microsoft/demo-100/images/a.png", b"\x89PNG-a", "image/png")
         files.put("uploads", "questions/b.png", b"\x89PNG-bb", "image/png")
@@ -51,7 +66,10 @@ class BackupTests(StorageTestCase):
     def everything(self):
         found = {}
         for name in layout.tables_of(False):
-            found[name] = sorted((entity["PartitionKey"], entity["RowKey"], layout.entity_line(entity)) for entity in clients.table(name).query_entities("PartitionKey ne ''"))
+            found[name] = sorted(
+                (entity["PartitionKey"], entity["RowKey"], layout.entity_line(entity))
+                for entity in clients.table(name).query_entities("PartitionKey ne ''")
+            )
         return found
 
     def wipe(self):
@@ -65,7 +83,10 @@ class BackupTests(StorageTestCase):
 
     def test_a_backup_holds_every_table_and_image_and_points_to_itself_as_the_latest(self):
         manifest = export.backup(self.target, say=self.say)
-        self.assertEqual(manifest["tables"]["questions"]["rows"], len(list(clients.table("questions").query_entities("PartitionKey ne ''"))))
+        self.assertEqual(
+            manifest["tables"]["questions"]["rows"],
+            len(list(clients.table("questions").query_entities("PartitionKey ne ''"))),
+        )
         self.assertGreater(manifest["tables"]["exams"]["rows"], 0)
         self.assertEqual({image["name"] for image in manifest["images"]["media"]}, {"microsoft/demo-100/images/a.png"})
         names = {blob.name for blob in self.target.list_blobs()}
@@ -101,7 +122,11 @@ class BackupTests(StorageTestCase):
                 self.lines.clear()
                 export.backup(self.target, keep=2, say=self.say)
         self.assertIn("  media: 1 files, 0 copied", self.lines)
-        kept = {blob.name.split("/", 1)[0] for blob in self.target.list_blobs() if layout.is_stamp(blob.name.split("/", 1)[0])}
+        kept = {
+            blob.name.split("/", 1)[0]
+            for blob in self.target.list_blobs()
+            if layout.is_stamp(blob.name.split("/", 1)[0])
+        }
         self.assertEqual(kept, {"20261102T020000Z", "20261103T020000Z"})
         self.assertTrue(any(blob.name.startswith("blobs/media/") for blob in self.target.list_blobs()))
 

@@ -7,7 +7,11 @@ from .retirement import set_retired
 from .store import flags as flag_store, questions
 from .store.records import Flag, now_iso
 
-KINDS = {"retired": "The question is retired and no longer valid", "wrong_answer": "The answer is wrong", "other": "Something else is wrong"}
+KINDS = {
+    "retired": "The question is retired and no longer valid",
+    "wrong_answer": "The answer is wrong",
+    "other": "Something else is wrong",
+}
 MIN_TEXT, MAX_TEXT, MAX_LINK = 10, 2000, 500
 ACCEPTED, DENIED = "accepted", "denied"
 
@@ -56,15 +60,31 @@ def create_flag(question, user, data):
     if question.retired:
         raise ValidationError({"kind": "This question is already retired."})
     mine = flag_store.list_for_user(user.id)
-    if any(flag.status == flag_store.STATUS_OPEN and flag.kind == kind and (flag.exam, flag.number) == (question.exam, question.number) for flag in mine):
+    if any(
+        flag.status == flag_store.STATUS_OPEN
+        and flag.kind == kind
+        and (flag.exam, flag.number) == (question.exam, question.number)
+        for flag in mine
+    ):
         raise ValidationError({"kind": "You already have an open flag of this kind on this question."})
-    flag = Flag(exam=question.exam, number=question.number, id=uuid4().hex[:12], kind=kind, reason=reason, link=link, user=user.id, username=user.username)
+    flag = Flag(
+        exam=question.exam,
+        number=question.number,
+        id=uuid4().hex[:12],
+        kind=kind,
+        reason=reason,
+        link=link,
+        user=user.id,
+        username=user.username,
+    )
     flag_store.save_flag(flag)
     return flag
 
 
 def resolve(flag, question, user, data):
-    """Accept or deny a flag and every other open flag of the same kind on the question; accepting may retire the question."""
+    """Accept or deny a flag and every other open flag of the same kind on the question; accepting may
+    retire the question.
+    """
     if flag.status != flag_store.STATUS_OPEN:
         raise Conflict()
     decision = data.get("decision")
@@ -81,7 +101,12 @@ def resolve(flag, question, user, data):
             if stored.status != flag_store.STATUS_OPEN:
                 raise Conflict()
             stored.status = ACCEPTED if decision == "accept" else DENIED
-            stored.resolved_by, stored.resolved_at, stored.note, stored.retired_question = user.username, now_iso(), note, retire
+            stored.resolved_by, stored.resolved_at, stored.note, stored.retired_question = (
+                user.username,
+                now_iso(),
+                note,
+                retire,
+            )
 
         return flag_store.update_flag(item, change)
 
@@ -99,13 +124,22 @@ def resolve(flag, question, user, data):
 
 def live(flags, exams):
     """The flags whose exam (a dict by slug) and question are not deleted."""
-    wanted = {slug: {flag.number for flag in flags if flag.exam == slug} for slug in {flag.exam for flag in flags} if slug in exams}
-    present = {slug: {row["number"] for row in questions.light_rows(slug, numbers) if not row["deleted_at"]} for slug, numbers in wanted.items()}
+    wanted = {
+        slug: {flag.number for flag in flags if flag.exam == slug}
+        for slug in {flag.exam for flag in flags}
+        if slug in exams
+    }
+    present = {
+        slug: {row["number"] for row in questions.light_rows(slug, numbers) if not row["deleted_at"]}
+        for slug, numbers in wanted.items()
+    }
     return [flag for flag in flags if flag.number in present.get(flag.exam, ())]
 
 
 def open_groups(exams):
-    """Open flags on the questions of the given exams (a dict by slug) grouped by (exam, question number, kind), oldest first."""
+    """Open flags on the questions of the given exams (a dict by slug) grouped by (exam, question
+    number, kind), oldest first.
+    """
     groups = {}
     for slug in exams:
         for flag in sorted(live(flag_store.list_open(slug), exams), key=lambda item: item.created_at):

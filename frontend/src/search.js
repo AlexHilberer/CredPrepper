@@ -1,5 +1,9 @@
 function normalize(text) {
-  return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 const compact = text => normalize(text).replaceAll(' ', '');

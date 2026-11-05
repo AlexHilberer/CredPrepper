@@ -1,4 +1,7 @@
-"""Questions of a series repeat one scenario in front of their own part; the shared text becomes a scenario panel, as in the bank."""
+"""Questions of a series repeat one scenario in front of their own part; the shared text becomes a
+scenario panel, as in the bank.
+"""
+
 import re
 
 from config.system_config import setting
@@ -26,7 +29,10 @@ def blocks_of(stem):
 
 
 def same_block(first, second):
-    return first.strip() == second.strip() or boilerplate.overlap(boilerplate.words(first), boilerplate.words(second)) >= BLOCK_OVERLAP
+    return (
+        first.strip() == second.strip()
+        or boilerplate.overlap(boilerplate.words(first), boilerplate.words(second)) >= BLOCK_OVERLAP
+    )
 
 
 def shared_blocks(first, second):
@@ -52,8 +58,13 @@ def unique_title(title, panels):
 
 
 def hoist_scenarios(questions, panels):
-    """Moves the scenario that consecutive questions repeat into a new scenario panel (added to `panels`) and trims their stems; returns nothing."""
-    blocks = [blocks_of(boilerplate.strip_boilerplate(question["stem"])) if question["panel"] is None else [] for question in questions]
+    """Moves the scenario that consecutive questions repeat into a new scenario panel (added to
+    `panels`) and trims their stems; returns nothing.
+    """
+    blocks = [
+        blocks_of(boilerplate.strip_boilerplate(question["stem"])) if question["panel"] is None else []
+        for question in questions
+    ]
     position = 0
     while position < len(questions):
         run, prefix = [position], len(blocks[position])
@@ -65,10 +76,23 @@ def hoist_scenarios(questions, panels):
             prefix = min(prefix, shared)
         scenario = "\n\n".join(blocks[position][:prefix])
         # every question keeps at least one block of its own
-        usable = len(run) >= 2 and len(scenario) >= MIN_SHARED_CHARS and all(len(blocks[member]) > prefix for member in run)
+        usable = (
+            len(run) >= 2 and len(scenario) >= MIN_SHARED_CHARS and all(len(blocks[member]) > prefix for member in run)
+        )
         if usable:
             title = unique_title(title_of(scenario), panels)
-            panels.append({"kind": "panel", "number": None, "title": title, "stem": scenario, "question_type": "scenario", "options": [], "figures": [], "issues": []})
+            panels.append(
+                {
+                    "kind": "panel",
+                    "number": None,
+                    "title": title,
+                    "stem": scenario,
+                    "question_type": "scenario",
+                    "options": [],
+                    "figures": [],
+                    "issues": [],
+                }
+            )
             for member in run:
                 questions[member]["stem"] = "\n\n".join(blocks[member][prefix:])
                 questions[member]["panel"] = title

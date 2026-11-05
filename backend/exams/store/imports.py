@@ -29,7 +29,9 @@ class ImportJob(Record):
     filename: str = ""
     status: str = "created"
     exam: str = ""  # slug of the exam the questions are added to ("" while a new exam is proposed)
-    new_exam: dict = field(default_factory=dict)  # provider, code, title, level, official_url and area names of a proposed exam
+    new_exam: dict = field(
+        default_factory=dict
+    )  # provider, code, title, level, official_url and area names of a proposed exam
     stage: str = ""
     error: str = ""
     counts: dict = field(default_factory=dict)
@@ -77,7 +79,12 @@ def item_key(index):
 
 
 def item_columns(item):
-    return {"category": item.category, "decision": item.decision, "top_score": float(item.top_score), "type": str(item.data.get("type") or "")}
+    return {
+        "category": item.category,
+        "decision": item.decision,
+        "top_score": float(item.top_score),
+        "type": str(item.data.get("type") or ""),
+    }
 
 
 def item_entity(item):
@@ -95,6 +102,7 @@ def get_job(job_id):
 
 def update_job(job_id, change):
     """Apply `change(job)` to the stored job without losing a concurrent write."""
+
     def touch(job):
         change(job)
         job.updated_at = now_iso()
@@ -104,7 +112,10 @@ def update_job(job_id, change):
 
 def list_jobs(user=None):
     """Newest first; every job when `user` is None."""
-    where, parameters = ("PartitionKey eq @partition" + (" and user eq @user" if user else ""), {"partition": JOBS, "user": user})
+    where, parameters = (
+        "PartitionKey eq @partition" + (" and user eq @user" if user else ""),
+        {"partition": JOBS, "user": user},
+    )
     jobs = [ImportJob.from_dict(decode(row)) for row in table(IMPORTS).query_entities(where, parameters=parameters)]
     return sorted(jobs, key=lambda job: job.created_at, reverse=True)
 
@@ -139,8 +150,13 @@ def update_item(job_id, index, change):
 
 def scan_items(job_id):
     """Light rows (index, category, decision, top_score, type) of a job in order."""
-    rows = table(ITEMS).query_entities("PartitionKey eq @job", parameters={"job": job_id}, select=["RowKey", *ITEM_COLUMNS])
-    found = sorted(({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows), key=lambda row: row["index"])
+    rows = table(ITEMS).query_entities(
+        "PartitionKey eq @job", parameters={"job": job_id}, select=["RowKey", *ITEM_COLUMNS]
+    )
+    found = sorted(
+        ({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows),
+        key=lambda row: row["index"],
+    )
     unknown = [row for row in found if row["type"] is None]  # rows saved before the type became a column
     if unknown:
         fetched = fetch_items(job_id, [row["index"] for row in unknown])
@@ -156,7 +172,7 @@ def fetch_items(job_id, indexes):
     found = {}
     indexes = list(indexes)
     for start in range(0, len(indexes), FETCH_SIZE):
-        group = indexes[start:start + FETCH_SIZE]
+        group = indexes[start : start + FETCH_SIZE]
         terms = " or ".join(f"RowKey eq @r{position}" for position in range(len(group)))
         parameters = {"job": job_id, **{f"r{position}": item_key(index) for position, index in enumerate(group)}}
         for entity in table(ITEMS).query_entities(f"PartitionKey eq @job and ( {terms} )", parameters=parameters):
@@ -182,4 +198,11 @@ def enqueue(job_id, action="process", **extra):
 
 
 def set_progress(job_id, stage, done=0, total=0):
-    update_job(job_id, lambda stored: (setattr(stored, "stage", stage), setattr(stored, "done", done), setattr(stored, "total", total)))
+    update_job(
+        job_id,
+        lambda stored: (
+            setattr(stored, "stage", stage),
+            setattr(stored, "done", done),
+            setattr(stored, "total", total),
+        ),
+    )

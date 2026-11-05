@@ -3,7 +3,10 @@ from app.latex import latex_escape
 
 
 def test_latex_escape_makes_special_characters_literal():
-    assert latex_escape("50% & $5 #1 a_b {x} ~ ^ \\") == r"50\% \& \$5 \#1 a\_b \{x\} \textasciitilde{} \textasciicircum{} \textbackslash{}"
+    assert (
+        latex_escape("50% & $5 #1 a_b {x} ~ ^ \\")
+        == r"50\% \& \$5 \#1 a\_b \{x\} \textasciitilde{} \textasciicircum{} \textbackslash{}"
+    )
 
 
 def test_fragments_are_converted_in_one_run_and_split_back():
@@ -17,26 +20,43 @@ def test_raw_tex_in_content_is_never_executed():
 
 
 def test_images_point_to_downloaded_files_or_are_dropped():
-    result = to_latex({"ok": "![shot](/media/a.png)", "gone": "![shot](/media/b.png)", "remote": "![x](https://evil.example/x.png)"}, "markdown", {"/media/a.png": "img/0000.png"})
+    result = to_latex(
+        {"ok": "![shot](/media/a.png)", "gone": "![shot](/media/b.png)", "remote": "![x](https://evil.example/x.png)"},
+        "markdown",
+        {"/media/a.png": "img/0000.png"},
+    )
     assert r"\examimage{img/0000.png}" in result["ok"]
     assert "image not available" in result["gone"] and "image not available" in result["remote"]
     assert "examimage" not in result["remote"]
 
 
 def test_html_case_studies_get_quiet_headings_and_boxed_tables():
-    result = to_latex({"panel": "<h2>Overview</h2><table><tr><th>Site</th></tr><tr><td>Berlin</td></tr></table>"}, "html")["panel"]
+    result = to_latex(
+        {"panel": "<h2>Overview</h2><table><tr><th>Site</th></tr><tr><td>Berlin</td></tr></table>"}, "html"
+    )["panel"]
     assert r"\minisec{Overview}" in result and r"\begin{tabular}" in result and "longtable" not in result
 
 
 def test_code_blocks_wrap_and_figures_do_not_float():
-    result = to_latex({"code": "```\nlong code\n```", "figure": "![caption](/m.png)"}, "markdown", {"/m.png": "img/1.png"})
-    assert r"\begin{codetext}" in result["code"] and "verbatim" not in result["code"] and "figure" not in result["figure"]
+    result = to_latex(
+        {"code": "```\nlong code\n```", "figure": "![caption](/m.png)"}, "markdown", {"/m.png": "img/1.png"}
+    )
+    assert (
+        r"\begin{codetext}" in result["code"] and "verbatim" not in result["code"] and "figure" not in result["figure"]
+    )
 
 
 def test_tabularize_moves_the_closing_rule():
-    longtable = "\\begin{longtable}[]{@{}l@{}}\n\\toprule\\noalign{}\nA \\\\\n\\midrule\\noalign{}\n\\endhead\n\\bottomrule\\noalign{}\n\\endlastfoot\nB \\\\\n\\end{longtable}"
+    longtable = (
+        "\\begin{longtable}[]{@{}l@{}}\n\\toprule\\noalign{}\nA \\\\\n\\midrule\\noalign{}\n"
+        "\\endhead\n\\bottomrule\\noalign{}\n\\endlastfoot\nB \\\\\n\\end{longtable}"
+    )
     result = tabularize(longtable)
-    assert "endhead" not in result and "endlastfoot" not in result and result.rstrip().endswith("\\bottomrule\n\\end{tabular}\\end{tablebox}".rstrip())
+    assert (
+        "endhead" not in result
+        and "endlastfoot" not in result
+        and result.rstrip().endswith("\\bottomrule\n\\end{tabular}\\end{tablebox}".rstrip())
+    )
 
 
 def test_code_blocks_keep_indentation_and_escape_specials():
@@ -45,15 +65,22 @@ def test_code_blocks_keep_indentation_and_escape_specials():
 
 
 def test_long_identifiers_get_break_opportunities_but_links_stay_intact():
-    result = to_latex({"x": "Needs `Microsoft.Storage/storageAccounts/listkeys/action` and [docs](https://learn.microsoft.com/a/b)"}, "markdown")["x"]
+    result = to_latex(
+        {"x": "Needs `Microsoft.Storage/storageAccounts/listkeys/action` and [docs](https://learn.microsoft.com/a/b)"},
+        "markdown",
+    )["x"]
     assert r"Microsoft.\allowbreak{}Storage/\allowbreak{}" in result
     assert r"\href{https://learn.microsoft.com/a/b}{docs}" in result
 
 
 def test_breakable_escape_only_touches_long_words():
     from app.latex import breakable_escape
+
     assert breakable_escape("short a_b") == r"short a\_b"
-    assert breakable_escape("constraints/storage.retentionPolicySeconds") == r"constraints/\allowbreak{}storage.\allowbreak{}retentionPolicySeconds"
+    assert (
+        breakable_escape("constraints/storage.retentionPolicySeconds")
+        == r"constraints/\allowbreak{}storage.\allowbreak{}retentionPolicySeconds"
+    )
 
 
 def test_dollar_signs_are_text_not_math():

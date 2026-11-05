@@ -11,16 +11,27 @@ class QuestionVersionTests(StorageTestCase):
         self.import_fixtures()
         self.login(self.make_user("boss", "admin"))
         self.area = self.area_id("Compute")
-        created = self.client.post("/api/exams/demo-100/questions/", self.body("First text"), content_type="application/json")
+        created = self.client.post(
+            "/api/exams/demo-100/questions/", self.body("First text"), content_type="application/json"
+        )
         self.assertEqual(created.status_code, 201)
         self.id, self.first = created.json()["id"], created.json()["version"]
 
     def body(self, stem):
-        return {"type": "answer_reveal", "area_id": self.area, "stem": stem, "explanation": "", "answer_text": "An answer", "payload": {}}
+        return {
+            "type": "answer_reveal",
+            "area_id": self.area,
+            "stem": stem,
+            "explanation": "",
+            "answer_text": "An answer",
+            "payload": {},
+        }
 
     def send(self, method, url, data=None, version=None):
         headers = {"HTTP_IF_MATCH": version} if version else {}
-        return getattr(self.client, method)(url, json.dumps(data) if data is not None else None, content_type="application/json", **headers)
+        return getattr(self.client, method)(
+            url, json.dumps(data) if data is not None else None, content_type="application/json", **headers
+        )
 
     def patch(self, stem, version=None):
         return self.send("patch", f"/api/questions/{self.id}/", self.body(stem), version)
@@ -45,11 +56,18 @@ class QuestionVersionTests(StorageTestCase):
         self.assertEqual(stale.status_code, 409)
         self.assertEqual(self.client.get(f"/api/questions/{self.id}/").json()["status"], "Unverified")
         current = self.client.get(f"/api/questions/{self.id}/").json()["version"]
-        self.assertEqual(self.send("post", f"/api/questions/{self.id}/verify/", None, current).json()["status"], "Verified")
+        self.assertEqual(
+            self.send("post", f"/api/questions/{self.id}/verify/", None, current).json()["status"], "Verified"
+        )
 
     def test_retiring_and_deleting_a_stale_copy_are_refused(self):
         self.patch("Edited", self.first)
-        self.assertEqual(self.send("post", f"/api/questions/{self.id}/retire/", {"retired": True, "reason": ""}, self.first).status_code, 409)
+        self.assertEqual(
+            self.send(
+                "post", f"/api/questions/{self.id}/retire/", {"retired": True, "reason": ""}, self.first
+            ).status_code,
+            409,
+        )
         self.assertEqual(self.send("delete", f"/api/questions/{self.id}/", None, self.first).status_code, 409)
         self.assertIsNone(questions.get_question("demo-100", int(self.id.rsplit(".", 1)[1])).deleted_at or None)
 

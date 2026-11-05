@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Open state for a dropdown: closes on an outside click and on Escape (focus returns to the trigger); `onKeyDown` sees the other keys while open. */
+/**
+ * Open state for a dropdown: closes on an outside click and on Escape (focus returns to the
+ * trigger); `onKeyDown` sees the other keys while open.
+ */
 export default function usePopover({ onKeyDown } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const container = useRef(null);

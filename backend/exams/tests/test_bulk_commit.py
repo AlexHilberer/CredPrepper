@@ -13,7 +13,11 @@ from .support import StorageTestCase
 EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-AREAS = ["Implement and manage an analytics solution", "Ingest and transform data", "Monitor and optimize an analytics solution"]
+AREAS = [
+    "Implement and manage an analytics solution",
+    "Ingest and transform data",
+    "Monitor and optimize an analytics solution",
+]
 
 
 def example_zip():
@@ -33,7 +37,11 @@ class CommitTests(StorageTestCase):
         for number in (1, 2, 3):
             self.add_question("dp-700", number)
         self.ann, self.boss = self.make_user("ann"), self.make_user("boss", "admin")
-        imports.create_job(imports.ImportJob(id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING))
+        imports.create_job(
+            imports.ImportJob(
+                id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
+            )
+        )
         files.put("imports", processing.source_name("job1"), example_zip(), "application/zip")
         processing.process_document("job1")
 
@@ -46,7 +54,9 @@ class CommitTests(StorageTestCase):
         numbers = commit.commit("job1", self.ann)
         self.assertEqual(numbers, list(range(4, 19)))
         question = questions.get_question("dp-700", 4)
-        self.assertEqual((question.status, question.created_by, question.type), ("Unverified", "ann", "multiple_choice"))
+        self.assertEqual(
+            (question.status, question.created_by, question.type), ("Unverified", "ann", "multiple_choice")
+        )
         self.assertEqual(question.area_id, 1)
 
     def with_pages(self, pages=(3, 4)):
@@ -73,7 +83,9 @@ class CommitTests(StorageTestCase):
     def test_verifying_removes_the_source_pages(self):
         self.with_pages()
         self.login(self.boss)
-        self.assertEqual(self.client.post("/api/questions/dp-700.4/verify/", content_type="application/json").status_code, 200)
+        self.assertEqual(
+            self.client.post("/api/questions/dp-700.4/verify/", content_type="application/json").status_code, 200
+        )
         self.assertEqual(files.names("uploads", "sources/dp-700/4/"), [])
         self.assertEqual(questions.get_question("dp-700", 4).source_pages, [])
         self.assertNotIn("source_pages", self.client.get("/api/questions/dp-700.4/").json())
@@ -103,12 +115,32 @@ class CommitTests(StorageTestCase):
         imports.update_item("job1", 0, lambda item: setattr(item, "decision", "accepted"))
         before = questions.next_number("dp-700")
         commit.commit("job1", self.ann)
-        self.assertEqual((questions.next_number("dp-700"), imports.get_item("job1", 0).decision, imports.get_item("job1", 0).number), (before, "added", 4))
+        self.assertEqual(
+            (questions.next_number("dp-700"), imports.get_item("job1", 0).decision, imports.get_item("job1", 0).number),
+            (before, "added", 4),
+        )
 
     def reworded_case(self):
-        text = "Contoso plans two lakehouses with bronze, silver and gold layers and keeps its source in Azure Repos. The data engineers need read and write access to every lakehouse while the analysts may only read the gold layer."
-        panels.save_panel(Panel(exam="dp-700", id="known", kind="case_study", ref="r", title="Contoso data platform", markdown=text.replace("may only read", "may read only")))
-        imports.update_item("job1", 0, lambda item: item.data.update(new_panel={"kind": "case_study", "title": "Contoso", "markdown": text}))
+        text = (
+            "Contoso plans two lakehouses with bronze, silver and gold layers and keeps its source "
+            "in Azure Repos. The data engineers need read and write access to every lakehouse while "
+            "the analysts may only read the gold layer."
+        )
+        panels.save_panel(
+            Panel(
+                exam="dp-700",
+                id="known",
+                kind="case_study",
+                ref="r",
+                title="Contoso data platform",
+                markdown=text.replace("may only read", "may read only"),
+            )
+        )
+        imports.update_item(
+            "job1",
+            0,
+            lambda item: item.data.update(new_panel={"kind": "case_study", "title": "Contoso", "markdown": text}),
+        )
         return text
 
     def test_a_reworded_case_study_reuses_the_one_the_exam_has(self):
@@ -119,9 +151,28 @@ class CommitTests(StorageTestCase):
         self.assertEqual([panel.id for panel in panels.list_panels("dp-700")], ["known"])
 
     def test_a_reworded_scenario_reuses_the_one_the_exam_has(self):
-        text = "A company uses Dynamics 365 Supply Chain Management to manage inventory across three warehouses. Backorders exist on customer sales orders and must be visible to the planners before the weekly shipment run."
-        panels.save_panel(Panel(exam="dp-700", id="scen", kind="scenario", ref="s", title="Inventory and backorders", html="<p>" + text.replace("must be visible to the planners", "have to be visible to planners") + "</p>"))
-        imports.update_item("job1", 0, lambda item: item.data.update(new_panel={"kind": "scenario", "title": "Scenario: Inventory", "markdown": text}))
+        text = (
+            "A company uses Dynamics 365 Supply Chain Management to manage inventory across three "
+            "warehouses. Backorders exist on customer sales orders and must be visible to the "
+            "planners before the weekly shipment run."
+        )
+        panels.save_panel(
+            Panel(
+                exam="dp-700",
+                id="scen",
+                kind="scenario",
+                ref="s",
+                title="Inventory and backorders",
+                html="<p>" + text.replace("must be visible to the planners", "have to be visible to planners") + "</p>",
+            )
+        )
+        imports.update_item(
+            "job1",
+            0,
+            lambda item: item.data.update(
+                new_panel={"kind": "scenario", "title": "Scenario: Inventory", "markdown": text}
+            ),
+        )
         self.accept(0)
         commit.commit("job1", self.ann)
         self.assertEqual(questions.get_question("dp-700", 4).panel_id, "scen")
@@ -129,17 +180,46 @@ class CommitTests(StorageTestCase):
 
     def test_a_different_case_study_is_still_added_as_a_new_one(self):
         self.reworded_case()
-        imports.update_item("job1", 0, lambda item: item.data["new_panel"].update(markdown="Fabrikam runs a warehouse with forty thousand products and needs nightly replication of orders to a reporting database in another region."))
+        imports.update_item(
+            "job1",
+            0,
+            lambda item: item.data["new_panel"].update(
+                markdown=(
+                    "Fabrikam runs a warehouse with forty thousand products and needs nightly "
+                    "replication of orders to a reporting database in another region."
+                )
+            ),
+        )
         self.accept(0)
         commit.commit("job1", self.ann)
         self.assertNotEqual(questions.get_question("dp-700", 4).panel_id, "known")
         self.assertEqual(len(panels.list_panels("dp-700")), 2)
 
     def test_the_review_says_when_a_case_study_matches_an_existing_one(self):
-        panels.save_panel(Panel(exam="dp-700", id="known2", kind="case_study", ref="r2", title="Contoso platform", markdown="Contoso plans two lakehouses (bronze, silver, gold layers) and uses Azure Repos for source control. Group Needs: DataEngineers read and write on all lakehouses; DataAnalysts read the gold layer only."))
-        imports.update_job("job1", lambda job: (setattr(job, "status", "processing"), setattr(job, "stage", processing.WAITING)))
+        panels.save_panel(
+            Panel(
+                exam="dp-700",
+                id="known2",
+                kind="case_study",
+                ref="r2",
+                title="Contoso platform",
+                markdown=(
+                    "Contoso plans two lakehouses (bronze, silver, gold layers) and uses Azure Repos "
+                    "for source control. Group Needs: DataEngineers read and write on all "
+                    "lakehouses; DataAnalysts read the gold layer only."
+                ),
+            )
+        )
+        imports.update_job(
+            "job1", lambda job: (setattr(job, "status", "processing"), setattr(job, "stage", processing.WAITING))
+        )
         processing.process_document("job1")
-        notes = [issue for row in imports.scan_items("job1") for issue in imports.get_item("job1", row["index"]).issues if "matches the existing" in issue]
+        notes = [
+            issue
+            for row in imports.scan_items("job1")
+            for issue in imports.get_item("job1", row["index"]).issues
+            if "matches the existing" in issue
+        ]
         self.assertTrue(notes)
         self.assertIn("Contoso platform", notes[0])
 

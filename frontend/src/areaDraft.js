@@ -7,11 +7,16 @@ export function addRow(rows, serial) {
   return [...rows, { key: `new${serial}`, id: null, name: '', count: 0 }];
 }
 
-export const toBody = rows => ({ areas: rows.map(row => ({ ...(row.id === null ? {} : { id: row.id }), name: row.name.trim() })) });
+export const toBody = rows => ({
+  areas: rows.map(row => ({ ...(row.id === null ? {} : { id: row.id }), name: row.name.trim() })),
+});
 
 export function isChanged(saved, rows) {
   const current = toBody(rows).areas;
-  return current.length !== saved.length || current.some((area, index) => area.id !== saved[index].id || area.name !== saved[index].name);
+  return (
+    current.length !== saved.length ||
+    current.some((area, index) => area.id !== saved[index].id || area.name !== saved[index].name)
+  );
 }
 
 /** The first problem with the names, or null. */
@@ -24,6 +29,5 @@ export function problemWith(rows) {
 }
 
 /** Questions that would end up without an area after saving. */
-export const questionsLeftWithoutArea = (saved, rows) => saved
-  .filter(area => !rows.some(row => row.id === area.id))
-  .reduce((total, area) => total + area.count, 0);
+export const questionsLeftWithoutArea = (saved, rows) =>
+  saved.filter(area => !rows.some(row => row.id === area.id)).reduce((total, area) => total + area.count, 0);

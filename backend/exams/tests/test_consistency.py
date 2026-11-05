@@ -39,22 +39,40 @@ class SubmissionPanelTests(StorageTestCase):
         self.panels = {panel.id for panel in panel_store.list_panels("demo-100")}
 
     def body(self):
-        return {"type": "multiple_choice", "area_id": self.area_id("Compute"), "stem": "What?", "payload": PAYLOADS["multiple_choice"], "new_panel": {"kind": "scenario", "title": "Fresh", "markdown": "Text"}}
+        return {
+            "type": "multiple_choice",
+            "area_id": self.area_id("Compute"),
+            "stem": "What?",
+            "payload": PAYLOADS["multiple_choice"],
+            "new_panel": {"kind": "scenario", "title": "Fresh", "markdown": "Text"},
+        }
 
     def test_a_panel_is_not_left_behind_when_no_question_number_can_be_reserved(self):
         with patch("exams.submissions.questions.create_question", side_effect=questions.QuestionNumberTaken("taken")):
-            self.assertEqual(self.client.post("/api/exams/demo-100/questions/", self.body(), content_type="application/json").status_code, 503)
+            self.assertEqual(
+                self.client.post(
+                    "/api/exams/demo-100/questions/", self.body(), content_type="application/json"
+                ).status_code,
+                503,
+            )
         self.assertEqual({panel.id for panel in panel_store.list_panels("demo-100")}, self.panels)
 
     def test_a_panel_is_not_left_behind_when_saving_an_edit_fails(self):
-        created = self.client.post("/api/exams/demo-100/questions/", {**self.body(), "new_panel": None}, content_type="application/json").json()
+        created = self.client.post(
+            "/api/exams/demo-100/questions/", {**self.body(), "new_panel": None}, content_type="application/json"
+        ).json()
         with patch("exams.submissions.questions.save_question", side_effect=RuntimeError("down")):
             with self.assertRaises(RuntimeError):
                 self.client.patch(f"/api/questions/{created['id']}/", self.body(), content_type="application/json")
         self.assertEqual({panel.id for panel in panel_store.list_panels("demo-100")}, self.panels)
 
     def test_a_successful_submission_keeps_its_one_new_panel(self):
-        self.assertEqual(self.client.post("/api/exams/demo-100/questions/", self.body(), content_type="application/json").status_code, 201)
+        self.assertEqual(
+            self.client.post(
+                "/api/exams/demo-100/questions/", self.body(), content_type="application/json"
+            ).status_code,
+            201,
+        )
         self.assertEqual(len(panel_store.list_panels("demo-100")), len(self.panels) + 1)
 
 
@@ -71,7 +89,9 @@ class DeletedQuestionFlagTests(StorageTestCase):
         self.login(self.keeper)
 
     def review_counts(self):
-        return self.client.get("/api/review/flags/").json()["count"], self.client.get("/api/review/").json()["kinds"]["flags"]
+        return self.client.get("/api/review/flags/").json()["count"], self.client.get("/api/review/").json()["kinds"][
+            "flags"
+        ]
 
     def test_flags_of_a_deleted_question_are_not_counted_as_open(self):
         self.assertEqual(self.review_counts(), (2, 2))
@@ -157,7 +177,9 @@ class PanelSummaryTests(StorageTestCase):
         self.import_fixtures()
 
     def test_summaries_come_from_light_columns_without_the_texts(self):
-        rows = list(table("panels").query_entities("PartitionKey eq 'demo-100'", select=["RowKey", "kind", "title", "ref"]))
+        rows = list(
+            table("panels").query_entities("PartitionKey eq 'demo-100'", select=["RowKey", "kind", "title", "ref"])
+        )
         self.assertEqual([(row["kind"], bool(row["title"])) for row in rows], [("case_study", True)])
         summary = panel_store.list_panel_summaries("demo-100")[0]
         self.assertEqual((summary.kind, summary.html), ("case_study", ""))

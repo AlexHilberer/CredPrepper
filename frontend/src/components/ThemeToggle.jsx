@@ -1,6 +1,9 @@
 import useTheme from '../hooks/useTheme.js';
 
-const THEMES = [['dark', 'Dark'], ['light', 'Light']];
+const THEMES = [
+  ['dark', 'Dark'],
+  ['light', 'Light'],
+];
 
 /** Dark or light for this person; following the system setting (auto) is chosen in Settings. */
 export default function ThemeToggle() {
@@ -8,7 +11,13 @@ export default function ThemeToggle() {
   return (
     <div className="theme-toggle" role="group" aria-label="Color theme">
       {THEMES.map(([name, label]) => (
-        <button key={name} type="button" className={theme === name ? 'is-active' : ''} aria-pressed={theme === name} onClick={() => select(name)}>
+        <button
+          key={name}
+          type="button"
+          className={theme === name ? 'is-active' : ''}
+          aria-pressed={theme === name}
+          onClick={() => select(name)}
+        >
           {label}
         </button>
       ))}

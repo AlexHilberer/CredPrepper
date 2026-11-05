@@ -20,7 +20,11 @@ export default function Home() {
 
   return (
     <>
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
       <section className="hero">
         <h1>Find your exam</h1>
         <p>Search every provider, or pick one below</p>
@@ -30,16 +34,35 @@ export default function Home() {
       <Status isLoading={false} error={exams.error} />
       {providers.data && (
         <section className="stats" aria-label="Statistics">
-          <div><strong>{exams.data ? formatNumber(exams.data.length) : '…'}</strong><span>exams</span></div>
-          <div><strong>{formatNumber(questionTotal)}</strong><span>questions</span></div>
-          <div><strong>{providers.data.length}</strong><span>providers</span></div>
+          <div>
+            <strong>{exams.data ? formatNumber(exams.data.length) : '…'}</strong>
+            <span>exams</span>
+          </div>
+          <div>
+            <strong>{formatNumber(questionTotal)}</strong>
+            <span>questions</span>
+          </div>
+          <div>
+            <strong>{providers.data.length}</strong>
+            <span>providers</span>
+          </div>
         </section>
       )}
 
       <section className="section">
         <div className="section-heading">
           <h2 className="section-title">Exam providers</h2>
-          {user.is_admin && <button type="button" className="icon-button" onClick={() => setIsCreating(true)} aria-label="New provider" title="New provider">+</button>}
+          {user.is_admin && (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setIsCreating(true)}
+              aria-label="New provider"
+              title="New provider"
+            >
+              +
+            </button>
+          )}
         </div>
         <Status fetch={providers} />
         {providers.data && (
@@ -49,14 +72,18 @@ export default function Home() {
                 <ProviderLogo provider={provider} />
                 <span>
                   <span className="card-title">{provider.name}</span>
-                  <span className="card-subtitle">{provider.exam_count} exams · {formatNumber(provider.question_count)} questions</span>
+                  <span className="card-subtitle">
+                    {provider.exam_count} exams · {formatNumber(provider.question_count)} questions
+                  </span>
                 </span>
               </Link>
             ))}
           </div>
         )}
       </section>
-      {isCreating && <NewProviderDialog onClose={() => setIsCreating(false)} onCreated={provider => navigate(`/${provider.slug}`)} />}
+      {isCreating && (
+        <NewProviderDialog onClose={() => setIsCreating(false)} onCreated={provider => navigate(`/${provider.slug}`)} />
+      )}
     </>
   );
 }

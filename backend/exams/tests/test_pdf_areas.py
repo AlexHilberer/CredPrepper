@@ -14,7 +14,9 @@ NAMES = ["Cloud concepts", "Security"]
 def by_keyword(system, parts, schema):
     assert schema["properties"]["areas"]["items"]["properties"]["area"]["enum"] == NAMES
     found = re.findall(r"^\[(\d+)\] (.*)$", parts[0]["text"], re.M)
-    return {"areas": [{"index": int(index), "area": NAMES[1] if "firewall" in line else NAMES[0]} for index, line in found]}
+    return {
+        "areas": [{"index": int(index), "area": NAMES[1] if "firewall" in line else NAMES[0]} for index, line in found]
+    }
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -46,7 +48,15 @@ class ClassifyTests(SimpleTestCase):
 class SortIntoGivenTests(StorageTestCase):
     def setUp(self):
         super().setUp()
-        self.job = imports.create_job(imports.ImportJob(id="j1", user="ann", kind="pdf", status="processing", new_exam={"code": "X-1", "title": "T", "provider": "p", "areas_given": NAMES}))
+        self.job = imports.create_job(
+            imports.ImportJob(
+                id="j1",
+                user="ann",
+                kind="pdf",
+                status="processing",
+                new_exam={"code": "X-1", "title": "T", "provider": "p", "areas_given": NAMES},
+            )
+        )
 
     def raws(self):
         return [{"text": "What is IaaS?", "area": ""}, {"text": "Which firewall rule blocks traffic?", "area": ""}]

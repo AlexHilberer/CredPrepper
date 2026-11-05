@@ -11,13 +11,22 @@ import Icon from '../Icon.jsx';
 
 const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
-/** Every case study and scenario of the exams the person maintains (admins: all exams), to read and correct; the questions that use one stay linked. */
+/**
+ * Every case study and scenario of the exams the person maintains (admins: all exams), to read and
+ * correct; the questions that use one stay linked.
+ */
 export default function PanelsManager({ exam, onExamChange }) {
   const { user } = useAuth();
   const [editing, setEditing] = useState(null);
   const exams = useFetch(api.allExams, []);
   const panels = useFetch(() => (exam ? api.examPanels(exam) : Promise.resolve([])), [exam]);
-  const mine = useMemo(() => (exams.data ?? []).filter(item => item.has_panels && (user.is_admin || user.maintained_exams?.includes(item.slug))), [exams.data, user]);
+  const mine = useMemo(
+    () =>
+      (exams.data ?? []).filter(
+        item => item.has_panels && (user.is_admin || user.maintained_exams?.includes(item.slug)),
+      ),
+    [exams.data, user],
+  );
   const provider = (exams.data ?? []).find(item => item.slug === exam)?.provider;
 
   return (
@@ -28,15 +37,22 @@ export default function PanelsManager({ exam, onExamChange }) {
       <Status fetch={exams} />
       {exam && <Status fetch={panels} />}
       {exam && panels.data?.length === 0 && <p className="message">This exam has no case studies or scenarios.</p>}
-      {!exam && exams.data && mine.length === 0 && <p className="message">None of your exams has case studies or scenarios.</p>}
+      {!exam && exams.data && mine.length === 0 && (
+        <p className="message">None of your exams has case studies or scenarios.</p>
+      )}
       <ul className="panel-admin-list">
         {panels.data?.map(panel => (
           <li key={panel.id} className="card panel-admin-item">
             <div className="panel-admin-head">
               <span className="chip">{KIND_LABELS[panel.kind] ?? panel.kind}</span>
               <strong>{panel.title}</strong>
-              <span className="hint">{panel.questions} question{panel.questions === 1 ? '' : 's'}</span>
-              <button type="button" className="button" onClick={() => setEditing(panel)}><Icon name="edit" />Edit</button>
+              <span className="hint">
+                {panel.questions} question{panel.questions === 1 ? '' : 's'}
+              </span>
+              <button type="button" className="button" onClick={() => setEditing(panel)}>
+                <Icon name="edit" />
+                Edit
+              </button>
             </div>
             {panel.question_list.length > 0 && (
               <details className="panel-questions">
@@ -44,8 +60,15 @@ export default function PanelsManager({ exam, onExamChange }) {
                 <ul>
                   {panel.question_list.map(question => (
                     <li key={question.id}>
-                      <Link to={`/${provider}/${exam}/questions/${question.id}/edit?review=1`} className="panel-question-link"><Icon name="edit" />#{question.number}</Link>
-                      <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>
+                      <Link
+                        to={`/${provider}/${exam}/questions/${question.id}/edit?review=1`}
+                        className="panel-question-link"
+                      >
+                        <Icon name="edit" />#{question.number}
+                      </Link>
+                      <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>
+                        {question.status}
+                      </span>
                       {question.retired && <span className="chip chip-warning">Retired</span>}
                       {question.area && <span className="chip">{question.area}</span>}
                       <span className="panel-question-preview">{question.preview}</span>
@@ -56,12 +79,18 @@ export default function PanelsManager({ exam, onExamChange }) {
             )}
             <details>
               <summary>Show the text</summary>
-              <RichText markdown={panel.is_html ? undefined : panel.text} html={panel.is_html ? panel.text : undefined} className="context-body" />
+              <RichText
+                markdown={panel.is_html ? undefined : panel.text}
+                html={panel.is_html ? panel.text : undefined}
+                className="context-body"
+              />
             </details>
           </li>
         ))}
       </ul>
-      {editing && <PanelEditDialog exam={exam} panel={editing} onSaved={panels.reload} onClose={() => setEditing(null)} />}
+      {editing && (
+        <PanelEditDialog exam={exam} panel={editing} onSaved={panels.reload} onClose={() => setEditing(null)} />
+      )}
     </section>
   );
 }

@@ -11,16 +11,31 @@ SYSTEM = prompt("area_sort_system")
 
 
 def schema(names):
-    item = {"type": "object", "properties": {"index": {"type": "integer"}, "area": {"type": "string", "enum": names}}, "required": ["index", "area"], "additionalProperties": False}
-    return {"type": "object", "properties": {"areas": {"type": "array", "items": item}}, "required": ["areas"], "additionalProperties": False}
+    item = {
+        "type": "object",
+        "properties": {"index": {"type": "integer"}, "area": {"type": "string", "enum": names}},
+        "required": ["index", "area"],
+        "additionalProperties": False,
+    }
+    return {
+        "type": "object",
+        "properties": {"areas": {"type": "array", "items": item}},
+        "required": ["areas"],
+        "additionalProperties": False,
+    }
 
 
 def classify(names, texts):
     """([area name or None per text], Usage); raises llm.LlmError."""
     usage, chosen = llm.Usage(), []
     for start in range(0, len(texts), BATCH):
-        group = texts[start:start + BATCH]
-        listing = "Areas:\n" + "\n".join(f"- {name}" for name in names) + "\n\nQuestions:\n" + "\n\n".join(f"[{index}] {text[:SNIPPET]}" for index, text in enumerate(group))
+        group = texts[start : start + BATCH]
+        listing = (
+            "Areas:\n"
+            + "\n".join(f"- {name}" for name in names)
+            + "\n\nQuestions:\n"
+            + "\n\n".join(f"[{index}] {text[:SNIPPET]}" for index, text in enumerate(group))
+        )
         answer, used = llm.chat(SYSTEM, [llm.text_part(listing)], schema(names), effort="low", max_output=4000)
         usage.add(used)
         found = {entry["index"]: entry["area"] for entry in answer["areas"]}

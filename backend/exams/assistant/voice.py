@@ -1,4 +1,5 @@
 """One turn of a spoken practice session: understands what the person said, checks it, and says what comes next."""
+
 import json
 from pathlib import Path
 
@@ -11,8 +12,14 @@ from . import service
 
 PROMPT = (Path(__file__).parent / "voice_prompt.md").read_text()
 SCHEMA = {
-    "type": "object", "additionalProperties": False, "required": ["intent", "answer_json", "reply"],
-    "properties": {"intent": {"type": "string", "enum": ["answer", "give_up", "repeat", "skip", "stop", "chat"]}, "answer_json": {"type": "string"}, "reply": {"type": "string"}},
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["intent", "answer_json", "reply"],
+    "properties": {
+        "intent": {"type": "string", "enum": ["answer", "give_up", "repeat", "skip", "stop", "chat"]},
+        "answer_json": {"type": "string"},
+        "reply": {"type": "string"},
+    },
 }
 COMMANDS = ("repeat", "skip", "stop")
 ATTEMPTS = setting("voice", "model_attempts")
@@ -30,10 +37,16 @@ def say_question(shown):
     if shown["answer_kind"].startswith("multiple_choice"):
         lines += [f"{choice['letter']}. {choice['text']}" for choice in shown["choices"]]
     elif shown["answer_kind"] == "dropdown":
-        lines += [f"Blank {number}{', ' + blank['label'] if blank['label'] else ''}: " + ", ".join(blank["options"]) for number, blank in enumerate(shown["blanks"], 1)]
+        lines += [
+            f"Blank {number}{', ' + blank['label'] if blank['label'] else ''}: " + ", ".join(blank["options"])
+            for number, blank in enumerate(shown["blanks"], 1)
+        ]
     elif shown["answer_kind"] in ("drag_drop", "ordering"):
         lines.append("Items: " + ", ".join(shown["items"]))
-        lines += [f"Target {number}{', ' + target['label'] if target['label'] else ''}" for number, target in enumerate(shown["targets"], 1)]
+        lines += [
+            f"Target {number}{', ' + target['label'] if target['label'] else ''}"
+            for number, target in enumerate(shown["targets"], 1)
+        ]
     else:
         lines += [f"Statement {statement['number']}: {statement['text']}" for statement in shown["statements"]]
         lines.append("Answer each with " + " or ".join(shown["columns"]) + ".")
@@ -48,18 +61,53 @@ def say_result(result, gave_up=False):
     if result["all_correct"]:
         spoken = "Correct."
     elif "correct_choices" in result:
-        spoken = f"{'No problem.' if gave_up else 'Not quite.'} The correct answer is " + "; ".join(f"{item['letter']}, {item['text']}" for item in result["correct_choices"]) + "."
+        spoken = (
+            f"{'No problem.' if gave_up else 'Not quite.'} The correct answer is "
+            + "; ".join(f"{item['letter']}, {item['text']}" for item in result["correct_choices"])
+            + "."
+        )
     else:
-        spoken = f"{'No problem.' if gave_up else 'Not quite.'} " + " ".join(f"For {part['part']}, the answer is {part['expected']}." for part in result["parts"] if not part["ok"])
+        spoken = f"{'No problem.' if gave_up else 'Not quite.'} " + " ".join(
+            f"For {part['part']}, the answer is {part['expected']}." for part in result["parts"] if not part["ok"]
+        )
     if result.get("explanation") and not result["all_correct"]:
         spoken += " " + result["explanation"][:EXPLANATION_CHARS]
     return spoken
 
 
 def understand(shown, utterance, history=()):
-    asked = {key: shown[key] for key in ("prompt", "answer_kind", "how_to_answer", "choices", "blanks", "items", "targets", "statements", "columns") if key in shown}
-    parts = [llm.text_part(json.dumps({"open_question": asked, "conversation": list(history), "person_said": utterance}, ensure_ascii=False))]
-    answer, _ = llm.chat(PROMPT, parts, SCHEMA, deployment=settings.FOUNDRY_CHAT_DEPLOYMENT, effort="low", max_output=600, attempts=ATTEMPTS, timeout=TIMEOUT)
+    asked = {
+        key: shown[key]
+        for key in (
+            "prompt",
+            "answer_kind",
+            "how_to_answer",
+            "choices",
+            "blanks",
+            "items",
+            "targets",
+            "statements",
+            "columns",
+        )
+        if key in shown
+    }
+    parts = [
+        llm.text_part(
+            json.dumps(
+                {"open_question": asked, "conversation": list(history), "person_said": utterance}, ensure_ascii=False
+            )
+        )
+    ]
+    answer, _ = llm.chat(
+        PROMPT,
+        parts,
+        SCHEMA,
+        deployment=settings.FOUNDRY_CHAT_DEPLOYMENT,
+        effort="low",
+        max_output=600,
+        attempts=ATTEMPTS,
+        timeout=TIMEOUT,
+    )
     return answer
 
 

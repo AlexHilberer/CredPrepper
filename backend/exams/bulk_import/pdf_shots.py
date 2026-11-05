@@ -1,4 +1,7 @@
-"""Worked examples for the converter: real hotspots from our own cleanup, with their pictures and the question we made of them."""
+"""Worked examples for the converter: real hotspots from our own cleanup, with their pictures and the
+question we made of them.
+"""
+
 import json
 import os
 from functools import lru_cache
@@ -24,5 +27,9 @@ def library():
 
 
 def worked_examples(kind=None):
-    """[(parts, answer)] for llm.chat: every example, or for a question already known to be a dropdown, drag and drop or statements only those of that type plus the counter-examples."""
-    return tuple((parts, answer) for tags, parts, answer in library() if kind is None or kind in tags or "always" in tags)
+    """[(parts, answer)] for llm.chat: every example, or for a question already known to be a dropdown,
+    drag and drop or statements only those of that type plus the counter-examples.
+    """
+    return tuple(
+        (parts, answer) for tags, parts, answer in library() if kind is None or kind in tags or "always" in tags
+    )

@@ -8,8 +8,16 @@ export const isShown = session => !isScenario(session.questions[session.index]) 
 
 export function startSession(response, limitSeconds, now = Date.now()) {
   return {
-    phase: 'running', questions: response.questions, responses: {}, selfGrades: {}, locked: [], scenarioAcknowledged: false, index: 0,
-    deadline: now + limitSeconds * 1000, limit: limitSeconds, passPercent: response.pass_percent,
+    phase: 'running',
+    questions: response.questions,
+    responses: {},
+    selfGrades: {},
+    locked: [],
+    scenarioAcknowledged: false,
+    index: 0,
+    deadline: now + limitSeconds * 1000,
+    limit: limitSeconds,
+    passPercent: response.pass_percent,
   };
 }
 
@@ -28,24 +36,46 @@ export function finishSession(session, reason, now = Date.now()) {
 }
 
 export function goTo(session, target) {
-  if (target === session.index || !reachableIndexes(session.questions, session.locked, session.index, isShown(session)).has(target)) return session;
-  return { ...session, locked: lockAfterLeaving(session.locked, session.questions[session.index], isShown(session)), index: target };
+  if (
+    target === session.index ||
+    !reachableIndexes(session.questions, session.locked, session.index, isShown(session)).has(target)
+  )
+    return session;
+  return {
+    ...session,
+    locked: lockAfterLeaving(session.locked, session.questions[session.index], isShown(session)),
+    index: target,
+  };
 }
 
-export const openOverview = session => ({ ...session, locked: lockAfterLeaving(session.locked, session.questions[session.index], isShown(session)), phase: 'overview' });
+export const openOverview = session => ({
+  ...session,
+  locked: lockAfterLeaving(session.locked, session.questions[session.index], isShown(session)),
+  phase: 'overview',
+});
 
 export function openFromOverview(session, index) {
-  return reachableIndexes(session.questions, session.locked, session.index).has(index) ? { ...session, phase: 'running', index } : session;
+  return reachableIndexes(session.questions, session.locked, session.index).has(index)
+    ? { ...session, phase: 'running', index }
+    : session;
 }
 
 export function backFromOverview(session) {
   const reachable = [...reachableIndexes(session.questions, session.locked, session.index, true)];
-  return reachable.length ? { ...session, phase: 'running', index: reachable.includes(session.index) ? session.index : reachable[0] } : session;
+  return reachable.length
+    ? { ...session, phase: 'running', index: reachable.includes(session.index) ? session.index : reachable[0] }
+    : session;
 }
 
-export const answerQuestion = (session, question, response) => ({ ...session, responses: { ...session.responses, [question.number]: response } });
+export const answerQuestion = (session, question, response) => ({
+  ...session,
+  responses: { ...session.responses, [question.number]: response },
+});
 
 export const responseOf = (session, question) => session.responses[question.number] ?? emptyResponse(question);
 
 /** Questions that need an answer and have none (reveal questions are graded afterwards by the user). */
-export const unansweredCount = session => session.questions.filter(question => question.type !== 'answer_reveal' && !isAnswered(question, responseOf(session, question))).length;
+export const unansweredCount = session =>
+  session.questions.filter(
+    question => question.type !== 'answer_reveal' && !isAnswered(question, responseOf(session, question)),
+  ).length;

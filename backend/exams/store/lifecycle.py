@@ -1,5 +1,15 @@
 from . import attempts, embeddings, files, flags, progress, questions
-from .catalog import EXAM_PARTITION, EXAMS, PROVIDER_PARTITION, PROVIDERS, get_exam, get_provider, list_exams, save_exam, save_provider
+from .catalog import (
+    EXAM_PARTITION,
+    EXAMS,
+    PROVIDER_PARTITION,
+    PROVIDERS,
+    get_exam,
+    get_provider,
+    list_exams,
+    save_exam,
+    save_provider,
+)
 from .exports import EXPORTS
 from .panels import PANELS
 from .records import now_iso
@@ -58,7 +68,9 @@ def delete_provider(slug):
 
 
 def delete_exam(slug):
-    """Remove an exam for good, with everything that points at it: questions, panels, exports, progress, history, images and maintainer assignments."""
+    """Remove an exam for good, with everything that points at it: questions, panels, exports,
+    progress, history, images and maintainer assignments.
+    """
     exam = get_exam(slug, include_deleted=True)
     if exam:
         files.delete_prefix("exports", f"{exam.provider}/{slug}/")
@@ -74,16 +86,26 @@ def delete_exam(slug):
     embeddings.delete_partition(slug)
     for user in list_users():
         if slug in user.maintained_exams:
-            update_user(user.id, lambda stored: setattr(stored, "maintained_exams", [item for item in stored.maintained_exams if item != slug]))
+            update_user(
+                user.id,
+                lambda stored: setattr(
+                    stored, "maintained_exams", [item for item in stored.maintained_exams if item != slug]
+                ),
+            )
     delete_row(EXAMS, EXAM_PARTITION, slug)
 
 
 def recount(exam_slug, content_changed=True):
-    """Refresh the question counts kept on the exam and mark its content as changed (that is what triggers a new PDF)."""
+    """Refresh the question counts kept on the exam and mark its content as changed (that is what
+    triggers a new PDF).
+    """
     exam = get_exam(exam_slug)
     if exam:
         rows = questions.scan(exam_slug, retired="show")
-        exam.counts = {**questions.counts_of([row for row in rows if not row["retired"]]), "retired": sum(bool(row["retired"]) for row in rows)}
+        exam.counts = {
+            **questions.counts_of([row for row in rows if not row["retired"]]),
+            "retired": sum(bool(row["retired"]) for row in rows),
+        }
         if content_changed:
             exam.version = now_iso()
         save_exam(exam)

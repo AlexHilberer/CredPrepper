@@ -53,7 +53,9 @@ def start_deleting(job):
 
 
 def visible_jobs(jobs, username=None):
-    """The jobs to show: the person's interrupted uploads are sent for deletion (nobody has to remove them by hand) and deleted ones are gone."""
+    """The jobs to show: the person's interrupted uploads are sent for deletion (nobody has to remove
+    them by hand) and deleted ones are gone.
+    """
     shown = []
     for job in jobs:
         if job.status == "deleting":
@@ -76,15 +78,32 @@ def check_capacity(user):
     """A person can have a few imports in flight at once (admins are not limited); each one can cost model tokens."""
     if user.is_admin:
         return
-    active = [job for job in visible_jobs(imports.list_jobs(user.username), user.username) if job.status in ACTIVE and not is_stalled(job)]
+    active = [
+        job
+        for job in visible_jobs(imports.list_jobs(user.username), user.username)
+        if job.status in ACTIVE and not is_stalled(job)
+    ]
     if len(active) >= MAX_ACTIVE_JOBS:
-        raise ValidationError({"status": f"You have {MAX_ACTIVE_JOBS} imports in progress; finish or delete one first."})
+        raise ValidationError(
+            {"status": f"You have {MAX_ACTIVE_JOBS} imports in progress; finish or delete one first."}
+        )
 
 
 def job_data(job):
     stalled = is_stalled(job)
     return {
-        "id": job.id, "user": job.user, "kind": job.kind, "filename": job.filename, "status": "failed" if stalled else job.status, "exam": job.exam or None,
-        "new_exam": job.new_exam or None, "stage": job.stage, "error": "This import stopped unexpectedly; delete it and upload the file again." if stalled else job.error, "counts": job.counts, "warnings": job.warnings, "progress": {"done": job.done, "total": job.total},
-        "created_at": job.created_at, "updated_at": job.updated_at,
+        "id": job.id,
+        "user": job.user,
+        "kind": job.kind,
+        "filename": job.filename,
+        "status": "failed" if stalled else job.status,
+        "exam": job.exam or None,
+        "new_exam": job.new_exam or None,
+        "stage": job.stage,
+        "error": "This import stopped unexpectedly; delete it and upload the file again." if stalled else job.error,
+        "counts": job.counts,
+        "warnings": job.warnings,
+        "progress": {"done": job.done, "total": job.total},
+        "created_at": job.created_at,
+        "updated_at": job.updated_at,
     }

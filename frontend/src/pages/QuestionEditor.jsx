@@ -24,11 +24,17 @@ import useQuestionEditor from '../hooks/useQuestionEditor.js';
 import useSimilarQuestions from '../hooks/useSimilarQuestions.js';
 import { strongMatch } from '../similarity.js';
 
-const TYPE_EDITORS = { multiple_choice: ChoicesEditor, dropdown: DropdownEditor, drag_drop: DragDropEditor, statements: StatementsEditor };
+const TYPE_EDITORS = {
+  multiple_choice: ChoicesEditor,
+  dropdown: DropdownEditor,
+  drag_drop: DragDropEditor,
+  statements: StatementsEditor,
+};
 
 export default function QuestionEditor() {
   const editor = useQuestionEditor();
-  const { providerSlug, examSlug, isEditing, exam, existing, draft, update, errors, liveProblems, problems, areas } = editor;
+  const { providerSlug, examSlug, isEditing, exam, existing, draft, update, errors, liveProblems, problems, areas } =
+    editor;
   const similar = useSimilarQuestions(examSlug, draft, existing.data?.number);
   const isWide = useMediaQuery('(min-width: 1100px)');
   const [railTab, setRailTab] = useState('preview');
@@ -51,62 +57,181 @@ export default function QuestionEditor() {
   }
 
   const isComparing = railTab === 'similar' && similar.results.length > 0;
-  const rail = <EditorRail similar={similar} question={question} examCode={exam.data?.code} tab={railTab} onTab={setRailTab} />;
+  const rail = (
+    <EditorRail similar={similar} question={question} examCode={exam.data?.code} tab={railTab} onTab={setRailTab} />
+  );
 
   return (
     <div className="editor-page">
-      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current={isEditing ? 'edit' : 'new'} />
+      <Breadcrumbs
+        providerSlug={providerSlug}
+        examSlug={examSlug}
+        examCode={exam.data?.code}
+        current={isEditing ? 'edit' : 'new'}
+      />
       <div className="editor-title-row">
         <h1>{isEditing ? `Edit question${existing.data ? ` #${existing.data.number}` : ''}` : 'Add a question'}</h1>
-        {editor.isDirty && <span className="chip chip-warning" role="status">Unsaved changes</span>}
+        {editor.isDirty && (
+          <span className="chip chip-warning" role="status">
+            Unsaved changes
+          </span>
+        )}
       </div>
       <p className="editor-intro">
-        {isEditing ? 'Saving sends this question back to review until a maintainer verifies it.' : 'New questions are marked unverified until a maintainer reviews them.'}
+        {isEditing
+          ? 'Saving sends this question back to review until a maintainer verifies it.'
+          : 'New questions are marked unverified until a maintainer reviews them.'}
       </p>
-      <Status isLoading={(exam.isLoading && !exam.data) || (existing.isLoading && !existing.data)} error={exam.error ?? existing.error} />
-      {existing.data && !existing.data.can_edit && <p className="message-error">You can only edit your own unverified questions, or questions of exams you maintain.</p>}
+      <Status
+        isLoading={(exam.isLoading && !exam.data) || (existing.isLoading && !existing.data)}
+        error={exam.error ?? existing.error}
+      />
+      {existing.data && !existing.data.can_edit && (
+        <p className="message-error">
+          You can only edit your own unverified questions, or questions of exams you maintain.
+        </p>
+      )}
       {isReady && (
-        <form className="editor-form" onSubmit={event => { event.preventDefault(); requestSave(); }} noValidate>
+        <form
+          className="editor-form"
+          onSubmit={event => {
+            event.preventDefault();
+            requestSave();
+          }}
+          noValidate
+        >
           <div className={`editor-grid ${isComparing ? 'is-comparing' : ''}`}>
             <div className="editor-main">
-              {errors.form && <p className="message message-error" role="alert">{errors.form}</p>}
-              <SectionCard number={1} title="Question" help={EDITOR_HELP.question} problemCount={countIn(1)} isDone={isValidIn(1)}>
+              {errors.form && (
+                <p className="message message-error" role="alert">
+                  {errors.form}
+                </p>
+              )}
+              <SectionCard
+                number={1}
+                title="Question"
+                help={EDITOR_HELP.question}
+                problemCount={countIn(1)}
+                isDone={isValidIn(1)}
+              >
                 <TypeSwitcher value={draft.type} onChange={type => update({ type })} />
-                <Field id="editor-area" label="Area" error={errors.area_id} isRequired hint={areas.length ? 'Which part of the exam does it belong to?' : 'This exam has no areas yet. An admin has to add them first.'}>
+                <Field
+                  id="editor-area"
+                  label="Area"
+                  error={errors.area_id}
+                  isRequired
+                  hint={
+                    areas.length
+                      ? 'Which part of the exam does it belong to?'
+                      : 'This exam has no areas yet. An admin has to add them first.'
+                  }
+                >
                   {control => (
-                    <select {...control} value={draft.areaId} onChange={event => update({ areaId: event.target.value })} disabled={!areas.length}>
+                    <select
+                      {...control}
+                      value={draft.areaId}
+                      onChange={event => update({ areaId: event.target.value })}
+                      disabled={!areas.length}
+                    >
                       <option value="">Choose…</option>
-                      {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+                      {areas.map(area => (
+                        <option key={area.id} value={area.id}>
+                          {area.name}
+                        </option>
+                      ))}
                     </select>
                   )}
                 </Field>
-                <MarkdownField id="editor-stem" label="Question text" value={draft.stem} onChange={stem => update({ stem })} error={errors.stem} rows={10} isRequired hasPreview={false}
+                <MarkdownField
+                  id="editor-stem"
+                  label="Question text"
+                  value={draft.stem}
+                  onChange={stem => update({ stem })}
+                  error={errors.stem}
+                  rows={10}
+                  isRequired
+                  hasPreview={false}
                   placeholder="e.g. You have an Azure subscription that contains… You need to… What should you do?"
-                  hint="Paste or drop screenshots straight into the text. Markdown is supported." />
+                  hint="Paste or drop screenshots straight into the text. Markdown is supported."
+                />
               </SectionCard>
-              <SectionCard number={2} title="Answers" help={EDITOR_HELP.answers[draft.type]} problemCount={countIn(2)} isDone={isValidIn(2)}>
+              <SectionCard
+                number={2}
+                title="Answers"
+                help={EDITOR_HELP.answers[draft.type]}
+                problemCount={countIn(2)}
+                isDone={isValidIn(2)}
+              >
                 {TypeEditor && <TypeEditor draft={draft} update={update} errors={errors} />}
-                {draft.type === 'answer_reveal' && <OptionExamples type="answer_reveal" ids={['text']} draft={draft} update={update} />}
                 {draft.type === 'answer_reveal' && (
-                  <MarkdownField id="editor-answer" label="Answer" value={draft.answerText} onChange={answerText => update({ answerText })} error={errors.answer_text} rows={6} isRequired hasPreview={false}
-                    hint="Describe the answer, or paste a screenshot with the correct selections marked." />
+                  <OptionExamples type="answer_reveal" ids={['text']} draft={draft} update={update} />
+                )}
+                {draft.type === 'answer_reveal' && (
+                  <MarkdownField
+                    id="editor-answer"
+                    label="Answer"
+                    value={draft.answerText}
+                    onChange={answerText => update({ answerText })}
+                    error={errors.answer_text}
+                    rows={6}
+                    isRequired
+                    hasPreview={false}
+                    hint="Describe the answer, or paste a screenshot with the correct selections marked."
+                  />
                 )}
               </SectionCard>
-              <SectionCard number={3} title="Explanation" help={EDITOR_HELP.explanation} isOptional isDone={hasExplanation} problemCount={countIn(3)}>
-                <MarkdownField id="editor-explanation" label="Why is this the answer?" value={draft.explanation} onChange={value => update({ explanation: value })} error={errors.explanation} rows={6} hasPreview={false}
-                  placeholder="Explain the reasoning and add links, e.g. [Azure docs](https://learn.microsoft.com/azure)." />
+              <SectionCard
+                number={3}
+                title="Explanation"
+                help={EDITOR_HELP.explanation}
+                isOptional
+                isDone={hasExplanation}
+                problemCount={countIn(3)}
+              >
+                <MarkdownField
+                  id="editor-explanation"
+                  label="Why is this the answer?"
+                  value={draft.explanation}
+                  onChange={value => update({ explanation: value })}
+                  error={errors.explanation}
+                  rows={6}
+                  hasPreview={false}
+                  placeholder="Explain the reasoning and add links, e.g. [Azure docs](https://learn.microsoft.com/azure)."
+                />
               </SectionCard>
-              <SectionCard number={4} title="Attach case study or scenario" help={EDITOR_HELP.panel} isOptional={draft.panelMode === 'none'} isDone={draft.panelMode !== 'none' && isValidIn(4)} problemCount={countIn(4)}>
+              <SectionCard
+                number={4}
+                title="Attach case study or scenario"
+                help={EDITOR_HELP.panel}
+                isOptional={draft.panelMode === 'none'}
+                isDone={draft.panelMode !== 'none' && isValidIn(4)}
+                problemCount={countIn(4)}
+              >
                 <PanelPicker draft={draft} update={update} panels={exam.data.panels} errors={errors} />
               </SectionCard>
             </div>
-            {isWide && <aside className="editor-rail" aria-label="Similar questions and preview">{rail}</aside>}
+            {isWide && (
+              <aside className="editor-rail" aria-label="Similar questions and preview">
+                {rail}
+              </aside>
+            )}
           </div>
           <EditorFooter
-            problems={problems} isNarrow={!isWide} similar={similar} isSubmitting={editor.isSubmitting} isEditing={isEditing}
-            canVerify={editor.canVerify && editor.isFromReview} canSave={areas.length > 0} isDirty={editor.isDirty} returnUrl={editor.returnUrl}
-            onCancel={() => setIsDiscarding(true)} onSaveAndVerify={() => requestSave({ andVerify: true })}
-            onOpenRail={tab => { setRailTab(tab); setIsSheetOpen(true); }}
+            problems={problems}
+            isNarrow={!isWide}
+            similar={similar}
+            isSubmitting={editor.isSubmitting}
+            isEditing={isEditing}
+            canVerify={editor.canVerify && editor.isFromReview}
+            canSave={areas.length > 0}
+            isDirty={editor.isDirty}
+            returnUrl={editor.returnUrl}
+            onCancel={() => setIsDiscarding(true)}
+            onSaveAndVerify={() => requestSave({ andVerify: true })}
+            onOpenRail={tab => {
+              setRailTab(tab);
+              setIsSheetOpen(true);
+            }}
           />
         </form>
       )}
@@ -116,10 +241,21 @@ export default function QuestionEditor() {
         </Dialog>
       )}
       {isDiscarding && (
-        <ConfirmDialog title="Discard your changes?" message="Your edits to this question will be lost." confirmLabel="Discard" onConfirm={editor.leave} onClose={() => setIsDiscarding(false)} />
+        <ConfirmDialog
+          title="Discard your changes?"
+          message="Your edits to this question will be lost."
+          confirmLabel="Discard"
+          onConfirm={editor.leave}
+          onClose={() => setIsDiscarding(false)}
+        />
       )}
       {duplicate && (
-        <DuplicateConfirm match={duplicate.match} examCode={exam.data?.code} onSave={() => editor.save(duplicate.options)} onClose={() => setDuplicate(null)} />
+        <DuplicateConfirm
+          match={duplicate.match}
+          examCode={exam.data?.code}
+          onSave={() => editor.save(duplicate.options)}
+          onClose={() => setDuplicate(null)}
+        />
       )}
     </div>
   );

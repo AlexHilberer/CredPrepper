@@ -1,12 +1,24 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { answerQuestion, backFromOverview, finishSession, goTo, openFromOverview, openOverview, restoreSession, startSession } from '../examFlow.js';
+import {
+  answerQuestion,
+  backFromOverview,
+  finishSession,
+  goTo,
+  openFromOverview,
+  openOverview,
+  restoreSession,
+  startSession,
+} from '../examFlow.js';
 import { clearSession, loadSession, saveSession } from '../examSession.js';
 import { remainingSeconds, scoreExam } from '../examMode.js';
 import useAction from './useAction.js';
 
-/** The exam in progress: state kept in `localStorage`, a deadline-based timer, and saving the attempt once it is over. */
+/**
+ * The exam in progress: state kept in `localStorage`, a deadline-based timer, and saving the
+ * attempt once it is over.
+ */
 export default function useExamSession(examSlug) {
   const { user } = useAuth();
   const [session, setSession] = useState(() => restoreSession(loadSession(user.id, examSlug)));
@@ -19,8 +31,12 @@ export default function useExamSession(examSlug) {
   const saveAttempt = useAction(async () => {
     const score = scoreExam(session.questions, session.responses, session.selfGrades);
     await api.saveAttempt(examSlug, {
-      points: score.points, max_points: score.max, questions: session.questions.length,
-      time_limit: session.limit, time_used: session.usedSeconds, finished_by: session.finishedBy,
+      points: score.points,
+      max_points: score.max,
+      questions: session.questions.length,
+      time_limit: session.limit,
+      time_used: session.usedSeconds,
+      finished_by: session.finishedBy,
     });
     setIsAttemptSaved(true);
   });
@@ -46,13 +62,21 @@ export default function useExamSession(examSlug) {
     return () => clearInterval(timer);
   }, [phase]);
 
-  const change = transition => (...args) => setSession(current => transition(current, ...args));
+  const change =
+    transition =>
+    (...args) =>
+      setSession(current => transition(current, ...args));
 
   return {
     session,
     phase,
     now,
-    attempt: { isPending: isAttemptPending, isSaving: saveAttempt.isBusy, error: saveAttempt.error, retry: saveAttempt.run },
+    attempt: {
+      isPending: isAttemptPending,
+      isSaving: saveAttempt.isBusy,
+      error: saveAttempt.error,
+      retry: saveAttempt.run,
+    },
     start: (response, limitSeconds) => {
       setIsAttemptSaved(false);
       setSession(startSession(response, limitSeconds));

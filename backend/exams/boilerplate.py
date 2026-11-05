@@ -1,4 +1,7 @@
-"""Removes exam-practice boilerplate and known case study text from question stems by word overlap (Jaccard), ignoring case, punctuation and line breaks."""
+"""Removes exam-practice boilerplate and known case study text from question stems by word overlap
+(Jaccard), ignoring case, punctuation and line breaks.
+"""
+
 import re
 from pathlib import Path
 
@@ -47,7 +50,9 @@ KNOWN_SENTENCES = [words(sentence) for sentence in sentences_of(KNOWN_TEXT)]
 
 def is_known_sentence(sentence):
     tokens = words(sentence)
-    return len(tokens) >= MIN_SENTENCE_WORDS and any(overlap(tokens, known) >= SENTENCE_OVERLAP for known in KNOWN_SENTENCES)
+    return len(tokens) >= MIN_SENTENCE_WORDS and any(
+        overlap(tokens, known) >= SENTENCE_OVERLAP for known in KNOWN_SENTENCES
+    )
 
 
 def strip_boilerplate(text):
@@ -77,7 +82,11 @@ def plain(text):
 
 def paragraphs_of(text):
     """The paragraphs of a case study long enough to compare, as plain text."""
-    return [" ".join(part.split()) for part in PARAGRAPHS.split(plain(text)) if len(" ".join(part.split())) >= MIN_PARAGRAPH_CHARS]
+    return [
+        " ".join(part.split())
+        for part in PARAGRAPHS.split(plain(text))
+        if len(" ".join(part.split())) >= MIN_PARAGRAPH_CHARS
+    ]
 
 
 def known_paragraphs(texts):
@@ -86,7 +95,9 @@ def known_paragraphs(texts):
 
 
 def drop_known(text, known, keep_last=0):
-    """`text` without the paragraphs that are near copies of a known case study paragraph (`known_paragraphs`); the last `keep_last` paragraphs always stay."""
+    """`text` without the paragraphs that are near copies of a known case study paragraph
+    (`known_paragraphs`); the last `keep_last` paragraphs always stay.
+    """
     if not known or not isinstance(text, str):
         return text
     parts = PARAGRAPHS.split(text)
@@ -94,7 +105,11 @@ def drop_known(text, known, keep_last=0):
     kept = []
     for position, paragraph in enumerate(parts):
         tokens = words(paragraph)
-        if position < protected and len(paragraph.strip()) >= MIN_PARAGRAPH_CHARS and any(overlap(tokens, other) >= PARAGRAPH_OVERLAP for other in known):
+        if (
+            position < protected
+            and len(paragraph.strip()) >= MIN_PARAGRAPH_CHARS
+            and any(overlap(tokens, other) >= PARAGRAPH_OVERLAP for other in known)
+        ):
             continue
         kept.append(paragraph)
     return "\n\n".join(kept).strip()

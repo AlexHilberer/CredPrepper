@@ -34,9 +34,7 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
-        "OPTIONS": {
-            "context_processors": ["django.template.context_processors.request"]
-        },
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
     }
 ]
 
@@ -46,10 +44,14 @@ SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
 STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")
 STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
-BACKUP_STORAGE_ACCOUNT_NAME = os.environ.get("BACKUP_STORAGE_ACCOUNT_NAME", "")  # another account for backups, reached with the managed identity
+BACKUP_STORAGE_ACCOUNT_NAME = os.environ.get(
+    "BACKUP_STORAGE_ACCOUNT_NAME", ""
+)  # another account for backups, reached with the managed identity
 BACKUP_STORAGE_CONNECTION_STRING = os.environ.get("BACKUP_STORAGE_CONNECTION_STRING", "")
 if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
-    raise ImproperlyConfigured("Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)")
+    raise ImproperlyConfigured(
+        "Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)"
+    )
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MEDIA_URL = "/api/media/"
@@ -69,9 +71,13 @@ MCP_PUBLIC_URL = os.environ.get("MCP_PUBLIC_URL", "").rstrip("/")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")
 ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_BACKEND_CLIENT_SECRET", "")
-ENTRA_ADMIN_EMAILS = [email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()]
+ENTRA_ADMIN_EMAILS = [
+    email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()
+]
 if AUTH_MODE in ("entra", "both") and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET):
-    raise ImproperlyConfigured("AUTH_MODE=entra or both needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET")
+    raise ImproperlyConfigured(
+        "AUTH_MODE=entra or both needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET"
+    )
 
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "exams.exceptions.handle_exception",
@@ -87,7 +93,9 @@ FOUNDRY_EMBEDDINGS_DEPLOYMENT = os.environ.get("FOUNDRY_EMBEDDINGS_DEPLOYMENT", 
 FOUNDRY_CHAT_DEPLOYMENT = os.environ.get("FOUNDRY_CHAT_DEPLOYMENT", "chat")
 FOUNDRY_EXTRACT_DEPLOYMENT = os.environ.get("FOUNDRY_EXTRACT_DEPLOYMENT", "") or FOUNDRY_CHAT_DEPLOYMENT
 FOUNDRY_VERIFY_DEPLOYMENT = os.environ.get("FOUNDRY_VERIFY_DEPLOYMENT", "") or FOUNDRY_CHAT_DEPLOYMENT
-FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute")))
+FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(
+    os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute"))
+)
 SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", setting("similarity", "threshold")))
 SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", setting("similarity", "strong_threshold")))
 

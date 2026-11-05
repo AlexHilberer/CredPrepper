@@ -8,7 +8,10 @@ import useFetch from '../../hooks/useFetch.js';
 
 const KIND_LABELS = Object.fromEntries(ACTIVITY_KINDS.map(kind => [kind.id, kind.label]));
 
-/** Admin → Activity: what people added, verified, imported and flagged, newest first; every entry opens the page where it can be handled. */
+/**
+ * Admin → Activity: what people added, verified, imported and flagged, newest first; every entry
+ * opens the page where it can be handled.
+ */
 export default function ActivityLog() {
   const [kinds, setKinds] = useState(DEFAULT_ACTIVITY_KINDS);
   const [limit, setLimit] = useState(PAGE);
@@ -21,7 +24,18 @@ export default function ActivityLog() {
       <p className="hint">Who added, verified, imported and flagged what. Open an entry to look at it.</p>
       <div className="activity-filters" role="group" aria-label="What to show">
         {ACTIVITY_KINDS.map(kind => (
-          <button key={kind.id} type="button" className={`filter-button ${kinds.includes(kind.id) ? 'is-active' : ''}`} aria-pressed={kinds.includes(kind.id)} onClick={() => { setKinds(toggleKind(kinds, kind.id)); setLimit(PAGE); }}>{kind.label}</button>
+          <button
+            key={kind.id}
+            type="button"
+            className={`filter-button ${kinds.includes(kind.id) ? 'is-active' : ''}`}
+            aria-pressed={kinds.includes(kind.id)}
+            onClick={() => {
+              setKinds(toggleKind(kinds, kind.id));
+              setLimit(PAGE);
+            }}
+          >
+            {kind.label}
+          </button>
         ))}
       </div>
       <Status isLoading={log.isLoading && !log.data} error={log.error} />
@@ -29,13 +43,21 @@ export default function ActivityLog() {
       <ul className="activity-list">
         {entries.map(entry => (
           <li key={entry.id}>
-            <time className="hint" dateTime={entry.when}>{formatDateTime(entry.when)}</time>
+            <time className="hint" dateTime={entry.when}>
+              {formatDateTime(entry.when)}
+            </time>
             <span className="chip">{KIND_LABELS[entry.kind] ?? entry.kind}</span>
             <Link to={entry.link}>{entry.text}</Link>
           </li>
         ))}
       </ul>
-      {log.data && log.data.count > entries.length && <div><button type="button" className="button button-text" onClick={() => setLimit(limit + PAGE)}>Show more ({log.data.count - entries.length} older)</button></div>}
+      {log.data && log.data.count > entries.length && (
+        <div>
+          <button type="button" className="button button-text" onClick={() => setLimit(limit + PAGE)}>
+            Show more ({log.data.count - entries.length} older)
+          </button>
+        </div>
+      )}
     </section>
   );
 }

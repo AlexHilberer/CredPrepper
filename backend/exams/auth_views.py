@@ -58,9 +58,15 @@ class BadgesView(APIView):
     def get(self, request):
         permissions = Permissions(request.user)
         maintained = {exam.slug: exam for exam in permissions.maintained_exams()}
-        unseen = [flag for flag in flag_store.list_for_user(request.user.id) if flag.status != flag_store.STATUS_OPEN and not flag.seen_at]
+        unseen = [
+            flag
+            for flag in flag_store.list_for_user(request.user.id)
+            if flag.status != flag_store.STATUS_OPEN and not flag.seen_at
+        ]
         exams = {exam.slug: exam for exam in catalog.list_exams()} if unseen else {}
-        return Response({"flag_review_count": len(flags.open_groups(maintained)), "unseen_flags": len(flags.live(unseen, exams))})
+        return Response(
+            {"flag_review_count": len(flags.open_groups(maintained)), "unseen_flags": len(flags.live(unseen, exams))}
+        )
 
 
 class ConfigView(APIView):
@@ -95,5 +101,7 @@ class ProfileView(APIView):
 class PreferencesView(APIView):
     def patch(self, request):
         changes = validate_preferences(request.data)
-        user = user_store.update_user(request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes}))
+        user = user_store.update_user(
+            request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes})
+        )
         return Response(preferences_of(user))

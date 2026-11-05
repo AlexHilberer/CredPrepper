@@ -4,7 +4,11 @@ import { clearSession, loadSession, saveSession } from './examSession.js';
 let store;
 beforeEach(() => {
   store = new Map();
-  vi.stubGlobal('localStorage', { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) });
+  vi.stubGlobal('localStorage', {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
+  });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -38,7 +42,17 @@ describe('examSession', () => {
   });
 
   it('survives storage that throws', () => {
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('blocked'); } });
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    });
     expect(loadSession('u1', 'az-900')).toBeNull();
     expect(() => saveSession('u1', 'az-900', SESSION)).not.toThrow();
     expect(() => clearSession('u1', 'az-900')).not.toThrow();

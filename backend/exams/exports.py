@@ -8,13 +8,24 @@ from .store import exports as export_store
 from .store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
 DEFAULT_OPTIONS = {
-    "solutions": False, "explanations": True, "unverified": False, "area": [], "context": [], "type": [],
-    "order": "area", "case_studies": "appendix", "scenarios": "inline",
+    "solutions": False,
+    "explanations": True,
+    "unverified": False,
+    "area": [],
+    "context": [],
+    "type": [],
+    "order": "area",
+    "case_studies": "appendix",
+    "scenarios": "inline",
 }
 STANDARD_VARIANTS = [
     {"id": "questions", "label": "Questions only", "options": {}},
     {"id": "solutions", "label": "With solutions", "options": {"solutions": True, "explanations": False}},
-    {"id": "explained", "label": "With solutions and explanations", "options": {"solutions": True, "explanations": True}},
+    {
+        "id": "explained",
+        "label": "With solutions and explanations",
+        "options": {"solutions": True, "explanations": True},
+    },
 ]
 STALE_REQUEST = timedelta(hours=2)
 CONTEXTS = [*PANEL_KINDS, "none"]
@@ -36,7 +47,9 @@ def chosen_list(options, name, allowed, errors):
 
 
 def normalize(raw, area_ids=()):
-    """Complete, validated export options; two requests that mean the same thing get the same options (and so the same key)."""
+    """Complete, validated export options; two requests that mean the same thing get the same options
+    (and so the same key).
+    """
     raw = raw if isinstance(raw, dict) else {}
     errors = {}
     options = {name: raw.get(name, default) for name, default in DEFAULT_OPTIONS.items()}
@@ -64,7 +77,11 @@ def state_of(exam, record):
     if record is None:
         return "missing"
     if record.status in ("queued", "building"):
-        return "missing" if datetime.fromisoformat(record.requested_at) < datetime.now(timezone.utc) - STALE_REQUEST else "building"
+        return (
+            "missing"
+            if datetime.fromisoformat(record.requested_at) < datetime.now(timezone.utc) - STALE_REQUEST
+            else "building"
+        )
     if record.status == "failed":
         return "failed"
     return "ready" if record.source_version == exam.version else "outdated"
@@ -77,10 +94,19 @@ def request_export(exam, options, force=False):
     state = state_of(exam, record)
     if state in ("ready", "building") and not force:
         return key, state
-    queued = ExportRecord(exam=exam.slug, key=key, options=options, source_version=record.source_version if record else "", generated_at=record.generated_at if record else "", size=record.size if record else 0)
+    queued = ExportRecord(
+        exam=exam.slug,
+        key=key,
+        options=options,
+        source_version=record.source_version if record else "",
+        generated_at=record.generated_at if record else "",
+        size=record.size if record else 0,
+    )
     export_store.save_export(queued)
     try:
-        export_store.enqueue({"exam": exam.slug, "provider": exam.provider, "key": key, "options": options, "requested_at": now_iso()})
+        export_store.enqueue(
+            {"exam": exam.slug, "provider": exam.provider, "key": key, "options": options, "requested_at": now_iso()}
+        )
     except Exception as error:
         queued.status, queued.error = "failed", f"Could not queue the build: {error}"[:2000]
         export_store.save_export(queued)
@@ -89,7 +115,9 @@ def request_export(exam, options, force=False):
 
 
 def variants_for(exam, unverified=False):
-    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; unverified ones are built on request, not ahead of time."""
+    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; unverified ones
+    are built on request, not ahead of time.
+    """
     kinds = {kind: exam.counts.get(kind, 0) > 0 for kind in PANEL_KINDS}
     case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
     scenarios = ["inline", "appendix"] if kinds["scenario"] else [None]
@@ -97,14 +125,31 @@ def variants_for(exam, unverified=False):
     for base in STANDARD_VARIANTS:
         for case_study in case_studies:
             for scenario in scenarios:
-                options = {**base["options"], **({"case_studies": case_study} if case_study else {}), **({"scenarios": scenario} if scenario else {}), **({"unverified": True} if unverified else {})}
-                variants.append({"content": base["id"], "label": base["label"], "case_studies": case_study, "scenarios": scenario, "options": options})
+                options = {
+                    **base["options"],
+                    **({"case_studies": case_study} if case_study else {}),
+                    **({"scenarios": scenario} if scenario else {}),
+                    **({"unverified": True} if unverified else {}),
+                }
+                variants.append(
+                    {
+                        "content": base["id"],
+                        "label": base["label"],
+                        "case_studies": case_study,
+                        "scenarios": scenario,
+                        "options": options,
+                    }
+                )
     return variants
 
 
 def file_label(options):
     content = "explained" if options["explanations"] else "solutions" if options["solutions"] else "questions"
-    placements = [f"{short}-{options[name]}" for name, short in (("case_studies", "cs"), ("scenarios", "sc")) if options[name] != DEFAULT_OPTIONS[name]]
+    placements = [
+        f"{short}-{options[name]}"
+        for name, short in (("case_studies", "cs"), ("scenarios", "sc"))
+        if options[name] != DEFAULT_OPTIONS[name]
+    ]
     return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])
 
 
@@ -116,8 +161,16 @@ def variant_status(exam, variant, records=None):
     state = state_of(exam, record)
     has_file = bool(record and record.generated_at)
     return {
-        "id": key, "content": variant["content"], "label": variant["label"], "case_studies": variant["case_studies"], "scenarios": variant["scenarios"],
-        "key": key, "state": state, "options": options, "error": record.error if state == "failed" else "",
-        "generated_at": record.generated_at if has_file else None, "size": record.size if has_file else 0,
+        "id": key,
+        "content": variant["content"],
+        "label": variant["label"],
+        "case_studies": variant["case_studies"],
+        "scenarios": variant["scenarios"],
+        "key": key,
+        "state": state,
+        "options": options,
+        "error": record.error if state == "failed" else "",
+        "generated_at": record.generated_at if has_file else None,
+        "size": record.size if has_file else 0,
         "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
     }

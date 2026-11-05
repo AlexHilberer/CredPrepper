@@ -24,10 +24,17 @@ def http_error(code, retry_after=None):
     return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(b""))
 
 
-@override_settings(FOUNDRY_ENDPOINT="https://foundry.example.com/", FOUNDRY_API_KEY="secret", FOUNDRY_EMBEDDINGS_DEPLOYMENT="embeddings")
+@override_settings(
+    FOUNDRY_ENDPOINT="https://foundry.example.com/",
+    FOUNDRY_API_KEY="secret",
+    FOUNDRY_EMBEDDINGS_DEPLOYMENT="embeddings",
+)
 class FoundryClientTests(SimpleTestCase):
     def call(self, texts, *outcomes):
-        with mock.patch("urllib.request.urlopen", side_effect=list(outcomes)) as opened, mock.patch("time.sleep") as slept:
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=list(outcomes)) as opened,
+            mock.patch("time.sleep") as slept,
+        ):
             try:
                 result = embed_texts(texts)
             except EmbeddingUnavailable as error:
@@ -37,7 +44,10 @@ class FoundryClientTests(SimpleTestCase):
     def test_url_headers_and_body(self):
         result, opened, _ = self.call(["a", "b"], response(answer(2)))
         request = opened.call_args.args[0]
-        self.assertEqual(request.full_url, "https://foundry.example.com/openai/deployments/embeddings/embeddings?api-version=2024-10-21")
+        self.assertEqual(
+            request.full_url,
+            "https://foundry.example.com/openai/deployments/embeddings/embeddings?api-version=2024-10-21",
+        )
         self.assertEqual(request.get_header("Api-key"), "secret")
         self.assertEqual(request.get_header("Content-type"), "application/json")
         self.assertEqual(json.loads(request.data), {"input": ["a", "b"]})

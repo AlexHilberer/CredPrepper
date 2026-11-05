@@ -35,14 +35,18 @@ class ProviderCreateSerializer(serializers.Serializer):
 
 
 def code_taken_message(existing):
-    """Why a code cannot be used: another exam has it, or a deleted one still holds it until an admin restores it or removes it for good."""
+    """Why a code cannot be used: another exam has it, or a deleted one still holds it until an admin
+    restores it or removes it for good.
+    """
     if existing.deleted_at:
         return "An exam with this code was deleted but still holds the code. An admin can restore it or remove it for good under Admin → Deleted."
     return "An exam with this code already exists."
 
 
 class ExamCreateSerializer(serializers.Serializer):
-    provider = serializers.CharField(error_messages={"blank": "Choose a provider.", "required": "Choose a provider.", "null": "Choose a provider."})
+    provider = serializers.CharField(
+        error_messages={"blank": "Choose a provider.", "required": "Choose a provider.", "null": "Choose a provider."}
+    )
     code = serializers.CharField(max_length=120)
     title = serializers.CharField(max_length=255)
     description = serializers.CharField(max_length=MAX_DESCRIPTION, required=False, allow_blank=True)
@@ -69,10 +73,17 @@ class ExamCreateSerializer(serializers.Serializer):
         return names
 
     def create(self, data):
-        areas = [{"id": position + 1, "name": name, "position": position} for position, name in enumerate(data["areas"])]
+        areas = [
+            {"id": position + 1, "name": name, "position": position} for position, name in enumerate(data["areas"])
+        ]
         exam = Exam(
-            provider=data["provider"], slug=slugify(data["code"]), code=data["code"], title=data["title"],
-            description=data.get("description", ""), official_url=data.get("official_url", ""), areas=areas,
+            provider=data["provider"],
+            slug=slugify(data["code"]),
+            code=data["code"],
+            title=data["title"],
+            description=data.get("description", ""),
+            official_url=data.get("official_url", ""),
+            areas=areas,
         )
         catalog.save_exam(exam)
         return exam
@@ -87,7 +98,9 @@ class ExamUpdateSerializer(serializers.Serializer):
     def validate_level(self, level):
         provider = catalog.get_provider(self.context["exam"].provider, include_deleted=True)
         if level and level not in (provider.levels if provider else []):
-            raise serializers.ValidationError(f"Choose one of the provider's levels: {', '.join(provider.levels) if provider and provider.levels else 'none are set yet'}.")
+            raise serializers.ValidationError(
+                f"Choose one of the provider's levels: {', '.join(provider.levels) if provider and provider.levels else 'none are set yet'}."
+            )
         return level
 
 

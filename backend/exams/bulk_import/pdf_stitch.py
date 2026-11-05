@@ -1,4 +1,5 @@
 """Joins the items of overlapping page windows into whole questions and panels (deterministic, no model)."""
+
 import re
 
 from .pdf_scenario import hoist_scenarios
@@ -9,12 +10,20 @@ CUT = ("cut_after", "both")
 
 def pages_of(item):
     """The page numbers a copy of an item says it appears on, with the pages of its figures."""
-    return {page for page in item.get("pages") or [] if isinstance(page, int)} | {figure["page"] for figure in item["figures"]}
+    return {page for page in item.get("pages") or [] if isinstance(page, int)} | {
+        figure["page"] for figure in item["figures"]
+    }
 
 
 def score(item):
     """Prefers the copy that is complete, then the one with the most text, options, figures and an answer."""
-    return (item["completeness"] == "complete") * 1000 + len(item["stem"]) + 50 * len(item["options"]) + 20 * len(item["figures"]) + 10 * bool(item["answer_site"])
+    return (
+        (item["completeness"] == "complete") * 1000
+        + len(item["stem"])
+        + 50 * len(item["options"])
+        + 20 * len(item["figures"])
+        + 10 * bool(item["answer_site"])
+    )
 
 
 def panel_title(item, taken):
@@ -30,7 +39,23 @@ def panel_title(item, taken):
 def find_panel(wanted, panels):
     """The panel whose title is `wanted` (ignoring case, or one contains the other), or None."""
     wanted = wanted.strip().lower()
-    return next((panel for panel in panels if wanted and (panel["title"].lower() == wanted or wanted in panel["title"].lower() or panel["title"].lower() in wanted)), None) if wanted else None
+    return (
+        next(
+            (
+                panel
+                for panel in panels
+                if wanted
+                and (
+                    panel["title"].lower() == wanted
+                    or wanted in panel["title"].lower()
+                    or panel["title"].lower() in wanted
+                )
+            ),
+            None,
+        )
+        if wanted
+        else None
+    )
 
 
 def mentioned_panel(item, panels):
@@ -51,7 +76,12 @@ def is_continuation(item):
 
 def looks_like_question(item):
     """A fragment that asks something: it has options or figures, a question mark, or the usual wording."""
-    return bool(item["options"] or item["figures"] or "?" in item["stem"] or re.search(r"\b(should you|select|choose|complete|which|what)\b", item["stem"], re.I))
+    return bool(
+        item["options"]
+        or item["figures"]
+        or "?" in item["stem"]
+        or re.search(r"\b(should you|select|choose|complete|which|what)\b", item["stem"], re.I)
+    )
 
 
 def join_fragment(question, fragment):
@@ -74,7 +104,12 @@ def has_answer(question):
 
 def is_answer_only(item):
     """A number-less item that only carries an answer or explanation: the top of the next page after a question."""
-    return not item["options"] and not item["figures"] and not looks_like_question(item) and bool(item["answer_site"] or item["answer_community"] or item["explanation"])
+    return (
+        not item["options"]
+        and not item["figures"]
+        and not looks_like_question(item)
+        and bool(item["answer_site"] or item["answer_community"] or item["explanation"])
+    )
 
 
 def fill_answers(target, source):
@@ -87,7 +122,9 @@ def fill_answers(target, source):
 
 
 def stitch(windows):
-    """([questions in document order], [panels], [loose fragments that could not be joined]) from the item lists of consecutive windows."""
+    """([questions in document order], [panels], [loose fragments that could not be joined]) from the
+    item lists of consecutive windows.
+    """
     panels, questions, loose = [], {}, []
     order = []  # keys of questions in the order they first appeared
     current = None
@@ -98,7 +135,15 @@ def stitch(windows):
             if item["kind"] == "noise":
                 continue
             if item["kind"] == "panel":
-                match = next((panel for panel in panels if item["stem"][:80] == panel["stem"][:80] or (item["title"].strip() and item["title"].strip().lower() == panel["title"].lower())), None)
+                match = next(
+                    (
+                        panel
+                        for panel in panels
+                        if item["stem"][:80] == panel["stem"][:80]
+                        or (item["title"].strip() and item["title"].strip().lower() == panel["title"].lower())
+                    ),
+                    None,
+                )
                 if match:
                     if len(item["stem"]) > len(match["stem"]):
                         match["stem"] = item["stem"]

@@ -10,14 +10,27 @@ export default function EditorRail({ similar, question, examCode, tab, onTab }) 
     { id: 'preview', label: 'Preview' },
     {
       id: 'similar',
-      label: <>Compare{count !== null && <span className={`chip ${level === 'strong' ? 'chip-danger is-alert' : count > 0 ? 'chip-warning' : ''}`}>{count}</span>}</>,
+      label: (
+        <>
+          Compare
+          {count !== null && (
+            <span className={`chip ${level === 'strong' ? 'chip-danger is-alert' : count > 0 ? 'chip-warning' : ''}`}>
+              {count}
+            </span>
+          )}
+        </>
+      ),
     },
   ];
   return (
     <div className="editor-rail-content">
       <Tabs idPrefix="editor-rail" label="Side panel" tabs={tabs} activeId={tab} onChange={onTab} />
       <div {...tabPanelProps('editor-rail', tab)}>
-        {tab === 'similar' ? <SimilarPanel similar={similar} examCode={examCode} draft={question} /> : <PreviewPane question={question} />}
+        {tab === 'similar' ? (
+          <SimilarPanel similar={similar} examCode={examCode} draft={question} />
+        ) : (
+          <PreviewPane question={question} />
+        )}
       </div>
     </div>
   );

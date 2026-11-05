@@ -17,7 +17,18 @@ PANEL_TITLE_PREFIX = re.compile(r"^\s*(case study|scenario)\s*:\s*", re.I)
 MAX_INLINE_CHARACTERS = 40
 
 
-DEFAULT_PAYLOAD = {"choices": [], "answers": [], "blanks": [], "statements": [], "columns": [], "slots": [], "items": [], "template": "", "templateMode": "", "reuse": False}
+DEFAULT_PAYLOAD = {
+    "choices": [],
+    "answers": [],
+    "blanks": [],
+    "statements": [],
+    "columns": [],
+    "slots": [],
+    "items": [],
+    "template": "",
+    "templateMode": "",
+    "reuse": False,
+}
 
 
 def payload_of(question):
@@ -65,7 +76,9 @@ def render_template(template, mode, numbers, answers=None, blank="blankgap", fil
                 pieces.append(f"\\{filled}{{{numbers[identifier]}}}{{{inline}}}")
         elif mode == "code":
             lines = latex_escape(part).split("\n")
-            pieces.append("\\par\n".join(re.sub(r"^ +", lambda spaces: "~" * len(spaces.group()), line) for line in lines))
+            pieces.append(
+                "\\par\n".join(re.sub(r"^ +", lambda spaces: "~" * len(spaces.group()), line) for line in lines)
+            )
         else:
             pieces.append("\\newline\n".join(latex_escape(part).split("\n")))
     return "".join(pieces)
@@ -79,7 +92,9 @@ def build_question(question, latex, sequence, panel_labels):
     letters = {item: chr(ord("A") + index) for index, item in enumerate(payload["items"])}
     is_drag = question["type"] == "drag_drop"
     template_macros = {"blank": "dropzone", "filled": "dropfilled"} if is_drag else {}
-    template_answers = {identifier: letters.get(answer, "?") for identifier, answer in answers.items()} if is_drag else answers
+    template_answers = (
+        {identifier: letters.get(answer, "?") for identifier, answer in answers.items()} if is_drag else answers
+    )
     model = {
         "sequence": sequence,
         "number": question["number"],
@@ -91,20 +106,39 @@ def build_question(question, latex, sequence, panel_labels):
         "explanation": part("explanation"),
         "answer": part("answer"),
         "panel": panel_labels.get(question["panel"]["id"]) if question["panel"] else None,
-        "choices": [{"label": choice["label"], "text": part("choice", index), "is_correct": choice["label"] in payload["answers"]} for index, choice in enumerate(payload["choices"])],
+        "choices": [
+            {
+                "label": choice["label"],
+                "text": part("choice", index),
+                "is_correct": choice["label"] in payload["answers"],
+            }
+            for index, choice in enumerate(payload["choices"])
+        ],
         "answer_count": len(payload["answers"]),
-        "statements": [{"text": part("statement", index), "answer": statement["answer"]} for index, statement in enumerate(payload["statements"])],
+        "statements": [
+            {"text": part("statement", index), "answer": statement["answer"]}
+            for index, statement in enumerate(payload["statements"])
+        ],
         "columns": [latex_escape(column) for column in payload["columns"]],
         "raw_columns": payload["columns"],
         "drag_items": [{"letter": letters[item], "text": breakable_escape(item)} for item in payload["items"]],
-        "items_in_columns": len(payload["items"]) >= 4 and all(len(item) <= MAX_INLINE_CHARACTERS for item in payload["items"]),
+        "items_in_columns": len(payload["items"]) >= 4
+        and all(len(item) <= MAX_INLINE_CHARACTERS for item in payload["items"]),
         "reuse": payload["reuse"],
         "template_mode": payload["templateMode"] if payload["template"] else "",
-        "template": render_template(payload["template"], payload["templateMode"], numbers, **template_macros) if payload["template"] else "",
-        "template_solution": render_template(payload["template"], payload["templateMode"], numbers, template_answers, **template_macros) if payload["template"] else "",
+        "template": render_template(payload["template"], payload["templateMode"], numbers, **template_macros)
+        if payload["template"]
+        else "",
+        "template_solution": render_template(
+            payload["template"], payload["templateMode"], numbers, template_answers, **template_macros
+        )
+        if payload["template"]
+        else "",
         "blanks": [
             {
-                "number": index + 1, "label": part("blank", index), "answer": breakable_escape(blank["answer"] or ""),
+                "number": index + 1,
+                "label": part("blank", index),
+                "answer": breakable_escape(blank["answer"] or ""),
                 "options": [breakable_escape(option) for option in blank["options"]],
                 "options_are_short": all(len(option) <= MAX_INLINE_CHARACTERS for option in blank["options"]),
             }
@@ -112,8 +146,11 @@ def build_question(question, latex, sequence, panel_labels):
         ],
         "slots": [
             {
-                "number": index + 1, "label": part("slot", index), "answer": breakable_escape(slot["answer"] or ""),
-                "letter": letters.get(slot["answer"], "?"), "in_template": f"{{{{{slot['id']}}}}}" in payload["template"],
+                "number": index + 1,
+                "label": part("slot", index),
+                "answer": breakable_escape(slot["answer"] or ""),
+                "letter": letters.get(slot["answer"], "?"),
+                "in_template": f"{{{{{slot['id']}}}}}" in payload["template"],
             }
             for index, slot in enumerate(payload["slots"])
         ],
@@ -130,7 +167,13 @@ def build_models(questions, images, include_solutions):
     latex = to_latex(fragments, "markdown", images)
     panel_latex = {**to_latex(panel_html, "html", images), **to_latex(panel_markdown, "markdown", images)}
     panel_models = {
-        panel_id: {"id": panel_id, "kind": PANEL_LABELS[panel["kind"]], "kind_key": panel["kind"], "title": latex_escape(PANEL_TITLE_PREFIX.sub("", panel["title"])), "body": panel_latex.get(panel_id, "")}
+        panel_id: {
+            "id": panel_id,
+            "kind": PANEL_LABELS[panel["kind"]],
+            "kind_key": panel["kind"],
+            "title": latex_escape(PANEL_TITLE_PREFIX.sub("", panel["title"])),
+            "body": panel_latex.get(panel_id, ""),
+        }
         for panel_id, panel in panels.items()
     }
     models = {question["id"]: build_question(question, latex, 0, panel_models) for question in questions}

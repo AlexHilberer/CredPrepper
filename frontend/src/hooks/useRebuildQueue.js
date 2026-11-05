@@ -51,5 +51,15 @@ export default function useRebuildQueue() {
     exams.reload();
   }
 
-  return { exams, rows, counts, queue: state.queue, finished: state.finished, progress: rebuildProgress(state.queued, counts.building), error, rebuild, buildOne };
+  return {
+    exams,
+    rows,
+    counts,
+    queue: state.queue,
+    finished: state.finished,
+    progress: rebuildProgress(state.queued, counts.building),
+    error,
+    rebuild,
+    buildOne,
+  };
 }

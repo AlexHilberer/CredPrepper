@@ -8,20 +8,42 @@ export default function ErrorSummary({ problems }) {
   const panelId = useId();
   if (!problems.length) return null;
   const isFormError = problems.length === 1 && problems[0].key === 'form';
-  const label = isFormError ? problems[0].label : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to fix`;
+  const label = isFormError
+    ? problems[0].label
+    : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to fix`;
   return (
     <div className="error-summary" ref={popover.container}>
-      <button type="button" className="error-count" aria-expanded={popover.isOpen} aria-controls={panelId} onClick={popover.toggle}>{label}</button>
+      <button
+        type="button"
+        className="error-count"
+        aria-expanded={popover.isOpen}
+        aria-controls={panelId}
+        onClick={popover.toggle}
+      >
+        {label}
+      </button>
       {popover.isOpen && (
         <ul id={panelId} className="error-summary-panel" aria-label="Problems to fix">
           {problems.map(problem => (
             <li key={problem.key}>
-              {problem.id
-                ? <button type="button" className="error-summary-item" onClick={() => { popover.close(); focusField(problem.id); }}>
-                    <strong>{problem.label}</strong>
-                    <span>{problem.message}</span>
-                  </button>
-                : <p className="error-summary-item"><strong>{problem.label}</strong><span>{problem.message}</span></p>}
+              {problem.id ? (
+                <button
+                  type="button"
+                  className="error-summary-item"
+                  onClick={() => {
+                    popover.close();
+                    focusField(problem.id);
+                  }}
+                >
+                  <strong>{problem.label}</strong>
+                  <span>{problem.message}</span>
+                </button>
+              ) : (
+                <p className="error-summary-item">
+                  <strong>{problem.label}</strong>
+                  <span>{problem.message}</span>
+                </p>
+              )}
             </li>
           ))}
         </ul>

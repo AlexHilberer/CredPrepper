@@ -7,12 +7,23 @@ export default function ExamPicker({ exams, exam, onChange, searchLabel = 'Searc
   const matches = (search.trim() ? searchExams(exams, search) : exams).slice(0, 200);
   return (
     <>
-      <input className="search" type="search" placeholder="Search exams" value={search} onChange={event => setSearch(event.target.value)} aria-label={searchLabel} />
+      <input
+        className="search"
+        type="search"
+        placeholder="Search exams"
+        value={search}
+        onChange={event => setSearch(event.target.value)}
+        aria-label={searchLabel}
+      />
       <label className="field">
         Exam
         <select value={exam} onChange={event => onChange(event.target.value)}>
           <option value="">Choose an exam…</option>
-          {matches.map(item => <option key={item.slug} value={item.slug}>{item.code} · {item.title}</option>)}
+          {matches.map(item => (
+            <option key={item.slug} value={item.slug}>
+              {item.code} · {item.title}
+            </option>
+          ))}
         </select>
       </label>
     </>

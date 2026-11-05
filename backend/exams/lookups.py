@@ -22,7 +22,9 @@ def parse_id(question_id):
 
 
 def load_question(question_id, request=None):
-    """(question, exam); with `request`, an `If-Match` header says which version the person saw, and a save of a newer one is refused."""
+    """(question, exam); with `request`, an `If-Match` header says which version the person saw, and a
+    save of a newer one is refused.
+    """
     exam_slug, number = parse_id(question_id)
     question = questions.get_question(exam_slug, number)
     exam = catalog.get_exam(exam_slug)
@@ -51,7 +53,15 @@ def question_cards(page_rows, exams, permissions):
     full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
     panels = panels_for(full.values())
     return [
-        {**question_data(full[(row["exam"], row["number"])], exams[row["exam"]], panels.get(row["exam"], {}), permissions),
-         "exam_slug": row["exam"], "exam_code": exams[row["exam"]].code, "provider_slug": exams[row["exam"]].provider, "problems": problems_of(row)}
-        for row in page_rows if (row["exam"], row["number"]) in full
+        {
+            **question_data(
+                full[(row["exam"], row["number"])], exams[row["exam"]], panels.get(row["exam"], {}), permissions
+            ),
+            "exam_slug": row["exam"],
+            "exam_code": exams[row["exam"]].code,
+            "provider_slug": exams[row["exam"]].provider,
+            "problems": problems_of(row),
+        }
+        for row in page_rows
+        if (row["exam"], row["number"]) in full
     ]

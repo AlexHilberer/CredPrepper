@@ -1,4 +1,5 @@
 """Checks an answer passed on by an assistant against the question's correct answers, whatever shape it comes in."""
+
 import re
 
 from ..store.records import full_payload
@@ -19,7 +20,9 @@ def unwrap(answer):
 
 
 def given_for(parts, answer):
-    """One given value (or None) for each part `{id, label}`: from a mapping by id, label or 1-based number, or from a list in order."""
+    """One given value (or None) for each part `{id, label}`: from a mapping by id, label or 1-based
+    number, or from a list in order.
+    """
     answer = unwrap(answer)
     if isinstance(answer, (list, tuple)):
         return [answer[index] if index < len(answer) else None for index in range(len(parts))]
@@ -36,7 +39,9 @@ def given_for(parts, answer):
 
 
 def split_answer(text, choices):
-    """A spoken answer as a list: the whole text when it is a choice's text, 'AB' as two letters, else split at commas and 'and'."""
+    """A spoken answer as a list: the whole text when it is a choice's text, 'AB' as two letters, else
+    split at commas and 'and'.
+    """
     text = text.strip()
     if norm(text) in {norm(choice["text"]) for choice in choices}:
         return [text]
@@ -62,24 +67,47 @@ def grade_choice(question, answer):
     payload = full_payload(question.payload)
     expected = set(payload["answers"])
     given = letters_given(answer, payload["choices"])
-    correct_choices = [{"letter": choice["label"], "text": plain_text(choice["text"])[0]} for choice in payload["choices"] if choice["label"] in expected]
+    correct_choices = [
+        {"letter": choice["label"], "text": plain_text(choice["text"])[0]}
+        for choice in payload["choices"]
+        if choice["label"] in expected
+    ]
     is_right = given == expected
-    return {"correct": int(is_right), "total": 1, "correct_choices": correct_choices, "given": sorted(given) if given else []}
+    return {
+        "correct": int(is_right),
+        "total": 1,
+        "correct_choices": correct_choices,
+        "given": sorted(given) if given else [],
+    }
 
 
 def part_result(part, given, expected):
     shown = plain_text(str(expected))[0]
-    return {"part": part["label"] or part["id"], "given": None if given is None else str(given), "expected": shown, "ok": given is not None and norm(given) == norm(expected)}
+    return {
+        "part": part["label"] or part["id"],
+        "given": None if given is None else str(given),
+        "expected": shown,
+        "ok": given is not None and norm(given) == norm(expected),
+    }
 
 
 def grade_parts(question, answer):
     payload = full_payload(question.payload)
     if question.type == "dropdown":
-        parts = [({"id": blank["id"], "label": plain_text(blank.get("label") or "")[0]}, blank["answer"]) for blank in payload["blanks"]]
+        parts = [
+            ({"id": blank["id"], "label": plain_text(blank.get("label") or "")[0]}, blank["answer"])
+            for blank in payload["blanks"]
+        ]
     elif question.type == "drag_drop":
-        parts = [({"id": slot["id"], "label": plain_text(slot.get("label") or "")[0]}, slot["answer"]) for slot in payload["slots"]]
+        parts = [
+            ({"id": slot["id"], "label": plain_text(slot.get("label") or "")[0]}, slot["answer"])
+            for slot in payload["slots"]
+        ]
     else:
-        parts = [({"id": str(number), "label": plain_text(item["text"])[0]}, item["answer"]) for number, item in enumerate(payload["statements"], 1)]
+        parts = [
+            ({"id": str(number), "label": plain_text(item["text"])[0]}, item["answer"])
+            for number, item in enumerate(payload["statements"], 1)
+        ]
     given = given_for([part for part, _ in parts], answer)
     results = [part_result(part, value, expected) for (part, expected), value in zip(parts, given)]
     return {"correct": sum(result["ok"] for result in results), "total": len(results), "parts": results}

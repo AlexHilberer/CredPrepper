@@ -5,8 +5,14 @@ from exams.store import users as user_store
 
 from .support import StorageTestCase
 
-ENTRA = {"AUTH_MODE": "entra", "ENTRA_TENANT_ID": "tenant", "ENTRA_CLIENT_ID": "client", "ENTRA_CLIENT_SECRET": "secret",
-         "PUBLIC_URL": "https://certprepper.example", "ENTRA_ADMIN_EMAILS": ["boss@example.com"]}
+ENTRA = {
+    "AUTH_MODE": "entra",
+    "ENTRA_TENANT_ID": "tenant",
+    "ENTRA_CLIENT_ID": "client",
+    "ENTRA_CLIENT_SECRET": "secret",
+    "PUBLIC_URL": "https://certprepper.example",
+    "ENTRA_ADMIN_EMAILS": ["boss@example.com"],
+}
 CLAIMS = {"oid": "oid-1", "tid": "tenant", "preferred_username": "Ada@Example.com", "name": "Ada Lovelace"}
 LOGIN_URL = "https://login.microsoftonline.com/tenant/oauth2/v2.0/authorize?state=abc"
 
@@ -32,16 +38,25 @@ class EntraLoginTests(StorageTestCase):
         with patch("exams.entra.build_client", return_value=client):
             response = self.client.get("/api/auth/entra/login/")
         self.assertEqual((response.status_code, response["Location"]), (302, LOGIN_URL))
-        self.assertEqual(client.initiate_auth_code_flow.call_args.kwargs["redirect_uri"], "https://certprepper.example/api/auth/entra/callback/")
+        self.assertEqual(
+            client.initiate_auth_code_flow.call_args.kwargs["redirect_uri"],
+            "https://certprepper.example/api/auth/entra/callback/",
+        )
 
     def test_first_sign_in_registers_the_person_as_user(self):
         response, _ = self.sign_in()
         self.assertEqual((response.status_code, response["Location"]), (302, "https://certprepper.example/"))
         user = user_store.get_user("oid-1")
-        self.assertEqual((user.role, user.username, user.email, user.display_name, user.entra_oid), ("user", "ada@example.com", "ada@example.com", "Ada Lovelace", "oid-1"))
+        self.assertEqual(
+            (user.role, user.username, user.email, user.display_name, user.entra_oid),
+            ("user", "ada@example.com", "ada@example.com", "Ada Lovelace", "oid-1"),
+        )
         self.assertEqual(user.password_hash, "")
         me = self.client.get("/api/auth/me/").json()
-        self.assertEqual((me["username"], me["display_name"], me["role"], me["is_admin"]), ("ada@example.com", "Ada Lovelace", "user", False))
+        self.assertEqual(
+            (me["username"], me["display_name"], me["role"], me["is_admin"]),
+            ("ada@example.com", "Ada Lovelace", "user", False),
+        )
 
     def test_later_sign_ins_reuse_the_account_and_keep_the_role(self):
         self.sign_in()
@@ -82,7 +97,9 @@ class EntraLoginTests(StorageTestCase):
 
     def test_password_login_is_disabled(self):
         create_local_user("tester", "secret-password")
-        response = self.client.post("/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json")
+        response = self.client.post(
+            "/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json"
+        )
         self.assertEqual(response.status_code, 403)
 
     def test_config_reports_the_mode(self):
@@ -94,7 +111,9 @@ class BothModesTests(StorageTestCase):
 
     def test_password_and_microsoft_sign_in_both_work(self):
         create_local_user("tester", "secret-password")
-        response = self.client.post("/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json")
+        response = self.client.post(
+            "/api/auth/login/", {"username": "tester", "password": "secret-password"}, content_type="application/json"
+        )
         self.assertEqual(response.status_code, 200)
         with patch("exams.entra.build_client", return_value=fake_client()):
             self.assertEqual(self.client.get("/api/auth/entra/login/").status_code, 302)

@@ -6,9 +6,25 @@ export function voiceSupport(win) {
   };
 }
 
-const COMMANDS = { repeat: 'repeat', 'say again': 'repeat', again: 'repeat', skip: 'skip', next: 'skip', stop: 'stop', quit: 'stop', 'end session': 'stop' };
+const COMMANDS = {
+  repeat: 'repeat',
+  'say again': 'repeat',
+  again: 'repeat',
+  skip: 'skip',
+  next: 'skip',
+  stop: 'stop',
+  quit: 'stop',
+  'end session': 'stop',
+};
 
 /** A one-word spoken command that needs no model, or '' when the speech is an answer or something else. */
 export function spokenCommand(text) {
-  return COMMANDS[text.toLowerCase().replace(/[^a-z ]/g, '').trim()] ?? '';
+  return (
+    COMMANDS[
+      text
+        .toLowerCase()
+        .replace(/[^a-z ]/g, '')
+        .trim()
+    ] ?? ''
+  );
 }

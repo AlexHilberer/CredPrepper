@@ -19,9 +19,17 @@ function ExamModePage({ providerSlug, examSlug }) {
     return <ExamRunning session={session} now={flow.now} actions={flow} />;
   }
   if (phase === 'selfcheck') {
-    return <SelfCheck questions={session.questions} grades={session.selfGrades} onGrade={(number, value) => flow.update({ selfGrades: { ...session.selfGrades, [number]: value } })} onDone={() => flow.update({ phase: 'result' })} />;
+    return (
+      <SelfCheck
+        questions={session.questions}
+        grades={session.selfGrades}
+        onGrade={(number, value) => flow.update({ selfGrades: { ...session.selfGrades, [number]: value } })}
+        onDone={() => flow.update({ phase: 'result' })}
+      />
+    );
   }
-  if (phase === 'result') return <ExamResult session={session} backUrl={examUrl} onRetry={flow.discard} attempt={flow.attempt} />;
+  if (phase === 'result')
+    return <ExamResult session={session} backUrl={examUrl} onRetry={flow.discard} attempt={flow.attempt} />;
 
   return (
     <>
@@ -30,9 +38,11 @@ function ExamModePage({ providerSlug, examSlug }) {
       {exam.data && (
         <>
           <h1>Exam mode · {exam.data.code}</h1>
-          {exam.data.status_counts.Verified === 0
-            ? <p className="message">This exam has no verified questions yet.</p>
-            : <ExamSetup exam={exam.data} onStarted={flow.start} />}
+          {exam.data.status_counts.Verified === 0 ? (
+            <p className="message">This exam has no verified questions yet.</p>
+          ) : (
+            <ExamSetup exam={exam.data} onStarted={flow.start} />
+          )}
         </>
       )}
     </>

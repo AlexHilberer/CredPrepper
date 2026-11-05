@@ -11,12 +11,28 @@ describe('gradeQuestion', () => {
   });
 
   it('counts correct dropdown blanks', () => {
-    const question = { type: 'dropdown', payload: { blanks: [{ id: 'one', answer: 'x' }, { id: 'two', answer: 'y' }] } };
+    const question = {
+      type: 'dropdown',
+      payload: {
+        blanks: [
+          { id: 'one', answer: 'x' },
+          { id: 'two', answer: 'y' },
+        ],
+      },
+    };
     expect(gradeQuestion(question, { one: 'x', two: 'z' })).toEqual({ correct: 1, total: 2 });
   });
 
   it('counts correct drag and drop slots', () => {
-    const question = { type: 'drag_drop', payload: { slots: [{ id: 'a', answer: 'Standard' }, { id: 'b', answer: 'Intra-class' }] } };
+    const question = {
+      type: 'drag_drop',
+      payload: {
+        slots: [
+          { id: 'a', answer: 'Standard' },
+          { id: 'b', answer: 'Intra-class' },
+        ],
+      },
+    };
     expect(gradeQuestion(question, { a: 'Standard', b: 'Intra-class' })).toEqual({ correct: 2, total: 2 });
   });
 
@@ -42,9 +58,18 @@ describe('isAnswered', () => {
 
 describe('expectedAnswers', () => {
   it('lists the key and answer of every blank, slot and statement', () => {
-    expect(expectedAnswers({ type: 'dropdown', payload: { blanks: [{ id: 'b1', answer: 'x' }] } })).toEqual([['b1', 'x']]);
-    expect(expectedAnswers({ type: 'drag_drop', payload: { slots: [{ id: 's1', answer: 'y' }] } })).toEqual([['s1', 'y']]);
-    expect(expectedAnswers({ type: 'statements', payload: { statements: [{ answer: 'Yes' }, { answer: 'No' }] } })).toEqual([[0, 'Yes'], [1, 'No']]);
+    expect(expectedAnswers({ type: 'dropdown', payload: { blanks: [{ id: 'b1', answer: 'x' }] } })).toEqual([
+      ['b1', 'x'],
+    ]);
+    expect(expectedAnswers({ type: 'drag_drop', payload: { slots: [{ id: 's1', answer: 'y' }] } })).toEqual([
+      ['s1', 'y'],
+    ]);
+    expect(
+      expectedAnswers({ type: 'statements', payload: { statements: [{ answer: 'Yes' }, { answer: 'No' }] } }),
+    ).toEqual([
+      [0, 'Yes'],
+      [1, 'No'],
+    ]);
   });
 
   it('has none for choices and reveal questions', () => {

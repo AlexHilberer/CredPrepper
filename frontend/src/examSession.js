@@ -1,6 +1,9 @@
 const keyOf = (userId, examSlug) => `certprepper.exam.${userId}.${examSlug}`;
 
-/** The exam in progress, kept in the browser so a reload continues it (the timer runs on a deadline, not on this page). */
+/**
+ * The exam in progress, kept in the browser so a reload continues it (the timer runs on a deadline,
+ * not on this page).
+ */
 export function loadSession(userId, examSlug) {
   try {
     const text = localStorage.getItem(keyOf(userId, examSlug));

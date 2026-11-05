@@ -13,7 +13,12 @@ class Command(BaseCommand):
 
     def handle(self, limit=15, **options):
         records = export_store.all_exports().values()
-        self.stdout.write("States: " + ", ".join(f"{state} {count}" for state, count in sorted(Counter(record.status for record in records).items())))
+        self.stdout.write(
+            "States: "
+            + ", ".join(
+                f"{state} {count}" for state, count in sorted(Counter(record.status for record in records).items())
+            )
+        )
         reasons = Counter()
         examples = {}
         for record in records:

@@ -17,20 +17,31 @@ class SimilarityTextTests(SimpleTestCase):
         self.assertEqual(similarity_text("multiple_choice", stem, "", {}), "see this at and now")
 
     def test_letters_of_any_language_and_digits_are_kept(self):
-        self.assertEqual(similarity_text("multiple_choice", "Größe über 42 日本語 Привет", "", {}), "größe über 42 日本語 привет")
+        self.assertEqual(
+            similarity_text("multiple_choice", "Größe über 42 日本語 Привет", "", {}), "größe über 42 日本語 привет"
+        )
 
     def test_the_order_of_answers_does_not_matter(self):
         first = similarity_text("multiple_choice", "Q", "", choices("Beta", "Alpha"))
         second = similarity_text("multiple_choice", "Q", "", choices("Alpha", "Beta"))
         self.assertEqual(first, second)
         blanks = lambda options: {"blanks": [{"id": "x", "label": "Pick", "options": options, "answer": "a"}]}
-        self.assertEqual(similarity_text("dropdown", "Q", "", blanks(["b", "a"])), similarity_text("dropdown", "Q", "", blanks(["a", "b"])))
-        self.assertEqual(similarity_text("drag_drop", "Q", "", {"items": ["z", "y"]}), similarity_text("drag_drop", "Q", "", {"items": ["y", "z"]}))
+        self.assertEqual(
+            similarity_text("dropdown", "Q", "", blanks(["b", "a"])),
+            similarity_text("dropdown", "Q", "", blanks(["a", "b"])),
+        )
+        self.assertEqual(
+            similarity_text("drag_drop", "Q", "", {"items": ["z", "y"]}),
+            similarity_text("drag_drop", "Q", "", {"items": ["y", "z"]}),
+        )
 
     def test_every_answer_part_is_included(self):
         payload = {
-            "statements": [{"text": "stmt one", "answer": "Yes"}], "blanks": [{"id": "b", "label": "blank label", "options": ["opt1"], "answer": "opt1"}],
-            "items": ["item one"], "slots": [{"id": "s", "label": "slot label", "answer": "item one"}], "template": "az {{b}} create",
+            "statements": [{"text": "stmt one", "answer": "Yes"}],
+            "blanks": [{"id": "b", "label": "blank label", "options": ["opt1"], "answer": "opt1"}],
+            "items": ["item one"],
+            "slots": [{"id": "s", "label": "slot label", "answer": "item one"}],
+            "template": "az {{b}} create",
         }
         text = similarity_text("dropdown", "stem", "", payload)
         for part in ("stem", "stmt one", "blank label", "opt1", "item one", "slot label", "az b create"):

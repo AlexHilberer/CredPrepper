@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { failedState, loadingState, succeededState } from './fetchState.js';
 import { createLatest } from './latest.js';
 
-/** Runs `load` whenever `dependencies` change or `reload()` is called; the answer of an older request never replaces a newer one. */
+/**
+ * Runs `load` whenever `dependencies` change or `reload()` is called; the answer of an older
+ * request never replaces a newer one.
+ */
 export default function useFetch(load, dependencies) {
   const [state, setState] = useState({ data: null, error: null, isLoading: true });
   const [reloads, setReloads] = useState(0);

@@ -18,7 +18,12 @@ describe('spokenCommand', () => {
 describe('voiceSupport', () => {
   it('reports what the browser can do', () => {
     expect(voiceSupport({})).toEqual({ listens: false, speaks: false, keepsScreenOn: false });
-    const full = { webkitSpeechRecognition: function () {}, speechSynthesis: {}, SpeechSynthesisUtterance: function () {}, navigator: { wakeLock: {} } };
+    const full = {
+      webkitSpeechRecognition: function () {},
+      speechSynthesis: {},
+      SpeechSynthesisUtterance: function () {},
+      navigator: { wakeLock: {} },
+    };
     expect(voiceSupport(full)).toEqual({ listens: true, speaks: true, keepsScreenOn: true });
   });
 });

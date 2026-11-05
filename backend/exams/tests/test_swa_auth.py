@@ -9,7 +9,12 @@ TOKEN = "worker-secret-token"
 
 
 def principal(user_id="abc123", details="Ada@Example.com", provider="aad"):
-    body = {"identityProvider": provider, "userId": user_id, "userDetails": details, "userRoles": ["anonymous", "authenticated"]}
+    body = {
+        "identityProvider": provider,
+        "userId": user_id,
+        "userDetails": details,
+        "userRoles": ["anonymous", "authenticated"],
+    }
     return {"HTTP_X_MS_CLIENT_PRINCIPAL": base64.b64encode(json.dumps(body).encode()).decode()}
 
 
@@ -24,7 +29,10 @@ class SwaAuthTests(StorageTestCase):
 
     def test_the_first_sign_in_registers_the_person_as_user(self):
         response = self.me(**principal())
-        self.assertEqual((response.status_code, response.json()["username"], response.json()["role"], response.json()["is_admin"]), (200, "ada@example.com", "user", False))
+        self.assertEqual(
+            (response.status_code, response.json()["username"], response.json()["role"], response.json()["is_admin"]),
+            (200, "ada@example.com", "user", False),
+        )
         user = user_store.get_user("swa-abc123")
         self.assertEqual((user.email, user.role), ("ada@example.com", "user"))
         self.assertEqual(len(user_store.list_users()), 1)
@@ -46,7 +54,10 @@ class SwaAuthTests(StorageTestCase):
     def test_admins_see_when_each_user_was_last_active(self):
         self.me(**principal())
         listing = self.client.get("/api/users/", **principal("boss1", "boss@example.com")).json()
-        self.assertEqual({row["username"]: bool(row["last_seen_at"]) for row in listing}, {"ada@example.com": True, "boss@example.com": True})
+        self.assertEqual(
+            {row["username"]: bool(row["last_seen_at"]) for row in listing},
+            {"ada@example.com": True, "boss@example.com": True},
+        )
 
     def test_roles_set_by_an_admin_survive_later_sign_ins(self):
         self.me(**principal())
@@ -78,27 +89,52 @@ class SwaAuthTests(StorageTestCase):
         self.me(**principal())
         refused = self.client.patch("/api/auth/preferences/", body, content_type="application/json", **principal())
         self.assertEqual(refused.status_code, 403)
-        allowed = self.client.patch("/api/auth/preferences/", body, content_type="application/json", HTTP_X_REQUESTED_WITH="CertPrepper", **principal())
+        allowed = self.client.patch(
+            "/api/auth/preferences/",
+            body,
+            content_type="application/json",
+            HTTP_X_REQUESTED_WITH="CertPrepper",
+            **principal(),
+        )
         self.assertEqual((allowed.status_code, allowed.json()["page_size"]), (200, 10))
 
     def test_people_can_set_their_own_display_name(self):
         headers = {"HTTP_X_REQUESTED_WITH": "CertPrepper", **principal()}
-        response = self.client.patch("/api/auth/profile/", {"display_name": "  Ada Lovelace "}, content_type="application/json", **headers)
+        response = self.client.patch(
+            "/api/auth/profile/", {"display_name": "  Ada Lovelace "}, content_type="application/json", **headers
+        )
         self.assertEqual((response.status_code, response.json()["display_name"]), (200, "Ada Lovelace"))
         self.assertEqual(user_store.get_user("swa-abc123").display_name, "Ada Lovelace")
         for bad in ["", "   ", "x" * 151, 5]:
-            self.assertEqual(self.client.patch("/api/auth/profile/", {"display_name": bad}, content_type="application/json", **headers).status_code, 400)
+            self.assertEqual(
+                self.client.patch(
+                    "/api/auth/profile/", {"display_name": bad}, content_type="application/json", **headers
+                ).status_code,
+                400,
+            )
 
     def test_password_login_is_disabled_and_entra_flow_routes_do_not_exist(self):
-        self.assertEqual(self.client.post("/api/auth/login/", {"username": "x", "password": "y"}, content_type="application/json").status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/login/", {"username": "x", "password": "y"}, content_type="application/json"
+            ).status_code,
+            403,
+        )
         self.assertEqual(self.client.get("/api/auth/entra/login/").status_code, 404)
         self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "swa"})
 
     def test_the_export_service_token_still_works_without_the_guard_header(self):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
         self.assertEqual(self.client.get("/api/admin/exports/", **headers).status_code, 200)
-        self.assertEqual(self.client.post("/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json", **headers).status_code, 202)
-        self.assertEqual(self.client.patch("/api/exams/demo-100/", {}, content_type="application/json", **headers).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json", **headers
+            ).status_code,
+            202,
+        )
+        self.assertEqual(
+            self.client.patch("/api/exams/demo-100/", {}, content_type="application/json", **headers).status_code, 403
+        )
 
 
 class OtherModesIgnoreThePrincipalTests(StorageTestCase):

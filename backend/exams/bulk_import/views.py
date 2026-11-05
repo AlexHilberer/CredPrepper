@@ -22,7 +22,14 @@ class ImportList(APIView):
     parser_classes = [MultiPartParser, JSONParser]
 
     def get(self, request):
-        return Response([job_data(job) for job in visible_jobs(imports.list_jobs(None if request.user.is_admin else request.user.username), request.user.username)])
+        return Response(
+            [
+                job_data(job)
+                for job in visible_jobs(
+                    imports.list_jobs(None if request.user.is_admin else request.user.username), request.user.username
+                )
+            ]
+        )
 
     def post(self, request):
         check_capacity(request.user)
@@ -34,13 +41,24 @@ class ImportList(APIView):
         if upload.size > MAX_UPLOAD_BYTES:
             raise ValidationError({"file": f"The file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
         data = upload.read()
-        job = imports.create_job(imports.ImportJob(id=uuid4().hex[:16], user=request.user.username, kind=detect_kind(data[:16], allow_pdf=False), filename=upload.name[:200], status="uploaded"))
+        job = imports.create_job(
+            imports.ImportJob(
+                id=uuid4().hex[:16],
+                user=request.user.username,
+                kind=detect_kind(data[:16], allow_pdf=False),
+                filename=upload.name[:200],
+                status="uploaded",
+            )
+        )
         files.put("imports", f"{job.id}/source", data, "application/octet-stream")
         return Response(job_data(job), status=201)
 
 
 def begin(job_id, expected, change):
-    """Move a job out of `expected` status; the check and the write are one ETag-protected update, so a double click cannot run it twice."""
+    """Move a job out of `expected` status; the check and the write are one ETag-protected update, so a
+    double click cannot run it twice.
+    """
+
     def guarded(stored):
         if stored.status != expected:
             raise ValidationError({"status": f"This import is not {expected} any more."})
@@ -52,11 +70,19 @@ def begin(job_id, expected, change):
 
 
 def queue_job(job_id):
-    """Queues the job for a worker; when that fails the job is marked failed, not left waiting for a worker that was never told."""
+    """Queues the job for a worker; when that fails the job is marked failed, not left waiting for a
+    worker that was never told.
+    """
     try:
         imports.enqueue(job_id)
     except Exception:
-        imports.update_job(job_id, lambda stored: (setattr(stored, "status", "failed"), setattr(stored, "error", "The import could not be queued; try again.")))
+        imports.update_job(
+            job_id,
+            lambda stored: (
+                setattr(stored, "status", "failed"),
+                setattr(stored, "error", "The import could not be queued; try again."),
+            ),
+        )
         raise
 
 
@@ -65,7 +91,16 @@ class ImportStart(APIView):
         job = load_job(request, job_id)
         exam, new_exam = exam_details(body(request))
         require_areas(job, new_exam)
-        begin(job.id, "uploaded", lambda stored: (setattr(stored, "exam", exam), setattr(stored, "new_exam", new_exam), setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING)))
+        begin(
+            job.id,
+            "uploaded",
+            lambda stored: (
+                setattr(stored, "exam", exam),
+                setattr(stored, "new_exam", new_exam),
+                setattr(stored, "status", "processing"),
+                setattr(stored, "stage", WAITING),
+            ),
+        )
         queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
@@ -76,8 +111,17 @@ class ImportRetry(APIView):
         if job.status != "failed" and not (job.status == "processing" and is_stalled(job)):
             raise ValidationError({"status": "Only a failed import can be tried again."})
         if files.size_of("imports", source_name(job.id)) is None or not (job.exam or job.new_exam):
-            raise ValidationError({"status": "The file or the exam is missing; delete this import and upload it again."})
-        imports.update_job(job.id, lambda stored: (setattr(stored, "status", "processing"), setattr(stored, "stage", WAITING), setattr(stored, "error", "")))
+            raise ValidationError(
+                {"status": "The file or the exam is missing; delete this import and upload it again."}
+            )
+        imports.update_job(
+            job.id,
+            lambda stored: (
+                setattr(stored, "status", "processing"),
+                setattr(stored, "stage", WAITING),
+                setattr(stored, "error", ""),
+            ),
+        )
         queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
@@ -96,7 +140,9 @@ class ImportExam(APIView):
         if new_exam and job.new_exam.get("areas"):
             new_exam["areas"] = job.new_exam["areas"]
         # the closest questions and the areas depend on these, so a change means checking again
-        recheck = (exam != job.exam or new_exam.get("areas_given") != job.new_exam.get("areas_given")) and job.status == "review"
+        recheck = (
+            exam != job.exam or new_exam.get("areas_given") != job.new_exam.get("areas_given")
+        ) and job.status == "review"
 
         def apply(stored):
             if stored.status != job.status:
@@ -114,7 +160,12 @@ class ImportExam(APIView):
 class ImportDetail(APIView):
     def get(self, request, job_id):
         job = load_job(request, job_id)
-        return Response({**job_data(job), "counts": imports.summary(job.id) if job.status in ("review", "done", "committing") else job.counts})
+        return Response(
+            {
+                **job_data(job),
+                "counts": imports.summary(job.id) if job.status in ("review", "done", "committing") else job.counts,
+            }
+        )
 
     def delete(self, request, job_id):
         start_deleting(load_job(request, job_id))
@@ -126,13 +177,26 @@ class ImportCommit(APIView):
         job = load_job(request, job_id)
         if not job.exam and not request.user.is_admin:
             raise PermissionDenied("An admin has to approve a new exam; ask one to open this import.")
-        begin(job.id, "review", lambda stored: (setattr(stored, "status", "committing"), setattr(stored, "stage", WAITING), setattr(stored, "committer", request.user.username), setattr(stored, "error", ""), setattr(stored, "done", 0), setattr(stored, "total", 0)))
+        begin(
+            job.id,
+            "review",
+            lambda stored: (
+                setattr(stored, "status", "committing"),
+                setattr(stored, "stage", WAITING),
+                setattr(stored, "committer", request.user.username),
+                setattr(stored, "error", ""),
+                setattr(stored, "done", 0),
+                setattr(stored, "total", 0),
+            ),
+        )
         try:
             if not job.exam:
                 exam = create_exam(job)
                 imports.update_job(job.id, lambda stored: setattr(stored, "exam", exam.slug))
             imports.enqueue(job.id, "commit")
         except Exception:
-            imports.update_job(job.id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "stage", "")))
+            imports.update_job(
+                job.id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "stage", ""))
+            )
             raise
         return Response(job_data(imports.get_job(job.id)), status=202)

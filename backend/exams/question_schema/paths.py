@@ -1,4 +1,7 @@
-"""Translates the path of an error found by the editor's validators (internal payload) into the v2 path the user wrote."""
+"""Translates the path of an error found by the editor's validators (internal payload) into the v2 path
+the user wrote.
+"""
+
 import re
 
 FIELD = {"stem": "text", "area_id": "area"}

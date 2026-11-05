@@ -1,4 +1,7 @@
-/** Shows the result of an action at once (`apply`), saves it, and undoes it (`revert`) when saving fails; the error still reaches the caller. */
+/**
+ * Shows the result of an action at once (`apply`), saves it, and undoes it (`revert`) when saving
+ * fails; the error still reaches the caller.
+ */
 export async function optimistically({ apply, revert, save }) {
   apply();
   try {

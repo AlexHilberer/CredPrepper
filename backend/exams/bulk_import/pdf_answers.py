@@ -1,4 +1,7 @@
-"""Looks up the answer of a question whose answer was not on the pages it was read from (it is printed a page or more later)."""
+"""Looks up the answer of a question whose answer was not on the pages it was read from (it is printed
+a page or more later).
+"""
+
 import hashlib
 import json
 
@@ -21,11 +24,18 @@ ATTEMPTS = 2
 
 def needs_answer(question):
     """A question with options but no answer, whose answer is not a picture."""
-    return bool(question["options"]) and not has_answer(question) and not any(figure["role"] == "answer" for figure in question["figures"])
+    return (
+        bool(question["options"])
+        and not has_answer(question)
+        and not any(figure["role"] == "answer" for figure in question["figures"])
+    )
 
 
 def page_range(question, page_count, ahead, behind=0):
-    """(first, last) pages to read: the question's own pages, `behind` pages before and `ahead` after them, at most MAX_PAGES (the far end after the question is cut first); None without a known page."""
+    """(first, last) pages to read: the question's own pages, `behind` pages before and `ahead` after
+    them, at most MAX_PAGES (the far end after the question is cut first); None without a known
+    page.
+    """
     own = [page for page in sorted(pages_of(question)) if 1 <= page <= page_count]
     if not own:
         return None
@@ -40,18 +50,27 @@ def answer_blob(job_id, question):
 
 def ask(job_id, question, first, last):
     """(result, Usage) of one lookup call over the pages first..last; raises llm.LlmError after the attempts."""
-    parts = window_parts(job_id, first, last) + [llm.text_part(f"Find the answer printed for question number {question['number']}. The question begins:\n{question['stem'][:300]}")]
+    parts = window_parts(job_id, first, last) + [
+        llm.text_part(
+            f"Find the answer printed for question number {question['number']}. The question begins:\n{question['stem'][:300]}"
+        )
+    ]
     failure = None
     for _ in range(ATTEMPTS):
         try:
-            return llm.chat(ANSWER_SYSTEM, parts, ANSWER_SCHEMA, deployment=settings.FOUNDRY_EXTRACT_DEPLOYMENT, effort="low")
+            return llm.chat(
+                ANSWER_SYSTEM, parts, ANSWER_SCHEMA, deployment=settings.FOUNDRY_EXTRACT_DEPLOYMENT, effort="low"
+            )
         except llm.LlmError as error:
             failure = error
     raise failure
 
 
 def look_up(job_id, question, page_count):
-    """(result, Usage); starts a few pages after the question and, while the model says the answer may be further on (or before), looks further (up to LOOKAHEAD after and LOOKBEHIND before); a stored result is reused; raises llm.LlmError."""
+    """(result, Usage); starts a few pages after the question and, while the model says the answer may
+    be further on (or before), looks further (up to LOOKAHEAD after and LOOKBEHIND before); a stored
+    result is reused; raises llm.LlmError.
+    """
     stored = files.get("imports", answer_blob(job_id, question))
     if stored is not None:
         return json.loads(stored), llm.Usage()
@@ -65,21 +84,30 @@ def look_up(job_id, question, page_count):
         if answer["found"] or not (more or earlier) or window == seen:
             break
         seen = window
-        ahead, behind = (min(LOOKAHEAD, ahead + STEP) if more else ahead), (min(LOOKBEHIND, behind + STEP) if earlier else behind)
+        ahead, behind = (
+            (min(LOOKAHEAD, ahead + STEP) if more else ahead),
+            (min(LOOKBEHIND, behind + STEP) if earlier else behind),
+        )
     files.put("imports", answer_blob(job_id, question), json.dumps(answer).encode(), "application/json")
     return answer, usage
 
 
 def apply_answer(question, result, page_count):
-    """Fills the answer fields the question lacks from the lookup and notes where the answer was, or that none was found."""
+    """Fills the answer fields the question lacks from the lookup and notes where the answer was, or
+    that none was found.
+    """
     answered = result["found"] and (result["answer_site"] or result["answer_community"])
     if not answered:
         question["issues"] = question["issues"] + ["No answer was found in the PDF."]
         return
     for field in ANSWER_FIELDS:
         question[field] = question[field] or result[field]
-    question["community_share"] = question["community_share"] if question["community_share"] is not None else result["community_share"]
+    question["community_share"] = (
+        question["community_share"] if question["community_share"] is not None else result["community_share"]
+    )
     found_on = [page for page in result["pages"] if 1 <= page <= page_count]
     question["pages"] = sorted(pages_of(question) | set(found_on))
     if found_on:
-        question["issues"] = question["issues"] + [f"The answer was read from page {', '.join(map(str, sorted(found_on)))}, after the question."]
+        question["issues"] = question["issues"] + [
+            f"The answer was read from page {', '.join(map(str, sorted(found_on)))}, after the question."
+        ]

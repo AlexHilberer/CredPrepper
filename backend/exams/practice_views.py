@@ -36,7 +36,9 @@ def whole_number(data, name, minimum=0):
 
 def clean_response(response):
     """The answer the person gave, kept so a later visit shows it again; anything oversized is a 400."""
-    if response is not None and (not isinstance(response, (dict, list)) or len(json.dumps(response)) > MAX_RESPONSE_CHARS):
+    if response is not None and (
+        not isinstance(response, (dict, list)) or len(json.dumps(response)) > MAX_RESPONSE_CHARS
+    ):
         raise ValidationError({"response": "Send the selected answer as a small JSON object or list."})
     return response
 
@@ -51,11 +53,12 @@ def resume_page(numbers, last_number, size):
 class ProgressAnswersView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        return Response(progress_store.get_progress(request.user.id, slug).responses if is_tracking(request.user) else {})
+        return Response(
+            progress_store.get_progress(request.user.id, slug).responses if is_tracking(request.user) else {}
+        )
 
 
 class ProgressView(APIView):
-
     def get(self, request, slug):
         load_exam(slug)
         try:
@@ -68,11 +71,16 @@ class ProgressView(APIView):
         numbers = [row["number"] for row in rows]
         saved = progress_store.get_progress(request.user.id, slug)
         results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
-        return Response({
-            "enabled": is_tracking(request.user), "total": len(numbers), "answered": len(results),
-            "correct": sum(correct == possible for correct, possible in results),
-            "last_number": saved.last_number, "resume_page": resume_page(numbers, saved.last_number, size),
-        })
+        return Response(
+            {
+                "enabled": is_tracking(request.user),
+                "total": len(numbers),
+                "answered": len(results),
+                "correct": sum(correct == possible for correct, possible in results),
+                "last_number": saved.last_number,
+                "resume_page": resume_page(numbers, saved.last_number, size),
+            }
+        )
 
     def put(self, request, slug):
         load_exam(slug)
@@ -84,7 +92,15 @@ class ProgressView(APIView):
         if questions.get_question(slug, number) is None:
             raise ValidationError({"number": "No such question."})
         if is_tracking(request.user):
-            progress_store.record_result(request.user.id, slug, number, correct, total, clean_response(data.get("response")), forget_response="response" in data and data["response"] is None)
+            progress_store.record_result(
+                request.user.id,
+                slug,
+                number,
+                correct,
+                total,
+                clean_response(data.get("response")),
+                forget_response="response" in data and data["response"] is None,
+            )
         return Response(status=204)
 
     def delete(self, request, slug):
@@ -100,13 +116,14 @@ def parse_weights(raw, exam):
     allowed = {str(area["id"]): area["id"] for area in exam.areas} | {NO_AREA: 0}
     if not isinstance(raw, dict) or any(key not in allowed for key in raw):
         raise ValidationError({"weights": f"Use an object keyed by area ids {sorted(allowed)}."})
-    if any(type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= MAX_WEIGHT for value in raw.values()) or not any(raw.values()):
+    if any(
+        type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= MAX_WEIGHT for value in raw.values()
+    ) or not any(raw.values()):
         raise ValidationError({"weights": f"Weights must be numbers from 0 to {MAX_WEIGHT}, and at least one above 0."})
     return {allowed[key]: value for key, value in raw.items()}
 
 
 class ExamStartView(APIView):
-
     def post(self, request, slug):
         exam = load_exam(slug)
         data = body(request)
@@ -118,22 +135,31 @@ class ExamStartView(APIView):
         numbers, groups = exam_mode.build_exam(rows, count, parse_weights(data.get("weights"), exam))
         full = questions.fetch((slug, number) for number in numbers)
         panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
-        return Response({
-            "questions": [question_data(full[(slug, number)], exam, panels, permissions) for number in numbers],
-            "groups": groups, "pass_percent": exam_mode.PASS_PERCENT,
-        })
+        return Response(
+            {
+                "questions": [question_data(full[(slug, number)], exam, panels, permissions) for number in numbers],
+                "groups": groups,
+                "pass_percent": exam_mode.PASS_PERCENT,
+            }
+        )
 
 
 def attempt_data(attempt):
     return {
-        "id": attempt.id, "taken_at": attempt.taken_at, "points": attempt.points, "max_points": attempt.max_points,
-        "percent": round(attempt.points * 100 / attempt.max_points), "passed": exam_mode.is_passed(attempt.points, attempt.max_points),
-        "questions": attempt.questions, "time_limit": attempt.time_limit, "time_used": attempt.time_used, "finished_by": attempt.finished_by,
+        "id": attempt.id,
+        "taken_at": attempt.taken_at,
+        "points": attempt.points,
+        "max_points": attempt.max_points,
+        "percent": round(attempt.points * 100 / attempt.max_points),
+        "passed": exam_mode.is_passed(attempt.points, attempt.max_points),
+        "questions": attempt.questions,
+        "time_limit": attempt.time_limit,
+        "time_used": attempt.time_used,
+        "finished_by": attempt.finished_by,
     }
 
 
 class AttemptListView(APIView):
-
     def get(self, request, slug):
         load_exam(slug)
         return Response([attempt_data(attempt) for attempt in attempt_store.list_attempts(request.user.id, slug)])
@@ -142,7 +168,11 @@ class AttemptListView(APIView):
         load_exam(slug)
         data = body(request)
         max_points, questions_count = whole_number(data, "max_points", 1), whole_number(data, "questions", 1)
-        points, time_limit, time_used = whole_number(data, "points"), whole_number(data, "time_limit"), whole_number(data, "time_used")
+        points, time_limit, time_used = (
+            whole_number(data, "points"),
+            whole_number(data, "time_limit"),
+            whole_number(data, "time_used"),
+        )
         if points > max_points:
             raise ValidationError({"points": "Cannot be more than max_points."})
         if data.get("finished_by") not in FINISHED_BY:
@@ -151,8 +181,16 @@ class AttemptListView(APIView):
             return Response(status=204)
         moment = datetime.now(timezone.utc)
         attempt = Attempt(
-            user=request.user.id, exam=slug, id=moment.strftime("%Y%m%d%H%M%S%f"), taken_at=moment.isoformat(), points=points,
-            max_points=max_points, questions=questions_count, time_limit=time_limit, time_used=time_used, finished_by=data["finished_by"],
+            user=request.user.id,
+            exam=slug,
+            id=moment.strftime("%Y%m%d%H%M%S%f"),
+            taken_at=moment.isoformat(),
+            points=points,
+            max_points=max_points,
+            questions=questions_count,
+            time_limit=time_limit,
+            time_used=time_used,
+            finished_by=data["finished_by"],
         )
         attempt_store.save_attempt(attempt)
         return Response(attempt_data(attempt), status=201)

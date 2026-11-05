@@ -12,7 +12,13 @@ from exams.bulk_import import archive, images, json_format
 EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-EXAMPLE_IMAGES = ["images/q3-policy.png", "images/q4-policy.png", "images/q6-alert.png", "images/q10-exhibit.jpg", "images/q10-answer.jpg"]
+EXAMPLE_IMAGES = [
+    "images/q3-policy.png",
+    "images/q4-policy.png",
+    "images/q6-alert.png",
+    "images/q10-exhibit.jpg",
+    "images/q10-answer.jpg",
+]
 
 
 def make_zip(files):
@@ -25,7 +31,9 @@ def make_zip(files):
 
 def example_zip(prefix=""):
     files = {f"{prefix}exam.json": EXAMPLE.read_text()}
-    files.update({f"{prefix}{name}": (PNG if name.endswith(".png") else JPEG) + name.encode() for name in EXAMPLE_IMAGES})
+    files.update(
+        {f"{prefix}{name}": (PNG if name.endswith(".png") else JPEG) + name.encode() for name in EXAMPLE_IMAGES}
+    )
     return make_zip(files)
 
 
@@ -67,7 +75,9 @@ class ArchiveTests(SimpleTestCase):
 
     def test_an_oversized_image_is_refused(self):
         with self.assertRaises(ValidationError):
-            archive.read_upload(make_zip({"a.json": "{}", "images/big.png": PNG + b"\x00" * (archive.MAX_IMAGE_BYTES + 1)}))
+            archive.read_upload(
+                make_zip({"a.json": "{}", "images/big.png": PNG + b"\x00" * (archive.MAX_IMAGE_BYTES + 1)})
+            )
 
 
 class ImageTests(SimpleTestCase):
@@ -97,7 +107,14 @@ class ImageTests(SimpleTestCase):
             self.rewrite("![x](data:image/png;base64,@@@)")
 
     def test_remote_missing_traversing_and_fake_images_are_problems(self):
-        for link in ("https://example.com/a.png", "//example.com/a.png", "images/missing.png", "../secret.png", "/images/a.png", "file:///etc/passwd"):
+        for link in (
+            "https://example.com/a.png",
+            "//example.com/a.png",
+            "images/missing.png",
+            "../secret.png",
+            "/images/a.png",
+            "file:///etc/passwd",
+        ):
             with self.subTest(link), self.assertRaises(images.ImageProblem):
                 self.rewrite(f"![x]({link})")
         with self.assertRaises(images.ImageProblem):

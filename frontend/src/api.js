@@ -5,7 +5,12 @@ export const AUTH_EXPIRED_EVENT = 'auth:expired';
 const cache = createCache();
 
 function csrfToken() {
-  return document.cookie.split('; ').find(cookie => cookie.startsWith('csrftoken='))?.split('=')[1] ?? '';
+  return (
+    document.cookie
+      .split('; ')
+      .find(cookie => cookie.startsWith('csrftoken='))
+      ?.split('=')[1] ?? ''
+  );
 }
 
 /** The header that says which version of a question the person saw, so a save of a newer one is refused. */
@@ -19,11 +24,18 @@ async function request(path, { method = 'GET', body, headers: extraHeaders = {} 
   const isForm = body instanceof FormData;
   const isBinary = body instanceof Blob;
   const contentType = isForm ? {} : { 'Content-Type': isBinary ? 'application/octet-stream' : 'application/json' };
-  const headers = method === 'GET' ? {} : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...contentType, ...extraHeaders };
+  const headers =
+    method === 'GET'
+      ? {}
+      : { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'CertPrepper', ...contentType, ...extraHeaders };
   const isWrite = invalidates(path, method);
   let response;
   try {
-    response = await fetch(path, { method, headers, body: body === undefined || isForm || isBinary ? body : JSON.stringify(body) });
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined || isForm || isBinary ? body : JSON.stringify(body),
+    });
   } catch (networkError) {
     if (isWrite) cache.clear();
     throw new Error('The server could not be reached. Check your connection and try again.', { cause: networkError });
@@ -31,7 +43,8 @@ async function request(path, { method = 'GET', body, headers: extraHeaders = {} 
   const data = response.status === 204 ? null : await readJson(response);
   if (isWrite) cache.clear();
   if (!response.ok) {
-    if (!path.startsWith('/api/auth/') && isSessionExpired(response.status, data?.detail)) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    if (!path.startsWith('/api/auth/') && isSessionExpired(response.status, data?.detail))
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     throw failureOf(response, data, path);
   }
   if (data === null && response.status !== 204) throw new Error(`The server sent an unreadable answer: ${path}`);
@@ -60,13 +73,30 @@ export const api = {
   allExams: () => request('/api/exams/'),
   exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),
   question: id => request(`/api/questions/${id}/`),
-  updateQuestion: (id, body, version) => request(`/api/questions/${id}/`, { method: 'PATCH', body, headers: seen(version) }),
+  updateQuestion: (id, body, version) =>
+    request(`/api/questions/${id}/`, { method: 'PATCH', body, headers: seen(version) }),
   deleteQuestion: (id, version) => request(`/api/questions/${id}/`, { method: 'DELETE', headers: seen(version) }),
-  acceptProblem: (questionId, problem, accepted, version) => request(`/api/questions/${questionId}/accept/`, { method: 'POST', body: { problem, accepted }, headers: seen(version) }),
+  acceptProblem: (questionId, problem, accepted, version) =>
+    request(`/api/questions/${questionId}/accept/`, {
+      method: 'POST',
+      body: { problem, accepted },
+      headers: seen(version),
+    }),
   verifyQuestion: (id, version) => request(`/api/questions/${id}/verify/`, { method: 'POST', headers: seen(version) }),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
-  review: ({ kind, exam, problem, state, page }) => request(`/api/review/?${new URLSearchParams({ kind, page, page_size: 10, ...(exam ? { exam } : {}), ...(problem ? { problem } : {}), ...(state ? { state } : {}) })}`),
+  review: ({ kind, exam, problem, state, page }) =>
+    request(
+      '/api/review/?' +
+        new URLSearchParams({
+          kind,
+          page,
+          page_size: 10,
+          ...(exam ? { exam } : {}),
+          ...(problem ? { problem } : {}),
+          ...(state ? { state } : {}),
+        }),
+    ),
   similarQuestions: (examSlug, body) => request(`/api/exams/${examSlug}/questions/similar/`, { method: 'POST', body }),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   uploadImage: file => {
@@ -80,9 +110,15 @@ export const api = {
   purgeDeleted: (kind, id) => request('/api/admin/deleted/purge/', { method: 'POST', body: { kind, id } }),
   examAreas: examSlug => request(`/api/exams/${examSlug}/areas/`),
   saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),
-  setQuestionArea: (examSlug, number, areaId) => request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),
-  progress: (examSlug, { size, verifiedOnly }) => request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
-  saveProgress: (examSlug, number, result, response) => request(`/api/exams/${examSlug}/progress/`, { method: 'PUT', body: { number, correct: result.correct, total: result.total, ...(response === undefined ? {} : { response }) } }),
+  setQuestionArea: (examSlug, number, areaId) =>
+    request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),
+  progress: (examSlug, { size, verifiedOnly }) =>
+    request(`/api/exams/${examSlug}/progress/?size=${size}${verifiedOnly ? '&verified_only=1' : ''}`),
+  saveProgress: (examSlug, number, result, response) =>
+    request(`/api/exams/${examSlug}/progress/`, {
+      method: 'PUT',
+      body: { number, correct: result.correct, total: result.total, ...(response === undefined ? {} : { response }) },
+    }),
   progressAnswers: examSlug => request(`/api/exams/${examSlug}/progress/answers/`),
   voiceTurn: body => request('/api/voice/turn/', { method: 'POST', body }),
   assistants: () => request('/api/auth/assistants/'),
@@ -91,13 +127,16 @@ export const api = {
   startExam: (examSlug, body) => request(`/api/exams/${examSlug}/exam/`, { method: 'POST', body }),
   attempts: examSlug => request(`/api/exams/${examSlug}/attempts/`),
   saveAttempt: (examSlug, body) => request(`/api/exams/${examSlug}/attempts/`, { method: 'POST', body }),
-  deleteAttempt: (examSlug, attemptId) => request(`/api/exams/${examSlug}/attempts/${attemptId}/`, { method: 'DELETE' }),
+  deleteAttempt: (examSlug, attemptId) =>
+    request(`/api/exams/${examSlug}/attempts/${attemptId}/`, { method: 'DELETE' }),
   clearAttempts: examSlug => request(`/api/exams/${examSlug}/attempts/`, { method: 'DELETE' }),
-  exportList: (examSlug, { unverified = false } = {}) => request(`/api/exams/${examSlug}/exports/${unverified ? '?unverified=1' : ''}`),
+  exportList: (examSlug, { unverified = false } = {}) =>
+    request(`/api/exams/${examSlug}/exports/${unverified ? '?unverified=1' : ''}`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
   adminExports: () => request('/api/admin/exports/'),
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
-  exam: (examSlug, { verifiedOnly = false } = {}) => request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
+  exam: (examSlug, { verifiedOnly = false } = {}) =>
+    request(`/api/exams/${examSlug}/${verifiedOnly ? '?verified_only=1' : ''}`),
   questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '') => {
     const params = new URLSearchParams({ page, page_size: pageSize });
     if (verifiedOnly) params.set('verified_only', '1');
@@ -118,19 +157,26 @@ export const api = {
   withdrawFlag: (exam, id) => request(`/api/flags/${exam}/${id}/`, { method: 'DELETE' }),
   resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
   reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${exam ? `?exam=${exam}` : ''}`),
-  retireQuestion: (id, retired, reason = '', version) => request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason }, headers: seen(version) }),
+  retireQuestion: (id, retired, reason = '', version) =>
+    request(`/api/questions/${id}/retire/`, { method: 'POST', body: { retired, reason }, headers: seen(version) }),
   imports: () => request('/api/imports/'),
   importJob: id => request(`/api/imports/${id}/`),
   createImport: (filename, size) => request('/api/imports/', { method: 'POST', body: { filename, size } }),
   sendImportPiece: (id, index, piece) => request(`/api/imports/${id}/pieces/${index}/`, { method: 'PUT', body: piece }),
   completeImport: (id, pieces) => request(`/api/imports/${id}/complete/`, { method: 'POST', body: { pieces } }),
   startImport: (id, body) => request(`/api/imports/${id}/start/`, { method: 'POST', body }),
-  importItems: (id, { filter, page, pageSize = 10, type = '', q = '' }) => request(`/api/imports/${id}/items/?${new URLSearchParams({ filter, page, page_size: pageSize, ...(type ? { type } : {}), ...(q ? { q } : {}) })}`),
+  importItems: (id, { filter, page, pageSize = 10, type = '', q = '' }) =>
+    request(
+      `/api/imports/${id}/items/?` +
+        new URLSearchParams({ filter, page, page_size: pageSize, ...(type ? { type } : {}), ...(q ? { q } : {}) }),
+    ),
   editImportItem: (id, index, body) => request(`/api/imports/${id}/items/${index}/`, { method: 'PATCH', body }),
-  decideImportItem: (id, index, decision) => request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
+  decideImportItem: (id, index, decision) =>
+    request(`/api/imports/${id}/items/${index}/decision/`, { method: 'POST', body: { decision } }),
   bulkImport: (id, action) => request(`/api/imports/${id}/bulk/`, { method: 'POST', body: { action } }),
   updateImportExam: (id, body) => request(`/api/imports/${id}/exam/`, { method: 'PATCH', body }),
-  activity: ({ kinds, limit }) => request(`/api/admin/activity/?${new URLSearchParams({ kind: kinds.join(','), limit })}`),
+  activity: ({ kinds, limit }) =>
+    request(`/api/admin/activity/?${new URLSearchParams({ kind: kinds.join(','), limit })}`),
   examPanels: slug => request(`/api/exams/${slug}/panels/`),
   updatePanel: (slug, id, body) => request(`/api/exams/${slug}/panels/${id}/`, { method: 'PATCH', body }),
   retryImport: id => request(`/api/imports/${id}/retry/`, { method: 'POST' }),

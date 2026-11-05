@@ -12,7 +12,11 @@ export default function PanelPicker({ draft, update, panels, errors }) {
     <div className="editor-group">
       <Segmented
         label="Case study or scenario"
-        options={Object.entries(MODES).map(([mode, label]) => ({ value: mode, label, isDisabled: mode === 'existing' && panels.length === 0 }))}
+        options={Object.entries(MODES).map(([mode, label]) => ({
+          value: mode,
+          label,
+          isDisabled: mode === 'existing' && panels.length === 0,
+        }))}
         value={draft.panelMode}
         onChange={panelMode => update({ panelMode })}
       />
@@ -21,11 +25,19 @@ export default function PanelPicker({ draft, update, panels, errors }) {
           {control => (
             <select {...control} value={draft.panelId} onChange={event => update({ panelId: event.target.value })}>
               <option value="">Choose…</option>
-              {Object.entries(CONTEXT_LABELS).filter(([kind]) => kind !== 'none').map(([kind, groupLabel]) => (
-                <optgroup key={kind} label={groupLabel}>
-                  {panels.filter(panel => panel.kind === kind).map(panel => <option key={panel.id} value={panel.id}>{panel.title}</option>)}
-                </optgroup>
-              ))}
+              {Object.entries(CONTEXT_LABELS)
+                .filter(([kind]) => kind !== 'none')
+                .map(([kind, groupLabel]) => (
+                  <optgroup key={kind} label={groupLabel}>
+                    {panels
+                      .filter(panel => panel.kind === kind)
+                      .map(panel => (
+                        <option key={panel.id} value={panel.id}>
+                          {panel.title}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
             </select>
           )}
         </Field>
@@ -34,15 +46,39 @@ export default function PanelPicker({ draft, update, panels, errors }) {
         <>
           <Field label="Kind" isRequired>
             {control => (
-              <select {...control} value={draft.newPanel.kind} onChange={event => setNewPanel({ kind: event.target.value })}>
-                {Object.entries(KIND_LABELS).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+              <select
+                {...control}
+                value={draft.newPanel.kind}
+                onChange={event => setNewPanel({ kind: event.target.value })}
+              >
+                {Object.entries(KIND_LABELS).map(([kind, label]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
               </select>
             )}
           </Field>
           <Field id="editor-panel-title" label="Title" error={errors['new_panel.title']} isRequired>
-            {control => <input {...control} className="editor-input" value={draft.newPanel.title} onChange={event => setNewPanel({ title: event.target.value })} />}
+            {control => (
+              <input
+                {...control}
+                className="editor-input"
+                value={draft.newPanel.title}
+                onChange={event => setNewPanel({ title: event.target.value })}
+              />
+            )}
           </Field>
-          <MarkdownField id="editor-panel-text" label="Text" value={draft.newPanel.markdown} onChange={markdown => setNewPanel({ markdown })} error={errors['new_panel.markdown']} rows={8} isRequired hasPreview={false} />
+          <MarkdownField
+            id="editor-panel-text"
+            label="Text"
+            value={draft.newPanel.markdown}
+            onChange={markdown => setNewPanel({ markdown })}
+            error={errors['new_panel.markdown']}
+            rows={8}
+            isRequired
+            hasPreview={false}
+          />
         </>
       )}
     </div>

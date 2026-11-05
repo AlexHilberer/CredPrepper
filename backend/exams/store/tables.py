@@ -20,14 +20,21 @@ def list_records(table_key, partition, record_class):
 
 def delete_partition(table_key, partition):
     client = table(table_key)
-    keys = [row["RowKey"] for row in client.query_entities("PartitionKey eq @partition", parameters={"partition": partition}, select=["RowKey"])]
+    keys = [
+        row["RowKey"]
+        for row in client.query_entities(
+            "PartitionKey eq @partition", parameters={"partition": partition}, select=["RowKey"]
+        )
+    ]
     delete_rows(table_key, partition, keys)
 
 
 def delete_rows(table_key, partition, keys):
     client = table(table_key)
     for start in range(0, len(keys), BATCH_SIZE):
-        client.submit_transaction([("delete", {"PartitionKey": partition, "RowKey": key}) for key in keys[start:start + BATCH_SIZE]])
+        client.submit_transaction(
+            [("delete", {"PartitionKey": partition, "RowKey": key}) for key in keys[start : start + BATCH_SIZE]]
+        )
 
 
 def delete_row(table_key, partition, row):

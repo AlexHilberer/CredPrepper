@@ -13,7 +13,22 @@ QUESTIONS = "questions"
 UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
-LIGHT_COLUMNS = ["number", "status", "type", "area_id", "panel_id", "panel_kind", "accepted", "retired", "deleted_at", "deleted_by", "created_by", "created_at", "verified_by", "verified_at"]
+LIGHT_COLUMNS = [
+    "number",
+    "status",
+    "type",
+    "area_id",
+    "panel_id",
+    "panel_kind",
+    "accepted",
+    "retired",
+    "deleted_at",
+    "deleted_by",
+    "created_by",
+    "created_at",
+    "verified_by",
+    "verified_at",
+]
 
 
 class QuestionNumberTaken(Exception):
@@ -42,11 +57,15 @@ def create_question(question):
 
 
 def save_question(question):
-    """Write the question; one that was read from the table (it has a `version`) is only written if nobody saved it since, else QuestionChanged."""
+    """Write the question; one that was read from the table (it has a `version`) is only written if
+    nobody saved it since, else QuestionChanged.
+    """
     version = getattr(question, "version", "")
     if version:
         try:
-            result = table(QUESTIONS).update_entity(entity_of(question), mode="replace", etag=version, match_condition=MatchConditions.IfNotModified)
+            result = table(QUESTIONS).update_entity(
+                entity_of(question), mode="replace", etag=version, match_condition=MatchConditions.IfNotModified
+            )
         except ResourceModifiedError as error:
             raise QuestionChanged(f"{question.exam}.{question.number} was changed by someone else") from error
     else:
@@ -78,7 +97,12 @@ def delete_question(exam_slug, number):
 
 def delete_questions(exam_slug, numbers=None):
     wanted = None if numbers is None else set(numbers)
-    keys = [row["RowKey"] for row in table(QUESTIONS).query_entities("PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey"])]
+    keys = [
+        row["RowKey"]
+        for row in table(QUESTIONS).query_entities(
+            "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey"]
+        )
+    ]
     keys = [key for key in keys if wanted is None or int(key) in wanted]
     delete_rows(QUESTIONS, exam_slug, keys)
 
@@ -87,10 +111,16 @@ RETIRED_MODES = ("hide", "show", "only")
 
 
 def scan(exam_slug=None, where="", parameters=None, include_deleted=False, retired="hide"):
-    """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones only on request, retired ones only when `retired` is "show" or "only"."""
+    """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones
+    only on request, retired ones only when `retired` is "show" or "only".
+    """
     conditions = ["PartitionKey eq @exam"] if exam_slug else []
     conditions += [where] if where else []
-    rows = table(QUESTIONS).query_entities(" and ".join(conditions) or "PartitionKey ne ''", parameters={"exam": exam_slug, **(parameters or {})}, select=["PartitionKey", *LIGHT_COLUMNS])
+    rows = table(QUESTIONS).query_entities(
+        " and ".join(conditions) or "PartitionKey ne ''",
+        parameters={"exam": exam_slug, **(parameters or {})},
+        select=["PartitionKey", *LIGHT_COLUMNS],
+    )
     found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
     shown = (row for row in found if include_deleted or not row["deleted_at"])
     if not include_deleted and retired != "show":
@@ -102,7 +132,7 @@ def fetch(refs):
     found = {}
     refs = list(refs)
     for start in range(0, len(refs), FETCH_SIZE):
-        group = refs[start:start + FETCH_SIZE]
+        group = refs[start : start + FETCH_SIZE]
         parameters = {}
         terms = []
         for index, (exam, number) in enumerate(group):
@@ -119,9 +149,14 @@ def light_rows(exam_slug, numbers):
     """Light rows (deleted ones too) of just these questions of an exam, read without the documents."""
     numbers, found = sorted(set(numbers)), []
     for start in range(0, len(numbers), FETCH_SIZE):
-        group = numbers[start:start + FETCH_SIZE]
+        group = numbers[start : start + FETCH_SIZE]
         terms = " or ".join(f"RowKey eq @n{index}" for index in range(len(group)))
-        found += scan(exam_slug, where=f"( {terms} )", parameters={f"n{index}": row_key(number) for index, number in enumerate(group)}, include_deleted=True)
+        found += scan(
+            exam_slug,
+            where=f"( {terms} )",
+            parameters={f"n{index}": row_key(number) for index, number in enumerate(group)},
+            include_deleted=True,
+        )
     return found
 
 
@@ -141,7 +176,12 @@ def next_number(exam_slug):
 
 def counts_of(rows):
     kinds = {kind: sum(row["panel_kind"] == kind for row in rows) for kind in PANEL_KINDS}
-    return {"questions": len(rows), STATUS_VERIFIED: sum(row["status"] == STATUS_VERIFIED for row in rows), STATUS_UNVERIFIED: sum(row["status"] == STATUS_UNVERIFIED for row in rows), **kinds}
+    return {
+        "questions": len(rows),
+        STATUS_VERIFIED: sum(row["status"] == STATUS_VERIFIED for row in rows),
+        STATUS_UNVERIFIED: sum(row["status"] == STATUS_UNVERIFIED for row in rows),
+        **kinds,
+    }
 
 
 def uploaded_images(question):

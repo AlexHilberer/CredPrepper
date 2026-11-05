@@ -18,7 +18,13 @@ export default function Dropdown({ question, response, onChange, isRevealed }) {
   );
 
   if (template) {
-    return <Template template={template} mode={templateMode} renderBlank={id => (blanksById[id] ? renderBlank(blanksById[id], blanks.indexOf(blanksById[id])) : `{{${id}}}`)} />;
+    return (
+      <Template
+        template={template}
+        mode={templateMode}
+        renderBlank={id => (blanksById[id] ? renderBlank(blanksById[id], blanks.indexOf(blanksById[id])) : `{{${id}}}`)}
+      />
+    );
   }
   return (
     <div className="answer-rows">

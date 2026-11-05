@@ -11,7 +11,10 @@ import Icon from '../Icon.jsx';
 import Status from '../Status.jsx';
 import { AREAS_HINT, AreasField, ExamFields } from './ExamChoice.jsx';
 
-/** Step 2: which exam the questions belong to, an existing one or a new one that an admin approves later (with its areas, which a PDF needs). */
+/**
+ * Step 2: which exam the questions belong to, an existing one or a new one that an admin approves
+ * later (with its areas, which a PDF needs).
+ */
 export default function ImportDetails({ job, onStarted }) {
   const { user } = useAuth();
   const exams = useFetch(api.allExams, []);
@@ -20,30 +23,54 @@ export default function ImportDetails({ job, onStarted }) {
   const [isStarted, setIsStarted] = useState(false);
   const isPdf = job.kind === 'pdf';
   const isReady = isChoiceReady(choice, isPdf);
-  const start = useAction({ label: 'Starting the import', success: 'Processing started. You can leave this page; it carries on in the background.' }, async () => {
-    analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
-    await api.startImport(job.id, choiceBody(choice));
-    setIsStarted(true); // the form stays locked until the page shows the running job
-    onStarted();
-  });
+  const start = useAction(
+    {
+      label: 'Starting the import',
+      success: 'Processing started. You can leave this page; it carries on in the background.',
+    },
+    async () => {
+      analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
+      await api.startImport(job.id, choiceBody(choice));
+      setIsStarted(true); // the form stays locked until the page shows the running job
+      onStarted();
+    },
+  );
 
   return (
-    <form className="import-details" onSubmit={event => { event.preventDefault(); if (isReady) start.run(); }}>
+    <form
+      className="import-details"
+      onSubmit={event => {
+        event.preventDefault();
+        if (isReady) start.run();
+      }}
+    >
       <SectionCard number={1} title="Which exam are these questions for?" isDone={isChoiceReady(choice, false)}>
         <Status fetch={choice.mode === 'existing' ? exams : providers} />
         <ExamFields value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} />
         {choice.mode === 'new' && !user.is_admin && (
-          <p className="hint">An admin approves a new exam, and a new provider, before its questions are added. You can review and edit the questions meanwhile.</p>
+          <p className="hint">
+            An admin approves a new exam, and a new provider, before its questions are added. You can review and edit
+            the questions meanwhile.
+          </p>
         )}
       </SectionCard>
       {choice.mode === 'new' && (
-        <SectionCard number={2} title="Areas of the exam" description={AREAS_HINT} isOptional={!isPdf} isDone={choice.areas.some(name => name.trim())}>
+        <SectionCard
+          number={2}
+          title="Areas of the exam"
+          description={AREAS_HINT}
+          isOptional={!isPdf}
+          isDone={choice.areas.some(name => name.trim())}
+        >
           <AreasField value={choice} onChange={setChoice} isRequired={isPdf} />
         </SectionCard>
       )}
       <ErrorNote error={start.error} />
       <div className="form-actions">
-        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}><Icon name="arrow-right" />{start.isBusy || isStarted ? 'Starting…' : 'Start processing'}</button>
+        <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}>
+          <Icon name="arrow-right" />
+          {start.isBusy || isStarted ? 'Starting…' : 'Start processing'}
+        </button>
       </div>
     </form>
   );

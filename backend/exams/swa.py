@@ -13,7 +13,9 @@ PRINCIPAL_HEADER = "x-ms-client-principal"
 
 
 def principal_of(request):
-    """The signed-in person as Static Web Apps reports it; only trustworthy because the API is reachable through the Static Web App alone."""
+    """The signed-in person as Static Web Apps reports it; only trustworthy because the API is
+    reachable through the Static Web App alone.
+    """
     try:
         return json.loads(base64.b64decode(request.headers.get(PRINCIPAL_HEADER, ""), validate=True))
     except (binascii.Error, ValueError):
@@ -23,7 +25,12 @@ def principal_of(request):
 def swa_user(request):
     """The first sign-in registers the person as a user; admin addresses are promoted at sign-in, never demoted."""
     principal = principal_of(request)
-    if not isinstance(principal, dict) or principal.get("identityProvider") != "aad" or not principal.get("userId") or not principal.get("userDetails"):
+    if (
+        not isinstance(principal, dict)
+        or principal.get("identityProvider") != "aad"
+        or not principal.get("userId")
+        or not principal.get("userDetails")
+    ):
         return None
     user_id, email = f"{SWA_PREFIX}{principal['userId']}", principal["userDetails"].lower()
     user = user_store.get_user(user_id)

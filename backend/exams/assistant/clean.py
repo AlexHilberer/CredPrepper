@@ -1,4 +1,7 @@
-"""Turns the Markdown and HTML of a question into plain text that can be read aloud, and lists the pictures it refers to."""
+"""Turns the Markdown and HTML of a question into plain text that can be read aloud, and lists the
+pictures it refers to.
+"""
+
 import html
 import re
 
@@ -22,14 +25,18 @@ def table_rows(text):
     for line in text.split("\n"):
         if line.strip().startswith("|") and line.strip().endswith("|"):
             if not SEPARATOR_ROW.match(line):
-                lines.append(", ".join(cell.strip() for cell in line.strip().strip("|").split("|") if cell.strip()) + ".")
+                lines.append(
+                    ", ".join(cell.strip() for cell in line.strip().strip("|").split("|") if cell.strip()) + "."
+                )
         else:
             lines.append(line)
     return "\n".join(lines)
 
 
 def plain_text(markdown):
-    """(text, pictures): `text` can be read aloud, `pictures` is [{alt, link}] in order of appearance, each marked as "(picture n)" in the text."""
+    """(text, pictures): `text` can be read aloud, `pictures` is [{alt, link}] in order of appearance,
+    each marked as "(picture n)" in the text.
+    """
     pictures = []
 
     def mark(match):

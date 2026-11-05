@@ -1,12 +1,35 @@
-"""Checks the shape of a v2 question: fields, their types, unknown names; the deeper rules are the editor's validators (see paths.py)."""
+"""Checks the shape of a v2 question: fields, their types, unknown names; the deeper rules are the
+editor's validators (see paths.py).
+"""
+
 from .fields import COMMON, LAYOUTS, REQUIRED, SPECIFIC, TYPES
 
 # field spec: "str", "bool", "int", "strs" (list of text), ("objs", {field: spec}) (list of objects) or ("enum", values)
-COMMON_SPEC = {"type": "str", "text": "str", "area": "str", "case_study": "str", "explanation": "str", "source_url": "str", "source_number": "int", "retired": "bool", "notes": "strs"}
+COMMON_SPEC = {
+    "type": "str",
+    "text": "str",
+    "area": "str",
+    "case_study": "str",
+    "explanation": "str",
+    "source_url": "str",
+    "source_number": "int",
+    "retired": "bool",
+    "notes": "strs",
+}
 SPEC = {
     "choice": {"choices": ("objs", {"text": "str", "correct": "bool"})},
-    "dropdown": {"blanks": ("objs", {"id": "str", "label": "str", "options": "strs", "correct": "str"}), "layout": ("enum", LAYOUTS), "template": "str"},
-    "matching": {"items": "strs", "targets": ("objs", {"id": "str", "label": "str", "correct": "str"}), "reuse": "bool", "layout": ("enum", LAYOUTS), "template": "str"},
+    "dropdown": {
+        "blanks": ("objs", {"id": "str", "label": "str", "options": "strs", "correct": "str"}),
+        "layout": ("enum", LAYOUTS),
+        "template": "str",
+    },
+    "matching": {
+        "items": "strs",
+        "targets": ("objs", {"id": "str", "label": "str", "correct": "str"}),
+        "reuse": "bool",
+        "layout": ("enum", LAYOUTS),
+        "template": "str",
+    },
     "ordering": {"steps": "strs", "distractors": "strs"},
     "statements": {"columns": "strs", "statements": ("objs", {"text": "str", "correct": "str"})},
     "reveal": {"answer": "str"},

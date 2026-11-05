@@ -10,7 +10,13 @@ export default function ExamSetup({ exam, onStarted }) {
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
   const [state, setState] = useState({ isStarting: false, error: null });
-  const isValid = Number.isInteger(count) && count >= 1 && count <= available && Number.isInteger(minutes) && minutes >= 1 && minutes <= 360;
+  const isValid =
+    Number.isInteger(count) &&
+    count >= 1 &&
+    count <= available &&
+    Number.isInteger(minutes) &&
+    minutes >= 1 &&
+    minutes <= 360;
 
   function changeCount(value) {
     setCount(value);
@@ -33,34 +39,78 @@ export default function ExamSetup({ exam, onStarted }) {
   return (
     <form className="exam-panel exam-setup" onSubmit={start}>
       <h2 className="panel-title">Exam settings</h2>
-      <p className="hint">You see no solutions until the end. The questions are random: one case study first, one scenario last, the rest spread over the areas.</p>
+      <p className="hint">
+        You see no solutions until the end. The questions are random: one case study first, one scenario last, the rest
+        spread over the areas.
+      </p>
       <div className="exam-setup-fields">
         <label className="field">
           Questions (1 to {available})
-          <input className="editor-input" type="number" min="1" max={available} value={Number.isNaN(count) ? '' : count} onChange={event => changeCount(event.target.valueAsNumber)} />
+          <input
+            className="editor-input"
+            type="number"
+            min="1"
+            max={available}
+            value={Number.isNaN(count) ? '' : count}
+            onChange={event => changeCount(event.target.valueAsNumber)}
+          />
         </label>
         <label className="field">
           Time in minutes
-          <input className="editor-input" type="number" min="1" max="360" value={Number.isNaN(minutes) ? '' : minutes} onChange={event => setMinutes(event.target.valueAsNumber)} />
+          <input
+            className="editor-input"
+            type="number"
+            min="1"
+            max="360"
+            value={Number.isNaN(minutes) ? '' : minutes}
+            onChange={event => setMinutes(event.target.valueAsNumber)}
+          />
         </label>
       </div>
       {exam.areas.length > 1 && (
         <details className="exam-weights">
           <summary>Choose how the questions are spread over the areas</summary>
-          <p className="hint">Leave everything empty for an equal spread. Weights are relative (3 and 1 gives three times as many questions from the first area). If an area has too few questions, the others fill up.</p>
+          <p className="hint">
+            Leave everything empty for an equal spread. Weights are relative (3 and 1 gives three times as many
+            questions from the first area). If an area has too few questions, the others fill up.
+          </p>
           <ul className="area-list">
             {exam.areas.map(area => (
               <li key={area.id}>
-                <label htmlFor={`weight-${area.id}`}>{area.name || 'No area'} <span className="area-count">{area.count} available</span></label>
-                <input id={`weight-${area.id}`} className="editor-input exam-weight" type="number" min="0" step="any" placeholder="equal" value={weights[area.id] ?? ''} onChange={event => setWeights(current => ({ ...current, [area.id]: event.target.value }))} />
+                <label htmlFor={`weight-${area.id}`}>
+                  {area.name || 'No area'} <span className="area-count">{area.count} available</span>
+                </label>
+                <input
+                  id={`weight-${area.id}`}
+                  className="editor-input exam-weight"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="equal"
+                  value={weights[area.id] ?? ''}
+                  onChange={event => setWeights(current => ({ ...current, [area.id]: event.target.value }))}
+                />
               </li>
             ))}
           </ul>
         </details>
       )}
-      {state.error && <p className="field-error" role="alert">{state.error}</p>}
+      {state.error && (
+        <p className="field-error" role="alert">
+          {state.error}
+        </p>
+      )}
       <div className="exam-actions">
-        <button type="submit" className="button button-primary" disabled={!isValid || state.isStarting}>{state.isStarting ? 'Preparing…' : <><Icon name="arrow-right" />Start exam</>}</button>
+        <button type="submit" className="button button-primary" disabled={!isValid || state.isStarting}>
+          {state.isStarting ? (
+            'Preparing…'
+          ) : (
+            <>
+              <Icon name="arrow-right" />
+              Start exam
+            </>
+          )}
+        </button>
       </div>
     </form>
   );

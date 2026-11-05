@@ -2,19 +2,37 @@ import { describe, expect, it } from 'vitest';
 import { move } from './listOps.js';
 import { addRow, isChanged, problemWith, questionsLeftWithoutArea, rowsFrom, toBody } from './areaDraft.js';
 
-const saved = [{ id: 1, name: 'Compute', count: 4 }, { id: 2, name: 'Network', count: 3 }];
+const saved = [
+  { id: 1, name: 'Compute', count: 4 },
+  { id: 2, name: 'Network', count: 3 },
+];
 
 describe('area editor rows', () => {
   it('starts unchanged and sends known ids with the names', () => {
     const rows = rowsFrom(saved);
     expect(isChanged(saved, rows)).toBe(false);
-    expect(toBody(rows)).toEqual({ areas: [{ id: 1, name: 'Compute' }, { id: 2, name: 'Network' }] });
+    expect(toBody(rows)).toEqual({
+      areas: [
+        { id: 1, name: 'Compute' },
+        { id: 2, name: 'Network' },
+      ],
+    });
   });
 
   it('notices renames, moves, additions and removals', () => {
     const rows = rowsFrom(saved);
-    expect(isChanged(saved, rows.map(row => (row.id === 1 ? { ...row, name: 'Compute ' } : row)))).toBe(false);
-    expect(isChanged(saved, rows.map(row => (row.id === 1 ? { ...row, name: 'VMs' } : row)))).toBe(true);
+    expect(
+      isChanged(
+        saved,
+        rows.map(row => (row.id === 1 ? { ...row, name: 'Compute ' } : row)),
+      ),
+    ).toBe(false);
+    expect(
+      isChanged(
+        saved,
+        rows.map(row => (row.id === 1 ? { ...row, name: 'VMs' } : row)),
+      ),
+    ).toBe(true);
     expect(isChanged(saved, move(rows, 0, 1))).toBe(true);
     expect(isChanged(saved, addRow(rows, 1))).toBe(true);
     expect(isChanged(saved, rows.slice(1))).toBe(true);
@@ -32,7 +50,9 @@ describe('problemWith', () => {
     expect(problemWith([])).toMatch('at least one');
     expect(problemWith(rowsFrom(saved).map(row => ({ ...row, name: ' ' })))).toMatch('needs a name');
     expect(problemWith(rowsFrom(saved).map(row => ({ ...row, name: 'Same' })))).toMatch('different');
-    expect(problemWith(rowsFrom(saved).map((row, index) => ({ ...row, name: index ? 'compute' : 'Compute' })))).toMatch('different');
+    expect(problemWith(rowsFrom(saved).map((row, index) => ({ ...row, name: index ? 'compute' : 'Compute' })))).toMatch(
+      'different',
+    );
   });
 });
 

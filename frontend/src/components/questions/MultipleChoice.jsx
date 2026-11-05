@@ -29,8 +29,16 @@ export default function MultipleChoice({ question, response, onChange, isReveale
             />
             <span className="choice-label">{choice.label}</span>
             <RichText markdown={choice.text} className="choice-text" />
-            {isRevealed && isAnswer && <span className="result-icon" aria-label="Correct answer">✓</span>}
-            {isRevealed && isSelected && !isAnswer && <span className="result-icon" aria-label="Wrong answer">✗</span>}
+            {isRevealed && isAnswer && (
+              <span className="result-icon" aria-label="Correct answer">
+                ✓
+              </span>
+            )}
+            {isRevealed && isSelected && !isAnswer && (
+              <span className="result-icon" aria-label="Wrong answer">
+                ✗
+              </span>
+            )}
           </label>
         );
       })}

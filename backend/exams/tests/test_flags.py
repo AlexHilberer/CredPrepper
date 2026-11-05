@@ -2,7 +2,11 @@ from exams.store import flags as flag_store, lifecycle, questions
 
 from .support import StorageTestCase
 
-GOOD = {"kind": "wrong_answer", "reason": "Option B is not correct any more.", "link": "https://learn.microsoft.com/example"}
+GOOD = {
+    "kind": "wrong_answer",
+    "reason": "Option B is not correct any more.",
+    "link": "https://learn.microsoft.com/example",
+}
 
 
 class FlagTests(StorageTestCase):
@@ -32,10 +36,14 @@ class FlagTests(StorageTestCase):
 
     def test_a_user_flags_a_question_and_sees_it_open_in_my_flags(self):
         response = self.flag()
-        self.assertEqual((response.status_code, response.json()["status"], response.json()["kind"]), (201, "open", "wrong_answer"))
+        self.assertEqual(
+            (response.status_code, response.json()["status"], response.json()["kind"]), (201, "open", "wrong_answer")
+        )
         mine = self.client.get("/api/flags/mine/").json()
         self.assertEqual((mine["open"], mine["unseen"], [item["number"] for item in mine["results"]]), (1, 0, [2]))
-        self.assertEqual(self.client.get("/api/flags/mine/?exam=demo-100").json()["results"][0]["exam_code"], "DEMO-100")
+        self.assertEqual(
+            self.client.get("/api/flags/mine/?exam=demo-100").json()["results"][0]["exam_code"], "DEMO-100"
+        )
         self.as_user(self.second)
         self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
 
@@ -46,7 +54,10 @@ class FlagTests(StorageTestCase):
         self.assertEqual([group["kind"] for group in review["results"]], ["other"])
         self.assertEqual(self.resolve(flag_id, decision="deny").status_code, 400)
         response = self.resolve(flag_id, decision="accept", note="Fixed the typo.")
-        self.assertEqual((response.status_code, response.json()["flag"]["status"], response.json()["question"]["retired"]), (200, "accepted", False))
+        self.assertEqual(
+            (response.status_code, response.json()["flag"]["status"], response.json()["question"]["retired"]),
+            (200, "accepted", False),
+        )
 
     def test_the_text_is_required_and_the_link_optional_but_checked(self):
         self.assertEqual(self.flag(reason="short").json()["reason"], "Write between 10 and 2000 characters.")
@@ -74,7 +85,10 @@ class FlagTests(StorageTestCase):
         self.assertEqual(self.resolve(flag_id, self.other, decision="deny", note="Not true at all.").status_code, 403)
         self.as_user(self.keeper)
         review = self.client.get("/api/review/flags/").json()
-        self.assertEqual((review["count"], review["results"][0]["flags"][0]["username"], review["results"][0]["question"]["number"]), (1, "reader", 2))
+        self.assertEqual(
+            (review["count"], review["results"][0]["flags"][0]["username"], review["results"][0]["question"]["number"]),
+            (1, "reader", 2),
+        )
         self.as_user(self.other)
         self.assertEqual(self.client.get("/api/review/flags/").json()["count"], 0)
         self.as_user(self.reader)
@@ -90,7 +104,10 @@ class FlagTests(StorageTestCase):
         self.as_user(self.reader)
         self.assertEqual(self.client.get("/api/auth/badges/").json()["unseen_flags"], 1)
         mine = self.client.get("/api/flags/mine/").json()
-        self.assertEqual((mine["unseen"], mine["results"][0]["note"], mine["results"][0]["seen"]), (1, "The answer matches the current documentation.", False))
+        self.assertEqual(
+            (mine["unseen"], mine["results"][0]["note"], mine["results"][0]["seen"]),
+            (1, "The answer matches the current documentation.", False),
+        )
         self.assertEqual(self.client.post("/api/flags/seen/").status_code, 204)
         self.assertEqual(self.client.get("/api/auth/badges/").json()["unseen_flags"], 0)
         self.assertEqual(self.resolve(flag_id, decision="deny", note="Again, once more.").status_code, 409)
@@ -101,9 +118,13 @@ class FlagTests(StorageTestCase):
         wrong = self.flag(kind="wrong_answer").json()["id"]
         response = self.resolve(first, decision="accept", retire=True)
         body = response.json()
-        self.assertEqual((response.status_code, body["flag"]["retired_question"], body["question"]["retired"]), (200, True, True))
+        self.assertEqual(
+            (response.status_code, body["flag"]["retired_question"], body["question"]["retired"]), (200, True, True)
+        )
         self.assertTrue(questions.get_question("demo-100", 2).retired)
-        statuses = sorted((flag.kind, flag.status) for flag in flag_store.list_for_user(self.second.id)) + sorted((flag.kind, flag.status) for flag in flag_store.list_for_user(self.reader.id))
+        statuses = sorted((flag.kind, flag.status) for flag in flag_store.list_for_user(self.second.id)) + sorted(
+            (flag.kind, flag.status) for flag in flag_store.list_for_user(self.reader.id)
+        )
         self.assertEqual(statuses, [("retired", "accepted"), ("retired", "accepted"), ("wrong_answer", "open")])
         self.assertEqual(self.resolve(wrong, decision="accept").json()["flag"]["retired_question"], False)
 

@@ -13,10 +13,16 @@ def list_panels(exam_slug):
 
 
 def list_panel_summaries(exam_slug):
-    """Panels without their texts (id, kind, title, ref); rows stored before the light columns existed are read in full."""
-    rows = table(PANELS).query_entities("PartitionKey eq @partition", parameters={"partition": exam_slug}, select=["RowKey", *PANEL_COLUMNS])
+    """Panels without their texts (id, kind, title, ref); rows stored before the light columns existed
+    are read in full.
+    """
+    rows = table(PANELS).query_entities(
+        "PartitionKey eq @partition", parameters={"partition": exam_slug}, select=["RowKey", *PANEL_COLUMNS]
+    )
     return [
-        Panel(exam=exam_slug, id=row["RowKey"], kind=row["kind"], ref=row["ref"], title=row["title"]) if "title" in row else get_panel(exam_slug, row["RowKey"])
+        Panel(exam=exam_slug, id=row["RowKey"], kind=row["kind"], ref=row["ref"], title=row["title"])
+        if "title" in row
+        else get_panel(exam_slug, row["RowKey"])
         for row in rows
     ]
 
@@ -24,7 +30,7 @@ def list_panel_summaries(exam_slug):
 def get_panels(exam_slug, panel_ids):
     found, ids = {}, sorted(panel_ids)
     for start in range(0, len(ids), FETCH_SIZE):
-        group = ids[start:start + FETCH_SIZE]
+        group = ids[start : start + FETCH_SIZE]
         parameters = {"partition": exam_slug, **{f"r{index}": panel_id for index, panel_id in enumerate(group)}}
         wanted = " or ".join(f"RowKey eq @r{index}" for index in range(len(group)))
         for row in table(PANELS).query_entities(f"PartitionKey eq @partition and ( {wanted} )", parameters=parameters):

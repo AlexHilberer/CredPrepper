@@ -17,7 +17,15 @@ describe('theme', () => {
 });
 
 describe('saved choice', () => {
-  const store = () => { const data = new Map(); return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key), data }; };
+  const store = () => {
+    const data = new Map();
+    return {
+      getItem: key => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+      removeItem: key => data.delete(key),
+      data,
+    };
+  };
 
   it('remembers dark and light and forgets the choice for auto', () => {
     const storage = store();
@@ -29,7 +37,17 @@ describe('saved choice', () => {
   });
 
   it('survives a storage that throws', () => {
-    const blocked = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } };
+    const blocked = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    };
     expect(readChoice(blocked)).toBe('auto');
     expect(() => writeChoice(blocked, 'dark')).not.toThrow();
   });

@@ -22,7 +22,9 @@ def service(client_class, kind):
     connection = os.environ.get("STORAGE_CONNECTION_STRING")
     if connection:
         return client_class.from_connection_string(connection)
-    return client_class(f"https://{os.environ['STORAGE_ACCOUNT_NAME']}.{kind}.core.windows.net", credential=DefaultAzureCredential())
+    return client_class(
+        f"https://{os.environ['STORAGE_ACCOUNT_NAME']}.{kind}.core.windows.net", credential=DefaultAzureCredential()
+    )
 
 
 log = logging.getLogger("storage")
@@ -48,7 +50,9 @@ class Storage:
         self.queue.delete_message(message)
 
     def update_record(self, exam, key, **changes):
-        """Read-modify-write of the site's export record (a JSON document spread over d00, d01, ... properties); retried when someone else wrote in between."""
+        """Read-modify-write of the site's export record (a JSON document spread over d00, d01, ...
+        properties); retried when someone else wrote in between.
+        """
         for _ in range(UPDATE_ATTEMPTS):
             try:
                 entity = self.table.get_entity(exam, key)
@@ -60,16 +64,23 @@ class Storage:
             text = json.dumps(record, ensure_ascii=False, separators=(",", ":"))
             updated = {"PartitionKey": exam, "RowKey": key}
             for index in range(0, max(len(text), 1), CHUNK_CHARS):
-                updated[f"d{index // CHUNK_CHARS:02d}"] = text[index:index + CHUNK_CHARS]
+                updated[f"d{index // CHUNK_CHARS:02d}"] = text[index : index + CHUNK_CHARS]
             try:
-                self.table.update_entity(updated, mode="replace", etag=entity.metadata["etag"], match_condition=MatchConditions.IfNotModified)
+                self.table.update_entity(
+                    updated, mode="replace", etag=entity.metadata["etag"], match_condition=MatchConditions.IfNotModified
+                )
                 return
             except ResourceModifiedError:
                 continue
         raise RuntimeError(f"The export record {exam}/{key} kept changing; gave up after {UPDATE_ATTEMPTS} attempts.")
 
     def upload_pdf(self, provider, exam, key, pdf):
-        self.container.upload_blob(f"{provider}/{exam}/{key}.pdf", pdf, overwrite=True, content_settings=ContentSettings(content_type="application/pdf"))
+        self.container.upload_blob(
+            f"{provider}/{exam}/{key}.pdf",
+            pdf,
+            overwrite=True,
+            content_settings=ContentSettings(content_type="application/pdf"),
+        )
 
 
 def now_iso():

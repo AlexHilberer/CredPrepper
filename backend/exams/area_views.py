@@ -43,11 +43,16 @@ def area_summary(exam):
     counts = {}
     for row in questions.scan(exam.slug):
         counts[row["area_id"]] = counts.get(row["area_id"], 0) + 1
-    return {"areas": [{"id": area["id"], "name": area["name"], "count": counts.get(area["id"], 0)} for area in exam.areas], "without_area": counts.get(0, 0)}
+    return {
+        "areas": [{"id": area["id"], "name": area["name"], "count": counts.get(area["id"], 0)} for area in exam.areas],
+        "without_area": counts.get(0, 0),
+    }
 
 
 class ExamAreas(APIView):
-    """Maintainers of the exam (and admins) rename, add and reorder its areas; only admins remove one, because its questions end up without an area."""
+    """Maintainers of the exam (and admins) rename, add and reorder its areas; only admins remove one,
+    because its questions end up without an area.
+    """
 
     permission_classes = [IsAuthenticated]
 
@@ -78,7 +83,9 @@ class AssignArea(APIView):
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        require_maintainer(Permissions(request.user), slug, "Only maintainers of this exam can set the area of a question.")
+        require_maintainer(
+            Permissions(request.user), slug, "Only maintainers of this exam can set the area of a question."
+        )
         data = body(request)
         if not is_whole(data.get("number")):
             raise ValidationError({"number": "Send a question number."})

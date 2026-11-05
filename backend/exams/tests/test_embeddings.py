@@ -16,8 +16,18 @@ from .support import StorageTestCase
 
 STEM = "Which Azure service stores unstructured data such as images and backups in the cloud"
 OTHER = "How many virtual machines can be placed inside one availability set at most"
-PAYLOAD = {"choices": [{"label": "A", "text": "Blob storage"}, {"label": "B", "text": "Queue storage"}], "answers": ["A"]}
-SUBMISSION = {"type": "multiple_choice", "area_id": 0, "stem": STEM, "explanation": "", "answer_text": "", "payload": PAYLOAD}
+PAYLOAD = {
+    "choices": [{"label": "A", "text": "Blob storage"}, {"label": "B", "text": "Queue storage"}],
+    "answers": ["A"],
+}
+SUBMISSION = {
+    "type": "multiple_choice",
+    "area_id": 0,
+    "stem": STEM,
+    "explanation": "",
+    "answer_text": "",
+    "payload": PAYLOAD,
+}
 
 
 def digest(question):
@@ -99,7 +109,10 @@ class EmbeddingStoreTests(StorageTestCase):
     def test_a_draft_with_other_answers_but_the_same_stem_still_matches(self):
         self.add(1)
         self.refresh(1)
-        other_answers = {"choices": [{"label": "A", "text": "Pizza"}, {"label": "B", "text": "Pasta"}], "answers": ["A"]}
+        other_answers = {
+            "choices": [{"label": "A", "text": "Pizza"}, {"label": "B", "text": "Pasta"}],
+            "answers": ["A"],
+        }
         found = embeddings.search("demo", "multiple_choice", STEM, "", other_answers)
         self.assertEqual([number for _, number in found], [1])
 
@@ -135,6 +148,7 @@ class EmbeddingStoreTests(StorageTestCase):
 
     def test_purge_through_the_trash_removes_the_row(self):
         from exams import trash
+
         self.add(1)
         self.refresh(1)
         self.change_question("demo", 1, deleted_at="2026-01-01")
@@ -247,14 +261,21 @@ class EveryPathEmbedsTests(StorageTestCase):
         self.assertEqual(store.get_row(exam, number), {"text_hash": embeddings.digest_of(question), "model": model})
 
     def post(self, body):
-        return self.client.post("/api/exams/demo-100/questions/", {**body, "area_id": self.area_id("Compute")}, content_type="application/json")
+        return self.client.post(
+            "/api/exams/demo-100/questions/",
+            {**body, "area_id": self.area_id("Compute")},
+            content_type="application/json",
+        )
 
     def work_off_queue(self):
         """What the worker does with the queued embedding messages."""
         call_command("process_imports", "--once", stdout=StringIO())
 
     def test_saving_does_not_wait_for_the_model_and_the_worker_embeds_the_question_afterwards(self):
-        with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.embed_texts", wraps=embeddings.embed_texts) as embed:
+        with (
+            override_settings(FOUNDRY_ENDPOINT="fake"),
+            mock.patch("exams.embeddings.embed_texts", wraps=embeddings.embed_texts) as embed,
+        ):
             created = self.post(SUBMISSION).json()["number"]
             self.assertEqual(embed.call_count, 0)
             self.assertIsNone(store.get_row("demo-100", created))
@@ -263,14 +284,17 @@ class EveryPathEmbedsTests(StorageTestCase):
             self.assert_current("demo-100", created)
 
     def test_without_a_queue_the_question_is_embedded_during_the_save(self):
-        with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.queue", side_effect=RuntimeError("queue down")):
+        with (
+            override_settings(FOUNDRY_ENDPOINT="fake"),
+            mock.patch("exams.embeddings.queue", side_effect=RuntimeError("queue down")),
+        ):
             created = self.post(SUBMISSION).json()["number"]
             self.assert_current("demo-100", created)
 
     def test_a_queued_embedding_for_a_question_that_is_gone_or_a_broken_message_does_nothing(self):
         with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.embeddings.embed_texts") as embed:
             embeddings.refresh_queued("demo-100", 9999)
-            queue(imports.QUEUE).send_message("{\"action\": \"embed\"}")
+            queue(imports.QUEUE).send_message('{"action": "embed"}')
             self.work_off_queue()
         embed.assert_not_called()
 
@@ -279,11 +303,33 @@ class EveryPathEmbedsTests(StorageTestCase):
             created = self.post(SUBMISSION).json()["number"]
             self.work_off_queue()
             self.assert_current("demo-100", created)
-            self.assertEqual(self.client.patch(f"/api/questions/demo-100.{created}/", {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER}, content_type="application/json").status_code, 200)
+            self.assertEqual(
+                self.client.patch(
+                    f"/api/questions/demo-100.{created}/",
+                    {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER},
+                    content_type="application/json",
+                ).status_code,
+                200,
+            )
             self.work_off_queue()
             self.assert_current("demo-100", created)
-            self.assertEqual(store.get_row("demo-100", created)["text_hash"], text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD) + "\x00" + stem_text(OTHER), "fake"))
-            apply_edits([{"exam": "demo-100", "number": 3, "set": {"type": "multiple_choice", "stem": "A converted reveal question about storage accounts", "payload": PAYLOAD}}])
+            self.assertEqual(
+                store.get_row("demo-100", created)["text_hash"],
+                text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD) + "\x00" + stem_text(OTHER), "fake"),
+            )
+            apply_edits(
+                [
+                    {
+                        "exam": "demo-100",
+                        "number": 3,
+                        "set": {
+                            "type": "multiple_choice",
+                            "stem": "A converted reveal question about storage accounts",
+                            "payload": PAYLOAD,
+                        },
+                    }
+                ]
+            )
             self.assert_current("demo-100", 3)
 
     def test_the_importer_embeds_new_exams_and_changed_sources(self):
@@ -305,20 +351,50 @@ class EveryPathEmbedsTests(StorageTestCase):
         with mock.patch("exams.foundry.embed_texts") as embed, mock.patch("exams.embeddings.embed_texts") as embed_here:
             self.import_fixtures()
             created = self.post(SUBMISSION).json()["number"]
-            self.client.patch(f"/api/questions/demo-100.{created}/", {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER}, content_type="application/json")
-            apply_edits([{"exam": "demo-100", "number": 3, "set": {"type": "multiple_choice", "stem": "Converted", "payload": PAYLOAD}}])
+            self.client.patch(
+                f"/api/questions/demo-100.{created}/",
+                {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER},
+                content_type="application/json",
+            )
+            apply_edits(
+                [
+                    {
+                        "exam": "demo-100",
+                        "number": 3,
+                        "set": {"type": "multiple_choice", "stem": "Converted", "payload": PAYLOAD},
+                    }
+                ]
+            )
         embed.assert_not_called()
         embed_here.assert_not_called()
         self.assertEqual(store.load_exam_vectors("demo-100"), {})
 
     def test_a_foundry_failure_never_fails_a_save_or_an_import(self):
-        with override_settings(FOUNDRY_ENDPOINT="https://down.example"), mock.patch("exams.embeddings.embed_texts", side_effect=EmbeddingUnavailable("down")):
+        with (
+            override_settings(FOUNDRY_ENDPOINT="https://down.example"),
+            mock.patch("exams.embeddings.embed_texts", side_effect=EmbeddingUnavailable("down")),
+        ):
             self.import_fixtures()
             response = self.post(SUBMISSION)
             self.assertEqual(response.status_code, 201)
             created = response.json()["number"]
-            self.assertEqual(self.client.patch(f"/api/questions/demo-100.{created}/", {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER}, content_type="application/json").status_code, 200)
-            apply_edits([{"exam": "demo-100", "number": 3, "set": {"type": "multiple_choice", "stem": "Converted again", "payload": PAYLOAD}}])
+            self.assertEqual(
+                self.client.patch(
+                    f"/api/questions/demo-100.{created}/",
+                    {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER},
+                    content_type="application/json",
+                ).status_code,
+                200,
+            )
+            apply_edits(
+                [
+                    {
+                        "exam": "demo-100",
+                        "number": 3,
+                        "set": {"type": "multiple_choice", "stem": "Converted again", "payload": PAYLOAD},
+                    }
+                ]
+            )
         self.assertEqual(store.load_exam_vectors("demo-100"), {})
 
 
@@ -331,11 +407,17 @@ class SimilarApiTests(StorageTestCase):
         self.import_fixtures()
         self.login(self.make_user("tester"))
         self.first = questions.get_question("demo-100", 1)
-        self.change_question("demo-100", 1, stem=STEM, type="multiple_choice", payload=PAYLOAD, panel_id="", panel_kind="")
+        self.change_question(
+            "demo-100", 1, stem=STEM, type="multiple_choice", payload=PAYLOAD, panel_id="", panel_kind=""
+        )
         embeddings.refresh_question(questions.get_question("demo-100", 1))
 
     def post(self, **body):
-        return self.client.post(self.URL, {"type": "multiple_choice", "stem": STEM, "payload": PAYLOAD, **body}, content_type="application/json")
+        return self.client.post(
+            self.URL,
+            {"type": "multiple_choice", "stem": STEM, "payload": PAYLOAD, **body},
+            content_type="application/json",
+        )
 
     def test_a_duplicate_is_returned_as_a_question_card(self):
         body = self.post().json()
@@ -343,7 +425,21 @@ class SimilarApiTests(StorageTestCase):
         card = body["results"][0]
         self.assertGreater(card["score"], 0.99)
         self.assertEqual((card["question"]["number"], card["question"]["stem"]), (1, STEM))
-        self.assertEqual(set(card["question"]["payload"]), {"choices", "answers", "blanks", "statements", "columns", "slots", "items", "template", "templateMode", "reuse"})
+        self.assertEqual(
+            set(card["question"]["payload"]),
+            {
+                "choices",
+                "answers",
+                "blanks",
+                "statements",
+                "columns",
+                "slots",
+                "items",
+                "template",
+                "templateMode",
+                "reuse",
+            },
+        )
         self.assertIn("retired", card["question"])
 
     def test_the_panel_id_must_be_text_and_scopes_the_search(self):
@@ -368,10 +464,20 @@ class SimilarApiTests(StorageTestCase):
             self.assertEqual(self.post().status_code, 503)
 
     def test_bad_bodies_are_400_and_unknown_exams_404(self):
-        for body in ({"type": "nope"}, {"stem": 5}, {"stem": "x" * 20001}, {"payload": []}, {"exclude_number": "1"}, {"exclude_number": True}, {"answer_text": 3}):
+        for body in (
+            {"type": "nope"},
+            {"stem": 5},
+            {"stem": "x" * 20001},
+            {"payload": []},
+            {"exclude_number": "1"},
+            {"exclude_number": True},
+            {"answer_text": 3},
+        ):
             self.assertEqual(self.post(**body).status_code, 400, body)
         self.assertEqual(self.client.post(self.URL, [], content_type="application/json").status_code, 400)
-        self.assertEqual(self.client.post("/api/exams/nope/questions/similar/", {}, content_type="application/json").status_code, 404)
+        self.assertEqual(
+            self.client.post("/api/exams/nope/questions/similar/", {}, content_type="application/json").status_code, 404
+        )
 
     def test_login_is_required(self):
         self.logout()

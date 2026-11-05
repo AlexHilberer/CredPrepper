@@ -9,8 +9,14 @@ export const isRetryable = error => error.status === undefined || error.status =
 
 const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-/** Sends `file` piece by piece through `send(index, blob)`, retrying a piece with growing pauses (a piece is safe to send twice); reports `{sent, total}` in bytes; returns the piece count. */
-export async function uploadPieces(file, { pieceSize, send, onProgress = () => {}, isCancelled = () => false, sleep = wait }) {
+/**
+ * Sends `file` piece by piece through `send(index, blob)`, retrying a piece with growing pauses (a
+ * piece is safe to send twice); reports `{sent, total}` in bytes; returns the piece count.
+ */
+export async function uploadPieces(
+  file,
+  { pieceSize, send, onProgress = () => {}, isCancelled = () => false, sleep = wait },
+) {
   const count = Math.max(1, Math.ceil(file.size / pieceSize));
   for (let index = 0; index < count; index += 1) {
     if (isCancelled()) throw new Error('The upload was cancelled.');

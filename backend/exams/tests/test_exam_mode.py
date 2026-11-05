@@ -47,7 +47,11 @@ class ComposeExamTests(SimpleTestCase):
         self.assertEqual((len(numbers), self.areas_of(rows, numbers)), (10, {1: 4, 2: 6}))
 
     def test_the_case_study_comes_first_and_the_scenario_last(self):
-        rows = plain(40) + [row(100 + i, kind="case_study", panel="cs1") for i in range(8)] + [row(200 + i, kind="scenario", panel="sc1") for i in range(4)]
+        rows = (
+            plain(40)
+            + [row(100 + i, kind="case_study", panel="cs1") for i in range(8)]
+            + [row(200 + i, kind="scenario", panel="sc1") for i in range(4)]
+        )
         numbers, groups = self.build(rows, 20)
         self.assertEqual(groups, {"case_study": 5, "scenario": 4})
         self.assertTrue(all(100 <= number < 108 for number in numbers[:5]))
@@ -56,7 +60,11 @@ class ComposeExamTests(SimpleTestCase):
         self.assertFalse(any(100 <= number < 300 for number in numbers[5:-4]))
 
     def test_a_small_case_study_gives_all_its_questions_and_a_scenario_that_does_not_fit_is_dropped(self):
-        rows = plain(10) + [row(100, kind="case_study", panel="cs1"), row(101, kind="case_study", panel="cs1")] + [row(200 + i, kind="scenario", panel="sc1") for i in range(6)]
+        rows = (
+            plain(10)
+            + [row(100, kind="case_study", panel="cs1"), row(101, kind="case_study", panel="cs1")]
+            + [row(200 + i, kind="scenario", panel="sc1") for i in range(6)]
+        )
         numbers, groups = self.build(rows, 6)
         self.assertEqual((groups, numbers[:2], len(numbers)), ({"case_study": 2, "scenario": 0}, [100, 101], 6))
 

@@ -1,7 +1,16 @@
-"""The public question format v2: types, their fields and how they map to the internal types (docs/question-schema.md)."""
+"""The public question format v2: types, their fields and how they map to the internal types
+(docs/question-schema.md).
+"""
 
 FORMAT = "certprepper-questions/v2"
-INTERNAL_TYPE = {"choice": "multiple_choice", "dropdown": "dropdown", "matching": "drag_drop", "ordering": "drag_drop", "statements": "statements", "reveal": "answer_reveal"}
+INTERNAL_TYPE = {
+    "choice": "multiple_choice",
+    "dropdown": "dropdown",
+    "matching": "drag_drop",
+    "ordering": "drag_drop",
+    "statements": "statements",
+    "reveal": "answer_reveal",
+}
 TYPES = tuple(INTERNAL_TYPE)
 LAYOUTS = ("rows", "code", "prose")
 DEFAULT_COLUMNS = ["Yes", "No"]
@@ -15,4 +24,11 @@ SPECIFIC = {
     "statements": {"columns", "statements"},
     "reveal": {"answer"},
 }
-REQUIRED = {"choice": ("choices",), "dropdown": ("blanks",), "matching": ("items", "targets"), "ordering": ("steps",), "statements": ("statements",), "reveal": ("answer",)}
+REQUIRED = {
+    "choice": ("choices",),
+    "dropdown": ("blanks",),
+    "matching": ("items", "targets"),
+    "ordering": ("steps",),
+    "statements": ("statements",),
+    "reveal": ("answer",),
+}

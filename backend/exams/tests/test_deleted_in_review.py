@@ -21,13 +21,25 @@ class DeletedExamsAreNotReviewedTests(StorageTestCase):
         self.assertEqual((self.review()["count"], self.client.get("/api/auth/me/").json()["review_count"]), (2, 2))
         self.assertEqual(self.client.delete("/api/exams/gone/").status_code, 204)
         listed = self.review()
-        self.assertEqual(([q["exam_slug"] for q in listed["results"]], [e["slug"] for e in listed["exams"]], listed["kinds"]["unverified"]), (["kept"], ["kept"], 1))
+        self.assertEqual(
+            (
+                [q["exam_slug"] for q in listed["results"]],
+                [e["slug"] for e in listed["exams"]],
+                listed["kinds"]["unverified"],
+            ),
+            (["kept"], ["kept"], 1),
+        )
         self.assertEqual(self.review("problems")["count"], 1)
         self.assertEqual(self.client.get("/api/auth/me/").json()["review_count"], 1)
 
     def test_the_questions_come_back_with_the_exam(self):
         self.client.delete("/api/exams/gone/")
-        self.assertEqual(self.client.post("/api/admin/deleted/restore/", {"kind": "exam", "id": "gone"}, content_type="application/json").status_code, 204)
+        self.assertEqual(
+            self.client.post(
+                "/api/admin/deleted/restore/", {"kind": "exam", "id": "gone"}, content_type="application/json"
+            ).status_code,
+            204,
+        )
         self.assertEqual(self.review()["count"], 2)
 
     def test_a_deleted_provider_takes_its_exams_out_of_the_lists(self):

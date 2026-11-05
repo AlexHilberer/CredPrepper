@@ -22,11 +22,15 @@ class Conflict(APIException):
 
 
 def handle_exception(exception, context):
-    """DRF's handler, plus a 413 for content that does not fit into one stored document and a 503 for saves that kept colliding."""
+    """DRF's handler, plus a 413 for content that does not fit into one stored document and a 503 for
+    saves that kept colliding.
+    """
     if isinstance(exception, DocumentTooLarge):
         exception = ContentTooLarge()
     elif isinstance(exception, QuestionChanged):
-        exception = Conflict("This question was changed by someone else while you were looking at it. Reload it to see their version.")
+        exception = Conflict(
+            "This question was changed by someone else while you were looking at it. Reload it to see their version."
+        )
     elif isinstance(exception, UpdateConflict):
         exception = TemporarilyUnavailable("Another change was saved at the same time; try again.")
     return exception_handler(exception, context)

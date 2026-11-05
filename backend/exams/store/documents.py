@@ -17,7 +17,7 @@ def encode(partition, row, document, columns=None):
         raise DocumentTooLarge(f"{partition}/{row} is {len(text)} characters; the limit is {MAX_CHARS}")
     entity = {"PartitionKey": partition, "RowKey": row, **(columns or {})}
     for index in range(0, max(len(text), 1), CHUNK_CHARS):
-        entity[f"d{index // CHUNK_CHARS:02d}"] = text[index:index + CHUNK_CHARS]
+        entity[f"d{index // CHUNK_CHARS:02d}"] = text[index : index + CHUNK_CHARS]
     return entity
 
 

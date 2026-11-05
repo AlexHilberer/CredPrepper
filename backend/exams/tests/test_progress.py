@@ -19,10 +19,16 @@ class ProgressTests(StorageTestCase):
         return self.client.get(f"/api/exams/demo-100/progress/{query}").json()
 
     def record(self, number, correct=1, total=1):
-        return self.client.put("/api/exams/demo-100/progress/", {"number": number, "correct": correct, "total": total}, content_type="application/json")
+        return self.client.put(
+            "/api/exams/demo-100/progress/",
+            {"number": number, "correct": correct, "total": total},
+            content_type="application/json",
+        )
 
     def test_a_new_user_has_no_progress(self):
-        self.assertEqual(self.get(), {"enabled": True, "total": 11, "answered": 0, "correct": 0, "last_number": 0, "resume_page": 1})
+        self.assertEqual(
+            self.get(), {"enabled": True, "total": 11, "answered": 0, "correct": 0, "last_number": 0, "resume_page": 1}
+        )
 
     def test_checked_answers_are_counted_and_partial_ones_are_not_correct(self):
         self.assertEqual(self.record(1).status_code, 204)
@@ -54,7 +60,9 @@ class ProgressTests(StorageTestCase):
     def test_reset_removes_only_this_exam_and_this_user(self):
         other = self.make_user("other")
         self.record(1)
-        progress_store.save_progress(progress_store.Progress(user=other.id, exam="demo-100", results={"1": [1, 1]}, last_number=1))
+        progress_store.save_progress(
+            progress_store.Progress(user=other.id, exam="demo-100", results={"1": [1, 1]}, last_number=1)
+        )
         self.add_exam("demo-200")
         self.assertEqual(self.client.delete("/api/exams/demo-100/progress/").status_code, 204)
         self.assertEqual(self.get()["answered"], 0)
@@ -68,7 +76,14 @@ class ProgressTests(StorageTestCase):
     def test_bad_input_is_rejected(self):
         self.assertEqual(self.record(99).status_code, 400)
         self.assertEqual(self.record(1, correct=2, total=1).status_code, 400)
-        self.assertEqual(self.client.put("/api/exams/demo-100/progress/", {"number": "1", "correct": 1, "total": 1}, content_type="application/json").status_code, 400)
+        self.assertEqual(
+            self.client.put(
+                "/api/exams/demo-100/progress/",
+                {"number": "1", "correct": 1, "total": 1},
+                content_type="application/json",
+            ).status_code,
+            400,
+        )
         self.assertEqual(self.client.get("/api/exams/demo-100/progress/?size=x").status_code, 400)
         self.assertEqual(self.client.get("/api/exams/nope/progress/").status_code, 404)
 
@@ -81,9 +96,12 @@ class ProgressTests(StorageTestCase):
         self.logout()
         self.assertEqual(self.client.get("/api/exams/demo-100/progress/").status_code, 403)
 
-
     def put(self, number, response):
-        return self.client.put("/api/exams/demo-100/progress/", {"number": number, "correct": 1, "total": 1, "response": response}, content_type="application/json")
+        return self.client.put(
+            "/api/exams/demo-100/progress/",
+            {"number": number, "correct": 1, "total": 1, "response": response},
+            content_type="application/json",
+        )
 
     def answers(self):
         return self.client.get("/api/exams/demo-100/progress/answers/").json()
@@ -130,7 +148,12 @@ class RandomOrderTests(StorageTestCase):
         self.login(self.make_user("tester"))
 
     def numbers(self, query, page=1):
-        return [item["number"] for item in self.client.get(f"/api/exams/demo-100/questions/?page_size=5&page={page}&{query}").json()["results"]]
+        return [
+            item["number"]
+            for item in self.client.get(f"/api/exams/demo-100/questions/?page_size=5&page={page}&{query}").json()[
+                "results"
+            ]
+        ]
 
     def test_a_seed_gives_one_stable_order_over_all_pages_and_a_new_seed_another(self):
         every = [number for page in range(1, 5) for number in self.numbers("seed=7", page)]

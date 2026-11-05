@@ -1,4 +1,7 @@
-"""Writes a backup: every table as a compressed file of JSON lines, the images once (shared by all backups), and a manifest."""
+"""Writes a backup: every table as a compressed file of JSON lines, the images once (shared by all
+backups), and a manifest.
+"""
+
 import gzip
 import json
 import os
@@ -33,7 +36,9 @@ def write_table(target, stamp, name):
 
 
 def copy_images(target, container_name, say):
-    """Copies the images of one container that the backup area does not hold yet (same name and size); returns [{name, size}] of all of them."""
+    """Copies the images of one container that the backup area does not hold yet (same name and size);
+    returns [{name, size}] of all of them.
+    """
     prefix = f"blobs/{container_name}/"
     held = {blob.name: blob.size for blob in target.list_blobs(name_starts_with=prefix)}
     source, listed, copied = clients.container(container_name), [], 0
@@ -48,7 +53,9 @@ def copy_images(target, container_name, say):
 
 def prune(target, keep, say):
     """Removes the oldest backups beyond `keep` (their tables and manifests; the shared images stay)."""
-    stamps = sorted({blob.name.split("/", 1)[0] for blob in target.list_blobs() if layout.is_stamp(blob.name.split("/", 1)[0])})
+    stamps = sorted(
+        {blob.name.split("/", 1)[0] for blob in target.list_blobs() if layout.is_stamp(blob.name.split("/", 1)[0])}
+    )
     for stamp in stamps[:-keep] if keep else []:
         for blob in list(target.list_blobs(name_starts_with=f"{stamp}/")):
             target.delete_blob(blob.name)
@@ -65,7 +72,13 @@ def backup(target, keep=None, include_exports=False, say=print):
         tables[name] = write_table(target, stamp, name)
         say(f"  {name}: {tables[name]['rows']} rows")
     images = {name: copy_images(target, name, say) for name in layout.containers_of(include_exports)}
-    manifest = {"format": layout.FORMAT, "stamp": stamp, "includes_exports": include_exports, "tables": tables, "images": images}
+    manifest = {
+        "format": layout.FORMAT,
+        "stamp": stamp,
+        "includes_exports": include_exports,
+        "tables": tables,
+        "images": images,
+    }
     upload_json(target, f"{stamp}/manifest.json", manifest)
     upload_json(target, "latest.json", {"backup": stamp})
     prune(target, keep, say)

@@ -50,9 +50,14 @@ def wait_time(error, attempt):
 
 
 def post_batch(texts):
-    url = f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/{quote(settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT)}/embeddings?api-version={API_VERSION}"
+    url = (
+        f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/"
+        f"{quote(settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT)}/embeddings?api-version={API_VERSION}"
+    )
     request = urllib.request.Request(
-        url, data=json.dumps({"input": texts}).encode(), method="POST",
+        url,
+        data=json.dumps({"input": texts}).encode(),
+        method="POST",
         headers={"api-key": settings.FOUNDRY_API_KEY, "Content-Type": "application/json"},
     )
     for attempt in range(1, ATTEMPTS + 1):
@@ -78,7 +83,9 @@ def post_batch(texts):
 def vectors_of(answer, expected):
     data = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(data, list) or len(data) != expected:
-        raise EmbeddingUnavailable(f"Foundry returned {len(data) if isinstance(data, list) else 'no'} embeddings for {expected} inputs")
+        raise EmbeddingUnavailable(
+            f"Foundry returned {len(data) if isinstance(data, list) else 'no'} embeddings for {expected} inputs"
+        )
     try:
         ordered = sorted(data, key=lambda item: item["index"])
         vectors = [[float(value) for value in item["embedding"]] for item in ordered]
@@ -94,6 +101,6 @@ def embed_texts(texts):
         return [fake_embedding(text) for text in texts]
     vectors = []
     for start in range(0, len(texts), BATCH_SIZE):
-        batch = texts[start:start + BATCH_SIZE]
+        batch = texts[start : start + BATCH_SIZE]
         vectors += vectors_of(post_batch(batch), len(batch))
     return vectors

@@ -20,7 +20,10 @@ export function removePlaceholder(template, id) {
   return template.replaceAll(`{{${id}}}`, '');
 }
 
-/** A copy of the list with the item at `index` moved by `offset` places, or the same list when it would fall off an end. */
+/**
+ * A copy of the list with the item at `index` moved by `offset` places, or the same list when it
+ * would fall off an end.
+ */
 export function move(list, index, offset) {
   const target = index + offset;
   if (target < 0 || target >= list.length) return list;

@@ -9,8 +9,15 @@ from .model import build_models, payload_of
 from .render import render_document
 
 DEFAULT_OPTIONS = {
-    "solutions": False, "explanations": True, "unverified": False, "area": [], "context": [], "type": [],
-    "order": "area", "case_studies": "appendix", "scenarios": "inline",
+    "solutions": False,
+    "explanations": True,
+    "unverified": False,
+    "area": [],
+    "context": [],
+    "type": [],
+    "order": "area",
+    "case_studies": "appendix",
+    "scenarios": "inline",
 }
 
 
@@ -41,12 +48,24 @@ def seed_of(options):
 
 
 def build_pdf(client, provider_slug, exam_slug, options):
-    """Fetch an exam through the site's API and typeset it; returns the PDF bytes and the exam content version it was built from."""
-    options = {**DEFAULT_OPTIONS, **options, "explanations": options.get("solutions", False) and options.get("explanations", True)}
+    """Fetch an exam through the site's API and typeset it; returns the PDF bytes and the exam content
+    version it was built from.
+    """
+    options = {
+        **DEFAULT_OPTIONS,
+        **options,
+        "explanations": options.get("solutions", False) and options.get("explanations", True),
+    }
     settings = {
-        "solutions": options["solutions"], "explanations": options["explanations"], "unverified": options["unverified"], "area": options["area"],
-        "context": options["context"], "type": options["type"], "order": options["order"],
-        "placements": {"case_study": options["case_studies"], "scenario": options["scenarios"]}, "seed": seed_of(options),
+        "solutions": options["solutions"],
+        "explanations": options["explanations"],
+        "unverified": options["unverified"],
+        "area": options["area"],
+        "context": options["context"],
+        "type": options["type"],
+        "order": options["order"],
+        "placements": {"case_study": options["case_studies"], "scenario": options["scenarios"]},
+        "seed": seed_of(options),
     }
     with TemporaryDirectory() as directory:
         workdir = Path(directory)
@@ -55,7 +74,11 @@ def build_pdf(client, provider_slug, exam_slug, options):
         if not questions:
             raise NoQuestions("No questions match these filters.")
         logo_url = exam_data["provider"].get("logo_url")
-        images = download_images(client, image_urls(texts_with_images(questions, options["solutions"])) + ([logo_url] if logo_url else []), workdir)
+        images = download_images(
+            client,
+            image_urls(texts_with_images(questions, options["solutions"])) + ([logo_url] if logo_url else []),
+            workdir,
+        )
         models, panels = build_models(questions, images, options["solutions"])
         latex = render_document(exam_data, questions, models, panels, settings, images.get(logo_url))
         return compile_pdf(latex, workdir), exam_data.get("version", "")

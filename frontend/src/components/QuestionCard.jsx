@@ -15,14 +15,29 @@ import Icon from './Icon.jsx';
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
   if (question.status === 'Verified') {
-    parts.push(question.verified_by
-      ? `verified by ${question.verified_by} on ${formatDate(question.verified_at)}`
-      : 'verified at import');
+    parts.push(
+      question.verified_by
+        ? `verified by ${question.verified_by} on ${formatDate(question.verified_at)}`
+        : 'verified at import',
+    );
   }
   return parts.join(' · ');
 }
 
-export default function QuestionCard({ question, isRevealedByDefault, isExplanationOpen = false, editUrl, onDeleting, onDeleteFailed, onDeleted, onChecked, initialResponse, myFlags, onFlag, onRetireChange }) {
+export default function QuestionCard({
+  question,
+  isRevealedByDefault,
+  isExplanationOpen = false,
+  editUrl,
+  onDeleting,
+  onDeleteFailed,
+  onDeleted,
+  onChecked,
+  initialResponse,
+  myFlags,
+  onFlag,
+  onRetireChange,
+}) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
   const [isRevealed, setIsRevealed] = useState(isRevealedByDefault || initialResponse != null);
@@ -54,7 +69,11 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
   }
 
   async function handleDelete() {
-    await optimistically({ apply: () => onDeleting?.(question), revert: () => onDeleteFailed?.(question), save: () => api.deleteQuestion(question.id, question.version) });
+    await optimistically({
+      apply: () => onDeleting?.(question),
+      revert: () => onDeleteFailed?.(question),
+      save: () => api.deleteQuestion(question.id, question.version),
+    });
     onDeleted(question);
   }
 
@@ -68,32 +87,75 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
       <header className="question-header">
         <span className="question-number">Question {question.number}</span>
         <span className="chip">{typeLabel(question)}</span>
-        {question.area && <span className="chip" title={question.area}>{question.area}</span>}
-        {question.retired && <span className="chip chip-warning" title={question.retired_reason ?? undefined}>Retired</span>}
-        {question.status && <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>{question.status}</span>}
+        {question.area && (
+          <span className="chip" title={question.area}>
+            {question.area}
+          </span>
+        )}
+        {question.retired && (
+          <span className="chip chip-warning" title={question.retired_reason ?? undefined}>
+            Retired
+          </span>
+        )}
+        {question.status && (
+          <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>
+            {question.status}
+          </span>
+        )}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
-          {editUrl && question.can_edit && <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action"><Icon name="edit" />Edit</Link>}
-          {onDeleted && question.can_delete && <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}><Icon name="trash" />Delete</button>}
+          {editUrl && question.can_edit && (
+            <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">
+              <Icon name="edit" />
+              Edit
+            </Link>
+          )}
+          {onDeleted && question.can_delete && (
+            <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>
+              <Icon name="trash" />
+              Delete
+            </button>
+          )}
         </span>
       </header>
-      {question.retired && <p className="note">This question is retired and not used in practice or exams{question.retired_reason ? `: ${question.retired_reason}` : '.'}</p>}
+      {question.retired && (
+        <p className="note">
+          This question is retired and not used in practice or exams
+          {question.retired_reason ? `: ${question.retired_reason}` : '.'}
+        </p>
+      )}
       {question.panel && <ContextPanel panel={question.panel} />}
       {repair && (
-        <p className="note">The source combined choices {repair.merged_label} and {repair.restored_label}; they are shown separately here.</p>
+        <p className="note">
+          The source combined choices {repair.merged_label} and {repair.restored_label}; they are shown separately here.
+        </p>
       )}
       <RichText markdown={question.stem} className="question-stem" />
       <Renderer question={question} response={response} onChange={handleChange} isRevealed={isRevealed} />
       <div className="question-actions">
         {isRevealed ? (
-          <button type="button" className="button button-text" onClick={reset}><Icon name="undo" />Try again</button>
+          <button type="button" className="button button-text" onClick={reset}>
+            <Icon name="undo" />
+            Try again
+          </button>
         ) : (
           <>
             {question.type !== 'answer_reveal' && (
-              <button type="button" className="button button-primary" disabled={!hasAnswer} onClick={() => setIsRevealed(true)}><Icon name="check" />Check answer</button>
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={!hasAnswer}
+                onClick={() => setIsRevealed(true)}
+              >
+                <Icon name="check" />
+                Check answer
+              </button>
             )}
-            <button type="button" className="button button-text" onClick={() => setIsRevealed(true)}><Icon name="eye" />Show solution</button>
+            <button type="button" className="button button-text" onClick={() => setIsRevealed(true)}>
+              <Icon name="eye" />
+              Show solution
+            </button>
           </>
         )}
         {result && (
@@ -105,9 +167,11 @@ export default function QuestionCard({ question, isRevealedByDefault, isExplanat
       {isRevealed && (
         <details className="explanation" open={isExplanationOpen}>
           <summary>Explanation</summary>
-          {question.flags.source_explanation_missing || !question.explanation
-            ? <p>No explanation was provided for this question.</p>
-            : <RichText markdown={question.explanation} />}
+          {question.flags.source_explanation_missing || !question.explanation ? (
+            <p>No explanation was provided for this question.</p>
+          ) : (
+            <RichText markdown={question.explanation} />
+          )}
         </details>
       )}
       {isConfirmingDelete && (

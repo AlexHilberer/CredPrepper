@@ -13,7 +13,9 @@ function takeAuthError() {
 function SwaLogin() {
   return (
     <div className="login-form">
-      <a className="button button-primary" href={SWA_LOGIN_URL}>Sign in with Entra ID</a>
+      <a className="button button-primary" href={SWA_LOGIN_URL}>
+        Sign in with Entra ID
+      </a>
     </div>
   );
 }
@@ -21,8 +23,14 @@ function SwaLogin() {
 function EntraLogin({ error }) {
   return (
     <div className="login-form">
-      {error && <p className="message-error" role="alert">{error}</p>}
-      <a className="button button-primary" href="/api/auth/entra/login/">Sign in with Entra ID</a>
+      {error && (
+        <p className="message-error" role="alert">
+          {error}
+        </p>
+      )}
+      <a className="button button-primary" href="/api/auth/entra/login/">
+        Sign in with Entra ID
+      </a>
     </div>
   );
 }
@@ -50,14 +58,32 @@ function PasswordLogin() {
     <form className="login-form" onSubmit={handleSubmit}>
       <label>
         Username
-        <input value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" autoFocus required />
+        <input
+          value={username}
+          onChange={event => setUsername(event.target.value)}
+          autoComplete="username"
+          autoFocus
+          required
+        />
       </label>
       <label>
         Password
-        <input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required />
+        <input
+          type="password"
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+          autoComplete="current-password"
+          required
+        />
       </label>
-      {error && <p className="message-error" role="alert">{error}</p>}
-      <button type="submit" className="button button-primary" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
+      {error && (
+        <p className="message-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="button button-primary" disabled={isSubmitting}>
+        {isSubmitting ? 'Signing in…' : 'Sign in'}
+      </button>
     </form>
   );
 }
@@ -71,7 +97,10 @@ export default function Login() {
       <section className="login">
         <h1>Can't reach the server</h1>
         <p className="login-hint">It may still be waking up. Try again in a moment.</p>
-        <button type="button" className="button button-primary" onClick={retry}><Icon name="refresh" />Try again</button>
+        <button type="button" className="button button-primary" onClick={retry}>
+          <Icon name="refresh" />
+          Try again
+        </button>
       </section>
     );
   }

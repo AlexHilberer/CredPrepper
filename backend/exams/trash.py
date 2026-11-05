@@ -12,11 +12,24 @@ def deleted_questions():
     """Questions deleted on their own (those of a deleted exam go with the exam), newest first."""
     exams = {exam.slug: exam for exam in catalog.list_exams(include_deleted=True)}
     rows = questions.scan(None, "deleted_at ne @empty", {"empty": ""}, include_deleted=True)
-    rows = sorted((row for row in rows if row["exam"] in exams and not exams[row["exam"]].deleted_at), key=lambda row: row["deleted_at"], reverse=True)[:LISTED_QUESTIONS]
+    rows = sorted(
+        (row for row in rows if row["exam"] in exams and not exams[row["exam"]].deleted_at),
+        key=lambda row: row["deleted_at"],
+        reverse=True,
+    )[:LISTED_QUESTIONS]
     full = questions.fetch((row["exam"], row["number"]) for row in rows)
     return [
-        {"id": f"{row['exam']}.{row['number']}", "number": row["number"], "type": row["type"], "stem": full[(row["exam"], row["number"])].stem if (row["exam"], row["number"]) in full else "",
-         "exam_slug": row["exam"], "exam_code": exams[row["exam"]].code, "provider_slug": exams[row["exam"]].provider, "deleted_at": row["deleted_at"], "deleted_by": row.get("deleted_by") or ""}
+        {
+            "id": f"{row['exam']}.{row['number']}",
+            "number": row["number"],
+            "type": row["type"],
+            "stem": full[(row["exam"], row["number"])].stem if (row["exam"], row["number"]) in full else "",
+            "exam_slug": row["exam"],
+            "exam_code": exams[row["exam"]].code,
+            "provider_slug": exams[row["exam"]].provider,
+            "deleted_at": row["deleted_at"],
+            "deleted_by": row.get("deleted_by") or "",
+        }
         for row in rows
     ]
 
@@ -25,17 +38,33 @@ def deleted_exams():
     """Exams deleted on their own; the ones that went with a deleted provider come back with it."""
     providers = {provider.slug: provider for provider in catalog.list_providers(include_deleted=True)}
     return [
-        {"slug": exam.slug, "code": exam.code, "title": exam.title, "provider": exam.provider, "question_count": exam.counts["questions"], "deleted_at": exam.deleted_at}
+        {
+            "slug": exam.slug,
+            "code": exam.code,
+            "title": exam.title,
+            "provider": exam.provider,
+            "question_count": exam.counts["questions"],
+            "deleted_at": exam.deleted_at,
+        }
         for exam in sorted(catalog.list_exams(include_deleted=True), key=lambda item: item.deleted_at, reverse=True)
-        if exam.deleted_at and exam.deleted_at != (providers[exam.provider].deleted_at if exam.provider in providers else None)
+        if exam.deleted_at
+        and exam.deleted_at != (providers[exam.provider].deleted_at if exam.provider in providers else None)
     ]
 
 
 def deleted_providers():
     exams = catalog.list_exams(include_deleted=True)
     return [
-        {"slug": provider.slug, "name": provider.name, "exam_count": sum(exam.provider == provider.slug for exam in exams), "deleted_at": provider.deleted_at}
-        for provider in sorted(catalog.list_providers(include_deleted=True), key=lambda item: item.deleted_at, reverse=True) if provider.deleted_at
+        {
+            "slug": provider.slug,
+            "name": provider.name,
+            "exam_count": sum(exam.provider == provider.slug for exam in exams),
+            "deleted_at": provider.deleted_at,
+        }
+        for provider in sorted(
+            catalog.list_providers(include_deleted=True), key=lambda item: item.deleted_at, reverse=True
+        )
+        if provider.deleted_at
     ]
 
 
@@ -84,7 +113,9 @@ def restore(kind, item_id):
 def purge(kind, item_id):
     if kind == "question":
         question = deleted_question(item_id)
-        for name in questions.uploaded_images(question) - questions.uploaded_images_of_exam(question.exam, except_number=question.number):
+        for name in questions.uploaded_images(question) - questions.uploaded_images_of_exam(
+            question.exam, except_number=question.number
+        ):
             files.delete("uploads", name)
         questions.delete_question(question.exam, question.number)
         embeddings.remove_question(question.exam, question.number)

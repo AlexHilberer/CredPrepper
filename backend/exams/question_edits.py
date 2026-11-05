@@ -39,7 +39,9 @@ def check_payload(question_type, payload, label):
 
 
 def target_values(entry, question, exam, label):
-    """The field values the entry wants, from `set` and `stem_replace`; the stem replacements are skipped once applied."""
+    """The field values the entry wants, from `set` and `stem_replace`; the stem replacements are
+    skipped once applied.
+    """
     wanted = localize({key: value for key, value in entry.get("set", {}).items() if key in SETTABLE}, exam)
     unknown = set(entry.get("set", {})) - set(SETTABLE)
     if unknown:
@@ -101,7 +103,10 @@ def apply_edits(entries, write=lambda text: None):
             continue
         if question is not None and (question.verified_by or question.retired) and not question.deleted_at:
             counts["skipped"] += 1
-            write(f"skipped {entry['exam']}.{entry['number']}: " + (f"verified by {question.verified_by}" if question.verified_by else "retired"))
+            write(
+                f"skipped {entry['exam']}.{entry['number']}: "
+                + (f"verified by {question.verified_by}" if question.verified_by else "retired")
+            )
             continue
         if exam is None or question is None or question.deleted_at:
             counts["skipped"] += 1

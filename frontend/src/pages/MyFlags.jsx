@@ -20,7 +20,10 @@ export default function MyFlags() {
 
   useEffect(() => {
     if (!hasUnseen) return;
-    api.flagsSeen().then(refreshUser).catch(failure => console.warn('The flags could not be marked as seen', failure));
+    api
+      .flagsSeen()
+      .then(refreshUser)
+      .catch(failure => console.warn('The flags could not be marked as seen', failure));
   }, [hasUnseen]);
 
   const withdraw = useAction({ label: 'Withdrawing the flag', success: 'Flag withdrawn.' }, async flag => {
@@ -31,29 +34,57 @@ export default function MyFlags() {
   return (
     <>
       <PageTitle>My flags</PageTitle>
-      <p className="editor-intro">Questions you reported as retired or wrong. A maintainer of the exam answers each flag, and the answer shows up here.</p>
+      <p className="editor-intro">
+        Questions you reported as retired or wrong. A maintainer of the exam answers each flag, and the answer shows up
+        here.
+      </p>
       <ErrorNote error={withdraw.error} />
       <Status fetch={flags} />
-      {flags.data?.results.length === 0 && <p className="message">You have not flagged any question yet. Use Flag on a question when something looks outdated or wrong.</p>}
+      {flags.data?.results.length === 0 && (
+        <p className="message">
+          You have not flagged any question yet. Use Flag on a question when something looks outdated or wrong.
+        </p>
+      )}
       <ul className="flag-list">
         {flags.data?.results.map(flag => (
           <li key={flag.id} className="flag-item">
             <div className="flag-item-head">
-              <Link to={`/${flag.provider_slug}/${flag.exam_slug}/questions`} className="exam-code">{flag.exam_code}</Link>
+              <Link to={`/${flag.provider_slug}/${flag.exam_slug}/questions`} className="exam-code">
+                {flag.exam_code}
+              </Link>
               <strong>Question {flag.number}</strong>
               <span className="chip">{flagKindLabel(flag.kind)}</span>
               <span className={`chip ${CHIPS[flag.status]}`}>{outcomeLabel(flag)}</span>
               {!flag.seen && <span className="chip chip-warning">New answer</span>}
-              <span className="hint">flagged {formatDateTime(flag.created_at)}{flag.resolved_at ? ` · answered ${formatDateTime(flag.resolved_at)}` : ''}</span>
+              <span className="hint">
+                flagged {formatDateTime(flag.created_at)}
+                {flag.resolved_at ? ` · answered ${formatDateTime(flag.resolved_at)}` : ''}
+              </span>
             </div>
             <div className="problem-preview">{preview(flag.stem)}</div>
             <p className="flag-reason">{flag.reason}</p>
-            {flag.link && <a href={flag.link} target="_blank" rel="noopener noreferrer">{flag.link}</a>}
+            {flag.link && (
+              <a href={flag.link} target="_blank" rel="noopener noreferrer">
+                {flag.link}
+              </a>
+            )}
             {flag.status !== 'open' && (
-              <p className="flag-reply"><strong>{flag.status === 'denied' ? 'Why the maintainer disagrees: ' : 'Maintainer: '}</strong>{flag.note || 'Accepted, no further comment.'}</p>
+              <p className="flag-reply">
+                <strong>{flag.status === 'denied' ? 'Why the maintainer disagrees: ' : 'Maintainer: '}</strong>
+                {flag.note || 'Accepted, no further comment.'}
+              </p>
             )}
             {flag.status === 'open' && (
-              <div><button type="button" className="button button-text" onClick={() => withdraw.run(flag)} disabled={withdraw.isBusy}>Withdraw</button></div>
+              <div>
+                <button
+                  type="button"
+                  className="button button-text"
+                  onClick={() => withdraw.run(flag)}
+                  disabled={withdraw.isBusy}
+                >
+                  Withdraw
+                </button>
+              </div>
             )}
           </li>
         ))}

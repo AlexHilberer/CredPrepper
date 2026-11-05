@@ -16,6 +16,9 @@ describe('mergeChange', () => {
   });
 
   it('keeps the changes of other exams', () => {
-    expect(mergeChange({ other: { level: 'A' } }, exam, { is_retired: true })).toEqual({ other: { level: 'A' }, 'az-900': { is_retired: true } });
+    expect(mergeChange({ other: { level: 'A' } }, exam, { is_retired: true })).toEqual({
+      other: { level: 'A' },
+      'az-900': { is_retired: true },
+    });
   });
 });

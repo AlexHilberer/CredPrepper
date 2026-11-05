@@ -25,8 +25,20 @@ export default function Icon({ name, className = '' }) {
   const paths = ICONS[name];
   if (!paths) return null;
   return (
-    <svg className={`icon ${className}`.trim()} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      {paths.map(path => <path key={path} d={path} />)}
+    <svg
+      className={`icon ${className}`.trim()}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths.map(path => (
+        <path key={path} d={path} />
+      ))}
     </svg>
   );
 }

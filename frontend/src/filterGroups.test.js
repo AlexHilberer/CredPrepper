@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { filterGroups, knownSelection, summarize } from './filterGroups.js';
 
 const EXAM = {
-  areas: [{ id: 1, name: 'Compute', count: 5 }, { id: 2, name: '', count: 2 }],
-  contexts: [{ kind: 'none', count: 6 }, { kind: 'scenario', count: 1 }, { kind: 'case_study', count: 0 }],
+  areas: [
+    { id: 1, name: 'Compute', count: 5 },
+    { id: 2, name: '', count: 2 },
+  ],
+  contexts: [
+    { kind: 'none', count: 6 },
+    { kind: 'scenario', count: 1 },
+    { kind: 'case_study', count: 0 },
+  ],
 };
 
 describe('filterGroups', () => {

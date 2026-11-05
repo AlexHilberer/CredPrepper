@@ -1,7 +1,9 @@
 /** Exams that still have work for a rebuild: everything, or only PDFs that are outdated, missing or failed. */
 export function examsToQueue(rows, mode, onlySlug = null) {
   const needsWork = exam => exam.variants.some(variant => ['outdated', 'missing', 'failed'].includes(variant.state));
-  return rows.filter(exam => (onlySlug ? exam.slug === onlySlug : mode === 'all' || needsWork(exam))).map(exam => exam.slug);
+  return rows
+    .filter(exam => (onlySlug ? exam.slug === onlySlug : mode === 'all' || needsWork(exam)))
+    .map(exam => exam.slug);
 }
 
 /** How far a rebuild is: `queued` PDFs were queued this session, `building` of them are still waiting or running. */
@@ -36,5 +38,7 @@ export function rebuildReducer(state, action) {
 }
 
 export function finishedMessage({ failed }) {
-  return failed ? `Finished. ${failed} PDF${failed === 1 ? ' is' : 's are'} in a failed state; open its exam to see why.` : 'Finished. Every PDF is up to date.';
+  return failed
+    ? `Finished. ${failed} PDF${failed === 1 ? ' is' : 's are'} in a failed state; open its exam to see why.`
+    : 'Finished. Every PDF is up to date.';
 }

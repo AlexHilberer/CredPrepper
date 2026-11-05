@@ -69,14 +69,34 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
     return (
       <span className="drop-slot-wrapper">
         <span
-          className={`drop-slot ${item ? 'is-filled' : ''} ${hoveredTarget === slot.id ? 'is-hovered' : ''} ${selection?.fromSlotId === slot.id ? 'is-picked' : ''} ${result}`}
+          className={[
+            'drop-slot',
+            item && 'is-filled',
+            hoveredTarget === slot.id && 'is-hovered',
+            selection?.fromSlotId === slot.id && 'is-picked',
+            result,
+          ]
+            .filter(Boolean)
+            .join(' ')}
           aria-label={`${slot.label || `Target ${slot.index + 1}`}: ${item || 'empty'}`}
-          {...(isRevealed ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': selection?.fromSlotId === slot.id, onClick: () => tap({ kind: 'slot', slotId: slot.id }), onKeyDown: pressKeys(() => tap({ kind: 'slot', slotId: slot.id })) })}
+          {...(isRevealed
+            ? {}
+            : {
+                role: 'button',
+                tabIndex: 0,
+                'aria-pressed': selection?.fromSlotId === slot.id,
+                onClick: () => tap({ kind: 'slot', slotId: slot.id }),
+                onKeyDown: pressKeys(() => tap({ kind: 'slot', slotId: slot.id })),
+              })}
           {...dropProps(slot.id)}
         >
-          {item
-            ? <span className="drag-item" {...dragProps(item, slot.id)}>{item}</span>
-            : <span className="drop-placeholder">Drop here</span>}
+          {item ? (
+            <span className="drag-item" {...dragProps(item, slot.id)}>
+              {item}
+            </span>
+          ) : (
+            <span className="drop-placeholder">Drop here</span>
+          )}
         </span>
         {isRevealed && item !== slot.answer && <span className="correct-answer">✓ {slot.answer}</span>}
       </span>
@@ -85,7 +105,11 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
 
   return (
     <div className={selection ? 'has-selection' : ''}>
-      <div className={`drag-pool ${hoveredTarget === POOL ? 'is-hovered' : ''}`} {...dropProps(null)} onClick={isRevealed ? undefined : () => tap({ kind: 'pool' })}>
+      <div
+        className={`drag-pool ${hoveredTarget === POOL ? 'is-hovered' : ''}`}
+        {...dropProps(null)}
+        onClick={isRevealed ? undefined : () => tap({ kind: 'pool' })}
+      >
         {items.map((item, index) => {
           const isUsed = !reuse && usedItems.has(item);
           const isSelected = selection?.item === item && !selection.fromSlotId;
@@ -95,7 +119,18 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
               key={index}
               className={`drag-item ${isUsed ? 'is-used' : ''} ${isSelected ? 'is-selected' : ''}`}
               {...(isUsed ? {} : dragProps(item, null))}
-              {...(isUsed || isRevealed ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': isSelected, onClick: event => { event.stopPropagation(); pick(); }, onKeyDown: pressKeys(pick) })}
+              {...(isUsed || isRevealed
+                ? {}
+                : {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-pressed': isSelected,
+                    onClick: event => {
+                      event.stopPropagation();
+                      pick();
+                    },
+                    onKeyDown: pressKeys(pick),
+                  })}
             >
               {item}
             </span>
@@ -107,16 +142,26 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
           {selection
             ? `Selected “${selection.item}”. Tap a target to put it there${selection.fromSlotId ? ', or the item list to take it out' : ''}.`
             : ordered
-              ? 'Put the actions in order: drag them onto the numbered steps, or tap an action and then a step. Tap a placed action to pick it up again.'
-              : `Drag items onto the targets, or tap an item and then a target. Tap a placed item to pick it up again.${reuse ? ' Items can be used more than once.' : ''}`}
+              ? 'Put the actions in order: drag them onto the numbered steps, or tap an action and then a step. ' +
+                'Tap a placed action to pick it up again.'
+              : 'Drag items onto the targets, or tap an item and then a target. Tap a placed item to pick it up again.' +
+                (reuse ? ' Items can be used more than once.' : '')}
         </p>
       )}
-      {template && <Template template={template} mode={templateMode} renderBlank={id => (slotsById[id] ? renderSlot(slotsById[id]) : `{{${id}}}`)} />}
+      {template && (
+        <Template
+          template={template}
+          mode={templateMode}
+          renderBlank={id => (slotsById[id] ? renderSlot(slotsById[id]) : `{{${id}}}`)}
+        />
+      )}
       {ordered && (
         <ol className="ordering-steps" aria-label="Steps in order">
           {rowSlots.map((slot, position) => (
             <li className="ordering-step" key={slot.id}>
-              <span className="ordering-number" aria-hidden="true">{position + 1}</span>
+              <span className="ordering-number" aria-hidden="true">
+                {position + 1}
+              </span>
               {renderSlot(slot)}
             </li>
           ))}
