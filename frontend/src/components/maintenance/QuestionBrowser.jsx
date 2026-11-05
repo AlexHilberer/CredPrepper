@@ -11,6 +11,7 @@ import ExamPicker from '../ExamPicker.jsx';
 import Icon from '../Icon.jsx';
 import Pagination from '../Pagination.jsx';
 import QuestionCard from '../QuestionCard.jsx';
+import QuestionWithSource from '../QuestionWithSource.jsx';
 import Status from '../Status.jsx';
 
 const PAGE_SIZE = 10;
@@ -70,16 +71,18 @@ export default function QuestionBrowser({ exam, onExamChange, onChanged }) {
             {question.can_verify && question.status !== 'Verified' && (
               <div className="review-bar"><button type="button" className="button button-primary" onClick={() => verify.run(question)}><Icon name="verify" />Verify</button></div>
             )}
-            <QuestionCard
-              question={question}
-              isRevealedByDefault
-              isExplanationOpen
-              editUrl={`/${provider}/${exam}/questions/${question.id}/edit?review=1`}
-              onRetireChange={() => { found.reload(); onChanged(); }}
-              onDeleting={() => hide(question.id)}
-              onDeleteFailed={() => restore(question.id)}
-              onDeleted={onChanged}
-            />
+            <QuestionWithSource question={question}>
+              <QuestionCard
+                question={question}
+                isRevealedByDefault
+                isExplanationOpen
+                editUrl={`/${provider}/${exam}/questions/${question.id}/edit?review=1`}
+                onRetireChange={() => { found.reload(); onChanged(); }}
+                onDeleting={() => hide(question.id)}
+                onDeleteFailed={() => restore(question.id)}
+                onDeleted={onChanged}
+              />
+            </QuestionWithSource>
           </div>
         ))}
       </div>

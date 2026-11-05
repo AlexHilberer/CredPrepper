@@ -7,7 +7,7 @@ from uuid import uuid4
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
-from .. import boilerplate, embeddings
+from .. import boilerplate, embeddings, source_pages
 from ..exceptions import TemporarilyUnavailable
 from ..question_validation import validate_submission
 from ..permissions import Permissions
@@ -116,6 +116,8 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         def build(number, cleaned=cleaned, panel=panel, item=item):
             question = Question(exam=exam.slug, number=number, type=cleaned["type"], created_by=user.username)
             apply_content(question, cleaned, panel)
+            if item.pages:
+                question.source_pages, question.source_file = source_pages.links_for(exam.slug, number, item.pages), job.filename
             if item.retired and may_retire:
                 question.retired, question.retired_by, question.retired_at, question.retired_reason = True, user.username, now_iso(), "Marked retired in the import file."
             return question
@@ -124,6 +126,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         if question is None:
             imports.update_item(job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number))
             question = reserve_and_create(exam.slug, build, next_number)
+        source_pages.copy_pages(job.id, question)
         next_number = max(next_number, question.number + 1)
         imports.update_item(job.id, item.index, lambda stored, number=question.number: (setattr(stored, "decision", "added"), setattr(stored, "number", number)))
         created.append((item.index, question.number))

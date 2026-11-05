@@ -3,7 +3,7 @@ import { candidateQuestion, issueChips } from '../../importStatus.js';
 import { MatchCard } from '../editor/SimilarPanel.jsx';
 import QuestionCard from '../QuestionCard.jsx';
 import CompareDialog from './CompareDialog.jsx';
-import SourcePages from './SourcePages.jsx';
+import SourcePages, { importPages } from './SourcePages.jsx';
 import Icon from '../Icon.jsx';
 
 const DECISION_CHIPS = { accepted: ['To add', 'primary'], discarded: ['Discarded', 'neutral'], added: ['Added', 'success'] };
@@ -58,7 +58,7 @@ export default function CandidateCard({ jobId, item, thresholds, areas = [], isB
                 </ul>
               </details>
             )}
-            <SourcePages jobId={jobId} pages={item.pages} />
+            <SourcePages pages={importPages(jobId, item.pages)} />
           </div>
         )}
       </div>

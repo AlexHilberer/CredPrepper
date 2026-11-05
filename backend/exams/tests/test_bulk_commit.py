@@ -49,6 +49,46 @@ class CommitTests(StorageTestCase):
         self.assertEqual((question.status, question.created_by, question.type), ("Unverified", "ann", "multiple_choice"))
         self.assertEqual(question.area_id, 1)
 
+    def with_pages(self, pages=(3, 4)):
+        for page in pages:
+            files.put("imports", f"job1/pages/p{page:04d}.jpg", JPEG + bytes([page]), "image/jpeg")
+        imports.update_item("job1", 0, lambda item: setattr(item, "pages", list(pages)))
+        imports.update_job("job1", lambda job: setattr(job, "filename", "dump.pdf"))
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        return questions.get_question("dp-700", 4)
+
+    def test_a_pdf_question_keeps_the_pages_it_was_read_from_for_the_reviewer(self):
+        question = self.with_pages()
+        self.assertEqual([entry["page"] for entry in question.source_pages], [3, 4])
+        self.assertEqual(question.source_file, "dump.pdf")
+        self.assertEqual(files.get("uploads", "sources/dp-700/4/p0003.jpg"), JPEG + bytes([3]))
+        self.login(self.boss)
+        shown = self.client.get("/api/questions/dp-700.4/").json()
+        self.assertEqual([entry["page"] for entry in shown["source_pages"]], [3, 4])
+        self.assertEqual(self.client.get(shown["source_pages"][0]["url"]).status_code, 200)
+        self.login(self.ann)
+        self.assertNotIn("source_pages", self.client.get("/api/questions/dp-700.4/").json())
+
+    def test_verifying_removes_the_source_pages(self):
+        self.with_pages()
+        self.login(self.boss)
+        self.assertEqual(self.client.post("/api/questions/dp-700.4/verify/", content_type="application/json").status_code, 200)
+        self.assertEqual(files.names("uploads", "sources/dp-700/4/"), [])
+        self.assertEqual(questions.get_question("dp-700", 4).source_pages, [])
+        self.assertNotIn("source_pages", self.client.get("/api/questions/dp-700.4/").json())
+
+    def test_deleting_a_rejected_question_removes_the_source_pages(self):
+        self.with_pages()
+        self.login(self.boss)
+        self.assertEqual(self.client.delete("/api/questions/dp-700.4/").status_code, 204)
+        self.assertEqual(files.names("uploads", "sources/dp-700/4/"), [])
+
+    def test_a_question_without_pages_has_no_source(self):
+        self.accept(0)
+        commit.commit("job1", self.ann)
+        self.assertEqual(questions.get_question("dp-700", 4).source_pages, [])
+
     def test_the_job_and_items_record_what_was_added(self):
         self.accept(0, 1)
         commit.commit("job1", self.ann)

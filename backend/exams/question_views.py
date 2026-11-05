@@ -11,6 +11,7 @@ from .permissions import Permissions, require_maintainer
 from .problems import accepted_ids, problems_of, question_row
 from .question_validation import validate_submission
 from .retirement import MAX_REASON, set_retired
+from . import source_pages
 from .similarity_text import clean, similarity_parts
 from .serializers import NO_AREA, NO_CONTEXT, question_data
 from .store import lifecycle, panels as panel_store, questions
@@ -126,6 +127,7 @@ class QuestionDetail(APIView):
         question, exam = load_question(pk, request)
         require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can delete questions.")
         question.deleted_at, question.deleted_by = now_iso(), request.user.username
+        source_pages.release(question)
         questions.save_question(question)
         lifecycle.recount(exam.slug)
         return Response(status=204)

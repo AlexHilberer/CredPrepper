@@ -8,6 +8,7 @@ import PanelsManager from '../components/panels/PanelsManager.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ProblemList from '../components/ProblemList.jsx';
 import QuestionCard from '../components/QuestionCard.jsx';
+import QuestionWithSource from '../components/QuestionWithSource.jsx';
 import Status from '../components/Status.jsx';
 import Tabs, { tabPanelProps } from '../components/Tabs.jsx';
 import { useAuth } from '../auth.jsx';
@@ -148,16 +149,18 @@ export default function ExamMaintenance() {
                     {kind === 'unverified' && <button type="button" className="button button-primary" onClick={() => verify.run(question)}><Icon name="verify" />Verify</button>}
                   </div>
                   {question.problems.length > 0 && <ProblemList question={question} areas={areasOf(question.exam_slug)} isBusy={problemActions.isBusy} onSetArea={problemActions.setArea} onAccept={problemActions.accept} />}
-                  <QuestionCard
-                    question={question}
-                    isRevealedByDefault
-                    isExplanationOpen
-                    editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
-                    onRetireChange={() => { hide(question.id); changed(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`); }}
-                    onDeleting={() => hide(question.id)}
-                    onDeleteFailed={() => restore(question.id)}
-                    onDeleted={() => changed(`Question #${question.number} of ${question.exam_code} deleted.`)}
-                  />
+                  <QuestionWithSource question={question}>
+                    <QuestionCard
+                      question={question}
+                      isRevealedByDefault
+                      isExplanationOpen
+                      editUrl={`/${question.provider_slug}/${question.exam_slug}/questions/${question.id}/edit?review=1`}
+                      onRetireChange={() => { hide(question.id); changed(`Question #${question.number} of ${question.exam_code} ${question.retired ? 'reactivated' : 'retired'}.`); }}
+                      onDeleting={() => hide(question.id)}
+                      onDeleteFailed={() => restore(question.id)}
+                      onDeleted={() => changed(`Question #${question.number} of ${question.exam_code} deleted.`)}
+                    />
+                  </QuestionWithSource>
                 </div>
               ))}
             </div>

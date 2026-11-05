@@ -57,6 +57,22 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const narrowQuestion = await card.locator('.import-item-body > :first-child').boundingBox();
     const narrowSide = await card.locator('.import-side').boundingBox();
     check('on a phone the side column goes below the question', narrowSide.y > narrowQuestion.y + narrowQuestion.height - 2);
+    // the pages a PDF question was read from, beside it in To verify
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    await page.route(/\/api\/review\/\?/, async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      if (data.results?.length) data.results[0] = { ...data.results[0], source_pages: [{ page: 7, url: '/api/uploads/sources/x/p0007.jpg' }, { page: 8, url: '/api/uploads/sources/x/p0008.jpg' }], source_file: 'dump.pdf' };
+      await route.fulfill({ response, json: data });
+    });
+    await page.route(/\/api\/uploads\/sources\//, route => route.fulfill({ body: PNG, contentType: 'image/png' }));
+    await page.goto(`${base}/review?kind=unverified`);
+    const reviewItem = page.locator('.review-item').first();
+    await reviewItem.locator('.import-side').waitFor();
+    const q = await reviewItem.locator('.import-item-body > :first-child').boundingBox();
+    const side2 = await reviewItem.locator('.import-side').boundingBox();
+    check('To verify shows the source pages to the right of the question', side2.x > q.x + q.width - 2 && Math.abs(side2.y - q.y) < 40 && (await reviewItem.getByText(/Source pages \(pp\. 7–8\) · dump\.pdf/).isVisible()), `question x ${Math.round(q.x)} w ${Math.round(q.width)}, side x ${Math.round(side2.x)}`);
+    await page.screenshot({ path: 'verify_source.png' });
   } finally {
     await api('DELETE', `/api/imports/${job.id}/`);
   }

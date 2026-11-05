@@ -73,4 +73,5 @@ def question_data(question, exam, panels_by_id, permissions):
         "payload": full_payload(question.payload), "flags": question.flags, "panel": panel_data(panel) if panel else None,
         "created_by": question.created_by or None if sees_people else None, "verified_by": question.verified_by or None if sees_people else None, "verified_at": question.verified_at or None,
         "can_edit": permissions.can_edit_question(question), "can_delete": can_maintain, "can_verify": can_maintain,
+        **({"source_pages": question.source_pages, "source_file": question.source_file} if can_maintain and question.source_pages else {}),
     }

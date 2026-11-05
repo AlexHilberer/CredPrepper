@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from . import embeddings
+from . import embeddings, source_pages
 from .exceptions import TemporarilyUnavailable
 from .store import lifecycle, panels as panel_store, questions
 from .store.records import STATUS_UNVERIFIED, STATUS_VERIFIED, Panel, Question, now_iso
@@ -72,6 +72,7 @@ def update_submission(question, exam, cleaned, user):
 
 def verify_question(question, user):
     question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
+    source_pages.release(question)
     questions.save_question(question)
     lifecycle.recount(question.exam)
     return question
