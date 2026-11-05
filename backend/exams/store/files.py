@@ -28,6 +28,16 @@ def commit_blocks(container_key, name, count, content_type):
         raise ValueError("A piece of the file is missing.") from error
 
 
+def put_file(container_key, name, path, content_type):
+    """Uploads a local file without reading it into memory."""
+    with open(path, "rb") as handle:
+        container(container_key).upload_blob(name, handle, overwrite=True, content_settings=ContentSettings(content_type=content_type), max_concurrency=4)
+
+
+def names(container_key, prefix):
+    return [blob.name for blob in container(container_key).list_blobs(name_starts_with=prefix)]
+
+
 def get(container_key, name):
     """The blob's bytes, or None when it does not exist."""
     try:

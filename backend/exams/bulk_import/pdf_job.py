@@ -13,7 +13,7 @@ from ..foundry import EmbeddingUnavailable, is_enabled
 from ..question_schema import to_internal
 from ..similarity_text import similarity_text, stem_text
 from ..store import catalog, files, imports
-from . import llm, pdf_answers, pdf_areas, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
+from . import llm, pdf_answers, pdf_archive, pdf_areas, pdf_build, pdf_extract, pdf_prepare, pdf_stitch
 from .processing import download, fail, stage_candidates
 
 logger = logging.getLogger(__name__)
@@ -208,6 +208,7 @@ def process_pdf(job):
     try:
         if not download(job.id, pdf_path):
             return fail(job.id, "The uploaded file is missing.")
+        pdf_archive.keep_source(job, pdf_path)
         pages = pdf_prepare.page_count(pdf_path)
         warnings = [f"Page {page} could not be read." for page in read_pages(job, pdf_path, pages)]
         items, window_warnings = read_windows(job, pdf_prepare.plan_windows(pages))
@@ -227,5 +228,6 @@ def process_pdf(job):
     except (pdf_prepare.PdfError, llm.LlmError) as error:
         fail(job.id, str(error))
     finally:
+        pdf_archive.keep_results(job.id)
         if os.path.exists(pdf_path):
             os.unlink(pdf_path)

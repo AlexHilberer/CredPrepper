@@ -161,6 +161,42 @@ class PdfJobTests(StorageTestCase):
             processing.process_document("pdf1")
         self.assertEqual(len(model.answer_calls), calls)
 
+    def test_the_pdf_and_what_was_read_from_it_are_archived_and_survive_deleting_the_import(self):
+        from exams.bulk_import import pdf_archive
+
+        self.run_job(Model())
+        names = set(files.names("imports", "archive/pdf1/"))
+        self.assertIn("archive/pdf1/source.pdf", names)
+        self.assertIn("archive/pdf1/upload.json", names)
+        self.assertIn("archive/pdf1/outcome.json", names)
+        self.assertTrue(any(name.startswith("archive/pdf1/windows/") for name in names))
+        self.assertEqual(files.get("imports", "archive/pdf1/source.pdf"), files.get("imports", processing.source_name("pdf1")))
+        outcome = json.loads(files.get("imports", pdf_archive.key("pdf1", "outcome.json")))
+        self.assertEqual(outcome["status"], "review")
+        processing.purge("pdf1")
+        self.assertIsNone(files.get("imports", processing.source_name("pdf1")))
+        self.assertEqual(set(files.names("imports", "archive/pdf1/")), names)
+
+    def test_a_failing_archive_never_fails_the_import(self):
+        with mock.patch.object(files, "put_file", side_effect=RuntimeError("storage is full")):
+            job = self.run_job(Model())
+        self.assertEqual(job.status, "review")
+
+    def test_a_failed_import_keeps_its_pdf_too(self):
+        model = Model(fail_for=(1, 2, 3))
+        self.run_job(model)
+        self.assertIsNotNone(files.get("imports", "archive/pdf1/source.pdf"))
+        self.assertEqual(json.loads(files.get("imports", "archive/pdf1/outcome.json"))["status"], "failed")
+
+    def test_the_backfill_archives_pdfs_of_existing_imports_once(self):
+        from exams.bulk_import import pdf_archive
+
+        self.run_job(Model())
+        files.delete_prefix("imports", "archive/")
+        self.assertEqual(pdf_archive.backfill(), 1)
+        self.assertIsNotNone(files.get("imports", "archive/pdf1/source.pdf"))
+        self.assertEqual(pdf_archive.backfill(), 0)
+
     def test_the_model_sorts_pdf_questions_into_the_exams_own_areas(self):
         model = Model()
         self.run_job(model)
