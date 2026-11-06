@@ -3,6 +3,7 @@ question as the editor's draft. Stateless: the page sends the conversation along
 """
 
 import json
+import time
 
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
@@ -18,8 +19,8 @@ from .question_schema.strict import compact
 from .store import files
 from .uploads import CONTENT_TYPES, MAX_IMAGE_BYTES, image_extension
 
-ATTEMPTS = setting("helper", "model_attempts")
-TIMEOUT = setting("helper", "model_timeout_seconds")
+TOTAL_SECONDS = setting("helper", "total_seconds")
+MIN_REPAIR_SECONDS = setting("helper", "min_repair_seconds")
 MAX_TURNS = setting("helper", "max_history_turns")
 MAX_MESSAGE_CHARS = setting("helper", "max_message_chars")
 MAX_HISTORY_CHARS = setting("helper", "max_history_chars")
@@ -120,6 +121,8 @@ def turn(exam, message, links, draft, history):
         parts += [llm.text_part(f"Picture {number}"), llm.image_part(data, mime)]
     effort = EFFORT_WITH_PICTURES if pictures else EFFORT_TEXT
 
+    deadline = time.monotonic() + TOTAL_SECONDS
+
     def ask(extra=()):
         return llm.chat(
             SYSTEM,
@@ -127,13 +130,13 @@ def turn(exam, message, links, draft, history):
             SCHEMA,
             deployment=settings.FOUNDRY_CHAT_DEPLOYMENT,
             effort=effort,
-            attempts=ATTEMPTS,
-            timeout=TIMEOUT,
+            attempts=1,
+            timeout=max(deadline - time.monotonic(), 1),
         )
 
     result, usage = ask()
     question, problems = proposal(result)
-    if problems:
+    if problems and deadline - time.monotonic() > MIN_REPAIR_SECONDS:
         feedback = (
             f"Your previous answer:\n{json.dumps(question, ensure_ascii=False)}\nIt fails these checks: {json.dumps(problems)}\n"
             "Fix exactly these problems and keep everything else."

@@ -116,6 +116,33 @@ class QuestionHelperTests(StorageTestCase):
         self.assertIn("nothing was changed", response.json()["reply"])
         self.assertEqual(len(self.calls), 2)
 
+    def test_a_failing_proposal_is_not_sent_back_when_the_time_is_nearly_up(self):
+        broken = to_strict({"type": "choice", "text": "Which?", "choices": [{"text": "only one", "correct": True}]})
+        clock = iter([1000.0, 1000.0, 1000.0 + question_helper.TOTAL_SECONDS, 1000.0 + question_helper.TOTAL_SECONDS])
+        with mock.patch.object(question_helper, "time", mock.Mock(monotonic=lambda: next(clock))):
+            response = self.post(lambda *args: answer("here you go", broken), message="make it a question")
+        self.assertEqual(len(self.calls), 1)
+        self.assertIsNone(response.json()["question"])
+        self.assertIn("nothing was changed", response.json()["reply"])
+
+    def test_the_model_call_gets_one_attempt_and_the_rest_of_the_time_budget(self):
+        seen = {}
+        real = llm.chat
+
+        def spy(*args, **kwargs):
+            seen.update(kwargs)
+            return real(*args, **kwargs)
+
+        with mock.patch.object(llm, "chat", spy):
+            self.post(lambda *args: answer(), message="hi")
+        self.assertEqual(seen["attempts"], 1)
+        self.assertLessEqual(seen["timeout"], question_helper.TOTAL_SECONDS)
+        self.assertGreater(seen["timeout"], question_helper.TOTAL_SECONDS - 5)
+
+    def test_the_rules_say_to_work_on_the_one_question_the_person_names(self):
+        self.post(lambda *args: answer(), message="hi")
+        self.assertIn("work only on the one question the person asks about", self.calls[0][0])
+
     def test_pictures_must_be_uploads_that_exist_and_are_images(self):
         files.put("uploads", "questions/note.txt", b"not an image", "text/plain")
         for link in [
