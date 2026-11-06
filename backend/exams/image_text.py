@@ -186,9 +186,9 @@ def run(exam_slug, limit=None, dry_run=False, workers=6, report=print):
         except questions.QuestionChanged:
             counts["conflicts"] += 1
             continue
-        embeddings.refresh_later(question)
     if counts["converted"] and not dry_run:
         lifecycle.recount(exam_slug)
+        embeddings.refresh_exam(exam_slug)  # one batched pass, not a queue message per question
     return counts
 
 

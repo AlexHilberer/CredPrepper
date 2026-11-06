@@ -119,6 +119,13 @@ class ConvertTests(StorageTestCase):
         self.assertEqual(stored.explanation, "edited by a person")
         self.assertIn("t.png", stored.stem)
 
+    def test_converting_does_not_flood_the_import_queue_with_embed_messages(self):
+        from exams.store import imports
+        from exams.store.clients import queue
+
+        self.run_command("--exam", "quiz-1")
+        self.assertEqual(queue(imports.QUEUE).get_queue_properties().approximate_message_count, 0)
+
     def test_the_exam_version_changes_when_questions_were_converted(self):
         from exams.store import catalog
 

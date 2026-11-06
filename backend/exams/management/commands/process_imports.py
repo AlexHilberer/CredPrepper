@@ -14,6 +14,14 @@ from config.system_config import setting
 logger = logging.getLogger(__name__)
 VISIBILITY_SECONDS = setting("imports", "queue_visibility_seconds")
 POLL_SECONDS = setting("imports", "queue_poll_seconds")
+EMBEDS_PER_RUN = setting("imports", "embed_messages_per_run")
+
+
+def is_embed(message):
+    try:
+        return json.loads(message.content).get("action") == "embed"
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 
 def handle_message(message):
@@ -58,9 +66,11 @@ class Command(BaseCommand):
 
     def handle(self, forever=False, once=False, **options):
         client = queue(imports.QUEUE)
+        embeds = 0
         while True:
             messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
             for message in messages:
+                embeds = embeds + 1 if is_embed(message) else EMBEDS_PER_RUN
                 try:
                     if message.dequeue_count > 1:
                         logger.warning(
@@ -70,10 +80,10 @@ class Command(BaseCommand):
                     else:
                         handle_message(message)
                 finally:
-                    client.delete_message(
-                        message
-                    )  # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
-            if not forever and (once or not messages):
+                    # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
+                    client.delete_message(message)
+            # a run takes one message, except that embeds are cheap: a run keeps going while they are what it finds
+            if not forever and (not messages or (once and embeds >= EMBEDS_PER_RUN)):
                 return
             if not messages:
                 time.sleep(POLL_SECONDS)

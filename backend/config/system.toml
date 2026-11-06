@@ -65,6 +65,7 @@ stale_hours = 2             # a running job nobody touched for this long counts 
 max_given_areas = 60        # areas an uploader may list for a new exam
 queue_visibility_seconds = 22200
 queue_poll_seconds = 5
+embed_messages_per_run = 50  # embed messages one worker run works through in a row, so a flood of them clears fast
 
 [activity]  # the admin activity log
 group_gap_minutes = 15      # one person's rows in one exam closer than this are one entry

@@ -1,3 +1,4 @@
+import json
 import time
 from io import StringIO
 from unittest import mock
@@ -5,7 +6,9 @@ from unittest import mock
 from django.core.management import call_command
 from django.test import override_settings
 
+from exams import embeddings
 from exams.bulk_import import processing
+from exams.management.commands import process_imports
 from exams.store import files, imports
 from exams.store.clients import queue
 
@@ -116,6 +119,35 @@ class ProcessImportsTests(StorageTestCase):
         self.job("a"), self.job("b")
         self.run_once()
         self.assertEqual(sorted(job.status for job in imports.list_jobs()), ["processing", "review"])
+
+    def send_embeds(self, count):
+        for number in range(1, count + 1):
+            queue("import-requests").send_message(json.dumps({"action": "embed", "exam": "dp-700", "number": number}))
+
+    def test_one_run_works_through_many_embed_messages_in_a_row(self):
+        self.send_embeds(8)
+        with mock.patch.object(embeddings, "refresh_queued") as refresh:
+            self.run_once()
+        self.assertEqual(refresh.call_count, 8)
+        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+
+    def test_embed_messages_do_not_hold_a_run_back_from_the_import_behind_them(self):
+        self.send_embeds(3)
+        self.job("a"), self.job("b")
+        with mock.patch.object(embeddings, "refresh_queued") as refresh:
+            self.run_once()
+        self.assertEqual(refresh.call_count, 3)
+        self.assertEqual(sorted(job.status for job in imports.list_jobs()), ["processing", "review"])
+
+    def test_a_run_stops_after_the_limit_of_embed_messages(self):
+        self.send_embeds(5)
+        with (
+            mock.patch.object(process_imports, "EMBEDS_PER_RUN", 2),
+            mock.patch.object(embeddings, "refresh_queued") as refresh,
+        ):
+            self.run_once()
+        self.assertEqual(refresh.call_count, 2)
+        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 3)
 
     def test_a_failure_is_stored_on_the_job_and_the_queue_moves_on(self):
         self.job("bad", b"{broken")
