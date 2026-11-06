@@ -99,6 +99,7 @@ export const api = {
     ),
   similarQuestions: (examSlug, body) => request(`/api/exams/${examSlug}/questions/similar/`, { method: 'POST', body }),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
+  helperTurn: (examSlug, body) => request(`/api/exams/${examSlug}/helper/turn/`, { method: 'POST', body }),
   uploadImage: file => {
     const form = new FormData();
     form.append('image', file);

@@ -798,7 +798,33 @@ Safeguards: nothing works without a valid token (even the handshake); tokens are
 
 An admin-only page (`/voice`) for practising by speech on a phone without a third-party app. The browser listens (speech recognition), speaks (speech synthesis) and keeps the screen on (Wake Lock); the server holds no session. Each turn calls `POST /api/voice/turn/` with the last 12 turns of the conversation, which the page keeps (the model has no memory of its own, so "why was that wrong?" works only because the verdict is in that history): without a token it returns a random practisable question as speakable text (`voice.say_question`); with one, a spoken command (repeat, skip, stop) is handled directly, anything else goes to the chat deployment, which decides between answer, give up, repeat, skip, stop and free talk (chat: explanations, hints, discussion, never the open question's answer), and turns a spoken answer into the shape the question asks for. The answer is graded and saved like in the MCP server (`service.check_answer`), the reply says whether it was right with the correct answer and a short explanation, and the next question follows. Model calls are limited to 2 attempts of 15 s (`[voice]` in `system.toml`) and the page retries a failed utterance once, then says it lost the connection. Limits: browsers stop recognition when the screen locks, so the phone must stay on and unlocked; recognition sends audio to the browser vendor; questions with pictures are only announced.
 
-### 12.5 What is saved where
+### 12.5 Question assistant
+
+A chat helper in the places where questions are added or reviewed: the question editor (adding and editing, which is also where the review lists send people) and the import review's edit dialog. A person pastes a screenshot of a question (Ctrl+V, or drops or attaches it) and it becomes the right layout, then asks for changes in plain words.
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant B as Browser
+    participant A as API
+    participant M as Foundry chat model
+    P->>B: Ctrl+V a screenshot
+    B->>A: POST /api/uploads/ (the picture)
+    B->>A: POST /api/exams/slug/helper/turn/ {message, images, draft, history}
+    A->>M: converter rules + helper rules, draft as JSON, area names, history, pictures
+    M-->>A: {reply, updates[0..1], area, keep_picture}
+    A->>A: validate (the PDF path's checks), one repair round, to_internal
+    A-->>B: {reply, question | null}
+    B->>B: apply to the form (undo stack), keep the chat in localStorage
+```
+
+- **Stateless server.** Nothing is stored: the page keeps the conversation in `localStorage` (one session per question: a new one for every visit to the add page, `question:<id>` for an existing question, `import:<job>:<index>` for a candidate; 50 sessions or 14 days) and sends the last 20 turns with each message. Pictures go to the uploads container like any pasted picture.
+- **Changes apply at once, with an Undo**; nothing is saved until the normal Save. The assistant gives the whole changed question; the case study or scenario of the draft stays, and so does the area unless the model names another.
+- **Paste rules.** A picture pasted while no text field has the focus goes straight to the assistant; pasted into a Markdown field it is inserted into the text as before; pasted into the assistant's input it is attached to the message.
+- **Validation.** A proposal must pass the same checks as the PDF converter; one repair round sends the problems back, else nothing changes and the reply says why. A screenshot without a marked answer gets a guessed answer, which the reply says needs checking.
+- **Cost and limits.** Every signed-in person may use it, without a daily limit (a decision of the product owner); `[helper]` in `system.toml` caps message and history size, pictures per message and the model timeouts (a Static Web App request lasts 45 s at most). The analytics event `helper_turn` carries the tokens used.
+
+### 12.6 What is saved where
 
 | Data | Where |
 |---|---|

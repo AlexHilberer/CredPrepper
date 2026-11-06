@@ -35,6 +35,9 @@ export default function EditorFooter({
             >
               Compare{count === null ? '' : ` (${count})`}
             </button>
+            <button type="button" className="footer-chip" onClick={() => onOpenRail('assistant')}>
+              Assistant
+            </button>
           </>
         )}
       </div>

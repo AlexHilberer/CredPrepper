@@ -9,6 +9,9 @@ import DropdownEditor from '../components/editor/DropdownEditor.jsx';
 import DuplicateConfirm from '../components/editor/DuplicateConfirm.jsx';
 import EditorFooter from '../components/editor/EditorFooter.jsx';
 import EditorRail from '../components/editor/EditorRail.jsx';
+import usePasteImage from '../hooks/usePasteImage.js';
+import useQuestionHelper, { useNewSessionId } from '../hooks/useQuestionHelper.js';
+import { sessionKeyFor } from '../helperHistory.js';
 import { Field } from '../components/editor/FormBits.jsx';
 import MarkdownField from '../components/editor/MarkdownField.jsx';
 import OptionExamples from '../components/editor/OptionExamples.jsx';
@@ -33,13 +36,32 @@ const TYPE_EDITORS = {
 
 export default function QuestionEditor() {
   const editor = useQuestionEditor();
-  const { providerSlug, examSlug, isEditing, exam, existing, draft, update, errors, liveProblems, problems, areas } =
-    editor;
+  const {
+    providerSlug,
+    examSlug,
+    isEditing,
+    exam,
+    existing,
+    draft,
+    setDraft,
+    update,
+    errors,
+    liveProblems,
+    problems,
+    areas,
+  } = editor;
   const similar = useSimilarQuestions(examSlug, draft, existing.data?.number);
   const isWide = useMediaQuery('(min-width: 1100px)');
   const [railTab, setRailTab] = useState('preview');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
+  const freshSession = useNewSessionId();
+  const helper = useQuestionHelper({
+    examSlug,
+    sessionKey: sessionKeyFor({ questionId: editor.questionId, newId: freshSession }),
+    draft,
+    setDraft,
+  });
   const [duplicate, setDuplicate] = useState(null);
   const hasExplanation = draft.explanation.trim() !== '';
   const isReady = Boolean(exam.data) && (!isEditing || Boolean(existing.data?.can_edit));
@@ -56,9 +78,24 @@ export default function QuestionEditor() {
     });
   }
 
+  const showAssistant = () => {
+    setRailTab('assistant');
+    if (!isWide) setIsSheetOpen(true);
+  };
+  usePasteImage(file => {
+    showAssistant();
+    helper.send({ files: [file] });
+  }, isReady);
   const isComparing = railTab === 'similar' && similar.results.length > 0;
   const rail = (
-    <EditorRail similar={similar} question={question} examCode={exam.data?.code} tab={railTab} onTab={setRailTab} />
+    <EditorRail
+      similar={similar}
+      question={question}
+      examCode={exam.data?.code}
+      tab={railTab}
+      onTab={setRailTab}
+      helper={helper}
+    />
   );
 
   return (
@@ -236,7 +273,11 @@ export default function QuestionEditor() {
         </form>
       )}
       {isSheetOpen && !isWide && (
-        <Dialog title="Similar questions and preview" className="is-sheet" onClose={() => setIsSheetOpen(false)}>
+        <Dialog
+          title="Preview, similar questions and assistant"
+          className="is-sheet"
+          onClose={() => setIsSheetOpen(false)}
+        >
           <div className="dialog-body">{rail}</div>
         </Dialog>
       )}

@@ -96,6 +96,7 @@ export default function useQuestionEditor() {
     exam,
     existing,
     draft,
+    setDraft,
     update,
     errors,
     liveProblems,

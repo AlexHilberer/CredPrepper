@@ -14,6 +14,10 @@ import MarkdownField from '../editor/MarkdownField.jsx';
 import StatementsEditor from '../editor/StatementsEditor.jsx';
 import TypeSwitcher from '../editor/TypeSwitcher.jsx';
 import Icon from '../Icon.jsx';
+import HelperPanel from '../editor/HelperPanel.jsx';
+import usePasteImage from '../../hooks/usePasteImage.js';
+import useQuestionHelper from '../../hooks/useQuestionHelper.js';
+import { sessionKeyFor } from '../../helperHistory.js';
 
 const TYPE_EDITORS = {
   multiple_choice: ChoicesEditor,
@@ -52,6 +56,13 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
     },
   );
   const busy = save.isBusy || discard.isBusy;
+  const helper = useQuestionHelper({
+    examSlug: job.exam ?? '',
+    sessionKey: sessionKeyFor({ importJobId: job.id, importIndex: item.index }),
+    draft,
+    setDraft,
+  });
+  usePasteImage(file => helper.send({ files: [file] }), Boolean(job.exam));
 
   return (
     <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={busy}>
@@ -105,6 +116,14 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
             error={errors.explanation}
             rows={4}
           />
+          <details className="helper-section" open>
+            <summary>Assistant</summary>
+            {job.exam ? (
+              <HelperPanel helper={helper} />
+            ) : (
+              <p className="hint">The assistant works once the import has an exam to add the questions to.</p>
+            )}
+          </details>
           <ErrorNote error={save.error ?? discard.error} />
         </div>
         <footer className="dialog-footer dialog-footer-end">
