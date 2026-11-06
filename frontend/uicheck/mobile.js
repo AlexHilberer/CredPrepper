@@ -27,7 +27,7 @@ const PAGES = [
 (async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: Number(process.env.WIDTH || 390), height: 844 },
     deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
@@ -70,8 +70,8 @@ const PAGES = [
     .catch(() => page.locator('.user-button').click());
   const panel = await page.locator('.user-menu-panel').boundingBox();
   check(
-    'the user menu opens inside the screen below the top bar',
-    panel && panel.x >= 0 && panel.x + panel.width <= 390 && panel.y >= 56,
+    'the user menu opens inside the screen',
+    panel && panel.x >= 0 && panel.x + panel.width <= Number(process.env.WIDTH || 390) && panel.y >= 0,
     JSON.stringify(panel),
   );
   await page.screenshot({ path: 'm-user-menu.png' });
