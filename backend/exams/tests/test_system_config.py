@@ -67,6 +67,7 @@ class PromptFileTests(SimpleTestCase):
         "convert_rescue_note",
         "area_sort_system",
         "answer_lookup_system",
+        "question_helper_rules",
         "image_text_system",
     )
 

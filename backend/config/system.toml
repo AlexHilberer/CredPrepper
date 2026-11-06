@@ -67,6 +67,17 @@ queue_visibility_seconds = 22200
 queue_poll_seconds = 5
 embed_messages_per_run = 50  # embed messages one worker run works through in a row, so a flood of them clears fast
 
+[helper]  # the question assistant of the editor and the import review
+model_attempts = 2          # tries per model call (a Static Web App request lasts 45 s at most)
+model_timeout_seconds = 20  # per try
+max_history_turns = 20      # earlier messages sent along with a new one
+max_message_chars = 4000    # one message from the person
+max_history_chars = 2000    # one earlier message, cut to this
+max_images = 3              # pictures in one message
+max_draft_chars = 20000     # the draft sent as context
+effort_with_pictures = "medium"
+effort_text = "low"
+
 [activity]  # the admin activity log
 group_gap_minutes = 15      # one person's rows in one exam closer than this are one entry
 max_limit = 300
