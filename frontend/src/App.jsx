@@ -32,7 +32,7 @@ export default function App() {
     <>
       <header className="app-bar">
         <Link to="/" className="brand">
-          CredPrepper
+          CertPrepper
         </Link>
         <ThemeToggle />
       </header>

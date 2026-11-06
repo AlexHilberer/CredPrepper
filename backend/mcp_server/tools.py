@@ -24,7 +24,7 @@ def current_person():
     token = get_access_token()
     person = user_store.get_user(token.subject) if token and token.subject else None
     if person is None:
-        raise ToolError("Your access to CredPrepper is no longer valid. Connect the assistant again.")
+        raise ToolError("Your access to CertPrepper is no longer valid. Connect the assistant again.")
     return person
 
 
