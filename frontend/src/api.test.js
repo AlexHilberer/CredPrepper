@@ -34,6 +34,15 @@ describe('query builders', () => {
     expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/questions/?page=1&page_size=10&retired=show');
   });
 
+  it('sends assistant messages to the exam, or to the general route while the exam does not exist yet', async () => {
+    const fetch = vi.fn(async () => reply(200, {}));
+    vi.stubGlobal('fetch', fetch);
+    await api.helperTurn('az-900', { message: 'hi' });
+    await api.helperTurn('', { message: 'hi', areas: ['Compute'] });
+    expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/helper/turn/');
+    expect(fetch.mock.calls[1][0]).toBe('/api/helper/turn/');
+  });
+
   it('leaves out empty review and progress options', async () => {
     const fetch = vi.fn(async () => reply(200, {}));
     vi.stubGlobal('fetch', fetch);

@@ -56,13 +56,17 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
     },
   );
   const busy = save.isBusy || discard.isBusy;
+  // an import that creates a new exam has no exam yet: its area names go with each message
+  const newAreas = job.exam ? [] : (job.new_exam?.areas ?? []);
+  const hasAssistant = Boolean(job.exam) || newAreas.length > 0;
   const helper = useQuestionHelper({
     examSlug: job.exam ?? '',
     sessionKey: sessionKeyFor({ importJobId: job.id, importIndex: item.index }),
     draft,
     setDraft,
+    context: job.exam ? {} : { areas: newAreas, exam_label: job.new_exam?.code ?? '' },
   });
-  usePasteImage(file => helper.send({ files: [file] }), Boolean(job.exam));
+  usePasteImage(file => helper.send({ files: [file] }), hasAssistant);
 
   return (
     <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={busy}>
@@ -118,10 +122,12 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
           />
           <details className="helper-section" open>
             <summary>Assistant</summary>
-            {job.exam ? (
+            {hasAssistant ? (
               <HelperPanel helper={helper} />
             ) : (
-              <p className="hint">The assistant works once the import has an exam to add the questions to.</p>
+              <p className="hint">
+                The assistant needs the areas of the exam; they are set when the file has been read.
+              </p>
             )}
           </details>
           <ErrorNote error={save.error ?? discard.error} />

@@ -20,7 +20,7 @@ export function useNewSessionId() {
  * The question assistant for one session (one question): the conversation kept in this browser, sending a message
  * with the pictures and the draft, applying the proposed question with an undo.
  */
-export default function useQuestionHelper({ examSlug, sessionKey, draft, setDraft }) {
+export default function useQuestionHelper({ examSlug, sessionKey, draft, setDraft, context = {} }) {
   const [conversation, setConversation] = useState(() => ({
     key: sessionKey,
     messages: loadMessages(localStorage, sessionKey),
@@ -28,8 +28,8 @@ export default function useQuestionHelper({ examSlug, sessionKey, draft, setDraf
   const [undoStack, setUndoStack] = useState([]);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
-  const latest = useRef({ draft, conversation, isSending });
-  latest.current = { draft, conversation, isSending };
+  const latest = useRef({ draft, conversation, isSending, context });
+  latest.current = { draft, conversation, isSending, context };
 
   if (conversation.key !== sessionKey) {
     setConversation({ key: sessionKey, messages: loadMessages(localStorage, sessionKey) });
@@ -58,6 +58,7 @@ export default function useQuestionHelper({ examSlug, sessionKey, draft, setDraf
         images,
         draft: draftToSubmission(latest.current.draft),
         history: historyForRequest(earlier),
+        ...latest.current.context,
       });
       const reply = {
         id: newId(),

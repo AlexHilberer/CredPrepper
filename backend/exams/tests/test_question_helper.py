@@ -143,6 +143,36 @@ class QuestionHelperTests(StorageTestCase):
         self.post(lambda *args: answer(), message="hi")
         self.assertIn("work only on the one question the person asks about", self.calls[0][0])
 
+    def post_new_exam(self, handler, **body):
+        def fake(system, parts, schema):
+            self.calls.append((system, parts))
+            return handler(system, parts, schema)
+
+        with mock.patch.object(llm, "FAKE_HANDLER", fake):
+            return self.client.post("/api/helper/turn/", body, content_type="application/json")
+
+    def test_an_import_that_creates_a_new_exam_sends_its_area_names(self):
+        response = self.post_new_exam(
+            lambda *args: answer("Made it.", CHOICE, area="Storage"),
+            message="make a question",
+            areas=["Compute", " Storage "],
+            exam_label="NEW-1",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["question"]["area_id"], 2)
+        text = self.calls[0][1][0]["text"]
+        self.assertIn("NEW-1", text)
+        self.assertIn('"Compute", "Storage"', text)
+
+    def test_a_new_exam_without_usable_area_names_is_refused(self):
+        for areas in (None, [], "Compute", [1, 2], ["", "x"], ["x" * 300], ["a"] * 61):
+            response = self.post_new_exam(lambda *args: answer(), message="hi", areas=areas)
+            self.assertEqual(response.status_code, 400, areas)
+
+    def test_the_new_exam_route_still_needs_a_signed_in_person(self):
+        self.logout()
+        self.assertEqual(self.post_new_exam(lambda *args: answer(), message="hi", areas=["Compute"]).status_code, 403)
+
     def test_pictures_must_be_uploads_that_exist_and_are_images(self):
         files.put("uploads", "questions/note.txt", b"not an image", "text/plain")
         for link in [

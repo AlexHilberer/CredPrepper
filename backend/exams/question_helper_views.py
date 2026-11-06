@@ -1,4 +1,5 @@
 import logging
+from types import SimpleNamespace
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -10,14 +11,34 @@ from .inputs import body
 from .lookups import load_exam
 
 logger = logging.getLogger(__name__)
+MAX_AREAS = 60
+MAX_AREA_NAME = 255
+
+
+def new_exam_from(data):
+    """A stand-in for an exam that does not exist yet (an import that creates one): the area names travel with the message."""
+    names = data.get("areas")
+    if (
+        not isinstance(names, list)
+        or not 0 < len(names) <= MAX_AREAS
+        or any(not isinstance(name, str) or not name.strip() or len(name) > MAX_AREA_NAME for name in names)
+    ):
+        raise ValidationError({"areas": "Send the area names of the new exam."})
+    label = data.get("exam_label") if isinstance(data.get("exam_label"), str) else ""
+    areas = [{"id": position, "name": name.strip()} for position, name in enumerate(names, 1)]
+    return SimpleNamespace(
+        code=label.strip()[:120] or "new exam", title="a new exam that is being imported", areas=areas
+    )
 
 
 class QuestionHelperTurn(APIView):
-    """`POST /api/exams/<slug>/helper/turn/` for any signed-in user: one message to the question assistant."""
+    """`POST /api/exams/<slug>/helper/turn/` (or `/api/helper/turn/` with the `areas` of an exam that is still being
+    imported) for any signed-in user: one message to the question assistant.
+    """
 
-    def post(self, request, slug):
-        exam = load_exam(slug)
+    def post(self, request, slug=None):
         data = body(request)
+        exam = load_exam(slug) if slug else new_exam_from(data)
         message = data.get("message", "")
         links = data.get("images") or []
         draft = data.get("draft") if isinstance(data.get("draft"), dict) else {}

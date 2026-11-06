@@ -818,6 +818,7 @@ sequenceDiagram
     B->>B: apply to the form (undo stack), keep the chat in localStorage
 ```
 
+- **Imports that create a new exam** have no exam yet, so the page sends the area names with the message to `/api/helper/turn/` and the server stands in for the exam.
 - **Stateless server.** Nothing is stored: the page keeps the conversation in `localStorage` (one session per question: a new one for every visit to the add page, `question:<id>` for an existing question, `import:<job>:<index>` for a candidate; 50 sessions or 14 days) and sends the last 20 turns with each message. Pictures go to the uploads container like any pasted picture.
 - **Changes apply at once, with an Undo**; nothing is saved until the normal Save. The assistant gives the whole changed question; the case study or scenario of the draft stays, and so does the area unless the model names another.
 - **Paste rules.** A picture pasted while no text field has the focus goes straight to the assistant; pasted into a Markdown field it is inserted into the text as before; pasted into the assistant's input it is attached to the message.
