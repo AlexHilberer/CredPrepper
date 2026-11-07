@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.question_edits import EDITS_FILE, EditError, apply_edits, load_edits
 from exams.management.reports import report_counts
+from exams.questions.question_edits import EDITS_FILE, EditError, apply_edits, load_edits
 
 
 class Command(BaseCommand):

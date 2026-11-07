@@ -1,5 +1,5 @@
-from django.core.management.base import BaseCommand
 from django.conf import settings
+from django.core.management.base import BaseCommand
 
 from exams.backup import export
 from exams.backup.target import DEFAULT_CONTAINER, backup_container

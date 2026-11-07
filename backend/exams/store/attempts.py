@@ -1,9 +1,9 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from .clients import table
-from .documents import decode, encode
-from .records import Attempt
-from .tables import delete_rows
+from exams.store.clients import table
+from exams.store.documents import decode, encode
+from exams.store.records import Attempt
+from exams.store.tables import delete_rows
 
 ATTEMPTS = "attempts"
 

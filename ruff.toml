@@ -2,5 +2,11 @@ line-length = 120
 target-version = "py312"
 extend-exclude = ["exam_questions", "frontend", "deploy", "docs"]
 
+[lint]
+select = ["F", "I"]
+
+[lint.isort]
+known-first-party = ["exams", "config", "mcp_server"]
+
 [format]
 quote-style = "double"

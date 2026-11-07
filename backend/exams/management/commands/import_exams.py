@@ -2,10 +2,10 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.exam_info import InfoError, apply_info, load_info
-from exams.importer import ImportConflict, find_exam_files, import_exam
+from exams.catalog.exam_info import InfoError, apply_info, load_info
+from exams.imports.bank import ImportConflict, find_exam_files, import_exam
 from exams.management.reports import report_counts
-from exams.question_edits import EditError, apply_edits, load_edits
+from exams.questions.question_edits import EditError, apply_edits, load_edits
 from exams.store import catalog
 
 

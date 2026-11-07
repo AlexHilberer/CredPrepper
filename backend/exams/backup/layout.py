@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from azure.data.tables import EdmType, EntityProperty
 
-from ..store.clients import TABLES
+from exams.store.clients import TABLES
 
 FORMAT = "certprepper-backup/v1"
 # Working data of imports is not backed up; PDF state (table and files) is only backed up together.

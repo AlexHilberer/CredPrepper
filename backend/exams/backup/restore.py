@@ -7,8 +7,8 @@ import json
 import os
 import tempfile
 
-from ..store import clients
-from . import layout
+from exams.backup import layout
+from exams.store import clients
 
 BATCH_ROWS = 100
 BATCH_BYTES = 3_000_000

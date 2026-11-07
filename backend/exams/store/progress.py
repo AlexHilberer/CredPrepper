@@ -3,11 +3,10 @@ import json
 from azure.core.exceptions import ResourceNotFoundError
 
 from config.system_config import setting
-
-from .clients import table
-from .concurrency import modify_record
-from .documents import decode, encode
-from .records import Progress, now_iso
+from exams.store.clients import table
+from exams.store.concurrency import modify_record
+from exams.store.documents import decode, encode
+from exams.store.records import Progress, now_iso
 
 PROGRESS = "progress"
 

@@ -7,15 +7,16 @@ import secrets
 from urllib.parse import urlparse
 
 from django.conf import settings
-from exams import entra
-from exams.local_auth import authenticate
-from exams.store import users as user_store
 from mcp.server.auth.provider import construct_redirect_uri
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, RedirectResponse
 
-from . import pages, vault
-from .provider import SIGN_IN_SECONDS
+from exams.accounts import entra
+from exams.accounts.local_auth import authenticate
+from exams.store import mcp_vault as vault
+from exams.store import users as user_store
+from mcp_server import pages
+from mcp_server.provider import SIGN_IN_SECONDS
 
 NONCE_COOKIE = "consent_nonce"
 

@@ -1,6 +1,5 @@
 import httpx
 import pytest
-
 from app import fetch
 from app.fetch import BackendError, download_images, get_json, image_urls
 

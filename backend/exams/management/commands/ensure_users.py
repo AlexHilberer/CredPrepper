@@ -3,7 +3,7 @@ import os
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 
-from exams.local_auth import create_local_user
+from exams.accounts.local_auth import create_local_user
 from exams.store import users as user_store
 
 USERS = [

@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from exams import embeddings
+from exams.ai import embeddings
 from exams.store import catalog
 
 

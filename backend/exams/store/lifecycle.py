@@ -1,5 +1,5 @@
-from . import attempts, embeddings, files, flags, progress, questions
-from .catalog import (
+from exams.store import attempts, embeddings, files, flags, progress, questions
+from exams.store.catalog import (
     EXAM_PARTITION,
     EXAMS,
     PROVIDER_PARTITION,
@@ -10,11 +10,11 @@ from .catalog import (
     save_exam,
     save_provider,
 )
-from .exports import EXPORTS
-from .panels import PANELS
-from .records import now_iso
-from .tables import delete_partition, delete_row
-from .users import list_users, update_user
+from exams.store.exports import EXPORTS
+from exams.store.panels import PANELS
+from exams.store.records import now_iso
+from exams.store.tables import delete_partition, delete_row
+from exams.store.users import list_users, update_user
 
 
 def soft_delete_exam(slug, stamp=None):

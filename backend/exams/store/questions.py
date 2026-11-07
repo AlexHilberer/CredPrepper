@@ -4,10 +4,11 @@ import re
 from azure.core import MatchConditions
 from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 
-from .clients import table
-from .documents import decode, encode
-from .records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
-from .tables import BATCH_SIZE, delete_rows
+from exams.core.errors import QuestionChanged
+from exams.store.clients import table
+from exams.store.documents import decode, encode
+from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
+from exams.store.tables import BATCH_SIZE, delete_rows
 
 QUESTIONS = "questions"
 UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
@@ -33,10 +34,6 @@ LIGHT_COLUMNS = [
 
 class QuestionNumberTaken(Exception):
     pass
-
-
-class QuestionChanged(Exception):
-    """The question was saved by someone else after this copy was read."""
 
 
 def row_key(number):

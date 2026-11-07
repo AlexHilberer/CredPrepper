@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from exams.bulk_import import pdf_archive
+from exams.imports.pdf import archive as pdf_archive
 
 
 class Command(BaseCommand):

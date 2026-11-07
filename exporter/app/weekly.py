@@ -10,7 +10,6 @@ import httpx
 
 from .fetch import get_json, make_client
 
-
 ATTEMPTS = 2
 REQUEST_ERRORS = (httpx.HTTPError, ValueError, KeyError)
 

@@ -1,9 +1,9 @@
 import json
 
-from .clients import queue, table
-from .documents import decode, encode
-from .records import ExportRecord
-from .tables import get_record
+from exams.store.clients import queue, table
+from exams.store.documents import decode, encode
+from exams.store.records import ExportRecord
+from exams.store.tables import get_record
 
 EXPORTS = "exports"
 QUEUE = "export-requests"

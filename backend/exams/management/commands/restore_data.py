@@ -1,5 +1,5 @@
-from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from exams.backup import restore
 from exams.backup.target import DEFAULT_CONTAINER, backup_container

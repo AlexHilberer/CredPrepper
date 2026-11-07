@@ -2,10 +2,11 @@ from array import array
 
 from azure.core.exceptions import ResourceNotFoundError
 
-from .clients import table
-from .questions import row_key
-from .records import now_iso
-from .tables import delete_partition as delete_table_partition, delete_row as delete_table_row
+from exams.store.clients import table
+from exams.store.questions import row_key
+from exams.store.records import now_iso
+from exams.store.tables import delete_partition as delete_table_partition
+from exams.store.tables import delete_row as delete_table_row
 
 EMBEDDINGS = "embeddings"
 

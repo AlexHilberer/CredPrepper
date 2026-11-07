@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from exams import image_text
-from exams.bulk_import import llm
+from exams.ai import image_text, llm
 from exams.store import catalog, lifecycle, questions
 
 

@@ -1,7 +1,7 @@
-from .clients import table
-from .documents import encode
-from .records import Exam, Provider
-from .tables import get_record, list_records
+from exams.store.clients import table
+from exams.store.documents import encode
+from exams.store.records import Exam, Provider
+from exams.store.tables import get_record, list_records
 
 PROVIDERS, EXAMS = "providers", "exams"
 PROVIDER_PARTITION, EXAM_PARTITION = "p", "e"

@@ -1,11 +1,11 @@
 import json
 from dataclasses import dataclass, field
 
-from .clients import queue, table
-from .concurrency import modify_record
-from .documents import decode, encode
-from .records import Record, now_iso
-from .tables import BATCH_SIZE, delete_partition, delete_row, get_record
+from exams.store.clients import queue, table
+from exams.store.concurrency import modify_record
+from exams.store.documents import decode, encode
+from exams.store.records import Record, now_iso
+from exams.store.tables import BATCH_SIZE, delete_partition, delete_row, get_record
 
 IMPORTS = "imports"
 QUEUE = "import-requests"

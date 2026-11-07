@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.exam_info import INFO_FILE, InfoError, apply_info, load_info
+from exams.catalog.exam_info import INFO_FILE, InfoError, apply_info, load_info
 from exams.management.reports import report_counts
 
 

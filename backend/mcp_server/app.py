@@ -8,9 +8,9 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, Re
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from .login import register_routes
-from .provider import SCOPE, Provider
-from .tools import register_tools
+from mcp_server.login import register_routes
+from mcp_server.provider import SCOPE, Provider
+from mcp_server.tools import register_tools
 
 INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding="utf-8").strip()
 

@@ -3,12 +3,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
-from django.core.management import call_command
 from django.contrib.sessions.backends.signed_cookies import SessionStore
+from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 
-from exams.accounts import SESSION_KEY
-from exams.store import catalog, lifecycle, questions, users as user_store
+from exams.accounts.identity import SESSION_KEY
+from exams.store import catalog, lifecycle, questions
+from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
     QUEUES,

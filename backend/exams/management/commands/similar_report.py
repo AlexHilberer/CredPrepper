@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.store import embeddings as store, questions
+from exams.store import embeddings as store
+from exams.store import questions
 
 
 class Command(BaseCommand):

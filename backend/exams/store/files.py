@@ -3,7 +3,7 @@ import base64
 from azure.core.exceptions import HttpResponseError, ResourceNotFoundError
 from azure.storage.blob import BlobBlock, ContentSettings
 
-from .clients import container
+from exams.store.clients import container
 
 
 def put(container_key, name, data, content_type):

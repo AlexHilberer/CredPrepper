@@ -4,12 +4,12 @@ import time
 
 from django.core.management.base import BaseCommand
 
-from exams import embeddings
-from exams.bulk_import import bulk, commit as committing, processing
+from config.system_config import setting
+from exams.ai import embeddings
+from exams.imports.jobs import bulk, processing
+from exams.imports.jobs import commit as committing
 from exams.store import imports
 from exams.store.clients import queue
-
-from config.system_config import setting
 
 logger = logging.getLogger(__name__)
 VISIBILITY_SECONDS = setting("imports", "queue_visibility_seconds")

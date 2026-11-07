@@ -1,10 +1,10 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from ..inputs import parse_int
-from .clients import table
-from .concurrency import modify_record
-from .documents import decode, encode
-from .records import Flag
+from exams.core.inputs import parse_int
+from exams.store.clients import table
+from exams.store.concurrency import modify_record
+from exams.store.documents import decode, encode
+from exams.store.records import Flag
 
 FLAGS = "flags"
 STATUS_OPEN = "open"

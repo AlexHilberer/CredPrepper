@@ -6,7 +6,6 @@ import secrets
 import time
 from urllib.parse import urlparse
 
-from config.system_config import setting
 from mcp.server.auth.provider import (
     AccessToken,
     AuthorizationCode,
@@ -19,7 +18,8 @@ from mcp.server.auth.provider import (
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.concurrency import run_in_threadpool
 
-from . import vault
+from config.system_config import setting
+from exams.store import mcp_vault as vault
 
 SCOPE = "practice"
 ACCESS_SECONDS = setting("assistant", "access_token_seconds")

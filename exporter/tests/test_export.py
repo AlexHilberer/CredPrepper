@@ -3,7 +3,6 @@ import subprocess
 
 import httpx
 import pytest
-
 from app.builder import NoQuestions, build_pdf
 from app.fetch import BackendError
 

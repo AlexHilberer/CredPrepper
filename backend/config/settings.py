@@ -23,7 +23,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "exams.accounts.UserMiddleware",
+    "exams.accounts.identity.UserMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -80,10 +80,10 @@ if AUTH_MODE in ("entra", "both") and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID a
     )
 
 REST_FRAMEWORK = {
-    "EXCEPTION_HANDLER": "exams.exceptions.handle_exception",
+    "EXCEPTION_HANDLER": "exams.core.exceptions.handle_exception",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["exams.accounts.UserAuthentication"],
-    "UNAUTHENTICATED_USER": "exams.accounts.Anonymous",
+    "DEFAULT_AUTHENTICATION_CLASSES": ["exams.accounts.identity.UserAuthentication"],
+    "UNAUTHENTICATED_USER": "exams.accounts.identity.Anonymous",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
 

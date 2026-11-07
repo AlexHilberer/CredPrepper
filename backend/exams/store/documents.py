@@ -1,13 +1,11 @@
 import json
 import re
 
+from exams.core.errors import DocumentTooLarge
+
 CHUNK_CHARS = 30_000
 MAX_CHARS = 480_000
 CHUNK_PROPERTY = re.compile(r"d\d\d")
-
-
-class DocumentTooLarge(ValueError):
-    pass
 
 
 def encode(partition, row, document, columns=None):

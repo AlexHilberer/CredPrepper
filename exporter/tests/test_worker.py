@@ -5,12 +5,11 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from azure.storage.blob import BlobServiceClient
-from azure.data.tables import TableServiceClient
-from azure.storage.queue import QueueServiceClient
-
 from app import worker
 from app.storage import CHUNK_CHARS, RecordMissing, Storage
+from azure.data.tables import TableServiceClient
+from azure.storage.blob import BlobServiceClient
+from azure.storage.queue import QueueServiceClient
 
 from .conftest import FakeBackend
 

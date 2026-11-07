@@ -1,7 +1,7 @@
-from .clients import table
-from .documents import decode, encode
-from .records import Panel
-from .tables import delete_row, get_record, list_records
+from exams.store.clients import table
+from exams.store.documents import decode, encode
+from exams.store.records import Panel
+from exams.store.tables import delete_row, get_record, list_records
 
 PANELS = "panels"
 FETCH_SIZE = 40

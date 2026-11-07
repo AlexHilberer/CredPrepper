@@ -1,6 +1,6 @@
 from django.urls import include, path, re_path
 
-from exams.blobs import serve_export, serve_import_image, serve_import_page, serve_media, serve_upload
+from exams.media.blobs import serve_export, serve_import_image, serve_import_page, serve_media, serve_upload
 
 # Everything lives under /api: the Static Web App only forwards that prefix to this app.
 urlpatterns = [

@@ -8,9 +8,8 @@ import os
 import tempfile
 
 from config.system_config import setting
-
-from ..store import clients
-from . import layout
+from exams.backup import layout
+from exams.store import clients
 
 
 def upload_json(target, name, data):

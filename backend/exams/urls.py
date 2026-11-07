@@ -1,27 +1,18 @@
 from django.urls import path
 
-from .bulk_import import item_views as import_items, upload_views as import_uploads, views as import_views
-from . import (
-    activity_log,
-    assistant_views,
-    area_views,
-    auth_views,
-    panel_views,
-    entra,
-    export_views,
-    flag_views,
-    practice_views,
-    question_helper_views,
-    question_views,
-    review_views,
-    similar_views,
-    stats,
-    trash_views,
-    uploads,
-    user_admin,
-    views,
-    voice_views,
-)
+from exams.accounts import auth_views, entra, user_admin
+from exams.admin_api import activity_log, stats
+from exams.assistants.mcp_data import connections as assistant_views
+from exams.assistants.question_helper import views as question_helper_views
+from exams.assistants.voice import views as voice_views
+from exams.catalog import area_views, views
+from exams.exports import views as export_views
+from exams.imports.jobs import item_views as import_items
+from exams.imports.jobs import upload_views as import_uploads
+from exams.imports.jobs import views as import_views
+from exams.media import uploads
+from exams.practice import views as practice_views
+from exams.questions import flag_views, panel_views, question_views, review_views, similar_views, trash_views
 
 urlpatterns = [
     path("health/", views.health),
@@ -32,7 +23,7 @@ urlpatterns = [
     path("auth/login/", auth_views.LoginView.as_view()),
     path("auth/logout/", auth_views.LogoutView.as_view()),
     path("auth/me/", auth_views.MeView.as_view()),
-    path("auth/badges/", auth_views.BadgesView.as_view()),
+    path("auth/badges/", flag_views.BadgesView.as_view()),
     path("auth/profile/", auth_views.ProfileView.as_view()),
     path("auth/preferences/", auth_views.PreferencesView.as_view()),
     path("auth/assistants/", assistant_views.Assistants.as_view()),

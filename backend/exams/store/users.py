@@ -1,8 +1,8 @@
-from .clients import table
-from .concurrency import modify_record
-from .documents import encode
-from .records import User
-from .tables import delete_row, get_record, list_records
+from exams.store.clients import table
+from exams.store.concurrency import modify_record
+from exams.store.documents import encode
+from exams.store.records import User
+from exams.store.tables import delete_row, get_record, list_records
 
 USERS, USER_PARTITION = "users", "u"
 

@@ -1,0 +1,176 @@
+import hashlib
+import json
+from datetime import datetime, timedelta, timezone
+
+from rest_framework.exceptions import ValidationError
+
+from exams.store import exports as export_store
+from exams.store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
+
+DEFAULT_OPTIONS = {
+    "solutions": False,
+    "explanations": True,
+    "unverified": False,
+    "area": [],
+    "context": [],
+    "type": [],
+    "order": "area",
+    "case_studies": "appendix",
+    "scenarios": "inline",
+}
+STANDARD_VARIANTS = [
+    {"id": "questions", "label": "Questions only", "options": {}},
+    {"id": "solutions", "label": "With solutions", "options": {"solutions": True, "explanations": False}},
+    {
+        "id": "explained",
+        "label": "With solutions and explanations",
+        "options": {"solutions": True, "explanations": True},
+    },
+]
+STALE_REQUEST = timedelta(hours=2)
+CONTEXTS = [*PANEL_KINDS, "none"]
+
+
+def choice(options, name, allowed, errors):
+    value = options.get(name, DEFAULT_OPTIONS[name])
+    if value not in allowed:
+        errors[name] = f"Choose one of {allowed}."
+    return value
+
+
+def chosen_list(options, name, allowed, errors):
+    values = options.get(name, [])
+    if not isinstance(values, list) or any(value not in allowed for value in values):
+        errors[name] = f"Use a list of {allowed}."
+        return []
+    return sorted(set(values))
+
+
+def normalize(raw, area_ids=()):
+    """Complete, validated export options; two requests that mean the same thing get the same options
+    (and so the same key).
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    errors = {}
+    options = {name: raw.get(name, default) for name, default in DEFAULT_OPTIONS.items()}
+    for name in ("solutions", "explanations", "unverified"):
+        if not isinstance(options[name], bool):
+            errors[name] = "Must be true or false."
+    options["order"] = choice(raw, "order", ["area", "random"], errors)
+    options["case_studies"] = choice(raw, "case_studies", ["appendix", "inline"], errors)
+    options["scenarios"] = choice(raw, "scenarios", ["appendix", "inline"], errors)
+    options["area"] = chosen_list(raw, "area", [*(str(area_id) for area_id in area_ids), "none"], errors)
+    options["context"] = chosen_list(raw, "context", CONTEXTS, errors)
+    options["type"] = chosen_list(raw, "type", QUESTION_TYPES, errors)
+    if errors:
+        raise ValidationError(errors)
+    options["explanations"] = options["explanations"] and options["solutions"]
+    return options
+
+
+def key_of(options):
+    return hashlib.sha1(json.dumps(options, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def state_of(exam, record):
+    """missing | building | failed | ready | outdated (a file exists but the exam changed since)."""
+    if record is None:
+        return "missing"
+    if record.status in ("queued", "building"):
+        return (
+            "missing"
+            if datetime.fromisoformat(record.requested_at) < datetime.now(timezone.utc) - STALE_REQUEST
+            else "building"
+        )
+    if record.status == "failed":
+        return "failed"
+    return "ready" if record.source_version == exam.version else "outdated"
+
+
+def request_export(exam, options, force=False):
+    """Queue a build unless a current one exists or is already under way."""
+    key = key_of(options)
+    record = export_store.get_export(exam.slug, key)
+    state = state_of(exam, record)
+    if state in ("ready", "building") and not force:
+        return key, state
+    queued = ExportRecord(
+        exam=exam.slug,
+        key=key,
+        options=options,
+        source_version=record.source_version if record else "",
+        generated_at=record.generated_at if record else "",
+        size=record.size if record else 0,
+    )
+    export_store.save_export(queued)
+    try:
+        export_store.enqueue(
+            {"exam": exam.slug, "provider": exam.provider, "key": key, "options": options, "requested_at": now_iso()}
+        )
+    except Exception as error:
+        queued.status, queued.error = "failed", f"Could not queue the build: {error}"[:2000]
+        export_store.save_export(queued)
+        raise
+    return key, "building"
+
+
+def variants_for(exam, unverified=False):
+    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; unverified ones
+    are built on request, not ahead of time.
+    """
+    kinds = {kind: exam.counts.get(kind, 0) > 0 for kind in PANEL_KINDS}
+    case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
+    scenarios = ["inline", "appendix"] if kinds["scenario"] else [None]
+    variants = []
+    for base in STANDARD_VARIANTS:
+        for case_study in case_studies:
+            for scenario in scenarios:
+                options = {
+                    **base["options"],
+                    **({"case_studies": case_study} if case_study else {}),
+                    **({"scenarios": scenario} if scenario else {}),
+                    **({"unverified": True} if unverified else {}),
+                }
+                variants.append(
+                    {
+                        "content": base["id"],
+                        "label": base["label"],
+                        "case_studies": case_study,
+                        "scenarios": scenario,
+                        "options": options,
+                    }
+                )
+    return variants
+
+
+def file_label(options):
+    content = "explained" if options["explanations"] else "solutions" if options["solutions"] else "questions"
+    placements = [
+        f"{short}-{options[name]}"
+        for name, short in (("case_studies", "cs"), ("scenarios", "sc"))
+        if options[name] != DEFAULT_OPTIONS[name]
+    ]
+    return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])
+
+
+def variant_status(exam, variant, records=None):
+    """`records` (from `export_store.all_exports`) saves one lookup per variant when many exams are listed."""
+    options = normalize(variant["options"])
+    key = key_of(options)
+    record = export_store.get_export(exam.slug, key) if records is None else records.get((exam.slug, key))
+    state = state_of(exam, record)
+    has_file = bool(record and record.generated_at)
+    return {
+        "id": key,
+        "content": variant["content"],
+        "label": variant["label"],
+        "case_studies": variant["case_studies"],
+        "scenarios": variant["scenarios"],
+        "key": key,
+        "state": state,
+        "options": options,
+        "error": record.error if state == "failed" else "",
+        "generated_at": record.generated_at if has_file else None,
+        "size": record.size if has_file else 0,
+        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
+    }

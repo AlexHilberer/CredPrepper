@@ -1,13 +1,10 @@
 from azure.core import MatchConditions
 from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 
-from .documents import decode, encode
+from exams.core.errors import UpdateConflict
+from exams.store.documents import decode, encode
 
 ATTEMPTS = 5
-
-
-class UpdateConflict(Exception):
-    pass
 
 
 def modify(table_client, partition, row, change, create=None):

@@ -2,7 +2,6 @@ import json
 
 import httpx
 import pytest
-
 from app import weekly
 from app.fetch import make_client
 

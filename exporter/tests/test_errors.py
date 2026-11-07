@@ -1,7 +1,6 @@
 import subprocess
 
 import pytest
-
 from app import convert
 from app.compile import CompileError, compile_pdf, error_summary
 

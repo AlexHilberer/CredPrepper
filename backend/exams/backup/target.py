@@ -5,7 +5,7 @@ from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
 from django.conf import settings
 
-from ..store import clients
+from exams.store import clients
 
 DEFAULT_CONTAINER = "backups"
 

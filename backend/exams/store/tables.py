@@ -1,7 +1,7 @@
 from azure.core.exceptions import ResourceNotFoundError
 
-from .clients import table
-from .documents import decode
+from exams.store.clients import table
+from exams.store.documents import decode
 
 BATCH_SIZE = 100
 

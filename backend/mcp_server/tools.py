@@ -4,14 +4,16 @@ the person still exists.
 
 import json
 
-from config.system_config import setting
-from exams.assistant import service
-from exams.store import files, users as user_store
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver import Image
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 from starlette.concurrency import run_in_threadpool
+
+from config.system_config import setting
+from exams.assistants.mcp_data import service
+from exams.store import files
+from exams.store import users as user_store
 
 MAX_PICTURES = setting("assistant", "max_pictures")
 MAX_PICTURE_BYTES = setting("assistant", "max_picture_kb") * 1024
