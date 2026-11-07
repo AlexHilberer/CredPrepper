@@ -6,6 +6,7 @@ const WRAPS = {
   code: ['`', '`'],
 };
 const PREFIXES = { bullet: () => '- ', numbered: index => `${index + 1}. `, heading: () => '## ' };
+const LIST_PREFIX = /^(- |\d+\. )/;
 const PREFIX_PATTERN = { bullet: /^- /, numbered: /^\d+\. /, heading: /^#{1,6} / };
 
 function wrap(text, start, end, [open, close]) {
@@ -29,7 +30,9 @@ function prefixLines(text, start, end, kind) {
   const pattern = PREFIX_PATTERN[kind];
   const isOn = lines.every(line => pattern.test(line));
   const changed = lines.map((line, index) =>
-    isOn ? line.replace(pattern, '') : PREFIXES[kind](index) + line.replace(pattern, ''),
+    isOn
+      ? line.replace(pattern, '')
+      : PREFIXES[kind](index) + line.replace(kind === 'heading' ? pattern : LIST_PREFIX, ''),
   );
   const block = changed.join('\n');
   return {
