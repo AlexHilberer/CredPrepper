@@ -58,7 +58,7 @@ def ask(job_id, question, first, last):
     for _ in range(ATTEMPTS):
         try:
             return llm.chat(
-                ANSWER_SYSTEM, parts, ANSWER_SCHEMA, deployment=settings.FOUNDRY_EXTRACT_DEPLOYMENT, effort="low"
+                ANSWER_SYSTEM, parts, ANSWER_SCHEMA, deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT, effort="low"
             )
         except llm.LlmError as error:
             failure = error

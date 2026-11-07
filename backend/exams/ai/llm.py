@@ -155,7 +155,7 @@ def chat(
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
     pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
     answer = post(
-        deployment or settings.FOUNDRY_CHAT_DEPLOYMENT,
+        deployment or settings.FOUNDRY_PDF_DEPLOYMENT,
         request_body(system, parts, schema, effort, max_output, shots),
         attempts,
         timeout,

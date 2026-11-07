@@ -101,10 +101,10 @@ The full example is in [`example.json`](../backend/exams/imports/formats/example
 The ZIP for this file contains `images/q3-policy.png`, `images/q4-policy.png`, `images/q6-alert.png`, `images/q10-exhibit.jpg`, `images/q10-answer.jpg`. The same question in the legacy bank layout (`stemRaw`, `topic`, flat fields, `case_study_ref`) is shown in a second short example in the document and covered by tests.
 
 ## 11. Models, prompts, schema, cost
-- **One strong model, configurable** (decision): settings `FOUNDRY_CHAT_DEPLOYMENT` (read by the worker), `FOUNDRY_EXTRACT_DEPLOYMENT` and `FOUNDRY_VERIFY_DEPLOYMENT` defaulting to it, so a cheaper vision model can replace the extractor later without code changes. `gpt-5.5` accepts images and strict JSON-schema output (GPT-5 family capabilities; verified with a real call in the spike).
+- **Two deployments, configurable**: `FOUNDRY_PDF_DEPLOYMENT` (Terra: PDF extraction, the converter, pictures to Markdown) and `FOUNDRY_ASSISTANT_DEPLOYMENT` (Luna: answer lookup, the question assistant, the voice page); embeddings use `FOUNDRY_EMBEDDINGS_DEPLOYMENT`. Both chat models must accept images and strict JSON-schema output; this is assumed for the new models and not yet tried against Foundry.
 - **Client** (`llm.py`, stdlib `urllib` like `foundry.py`): chat completions with image parts (base64 data URLs), `response_format: json_schema` strict, low reasoning effort for transcription and medium for conversion and repair, timeouts of 120 to 300 s, retries with `Retry-After`, token accounting from `usage`, a **token-bucket pacer** against the deployment's tokens per minute, a `fake` mode that returns canned extractions from fixtures for tests.
 - **Window output schema** (strict): `{pages:[int], items:[{kind, number, title?, stem, options[], answer{site, community{letter, share}}, explanation, topic, panel_ref?, figures[{page, box, role}], completeness, confidence 0..1, issues[string]}]}`.
-- **Capacity**: raise the `chat` deployment from 50K to about 400K tokens per minute (pay per token, idle cost zero) in Terraform.
+- **Capacity**: raise the chat deployments from 50K to about 400K tokens per minute (pay per token, idle cost zero) in Terraform.
 - **Estimate**: DP-100 (899 scan pages at about 3K image tokens each plus output) is about 3 million input and 1 million output tokens; CertyIQ about 0.5 million. The job page shows the estimate before starting and enforces the budget.
 
 ## 12. Security and abuse

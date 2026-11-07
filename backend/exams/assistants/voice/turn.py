@@ -101,7 +101,7 @@ def understand(shown, utterance, history=()):
         PROMPT,
         parts,
         SCHEMA,
-        deployment=settings.FOUNDRY_CHAT_DEPLOYMENT,
+        deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
         effort="low",
         max_output=600,
         attempts=ATTEMPTS,

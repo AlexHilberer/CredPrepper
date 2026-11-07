@@ -48,14 +48,14 @@ resource "azurerm_cognitive_deployment" "embeddings" {
   depends_on = [azurerm_cognitive_account_project.main]
 }
 
-resource "azurerm_cognitive_deployment" "chat" {
-  name                 = "chat"
+resource "azurerm_cognitive_deployment" "pdf" {
+  name                 = "pdf"
   cognitive_account_id = azurerm_cognitive_account.foundry.id
 
   model {
     format  = "OpenAI"
-    name    = "gpt-5.5"
-    version = "2026-04-24"
+    name    = "gpt-6.1-terra"
+    version = "2026-10-26"
   }
 
   sku {
@@ -64,4 +64,22 @@ resource "azurerm_cognitive_deployment" "chat" {
   }
 
   depends_on = [azurerm_cognitive_deployment.embeddings]
+}
+
+resource "azurerm_cognitive_deployment" "assistant" {
+  name                 = "assistant"
+  cognitive_account_id = azurerm_cognitive_account.foundry.id
+
+  model {
+    format  = "OpenAI"
+    name    = "gpt-6-luna"
+    version = "2026-09-22"
+  }
+
+  sku {
+    name     = "GlobalStandard"
+    capacity = 400 # thousand tokens per minute; billed per token, so the limit only decides how fast a bulk import can run
+  }
+
+  depends_on = [azurerm_cognitive_deployment.pdf]
 }

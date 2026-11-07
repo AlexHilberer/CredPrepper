@@ -127,7 +127,7 @@ def turn(exam, message, links, draft, history):
             SYSTEM,
             [*parts, *extra],
             SCHEMA,
-            deployment=settings.FOUNDRY_CHAT_DEPLOYMENT,
+            deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
             effort=effort,
             attempts=1,
             timeout=max(deadline - time.monotonic(), 1),

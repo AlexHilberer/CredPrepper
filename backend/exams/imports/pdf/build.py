@@ -184,7 +184,7 @@ def ask(system, parts, shots=(), repairs=0):
     """
     usage = llm.Usage()
     result, used = llm.chat(
-        system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots
+        system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="medium", shots=shots
     )
     usage.add(used)
     for _ in range(repairs):
@@ -193,7 +193,7 @@ def ask(system, parts, shots=(), repairs=0):
             break
         again = parts + [llm.text_part(feedback(result, problems))]
         result, used = llm.chat(
-            system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT, effort="medium", shots=shots
+            system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="medium", shots=shots
         )
         usage.add(used)
     return result, usage

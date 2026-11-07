@@ -48,7 +48,7 @@ output "foundry_endpoint" {
 }
 
 output "foundry_deployments" {
-  value = { embeddings = azurerm_cognitive_deployment.embeddings.name, chat = azurerm_cognitive_deployment.chat.name }
+  value = { embeddings = azurerm_cognitive_deployment.embeddings.name, pdf = azurerm_cognitive_deployment.pdf.name, assistant = azurerm_cognitive_deployment.assistant.name }
 }
 
 output "appinsights_connection_string" {

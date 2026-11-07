@@ -77,7 +77,7 @@ def transcribe(link):
         SYSTEM,
         [llm.text_part("Picture:"), llm.image_part(data)],
         SCHEMA,
-        deployment=settings.FOUNDRY_VERIFY_DEPLOYMENT,
+        deployment=settings.FOUNDRY_PDF_DEPLOYMENT,
         effort="medium",
     )
     files.put("imports", key, json.dumps(result).encode(), "application/json")

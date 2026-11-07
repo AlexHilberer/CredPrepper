@@ -39,7 +39,7 @@ def http_error(code, retry_after=None):
 @override_settings(
     FOUNDRY_ENDPOINT="https://foundry.example",
     FOUNDRY_API_KEY="k",
-    FOUNDRY_CHAT_DEPLOYMENT="chat",
+    FOUNDRY_PDF_DEPLOYMENT="pdf",
     FOUNDRY_CHAT_TOKENS_PER_MINUTE=10_000_000,
 )
 class ChatTests(SimpleTestCase):
@@ -51,7 +51,7 @@ class ChatTests(SimpleTestCase):
             parsed, usage = self.chat()
         self.assertEqual((parsed, usage.prompt, usage.completion), ({"ok": True}, 10, 5))
         request = call.call_args.args[0]
-        self.assertIn("/deployments/chat/chat/completions", request.full_url)
+        self.assertIn("/deployments/pdf/chat/completions", request.full_url)
         body = json.loads(request.data)
         self.assertEqual(body["response_format"]["json_schema"]["strict"], True)
         self.assertTrue(body["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,"))

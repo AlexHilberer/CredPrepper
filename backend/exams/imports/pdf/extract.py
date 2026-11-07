@@ -38,7 +38,7 @@ def read_window(job_id, first, last):
     for _ in range(ATTEMPTS):
         try:
             answer, usage = llm.chat(
-                SYSTEM, parts, WINDOW_SCHEMA, deployment=settings.FOUNDRY_EXTRACT_DEPLOYMENT, effort="low"
+                SYSTEM, parts, WINDOW_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="low"
             )
         except llm.LlmError as error:
             failure = error

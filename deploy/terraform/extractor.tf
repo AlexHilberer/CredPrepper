@@ -85,7 +85,8 @@ resource "azapi_resource" "extractor" {
               { name = "FOUNDRY_API_KEY", secretRef = "foundry-api-key" },
               { name = "FOUNDRY_ENDPOINT", value = azurerm_cognitive_account.foundry.endpoint },
               { name = "FOUNDRY_EMBEDDINGS_DEPLOYMENT", value = azurerm_cognitive_deployment.embeddings.name },
-              { name = "FOUNDRY_CHAT_DEPLOYMENT", value = azurerm_cognitive_deployment.chat.name },
+              { name = "FOUNDRY_PDF_DEPLOYMENT", value = azurerm_cognitive_deployment.pdf.name },
+              { name = "FOUNDRY_ASSISTANT_DEPLOYMENT", value = azurerm_cognitive_deployment.assistant.name },
             ],
           )
         }]

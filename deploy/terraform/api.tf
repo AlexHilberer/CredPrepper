@@ -81,7 +81,8 @@ resource "azurerm_function_app_flex_consumption" "api" {
     FOUNDRY_ENDPOINT                 = azurerm_cognitive_account.foundry.endpoint
     FOUNDRY_API_KEY                  = local.vault_reference["foundry-api-key"]
     FOUNDRY_EMBEDDINGS_DEPLOYMENT    = azurerm_cognitive_deployment.embeddings.name
-    FOUNDRY_CHAT_DEPLOYMENT          = azurerm_cognitive_deployment.chat.name
+    FOUNDRY_PDF_DEPLOYMENT           = azurerm_cognitive_deployment.pdf.name
+    FOUNDRY_ASSISTANT_DEPLOYMENT     = azurerm_cognitive_deployment.assistant.name
   }
 
   depends_on = [azurerm_role_assignment.storage]
