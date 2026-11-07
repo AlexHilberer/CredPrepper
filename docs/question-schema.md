@@ -1,6 +1,6 @@
 # Question format v2 (`certprepper-questions/v2`)
 
-One public format for questions: what you upload as JSON or ZIP, what the model fills in when it reads a PDF, and what the app can export. It has one shape per question type, the correct answer is written where it belongs, and nothing is optional-but-empty. Internally the app still stores questions in its own payload; a single adapter (`exams/question_schema/`) converts in both directions, and a test round-trips every question of the bank through it.
+One public format for questions: what you upload as JSON or ZIP, what the model fills in when it reads a PDF, and what the app can export. It has one shape per question type, the correct answer is written where it belongs, and nothing is optional-but-empty. Internally the app still stores questions in its own payload; a single adapter (`exams/questions/schema/`) converts in both directions, and a test round-trips every question of the bank through it.
 
 ## Why a new format
 

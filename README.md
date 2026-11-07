@@ -63,6 +63,7 @@ Local settings live in `.env` (copy `.env.example`).
 ```bash
 docker compose up -d azurite
 docker compose exec backend python manage.py test --parallel 4   # about a minute
+docker compose exec backend python manage.py test exams.tests.questions   # one area only
 docker compose exec frontend npm test                            # Vitest
 docker compose exec exporter pytest -q                           # PDF worker
 ```

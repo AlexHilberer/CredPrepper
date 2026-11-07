@@ -236,7 +236,7 @@ flowchart TD
 
 ## 5. Roles and permissions
 
-One place decides: `backend/exams/permissions.py` (`Permissions`). There are three roles. A maintainer is a user with a list of exams.
+One place decides: `backend/exams/accounts/permissions.py` (`Permissions`). There are three roles. A maintainer is a user with a list of exams.
 
 ```mermaid
 flowchart LR
@@ -364,11 +364,11 @@ A provider's exams are stamped with the provider's time and come back together w
 
 Internally a question is `{number, type, stem, explanation, answer_text, payload, panel, area}` with one of five types: `multiple_choice`, `dropdown`, `drag_drop` (ordering is a drag and drop whose targets are "Step n"), `statements` (Yes/No grids) and `answer_reveal` (shown as "Custom": anything the other types cannot hold, graded by the learner). The `payload` keeps one bag of optional keys (`choices`, `answers`, `blanks`, `statements`, `columns`, `slots`, `items`, `template`, `templateMode`, `reuse`).
 
-The *public* format (`certprepper-questions/v2`, `docs/question-schema.md`) is what people upload and what the model fills in. It has one clean shape per type (`choice`, `dropdown`, `matching`, `ordering`, `statements`, `reveal`), with correct answers written where they belong. An adapter (`backend/exams/question_schema/`) converts both ways, and a test round-trips all 30,156 questions of the bank through it.
+The *public* format (`certprepper-questions/v2`, `docs/question-schema.md`) is what people upload and what the model fills in. It has one clean shape per type (`choice`, `dropdown`, `matching`, `ordering`, `statements`, `reveal`), with correct answers written where they belong. An adapter (`backend/exams/questions/schema/`) converts both ways, and a test round-trips all 30,156 questions of the bank through it.
 
 ```mermaid
 flowchart LR
-    F1["JSON / ZIP upload (v2, v1, legacy bank)"] --> AD["adapter<br/>question_schema"]
+    F1["JSON / ZIP upload (v2, v1, legacy bank)"] --> AD["adapter<br/>questions/schema"]
     F2["model output (PDF import)"] --> AD
     AD --> IN["internal payload<br/>validators (question_validation)"]
     IN --> ST[("storage, API, editor,<br/>grading, PDF export")]
@@ -581,7 +581,7 @@ A question that runs over two pages is whole in at least one window, which is wh
 - *Reading* (per window): transcribe, never fix or paraphrase; keep the exam-practice preamble (`boilerplate`), the case study title and the question text in separate fields; report cut questions through `completeness`.
 - *Converting* (per question that is not a plain choice): fill exactly one of the six shapes of the public format. The schema is a union keyed by `type`, so a dropdown cannot carry choice fields. Two kinds of pictures exist: an answer area is transcribed into the answer, a context picture is kept with the question (`keep_images`).
 - Both prompts say the pages are untrusted data. The model has no tools; its output goes through strict schemas and then through the app's own validators, and only a person adds the result.
-- The prompts are plain files in `backend/exams/bulk_import/prompts/` (see chapter 15).
+- The prompts are plain files in `backend/exams/ai/prompts/` (see chapter 15).
 
 ### 9.7 Duplicates
 
@@ -652,13 +652,13 @@ sequenceDiagram
 
 ### 9.10 Where the code is
 
-| Concern | Files (`backend/exams/bulk_import/`) |
+| Concern | Files (`backend/exams/imports/`) |
 |---|---|
-| HTTP | `views.py` (list, start, retry, commit, delete, exam change), `upload_views.py` (pieces), `item_views.py` (candidates, decisions, queued bulk), `access.py` (ownership, capacity, abandoned uploads), `new_exam.py` (exam and provider proposals) |
-| Reading files | `archive.py`, `json_format.py`, `json_v2.py`, `images.py`, `candidate.py` |
-| PDF | `pdf_prepare.py`, `pdf_extract.py`, `pdf_stitch.py`, `pdf_answers.py`, `pdf_scenario.py`, `pdf_build.py`, `pdf_areas.py`, `pdf_job.py`, `pdf_prompts.py`, `pdf_shots.py`, `llm.py`, `prompts/`, `shots/` |
-| Staging and matching | `processing.py`, `duplicates.py`, `scenario.py`, `panel_match.py`, `preview.py` |
-| Commit and bulk decisions | `commit.py`, `bulk.py` |
+| HTTP | `jobs/views.py` (list, start, retry, commit, delete, exam change), `jobs/upload_views.py` (pieces), `jobs/item_views.py` (candidates, decisions, queued bulk), `jobs/access.py` (ownership, capacity, abandoned uploads), `jobs/new_exam.py` (exam and provider proposals) |
+| Reading files | `formats/archive.py`, `formats/json_format.py`, `formats/json_v2.py`, `formats/images.py`, `jobs/candidate.py` |
+| PDF | `pdf/{prepare,extract,stitch,answers,scenario,build,areas,job,schemas,shots}.py`, `pdf/shots/`; the model client `ai/llm.py` and the prompts `ai/prompts/` |
+| Staging and matching | `jobs/processing.py`, `matching/{duplicates,scenario,panel_match,preview}.py` |
+| Commit and bulk decisions | `jobs/commit.py`, `jobs/bulk.py` |
 | Worker | `management/commands/process_imports.py` |
 | Data | `store/imports.py` (tables `imports`, `importitems`, queue `import-requests`, container `imports`) |
 
@@ -964,7 +964,7 @@ The banner area sits under the app bar above dialogs; a failure is announced at 
 - **Theme.** *Auto* (default, set in Settings → Appearance) follows the browser or system (`prefers-color-scheme`) including live changes; the Dark and Light buttons in the app bar are remembered choices and show which theme is applied. A tiny inline script sets the theme before the first paint, so there is no flash.
 - **Analytics.** Application Insights, loaded lazily and only when a connection string was built in. No cookies, no storage, no user or session ids, query strings removed; event properties are limited to numbers and short strings (`analytics.safeProperties`). Events: page views, errors, `exam_started`, `import_started`, `import_uploaded`, `import_committed`.
 - **Icons.** Action buttons (edit, flag, retire, verify, delete, add, discard, restore, view, rebuild) carry a small inline SVG line icon from `components/Icon.jsx`; there is no icon library, and the icons are hidden from screen readers because the text already says what the button does.
-- **Styling.** Plain CSS with tokens in `styles/base.css`; the light theme is its own file (`styles/light.css`). Dark is "terminal" (graphite, amber, IBM Plex), light is "modern" (Inter, indigo).
+- **Styling.** Plain CSS with tokens in `styles/shared/base.css`; the light theme is its own file (`styles/shared/light.css`). Dark is "terminal" (graphite, amber, IBM Plex), light is "modern" (Inter, indigo).
 
 ## 15. Configuration
 
@@ -1007,7 +1007,7 @@ flowchart LR
     EI["data/exam_info.json, question_edits.json"] --> DF["apply_data_files"]
 ```
 
-The strict JSON schemas stay in code (`pdf_prompts.py`) because the code depends on their shape. A test checks that every prompt file exists, is not empty, and that the prompts still say the page text is untrusted.
+The strict JSON schemas stay in code (`imports/pdf/schemas.py`, `questions/model_shapes.py`) because the code depends on their shape. A test checks that every prompt file exists, is not empty, and that the prompts still say the page text is untrusted.
 
 ### 15.3 Environment variables
 
@@ -1056,7 +1056,7 @@ Model calls are never real in tests: `llm.FAKE_HANDLER` answers, and `FOUNDRY_EN
 | backfill duplicate-search vectors | `deploy/deploy.sh embed` |
 | see why PDFs failed | Admin → PDFs, or `deploy/deploy.sh report` |
 | change a limit | edit `backend/config/system.toml`, or set `CERTPREPPER_…` on the job or Function |
-| change a prompt | edit the file in `backend/exams/bulk_import/prompts/`, rebuild the extractor image (`deploy.sh up`) |
+| change a prompt | edit the file in `backend/exams/ai/prompts/`, rebuild the extractor image (`deploy.sh up`) |
 | retry a stuck import | its page → *Try again* (finished windows are kept) |
 
 ### 18.2 Known flakes and what to do

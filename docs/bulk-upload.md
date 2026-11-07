@@ -1,8 +1,8 @@
-> **Design history.** This is the plan the importer was built from. The system as built differs in places: every file (not only PDFs) is uploaded to the API in 4 MB pieces instead of by SAS, up to 900 MB; windows are 7 pages with 2 repeated (not 10 with 1); commit and delete run in the worker; new exams can propose a provider; PDFs need the areas listed for a new exam; limits and prompts moved to `backend/config/system.toml` and `backend/exams/bulk_import/prompts/`. How it works today is described, with diagrams, in `docs/technical-management.md`.
+> **Design history.** This is the plan the importer was built from. The system as built differs in places: every file (not only PDFs) is uploaded to the API in 4 MB pieces instead of by SAS, up to 900 MB; windows are 7 pages with 2 repeated (not 10 with 1); commit and delete run in the worker; new exams can propose a provider; PDFs need the areas listed for a new exam; limits and prompts moved to `backend/config/system.toml` and `backend/exams/ai/prompts/`. How it works today is described, with diagrams, in `docs/technical-management.md`.
 
 # Bulk question upload: PDF dumps and scraper JSON
 
-> Approach document for branch `feature/bulk-upload`, with the example in `backend/exams/bulk_import/example.json`. Nothing else is built before the spike in section 14 has run.
+> Approach document for branch `feature/bulk-upload`, with the example in `backend/exams/imports/formats/example.json`. Nothing else is built before the spike in section 14 has run.
 
 ## 1. Goal
 Users upload an exam dump (a PDF, or JSON / ZIP from a scraper), say which provider and exam it is, and a pipeline turns it into reviewed questions in our schema. For an existing exam every candidate is compared with the exam's questions (embeddings, closest 3) and the uploader decides: add or discard. For a new exam the result needs admin approval. Admins see everything. Image-only answers (hotspots) are translated into our schema wherever possible, as in the review pass we did by hand (325 edits).
@@ -97,7 +97,7 @@ Accepted: a `.json` file, or a `.zip` containing the JSON and an `images/` folde
 - **Errors**: each problem is reported by path (`blanks[0].correct: must be one of the options`), per question, so the review screen shows invalid candidates as "Needs attention" instead of failing the whole file. Duplicate numbers inside a file are fine (numbers are informational).
 
 ### Full example
-The full example is in [`example.json`](../backend/exams/bulk_import/example.json): one question per variant (single and multi-answer choice, dropdown with rows, code and prose templates, drag and drop with and without reuse, Yes/No and custom-column statements, reveal with images and with text, case study and scenario panels, retired).
+The full example is in [`example.json`](../backend/exams/imports/formats/example.json): one question per variant (single and multi-answer choice, dropdown with rows, code and prose templates, drag and drop with and without reuse, Yes/No and custom-column statements, reveal with images and with text, case study and scenario panels, retired).
 The ZIP for this file contains `images/q3-policy.png`, `images/q4-policy.png`, `images/q6-alert.png`, `images/q10-exhibit.jpg`, `images/q10-answer.jpg`. The same question in the legacy bank layout (`stemRaw`, `topic`, flat fields, `case_study_ref`) is shown in a second short example in the document and covered by tests.
 
 ## 11. Models, prompts, schema, cost
