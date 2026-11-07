@@ -1,9 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './App.jsx';
-import { AuthProvider } from './auth.jsx';
-import { NotifyProvider } from './notify.jsx';
+import App from './app/App.jsx';
+import { AuthProvider } from './shared/session/auth.jsx';
+import { NotifyProvider } from './shared/session/notify.jsx';
 import './styles/base.css';
 import './styles/question.css';
 import './styles/home.css';
