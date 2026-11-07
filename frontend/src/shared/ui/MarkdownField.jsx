@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { insertAt } from '../lib/listOps.js';
 import { listImages, replaceImageUrl } from '../lib/markdownImages.js';
-import CropDialog from './CropDialog.jsx';
+import CropEditor from './CropEditor.jsx';
 import RichText from './RichText.jsx';
 import { Field } from './FormBits.jsx';
 
@@ -136,22 +136,25 @@ export default function MarkdownField({
             <ul className="markdown-images" aria-label="Pictures in this text">
               {images.map(image => (
                 <li key={image.index}>
-                  <img src={image.url} alt="" loading="lazy" />
-                  <button type="button" className="button button-text" onClick={() => setCropping(image)}>
-                    Crop
-                  </button>
+                  {cropping === image.index ? (
+                    <CropEditor
+                      url={image.url}
+                      onApply={newUrl =>
+                        latest.current.onChange(replaceImageUrl(latest.current.value ?? '', image.index, newUrl))
+                      }
+                      onClose={() => setCropping(null)}
+                    />
+                  ) : (
+                    <>
+                      <img src={image.url} alt={image.alt} loading="lazy" />
+                      <button type="button" className="button button-text" onClick={() => setCropping(image.index)}>
+                        Crop
+                      </button>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
-          ) : null}
-          {cropping ? (
-            <CropDialog
-              url={cropping.url}
-              onApply={newUrl =>
-                latest.current.onChange(replaceImageUrl(latest.current.value ?? '', cropping.index, newUrl))
-              }
-              onClose={() => setCropping(null)}
-            />
           ) : null}
         </div>
       )}

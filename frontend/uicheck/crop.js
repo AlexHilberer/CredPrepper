@@ -60,7 +60,7 @@ async function run(browser, width, height) {
   check(`${width}px: Apply is on`, await page.getByRole('button', { name: 'Apply' }).isEnabled());
 
   await page.getByRole('button', { name: 'Apply' }).click();
-  await page.waitForSelector('.crop-dialog', { state: 'detached', timeout: 15000 });
+  await page.waitForSelector('.crop-inline', { state: 'detached', timeout: 15000 });
   const after = await page.locator('#editor-stem').inputValue();
   check(
     `${width}px: the link now points at a new upload`,
@@ -84,8 +84,8 @@ async function run(browser, width, height) {
 
   await page.getByRole('button', { name: 'Crop' }).first().click();
   await page.waitForSelector('.crop-stage img');
-  await page.keyboard.press('Escape');
-  check(`${width}px: Escape closes the dialog`, (await page.locator('.crop-dialog').count()) === 0);
+  await page.locator('.crop-inline').getByRole('button', { name: 'Cancel' }).click();
+  check(`${width}px: Cancel closes the cropper`, (await page.locator('.crop-inline').count()) === 0);
   await context.close();
 }
 

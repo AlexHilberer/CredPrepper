@@ -236,6 +236,8 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 @keyframes task-spin { to { transform: rotate(360deg); } }
 
 @keyframes task-slide { from { left: -35%; } to { left: 100%; } }
-.markdown-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 6px; list-style: none; border-top: 1px solid var(--color-border); background: var(--color-surface-2); }
-.markdown-images li { display: flex; align-items: center; gap: 4px; }
-.markdown-images img { max-width: 72px; max-height: 48px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); object-fit: contain; background: var(--color-surface); }
+.markdown-images { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 8px; list-style: none; border-top: 1px solid var(--color-border); background: var(--color-surface-2); }
+.markdown-images li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.markdown-images li > img { max-width: 100%; max-height: 280px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); object-fit: contain; background: var(--color-surface); }
+.crop-inline { width: 100%; }
+.crop-inline-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }

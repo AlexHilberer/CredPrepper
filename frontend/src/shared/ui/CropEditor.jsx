@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { boxBetween, clampBox, dragBox, isWholeImage, MIN_SIZE } from '../lib/cropBox.js';
 import useAction from '../hooks/useAction.js';
-import Dialog from './Dialog.jsx';
 import ErrorNote from './ErrorNote.jsx';
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -26,8 +25,8 @@ function cropped(picture, box) {
   );
 }
 
-/** Drag a box over a picture; Apply uploads the cut copy and hands back its link. */
-export default function CropDialog({ url, onApply, onClose }) {
+/** Drag a box over a picture in place; Apply uploads the cut copy and hands back its link. */
+export default function CropEditor({ url, onApply, onClose }) {
   const picture = useRef(null);
   const stage = useRef(null);
   const drag = useRef(null);
@@ -106,8 +105,8 @@ export default function CropDialog({ url, onApply, onClose }) {
   const isUnchanged = !box || isWholeImage(box, size);
 
   return (
-    <Dialog title="Crop picture" onClose={onClose} isBusy={apply.isBusy} className="crop-dialog">
-      <div className="dialog-body">
+    <div className="crop-inline">
+      <div className="crop-inline-body">
         <p className="hint">Drag on the picture to select the part to keep, then move or resize the box.</p>
         {loadError ? <ErrorNote error={loadError} /> : null}
         {size ? (
@@ -150,7 +149,7 @@ export default function CropDialog({ url, onApply, onClose }) {
         </p>
         <ErrorNote error={apply.error} />
       </div>
-      <footer className="dialog-footer dialog-footer-end">
+      <div className="crop-inline-actions">
         <button
           type="button"
           className="button button-text"
@@ -170,7 +169,7 @@ export default function CropDialog({ url, onApply, onClose }) {
         >
           {apply.isBusy ? 'Cropping…' : 'Apply'}
         </button>
-      </footer>
-    </Dialog>
+      </div>
+    </div>
   );
 }

@@ -46,7 +46,6 @@
 @media (max-width: 800px) {
   .compare-dialog-grid { grid-template-columns: minmax(0, 1fr); }
 }
-.crop-dialog { width: min(920px, 100%); }
 .crop-stage { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto; touch-action: none; cursor: crosshair; user-select: none; }
 .crop-stage img { display: block; max-width: 100%; max-height: 60vh; }
 .crop-box { position: absolute; box-sizing: border-box; border: 2px solid var(--color-primary); box-shadow: 0 0 0 9999px var(--overlay); cursor: move; outline-offset: 2px; }
