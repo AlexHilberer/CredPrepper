@@ -17,7 +17,6 @@ const FORMATS = [
   { kind: 'heading', icon: 'heading', title: 'Heading' },
   { kind: 'bullet', icon: 'list-bullet', title: 'Bulleted list' },
   { kind: 'numbered', icon: 'list-number', title: 'Numbered list' },
-  { kind: 'quote', icon: 'quote', title: 'Quote' },
   { kind: 'link', icon: 'link', title: 'Link' },
 ];
 

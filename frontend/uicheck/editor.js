@@ -88,8 +88,8 @@ const check = (name, ok, extra = '') => {
   );
   const closedBox = await page.locator('details.editor-example').boundingBox();
   check(
-    'the closed accordion has room around its text',
-    closedBox.height >= 56,
+    'the closed accordion is compact but not cramped',
+    closedBox.height >= 32 && closedBox.height <= 46,
     `height ${Math.round(closedBox.height)}`,
   );
   await page.locator('details.editor-example summary').click();

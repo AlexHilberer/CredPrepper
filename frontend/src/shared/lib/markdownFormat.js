@@ -5,8 +5,8 @@ const WRAPS = {
   strike: ['~~', '~~'],
   code: ['`', '`'],
 };
-const PREFIXES = { bullet: () => '- ', numbered: index => `${index + 1}. `, quote: () => '> ', heading: () => '## ' };
-const PREFIX_PATTERN = { bullet: /^- /, numbered: /^\d+\. /, quote: /^> /, heading: /^#{1,6} / };
+const PREFIXES = { bullet: () => '- ', numbered: index => `${index + 1}. `, heading: () => '## ' };
+const PREFIX_PATTERN = { bullet: /^- /, numbered: /^\d+\. /, heading: /^#{1,6} / };
 
 function wrap(text, start, end, [open, close]) {
   const before = text.slice(0, start);
@@ -50,7 +50,7 @@ function link(text, start, end) {
   };
 }
 
-/** Applies a formatting `kind` (bold, italic, underline, strike, code, heading, bullet, numbered, quote, link) to a selection; returns the new text and selection. */
+/** Applies a formatting `kind` (bold, italic, underline, strike, code, heading, bullet, numbered, link) to a selection; returns the new text and selection. */
 export function applyFormat(text, start, end, kind) {
   if (WRAPS[kind]) return wrap(text, start, end, WRAPS[kind]);
   if (PREFIXES[kind]) return prefixLines(text, start, end, kind);

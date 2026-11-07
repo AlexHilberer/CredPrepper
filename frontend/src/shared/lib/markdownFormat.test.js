@@ -37,11 +37,11 @@ describe('line formats', () => {
   it('turns the format off again when all lines have it', () => {
     expect(applyFormat('- a\n- b', 0, 7, 'bullet').text).toBe('a\nb');
   });
-  it('switches a bullet line to a quote', () => {
-    expect(applyFormat('- a', 0, 3, 'quote').text).toBe('> - a');
+  it('switches a bullet line to a numbered one', () => {
+    expect(applyFormat('- a', 0, 3, 'numbered').text).toBe('1. a');
   });
   it('works on the line of a caret in the middle of text', () => {
-    expect(applyFormat('x\nhello\ny', 4, 4, 'quote').text).toBe('x\n> hello\ny');
+    expect(applyFormat('x\nhello\ny', 4, 4, 'bullet').text).toBe('x\n- hello\ny');
   });
 });
 
