@@ -236,3 +236,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 @keyframes task-spin { to { transform: rotate(360deg); } }
 
 @keyframes task-slide { from { left: -35%; } to { left: 100%; } }
+.markdown-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 6px; list-style: none; border-top: 1px solid var(--color-border); background: var(--color-surface-2); }
+.markdown-images li { display: flex; align-items: center; gap: 4px; }
+.markdown-images img { max-width: 72px; max-height: 48px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); object-fit: contain; background: var(--color-surface); }

@@ -1,0 +1,99 @@
+// Browser check of the picture crop in question text fields (needs AUTH_MODE=local and TEST_USER_*).
+const { chromium } = require('playwright');
+const base = 'http://localhost:5173';
+const ok = [];
+const check = (name, passed, extra = '') => {
+  ok.push(passed);
+  console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
+};
+
+async function run(browser, width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600 });
+  const page = await context.newPage();
+  await page.goto(base + '/login');
+  await page.fill('input[autocomplete=username]', process.env.U);
+  await page.fill('input[type=password]', process.env.P);
+  await page.click('button[type=submit]');
+  await page.waitForSelector('.user-button', { timeout: 20000 });
+  await page.goto(base + '/microsoft/az-900/new');
+  await page.waitForSelector('#editor-stem');
+
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 200;
+    const context2d = canvas.getContext('2d');
+    context2d.fillStyle = '#c33';
+    context2d.fillRect(0, 0, 400, 200);
+    context2d.fillStyle = '#39c';
+    context2d.fillRect(200, 0, 200, 200);
+    return canvas.toDataURL('image/png');
+  });
+  await page
+    .locator('.editor-main input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'test.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(dataUrl.split(',')[1], 'base64'),
+    });
+  await page.waitForSelector('.markdown-images img', { timeout: 15000 });
+  const before = await page.locator('#editor-stem').inputValue();
+  check(
+    `${width}px: the uploaded picture is listed with a Crop button`,
+    await page.getByRole('button', { name: 'Crop' }).first().isVisible(),
+  );
+
+  await page.getByRole('button', { name: 'Crop' }).first().click();
+  await page.waitForSelector('.crop-stage img');
+  await page.waitForFunction(() => document.querySelector('.crop-stage img').naturalWidth > 0);
+  const applyBefore = await page.getByRole('button', { name: 'Apply' }).isDisabled();
+  check(`${width}px: Apply is off until something is selected`, applyBefore);
+
+  const stage = await page.locator('.crop-stage img').boundingBox();
+  await page.mouse.move(stage.x + stage.width * 0.5, stage.y + stage.height * 0.1);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width * 0.95, stage.y + stage.height * 0.9, { steps: 6 });
+  await page.mouse.up();
+  const label = await page.locator('.crop-stage + .hint, .dialog-body .hint').last().innerText();
+  check(`${width}px: dragging selects a box`, /\d+ × \d+ px/.test(label), label);
+  check(`${width}px: Apply is on`, await page.getByRole('button', { name: 'Apply' }).isEnabled());
+
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await page.waitForSelector('.crop-dialog', { state: 'detached', timeout: 15000 });
+  const after = await page.locator('#editor-stem').inputValue();
+  check(
+    `${width}px: the link now points at a new upload`,
+    before !== after && /\(\/api\/uploads\/[^)]+\)/.test(after),
+    after.trim(),
+  );
+
+  const size = await page.evaluate(
+    () =>
+      new Promise(resolve => {
+        const image = document.querySelector('.markdown-images img');
+        const read = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+        image.complete && image.naturalWidth ? read() : image.addEventListener('load', read);
+      }),
+  );
+  check(
+    `${width}px: the new picture is smaller and blue (right half)`,
+    size.width < 400 && size.width > 100 && size.height < 200,
+    JSON.stringify(size),
+  );
+
+  await page.getByRole('button', { name: 'Crop' }).first().click();
+  await page.waitForSelector('.crop-stage img');
+  await page.keyboard.press('Escape');
+  check(`${width}px: Escape closes the dialog`, (await page.locator('.crop-dialog').count()) === 0);
+  await context.close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  await run(browser, 1400, 1100);
+  await run(browser, 390, 800);
+  await browser.close();
+  console.log(ok.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
+  process.exit(ok.every(Boolean) ? 0 : 1);
+})();

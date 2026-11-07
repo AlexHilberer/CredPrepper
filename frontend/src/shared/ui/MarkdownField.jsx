@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { insertAt } from '../lib/listOps.js';
+import { listImages, replaceImageUrl } from '../lib/markdownImages.js';
+import CropDialog from './CropDialog.jsx';
 import RichText from './RichText.jsx';
 import { Field } from './FormBits.jsx';
 
@@ -27,6 +29,8 @@ export default function MarkdownField({
   const [isUploading, setIsUploading] = useState(false);
 
   const [isDropTarget, setIsDropTarget] = useState(false);
+  const [cropping, setCropping] = useState(null);
+  const images = listImages(value);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
 
@@ -128,6 +132,27 @@ export default function MarkdownField({
               {value.trim() ? <RichText markdown={value} /> : <p className="hint">Nothing to preview.</p>}
             </div>
           )}
+          {images.length > 0 ? (
+            <ul className="markdown-images" aria-label="Pictures in this text">
+              {images.map(image => (
+                <li key={image.index}>
+                  <img src={image.url} alt="" loading="lazy" />
+                  <button type="button" className="button button-text" onClick={() => setCropping(image)}>
+                    Crop
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {cropping ? (
+            <CropDialog
+              url={cropping.url}
+              onApply={newUrl =>
+                latest.current.onChange(replaceImageUrl(latest.current.value ?? '', cropping.index, newUrl))
+              }
+              onClose={() => setCropping(null)}
+            />
+          ) : null}
         </div>
       )}
     </Field>

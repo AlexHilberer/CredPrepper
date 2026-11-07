@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../lib/api.js';
+import { boxBetween, clampBox, dragBox, isWholeImage, MIN_SIZE } from '../lib/cropBox.js';
+import useAction from '../hooks/useAction.js';
+import Dialog from './Dialog.jsx';
+import ErrorNote from './ErrorNote.jsx';
+
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const NUDGE = 4;
+
+function cropped(picture, box) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(box.width);
+  canvas.height = Math.round(box.height);
+  canvas.getContext('2d').drawImage(picture, box.x, box.y, box.width, box.height, 0, 0, canvas.width, canvas.height);
+  const type = /\.png(\?|$)/i.test(picture.src) ? 'image/png' : 'image/jpeg';
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      blob =>
+        blob
+          ? resolve(new File([blob], `crop.${type.slice(6)}`, { type }))
+          : reject(new Error('The picture could not be cut.')),
+      type,
+      0.92,
+    ),
+  );
+}
+
+/** Drag a box over a picture; Apply uploads the cut copy and hands back its link. */
+export default function CropDialog({ url, onApply, onClose }) {
+  const picture = useRef(null);
+  const stage = useRef(null);
+  const drag = useRef(null);
+  const [size, setSize] = useState(null);
+  const [box, setBox] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => {
+      picture.current = image;
+      setSize({ width: image.naturalWidth, height: image.naturalHeight });
+    };
+    image.onerror = () => setLoadError(new Error('The picture could not be loaded.'));
+    image.src = url;
+  }, [url]);
+
+  const apply = useAction({ label: 'Cropping the picture' }, async () => {
+    const file = await cropped(picture.current, box);
+    const { url: newUrl } = await api.uploadImage(file);
+    onApply(newUrl);
+    onClose();
+  });
+
+  function scaleOf() {
+    return size.width / stage.current.getBoundingClientRect().width;
+  }
+
+  function point(event) {
+    const rect = stage.current.getBoundingClientRect();
+    const scale = size.width / rect.width;
+    return { x: (event.clientX - rect.left) * scale, y: (event.clientY - rect.top) * scale };
+  }
+
+  function start(event, handle) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    drag.current = { handle, from: point(event), origin: box };
+  }
+
+  function move(event) {
+    const current = drag.current;
+    if (!current) return;
+    const here = point(event);
+    if (current.handle === 'new') setBox(boxBetween(current.from, here, size));
+    else setBox(dragBox(current.origin, current.handle, here.x - current.from.x, here.y - current.from.y, size));
+  }
+
+  function end() {
+    if (!drag.current) return;
+    drag.current = null;
+    setBox(previous =>
+      previous && previous.width >= MIN_SIZE && previous.height >= MIN_SIZE ? clampBox(previous, size) : null,
+    );
+  }
+
+  function nudge(event) {
+    const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!steps) return;
+    event.preventDefault();
+    const amount = NUDGE * scaleOf() * (event.shiftKey ? 5 : 1);
+    const handle = event.altKey ? 'se' : 'move';
+    setBox(previous => previous && dragBox(previous, handle, steps[0] * amount, steps[1] * amount, size));
+  }
+
+  const percent =
+    size && box
+      ? {
+          left: `${(box.x / size.width) * 100}%`,
+          top: `${(box.y / size.height) * 100}%`,
+          width: `${(box.width / size.width) * 100}%`,
+          height: `${(box.height / size.height) * 100}%`,
+        }
+      : null;
+  const isUnchanged = !box || isWholeImage(box, size);
+
+  return (
+    <Dialog title="Crop picture" onClose={onClose} isBusy={apply.isBusy} className="crop-dialog">
+      <div className="dialog-body">
+        <p className="hint">Drag on the picture to select the part to keep, then move or resize the box.</p>
+        {loadError ? <ErrorNote error={loadError} /> : null}
+        {size ? (
+          <div
+            ref={stage}
+            className="crop-stage"
+            onPointerDown={event => start(event, 'new')}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+          >
+            <img src={url} alt="" draggable={false} />
+            {box ? (
+              <div
+                className="crop-box"
+                style={percent}
+                tabIndex={0}
+                role="group"
+                aria-label={`Crop box ${Math.round(box.width)} by ${Math.round(box.height)} pixels; arrow keys move it, Alt with arrows resizes it`}
+                onKeyDown={nudge}
+                onPointerDown={event => start(event, 'move')}
+              >
+                {HANDLES.map(handle => (
+                  <span
+                    key={handle}
+                    className={`crop-handle crop-handle-${handle}`}
+                    onPointerDown={event => start(event, handle)}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : loadError ? null : (
+          <p className="hint">Loading…</p>
+        )}
+        <p className="hint">
+          {box
+            ? `${Math.round(box.width)} × ${Math.round(box.height)} px (minimum ${MIN_SIZE})`
+            : 'Nothing selected yet.'}
+        </p>
+        <ErrorNote error={apply.error} />
+      </div>
+      <footer className="dialog-footer dialog-footer-end">
+        <button
+          type="button"
+          className="button button-text"
+          onClick={() => setBox(null)}
+          disabled={isUnchanged || apply.isBusy}
+        >
+          Reset
+        </button>
+        <button type="button" className="button button-text" onClick={onClose} disabled={apply.isBusy}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={apply.run}
+          disabled={isUnchanged || apply.isBusy}
+        >
+          {apply.isBusy ? 'Cropping…' : 'Apply'}
+        </button>
+      </footer>
+    </Dialog>
+  );
+}
