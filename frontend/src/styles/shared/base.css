@@ -1,0 +1,79 @@
+:root {
+  color-scheme: dark;
+  --color-bg: #101113;
+  --color-surface: #17181b;
+  --color-surface-2: #1d1f23;
+  --color-surface-3: #25282d;
+  --color-border: #2c2f35;
+  --color-text: #e4e2dd;
+  --color-text-muted: #8e8b84;
+  --color-primary: #f2b84b;
+  --color-on-primary: #1a1203;
+  --color-primary-soft: rgba(242, 184, 75, 0.12);
+  --color-success: #5fd38d;
+  --color-success-soft: rgba(95, 211, 141, 0.12);
+  --color-danger: #ff6b6b;
+  --color-on-danger: #1a0505;
+  --color-danger-soft: rgba(255, 107, 107, 0.12);
+  --color-warning-soft: rgba(242, 184, 75, 0.1);
+  --color-app-bar: rgba(16, 17, 19, 0.92);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --overlay: rgba(0, 0, 0, 0.45);
+  --switch-thumb: #ffffff;
+  --glow: none;
+  --series-submitted: #3987e5;
+  --series-verified: #d95926;
+  --app-bar-height: 56px;
+  --z-sticky: 5;
+  --z-bar: 10;
+  --z-menu: 20;
+  --z-user-menu: 25;
+  --z-dialog: 30;
+  --z-toast: 35;
+  --logo-tile: #ebe8e2;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font: 'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-code: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --page-width: 1240px;
+}
+
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+
+a { color: var(--color-primary); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+
+a:hover { text-decoration-color: currentColor; }
+
+h1 { margin: 0 0 6px; font: 600 1.8rem/1.25 var(--font); letter-spacing: -0.02em; }
+
+h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); }
+
+::selection { background: var(--color-primary); color: var(--color-on-primary); }
+
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.capitalize { text-transform: capitalize; }
+
+.page { max-width: calc(var(--page-width) + 64px); margin: 0 auto; padding: 44px 32px 112px; }
+
+.breadcrumbs { margin-bottom: 20px; color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
+
+.breadcrumbs::before { content: 'cd ~/'; }
+
+.breadcrumbs .capitalize { text-transform: capitalize; }
+
+@media (max-width: 640px) {
+  .page { padding: 28px 16px 96px; }
+}
+
+.page-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+
+.page-title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.page-close { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text-muted); font-size: 1.1rem; text-decoration: none; }
+
+.page-close:hover, .page-close:focus-visible { color: var(--color-text); background: var(--color-surface-3); }
+
+.page-close .icon { margin: 0; }

@@ -11,7 +11,7 @@ from exams.store.records import User
 users.save_user(User(id='local-uicheck-temp', username='uicheck-temp', display_name='UI Check Temp', role='user'))
 progress.record_result('local-uicheck-temp', 'az-900', 1, 1, 1)"
 fi
-cid=$(docker create --network host -v "$PWD/frontend/public":/public:ro -w /work -e SHOT_DIR=/work -e U="$TEST_USER_USERNAME" -e P="$TEST_USER_PASSWORD" -e WIDTH="${WIDTH:-390}" mcr.microsoft.com/playwright:v1.48.0-jammy sh -c "npm i playwright@1.48.0 >/dev/null 2>&1; node $script.js")
+cid=$(docker create --network host -v "$PWD/frontend/public":/public:ro -w /work -e SHOT_DIR=/work -e U="$TEST_USER_USERNAME" -e P="$TEST_USER_PASSWORD" -e WIDTH="${WIDTH:-390}" -e THEME="${THEME:-light}" mcr.microsoft.com/playwright:v1.48.0-jammy sh -c "npm i playwright@1.48.0 >/dev/null 2>&1; node $script.js")
 trap 'docker rm "$cid" >/dev/null' EXIT
 docker cp "frontend/uicheck/$script.js" "$cid:/work/$script.js"
 status=0

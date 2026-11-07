@@ -17,7 +17,7 @@ const FREEZE =
       viewport,
       isMobile: label === 'phone',
       hasTouch: label === 'phone',
-      colorScheme: 'light',
+      colorScheme: process.env.THEME === 'dark' ? 'dark' : 'light',
     });
     const page = await context.newPage();
     const shoot = async name => {
