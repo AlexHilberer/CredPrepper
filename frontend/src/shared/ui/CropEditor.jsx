@@ -127,7 +127,8 @@ export default function CropEditor({ url, onApply, onClose }) {
           height: `${(box.height / size.height) * 100}%`,
         }
       : null;
-  const isUnchanged = !box || isWholeImage(box, size) || sameBox(box, initial.current);
+  // With an earlier crop the whole original is a real change; without one it is the picture as it is.
+  const isUnchanged = !box || (initial.current ? sameBox(box, initial.current) : isWholeImage(box, size));
 
   return (
     <div className="crop-inline">
@@ -181,7 +182,7 @@ export default function CropEditor({ url, onApply, onClose }) {
         <button
           type="button"
           className="button button-text"
-          onClick={() => setBox(null)}
+          onClick={() => setBox(initial.current)}
           disabled={isUnchanged || apply.isBusy}
         >
           Reset

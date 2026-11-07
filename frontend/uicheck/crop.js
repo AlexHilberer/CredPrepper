@@ -98,6 +98,11 @@ async function run(browser, width, height) {
   await page.mouse.down();
   await page.mouse.move(stageBox.x + 1, handle.y + handle.height / 2, { steps: 6 });
   await page.mouse.up();
+  const east = await page.locator('.crop-handle-e').boundingBox();
+  await page.mouse.move(east.x + east.width / 2, east.y + east.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + stageBox.width + 20, east.y + east.height / 2, { steps: 6 });
+  await page.mouse.up();
   await page.locator('.crop-inline').getByRole('button', { name: 'Apply' }).click();
   await page.waitForSelector('.crop-inline', { state: 'detached', timeout: 15000 });
   const wider = await page.evaluate(
@@ -108,7 +113,7 @@ async function run(browser, width, height) {
         image.complete && image.naturalWidth ? read() : image.addEventListener('load', read);
       }),
   );
-  check(`${width}px: the crop could be widened again`, wider > size.width, `${size.width} -> ${wider}`);
+  check(`${width}px: the crop could be widened back to the full original`, wider === 400, `${size.width} -> ${wider}`);
 
   await page.getByRole('button', { name: 'Crop picture' }).first().click();
   await page.waitForSelector('.crop-stage img');
