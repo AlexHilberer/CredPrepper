@@ -19,7 +19,7 @@ def cropped(image, figure):
     buffer = io.BytesIO()
     image.save(buffer, "JPEG", quality=95)
     with mock.patch.object(pdf_build.files, "get", return_value=buffer.getvalue()):
-        return Image.open(io.BytesIO(pdf_build.crop("job", figure)))
+        return Image.open(io.BytesIO(pdf_build.crop("job", figure)[0]))
 
 
 class CropTests(SimpleTestCase):
@@ -49,3 +49,26 @@ class CropTests(SimpleTestCase):
         page = page_with([((0, 0, 700, 1000), "black")])
         result = cropped(page, {"page": 1, "box": [0.4, 0.4, 0.5, 0.5], "role": "exhibit"})
         self.assertLess(result.size[0], 700)
+
+
+class WideCropTests(SimpleTestCase):
+    def cut(self, figure, shapes=((100, 300, 500, 600), "black")):
+        page = page_with([shapes])
+        buffer = io.BytesIO()
+        page.save(buffer, "JPEG", quality=95)
+        with mock.patch.object(pdf_build.files, "get", return_value=buffer.getvalue()):
+            return pdf_build.crop("job", figure)
+
+    def test_a_roomier_picture_is_kept_with_the_place_of_the_figure_in_it(self):
+        data, wide = self.cut({"page": 1, "box": [0.2, 0.4, 0.6, 0.5], "role": "exhibit"})
+        crop_size = Image.open(io.BytesIO(data)).size
+        wide_image, (x, y, width, height) = Image.open(io.BytesIO(wide[0])), wide[1]
+        self.assertGreater(wide_image.size[0], crop_size[0])
+        self.assertGreater(wide_image.size[1], crop_size[1])
+        self.assertEqual((width, height), crop_size)
+        self.assertLessEqual(x + width, wide_image.size[0])
+        self.assertLessEqual(y + height, wide_image.size[1])
+
+    def test_a_figure_without_a_usable_box_has_no_wider_picture(self):
+        _, wide = self.cut({"page": 1, "box": [0, 0, 0, 0], "role": "exhibit"})
+        self.assertIsNone(wide)

@@ -1,6 +1,7 @@
 """Adds the accepted candidates of an import to their exam as unverified questions."""
 
 import hashlib
+import json
 import logging
 import re
 from uuid import uuid4
@@ -20,6 +21,8 @@ from exams.questions.question_validation import validate_submission
 from exams.questions.submissions import apply_content
 from exams.store import catalog, files, imports, lifecycle, questions, users
 from exams.store import panels as panel_store
+from exams.store.images import store_crop_source
+from exams.store.import_files import wide_blob
 from exams.store.records import Panel, Question, now_iso
 
 NUMBER_ATTEMPTS = 5
@@ -60,7 +63,19 @@ def publish_images(job_id, accepted):
                     target = f"questions/{uuid4().hex}.{extension}"
                     files.put("uploads", target, content, CONTENT_TYPES[extension])
                     mapping[old] = f"{settings.UPLOAD_URL}{target}"
+                    publish_wide(job_id, name, target)
     return mapping
+
+
+def publish_wide(job_id, name, target):
+    """Keep the roomier picture a figure was cut from beside its upload, so the crop can be widened later."""
+    record = files.get("imports", wide_blob(job_id, name))
+    wide = json.loads(record) if record else None
+    content = files.get("imports", f"{job_id}/images/{wide['image']}") if wide else None
+    if content is not None:
+        wide_target = f"questions/{uuid4().hex}.jpg"
+        files.put("uploads", wide_target, content, CONTENT_TYPES["jpg"])
+        store_crop_source(target, f"{settings.UPLOAD_URL}{wide_target}", wide["box"])
 
 
 def reserve_and_create(exam_slug, build, first_number):

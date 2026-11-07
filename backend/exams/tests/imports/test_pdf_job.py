@@ -9,6 +9,7 @@ from exams.imports.pdf.schemas import ANSWER_SCHEMA, WINDOW_SCHEMA
 from exams.questions.model_shapes import CONVERT_SCHEMA
 from exams.questions.schema.strict import to_strict
 from exams.store import files, imports
+from exams.store.images import crop_source_of
 from exams.tests.pdf_samples import make_pdf
 from exams.tests.support import StorageTestCase
 
@@ -401,6 +402,9 @@ class PdfJobTests(StorageTestCase):
         self.assertIn("/api/imports/pdf1/images/", stem)
         name = stem.split("/images/")[1].split(")")[0]
         self.assertTrue(files.get("imports", f"pdf1/images/{name}").startswith(b"\xff\xd8\xff"))
+        record = json.loads(files.get("imports", f"pdf1/wide/{name}.json"))
+        self.assertTrue(files.get("imports", f"pdf1/images/{record['image']}").startswith(b"\xff\xd8\xff"))
+        self.assertEqual(len(record["box"]), 4)
 
     def test_a_window_that_cannot_be_read_is_a_warning_and_the_rest_goes_on(self):
         job = self.run_job(Model(fail_for=(11,)), pages=12)
@@ -522,6 +526,11 @@ class PdfJobTests(StorageTestCase):
             self.assertTrue(files.get("uploads", upload_link.split("/api/uploads/")[1]).startswith(b"\xff\xd8"))
         published = commit.replace_links(self.items()[1].data, mapping)
         self.assertNotIn("/api/imports/", str(published))
+        for upload_link in mapping.values():
+            source = crop_source_of(upload_link.split("/api/uploads/")[1])
+            self.assertTrue(source["original"].startswith("/api/uploads/questions/"))
+            self.assertEqual(len(source["box"]), 4)
+            self.assertIsNotNone(files.get("uploads", source["original"].split("/api/uploads/")[1]))
 
     def test_the_first_pass_already_has_examples_of_the_questions_type(self):
         seen = []

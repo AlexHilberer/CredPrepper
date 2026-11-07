@@ -18,7 +18,7 @@ from exams.imports.pdf import shots as pdf_shots
 from exams.questions.model_shapes import CONVERT_SCHEMA, CONVERT_SYSTEM, problems_of
 from exams.questions.schema.strict import compact
 from exams.store import files
-from exams.store.import_files import page_blob
+from exams.store.import_files import page_blob, wide_blob
 
 REPAIRS = 2
 COMMUNITY_SHARE = 0.6
@@ -29,6 +29,7 @@ INK_BELOW = 235  # luminance under which a pixel counts as ink
 INK_SHARE = 0.003  # share of ink pixels in a strip that means the picture goes on
 GROW_STEP = 6
 MAX_GROWTH = 0.12  # most the crop may widen on one side, as a share of the page
+WIDE_MARGIN = 0.2  # extra room around a figure kept as its uncropped picture, as a share of the page
 ANSWER_WORDS = re.compile(r"correct|answer|selected|the", re.I)
 
 
@@ -75,8 +76,10 @@ def grow_box(image, box):
 
 
 def crop(job_id, figure):
-    """JPEG bytes of a figure cut from its page render: the model's box with a margin, widened where
-    the picture continues; the whole page when the box makes no sense; None without a page.
+    """(JPEG bytes, wide) of a figure cut from its page render: the model's box with a margin, widened where
+    the picture continues; the whole page when the box makes no sense; None without a page. `wide` is
+    (JPEG bytes of a roomier cut, the figure's [x, y, width, height] in it) so the crop can be widened
+    later, None when the whole page was taken.
     """
     from PIL import Image
 
@@ -99,9 +102,20 @@ def crop(job_id, figure):
         )
     )
     pixels = (int(x0 * width), int(y0 * height), int(x1 * width), int(y1 * height))
+    final = grow_box(image, pixels) if usable else pixels
     buffer = io.BytesIO()
-    image.crop(grow_box(image, pixels) if usable else pixels).save(buffer, "JPEG", quality=90)
-    return buffer.getvalue()
+    image.crop(final).save(buffer, "JPEG", quality=90)
+    wide = None
+    if usable:
+        left, top = max(0, final[0] - int(WIDE_MARGIN * width)), max(0, final[1] - int(WIDE_MARGIN * height))
+        right, bottom = (
+            min(width, final[2] + int(WIDE_MARGIN * width)),
+            min(height, final[3] + int(WIDE_MARGIN * height)),
+        )
+        roomy = io.BytesIO()
+        image.crop((left, top, right, bottom)).save(roomy, "JPEG", quality=85)
+        wide = (roomy.getvalue(), [final[0] - left, final[1] - top, final[2] - final[0], final[3] - final[1]])
+    return buffer.getvalue(), wide
 
 
 def store_image(job_id, data):
@@ -115,9 +129,15 @@ def figures_of(job_id, question):
     """[(role, bytes, link)] for the question's figures that could be cut out."""
     found = []
     for figure in question["figures"]:
-        data = crop(job_id, figure)
-        if data:
-            found.append((figure["role"], data, store_image(job_id, data)))
+        cut = crop(job_id, figure)
+        if cut:
+            data, wide = cut
+            link = store_image(job_id, data)
+            if wide:
+                wide_name = store_image(job_id, wide[0]).rsplit("/", 1)[1]
+                record = json.dumps({"image": wide_name, "box": wide[1]}).encode()
+                files.put("imports", wide_blob(job_id, link.rsplit("/", 1)[1]), record, "application/json")
+            found.append((figure["role"], data, link))
     return found
 
 
