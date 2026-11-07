@@ -1,14 +1,36 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { insertAt } from '../lib/listOps.js';
-import { listImages, replaceImageUrl } from '../lib/markdownImages.js';
+import { joinSegments, replaceImageUrl, splitSegments } from '../lib/markdownImages.js';
 import CropEditor from './CropEditor.jsx';
 import RichText from './RichText.jsx';
 import { Field } from './FormBits.jsx';
 
+function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPaste, onCaret }) {
+  const element = useRef(null);
+  useLayoutEffect(() => {
+    element.current.style.height = 'auto';
+    element.current.style.height = `${element.current.scrollHeight + 2}px`;
+  }, [text]);
+  return (
+    <textarea
+      {...(control ?? {})}
+      id={id}
+      ref={element}
+      className="editor-textarea"
+      rows={rows}
+      value={text}
+      placeholder={placeholder}
+      onChange={event => onChange(event.target.value)}
+      onPaste={onPaste}
+      onSelect={event => onCaret(event.target.selectionStart)}
+    />
+  );
+}
+
 /**
- * A Markdown textarea with image upload; `hasPreview` adds Write/Preview tabs (for places without a
- * live preview next to it).
+ * A Markdown text field where the app's own pictures show in place of their `![](…)` link; click a
+ * picture to crop it. `hasPreview` adds Write/Preview tabs (for places without a live preview).
  */
 export default function MarkdownField({
   id,
@@ -22,20 +44,27 @@ export default function MarkdownField({
   placeholder = '',
   hasPreview = true,
 }) {
-  const textarea = useRef(null);
   const fileInput = useRef(null);
+  const caret = useRef({ segment: null, offset: 0 });
   const [mode, setMode] = useState('write');
   const [uploadError, setUploadError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-
   const [isDropTarget, setIsDropTarget] = useState(false);
   const [cropping, setCropping] = useState(null);
-  const images = listImages(value);
+  const segments = splitSegments(value);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
 
+  function caretPosition() {
+    const current = latest.current.value ?? '';
+    const { segment, offset } = caret.current;
+    if (segment === null) return current.length;
+    const before = splitSegments(current).slice(0, segment);
+    return Math.min(joinSegments(before).length + offset, current.length);
+  }
+
   async function upload(file) {
-    const position = textarea.current?.selectionStart ?? value.length;
+    const position = caretPosition();
     setIsUploading(true);
     setUploadError(null);
     try {
@@ -72,6 +101,15 @@ export default function MarkdownField({
     if (!image) return;
     event.preventDefault();
     upload(image);
+  }
+
+  function changeSegment(index, next) {
+    onChange(joinSegments(segments.map((segment, at) => (at === index ? { ...segment, ...next } : segment))));
+  }
+
+  function removeSegment(index) {
+    setCropping(null);
+    onChange(joinSegments(segments.filter((_, at) => at !== index)));
   }
 
   return (
@@ -117,47 +155,67 @@ export default function MarkdownField({
             />
           </div>
           {mode === 'write' || !hasPreview ? (
-            <textarea
-              {...control}
-              ref={textarea}
-              className="editor-textarea"
-              rows={rows}
-              value={value}
-              placeholder={placeholder}
-              onChange={event => onChange(event.target.value)}
-              onPaste={handlePaste}
-            />
+            <div className="markdown-segments">
+              {segments.map((segment, index) =>
+                segment.type === 'text' ? (
+                  <SegmentTextarea
+                    key={index}
+                    control={index === 0 ? control : null}
+                    id={index === 0 ? control?.id : undefined}
+                    text={segment.text}
+                    rows={segments.length === 1 ? rows : 1}
+                    placeholder={segments.length === 1 ? placeholder : ''}
+                    onChange={text => changeSegment(index, { text })}
+                    onPaste={handlePaste}
+                    onCaret={offset => (caret.current = { segment: index, offset })}
+                  />
+                ) : (
+                  <div key={index} className="markdown-picture">
+                    {cropping === index ? (
+                      <CropEditor
+                        url={segment.url}
+                        onApply={newUrl =>
+                          onChange(replaceImageUrl(latest.current.value ?? '', imageStart(segments, index), newUrl))
+                        }
+                        onClose={() => setCropping(null)}
+                      />
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="markdown-picture-button"
+                          title="Click to crop"
+                          aria-label={`Crop picture${segment.alt ? `: ${segment.alt}` : ''}`}
+                          onClick={() => setCropping(index)}
+                        >
+                          <img src={segment.url} alt={segment.alt} />
+                        </button>
+                        <button
+                          type="button"
+                          className="markdown-picture-remove"
+                          aria-label="Remove picture"
+                          title="Remove picture"
+                          onClick={() => removeSegment(index)}
+                        >
+                          ×
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ),
+              )}
+            </div>
           ) : (
             <div className="markdown-preview">
               {value.trim() ? <RichText markdown={value} /> : <p className="hint">Nothing to preview.</p>}
             </div>
           )}
-          {images.length > 0 ? (
-            <ul className="markdown-images" aria-label="Pictures in this text">
-              {images.map(image => (
-                <li key={image.index}>
-                  {cropping === image.index ? (
-                    <CropEditor
-                      url={image.url}
-                      onApply={newUrl =>
-                        latest.current.onChange(replaceImageUrl(latest.current.value ?? '', image.index, newUrl))
-                      }
-                      onClose={() => setCropping(null)}
-                    />
-                  ) : (
-                    <>
-                      <img src={image.url} alt={image.alt} loading="lazy" />
-                      <button type="button" className="button button-text" onClick={() => setCropping(image.index)}>
-                        Crop
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </div>
       )}
     </Field>
   );
+}
+
+function imageStart(segments, index) {
+  return joinSegments(segments.slice(0, index)).length;
 }

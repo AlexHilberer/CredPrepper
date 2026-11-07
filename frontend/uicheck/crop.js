@@ -37,14 +37,18 @@ async function run(browser, width, height) {
       mimeType: 'image/png',
       buffer: Buffer.from(dataUrl.split(',')[1], 'base64'),
     });
-  await page.waitForSelector('.markdown-images img', { timeout: 15000 });
-  const before = await page.locator('#editor-stem').inputValue();
+  await page.waitForSelector('.markdown-picture img', { timeout: 15000 });
+  const before = await page.locator('.markdown-picture img').first().getAttribute('src');
+  check(
+    `${width}px: the picture is shown instead of its link`,
+    !(await page.locator('#editor-stem').inputValue()).includes('!['),
+  );
   check(
     `${width}px: the uploaded picture is listed with a Crop button`,
-    await page.getByRole('button', { name: 'Crop' }).first().isVisible(),
+    await page.getByRole('button', { name: 'Crop picture' }).first().isVisible(),
   );
 
-  await page.getByRole('button', { name: 'Crop' }).first().click();
+  await page.getByRole('button', { name: 'Crop picture' }).first().click();
   await page.waitForSelector('.crop-stage img');
   await page.waitForFunction(() => document.querySelector('.crop-stage img').naturalWidth > 0);
   const applyBefore = await page.getByRole('button', { name: 'Apply' }).isDisabled();
@@ -61,17 +65,13 @@ async function run(browser, width, height) {
 
   await page.getByRole('button', { name: 'Apply' }).click();
   await page.waitForSelector('.crop-inline', { state: 'detached', timeout: 15000 });
-  const after = await page.locator('#editor-stem').inputValue();
-  check(
-    `${width}px: the link now points at a new upload`,
-    before !== after && /\(\/api\/uploads\/[^)]+\)/.test(after),
-    after.trim(),
-  );
+  const after = await page.locator('.markdown-picture img').first().getAttribute('src');
+  check(`${width}px: the link now points at a new upload`, before !== after && /^\/api\/uploads\//.test(after), after);
 
   const size = await page.evaluate(
     () =>
       new Promise(resolve => {
-        const image = document.querySelector('.markdown-images img');
+        const image = document.querySelector('.markdown-picture img');
         const read = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
         image.complete && image.naturalWidth ? read() : image.addEventListener('load', read);
       }),
@@ -82,7 +82,7 @@ async function run(browser, width, height) {
     JSON.stringify(size),
   );
 
-  await page.getByRole('button', { name: 'Crop' }).first().click();
+  await page.getByRole('button', { name: 'Crop picture' }).first().click();
   await page.waitForSelector('.crop-stage img');
   await page.locator('.crop-inline').getByRole('button', { name: 'Cancel' }).click();
   check(`${width}px: Cancel closes the cropper`, (await page.locator('.crop-inline').count()) === 0);

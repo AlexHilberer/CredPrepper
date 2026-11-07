@@ -173,7 +173,8 @@ const until = async fn => {
   await pasteImage('textarea');
   check(
     'a picture pasted into the question text is inserted there, not sent to the assistant',
-    (await until(async () => (await stem()).includes('![image](/api/uploads/'))) && turns.length === before,
+    (await until(async () => (await page.locator('.markdown-picture img[src^="/api/uploads/"]').count()) > 0)) &&
+      turns.length === before,
   );
 
   // ---- a phone

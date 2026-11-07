@@ -236,8 +236,13 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 @keyframes task-spin { to { transform: rotate(360deg); } }
 
 @keyframes task-slide { from { left: -35%; } to { left: 100%; } }
-.markdown-images { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 8px; list-style: none; border-top: 1px solid var(--color-border); background: var(--color-surface-2); }
-.markdown-images li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.markdown-images li > img { max-width: 100%; max-height: 280px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); object-fit: contain; background: var(--color-surface); }
 .crop-inline { width: 100%; }
 .crop-inline-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.markdown-segments { display: flex; flex-direction: column; }
+.markdown-segments .editor-textarea { resize: none; overflow: hidden; }
+.markdown-picture { position: relative; padding: 6px 10px; background: var(--color-surface-2); }
+.markdown-picture-button { display: block; max-width: 100%; padding: 0; border: 1px dashed transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.markdown-picture-button:hover, .markdown-picture-button:focus-visible { border-color: var(--color-primary); outline: none; }
+.markdown-picture-button img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--radius-sm); }
+.markdown-picture-remove { position: absolute; top: 10px; right: 14px; width: 24px; height: 24px; border: none; border-radius: 50%; background: var(--overlay); color: var(--color-text); font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0; }
+.markdown-picture:hover .markdown-picture-remove, .markdown-picture-remove:focus-visible { opacity: 1; }

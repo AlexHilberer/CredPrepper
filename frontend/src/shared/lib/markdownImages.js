@@ -13,3 +13,22 @@ export function replaceImageUrl(markdown, index, url) {
   if (!found) return markdown;
   return `${markdown.slice(0, index)}![${found[1]}](${url})${markdown.slice(index + found[0].length)}`;
 }
+
+/** The text as alternating text and image parts (always starting and ending with text); joining them gives the text back. */
+export function splitSegments(markdown) {
+  const text = markdown ?? '';
+  const segments = [];
+  let from = 0;
+  for (const image of listImages(text)) {
+    segments.push({ type: 'text', text: text.slice(from, image.index) });
+    const raw = `![${image.alt}](${image.url})`;
+    segments.push({ type: 'image', raw, url: image.url, alt: image.alt });
+    from = image.index + raw.length;
+  }
+  segments.push({ type: 'text', text: text.slice(from) });
+  return segments;
+}
+
+export function joinSegments(segments) {
+  return segments.map(segment => (segment.type === 'text' ? segment.text : segment.raw)).join('');
+}

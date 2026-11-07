@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listImages, replaceImageUrl } from './markdownImages.js';
+import { joinSegments, listImages, replaceImageUrl, splitSegments } from './markdownImages.js';
 
 const text = 'a ![one](/api/uploads/x.png) b ![two](/api/media/p/e/images/y.jpg) ![out](https://e.com/z.png)';
 
@@ -25,5 +25,22 @@ describe('replaceImageUrl', () => {
 
   it('leaves the text alone when nothing starts at the index', () => {
     expect(replaceImageUrl(text, 0, '/api/uploads/new.png')).toBe(text);
+  });
+});
+
+describe('splitSegments', () => {
+  it('alternates text and images, always starting and ending with text', () => {
+    const parts = splitSegments('![a](/api/uploads/1.png)![b](/api/uploads/2.png)');
+    expect(parts.map(part => part.type)).toEqual(['text', 'image', 'text', 'image', 'text']);
+  });
+
+  it('joins back to exactly the same text', () => {
+    for (const sample of [text, '', 'plain', '\n![x](/api/media/a/b/images/c.jpg)\n']) {
+      expect(joinSegments(splitSegments(sample))).toBe(sample);
+    }
+  });
+
+  it('keeps outside links as text', () => {
+    expect(splitSegments('![o](https://e.com/z.png)')).toEqual([{ type: 'text', text: '![o](https://e.com/z.png)' }]);
   });
 });
