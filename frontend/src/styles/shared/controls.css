@@ -182,7 +182,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .markdown-field .editor-textarea { border: none; border-radius: 0; }
 
-.markdown-toolbar { display: flex; gap: 2px; padding: 3px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-2); }
+.markdown-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-2); }
 
 .markdown-toolbar button { padding: 3px 8px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); font: 0.72rem var(--font-mono); cursor: pointer; }
 
@@ -246,3 +246,8 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-picture-button img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--radius-sm); }
 .markdown-picture-remove { position: absolute; top: 10px; right: 14px; width: 24px; height: 24px; border: none; border-radius: 50%; background: var(--overlay); color: var(--color-text); font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0; }
 .markdown-picture:hover .markdown-picture-remove, .markdown-picture-remove:focus-visible { opacity: 1; }
+.markdown-formats { display: flex; gap: 1px; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--color-border); }
+.markdown-toolbar .markdown-format { min-width: 26px; color: var(--color-text); }
+.markdown-toolbar .markdown-format:hover { background: var(--color-surface); }
+.markdown-toolbar .markdown-format.is-bold { font-weight: 700; }
+.markdown-toolbar .markdown-format.is-italic { font-style: italic; }

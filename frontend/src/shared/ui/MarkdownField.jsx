@@ -1,12 +1,23 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { insertAt } from '../lib/listOps.js';
+import { applyFormat } from '../lib/markdownFormat.js';
 import { joinSegments, replaceImageUrl, splitSegments } from '../lib/markdownImages.js';
 import CropEditor from './CropEditor.jsx';
 import RichText from './RichText.jsx';
 import { Field } from './FormBits.jsx';
 
-function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPaste, onCaret }) {
+const FORMATS = [
+  { kind: 'bold', label: 'B', title: 'Bold', className: 'is-bold' },
+  { kind: 'italic', label: 'I', title: 'Italic', className: 'is-italic' },
+  { kind: 'code', label: '</>', title: 'Code' },
+  { kind: 'bullet', label: '•', title: 'Bulleted list' },
+  { kind: 'numbered', label: '1.', title: 'Numbered list' },
+  { kind: 'quote', label: '“', title: 'Quote' },
+  { kind: 'link', label: 'Link', title: 'Link' },
+];
+
+function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPaste, onCaret, inputRef }) {
   const element = useRef(null);
   useLayoutEffect(() => {
     element.current.style.height = 'auto';
@@ -16,14 +27,17 @@ function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPas
     <textarea
       {...(control ?? {})}
       id={id}
-      ref={element}
+      ref={node => {
+        element.current = node;
+        inputRef(node);
+      }}
       className="editor-textarea"
       rows={rows}
       value={text}
       placeholder={placeholder}
       onChange={event => onChange(event.target.value)}
       onPaste={onPaste}
-      onSelect={event => onCaret(event.target.selectionStart)}
+      onSelect={event => onCaret(event.target.selectionStart, event.target.selectionEnd)}
     />
   );
 }
@@ -45,7 +59,8 @@ export default function MarkdownField({
   hasPreview = true,
 }) {
   const fileInput = useRef(null);
-  const caret = useRef({ segment: null, offset: 0 });
+  const caret = useRef({ segment: null, offset: 0, end: 0 });
+  const textareas = useRef([]);
   const [mode, setMode] = useState('write');
   const [uploadError, setUploadError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -103,6 +118,22 @@ export default function MarkdownField({
     upload(image);
   }
 
+  function format(kind) {
+    const index = caret.current.segment ?? segments.length - 1;
+    const text = segments[index]?.text ?? '';
+    const start = caret.current.segment === null ? text.length : Math.min(caret.current.offset, text.length);
+    const end = caret.current.segment === null ? text.length : Math.min(caret.current.end, text.length);
+    const result = applyFormat(text, start, end, kind);
+    changeSegment(index, { text: result.text });
+    caret.current = { segment: index, offset: result.start, end: result.end };
+    requestAnimationFrame(() => {
+      const element = textareas.current[index];
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(result.start, result.end);
+    });
+  }
+
   function changeSegment(index, next) {
     onChange(joinSegments(segments.map((segment, at) => (at === index ? { ...segment, ...next } : segment))));
   }
@@ -138,6 +169,23 @@ export default function MarkdownField({
                   {tab === 'write' ? 'Write' : 'Preview'}
                 </button>
               ))}
+            {mode === 'write' || !hasPreview ? (
+              <div className="markdown-formats" role="group" aria-label="Formatting">
+                {FORMATS.map(item => (
+                  <button
+                    key={item.kind}
+                    type="button"
+                    className={`markdown-format ${item.className ?? ''}`.trim()}
+                    title={item.title}
+                    aria-label={item.title}
+                    onMouseDown={event => event.preventDefault()}
+                    onClick={() => format(item.kind)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <button
               type="button"
               className="markdown-image"
@@ -167,7 +215,8 @@ export default function MarkdownField({
                     placeholder={segments.length === 1 ? placeholder : ''}
                     onChange={text => changeSegment(index, { text })}
                     onPaste={handlePaste}
-                    onCaret={offset => (caret.current = { segment: index, offset })}
+                    inputRef={node => (textareas.current[index] = node)}
+                    onCaret={(offset, end) => (caret.current = { segment: index, offset, end })}
                   />
                 ) : (
                   <div key={index} className="markdown-picture">
