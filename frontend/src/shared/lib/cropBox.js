@@ -38,3 +38,10 @@ export function boxBetween(start, end, image) {
 export function isWholeImage(box, image) {
   return box.x === 0 && box.y === 0 && box.width === image.width && box.height === image.height;
 }
+
+export function sameBox(first, second) {
+  return (
+    Boolean(first && second) &&
+    ['x', 'y', 'width', 'height'].every(key => Math.round(first[key]) === Math.round(second[key]))
+  );
+}

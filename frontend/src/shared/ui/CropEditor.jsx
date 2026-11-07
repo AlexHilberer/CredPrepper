@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { boxBetween, clampBox, dragBox, isWholeImage, MIN_SIZE } from '../lib/cropBox.js';
+import { boxBetween, clampBox, dragBox, isWholeImage, MIN_SIZE, sameBox } from '../lib/cropBox.js';
 import useAction from '../hooks/useAction.js';
 import ErrorNote from './ErrorNote.jsx';
 
@@ -33,20 +33,45 @@ export default function CropEditor({ url, onApply, onClose }) {
   const [size, setSize] = useState(null);
   const [box, setBox] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [imageUrl, setImageUrl] = useState(null);
+  const initial = useRef(null);
 
   useEffect(() => {
-    const image = new Image();
-    image.onload = () => {
-      picture.current = image;
-      setSize({ width: image.naturalWidth, height: image.naturalHeight });
+    let isCurrent = true;
+    // A failed lookup only means the crop cannot be widened, so the picture itself is cropped again.
+    api
+      .cropSource(url)
+      .catch(() => ({}))
+      .then(source => {
+        if (!isCurrent) return;
+        const original = source.original ?? url;
+        const image = new Image();
+        image.onload = () => {
+          if (!isCurrent) return;
+          picture.current = image;
+          const natural = { width: image.naturalWidth, height: image.naturalHeight };
+          setSize(natural);
+          setImageUrl(original);
+          if (source.box) {
+            const [x, y, width, height] = source.box;
+            initial.current = clampBox({ x, y, width, height }, natural);
+            setBox(initial.current);
+          }
+        };
+        image.onerror = () => isCurrent && setLoadError(new Error('The picture could not be loaded.'));
+        image.src = original;
+      });
+    return () => {
+      isCurrent = false;
     };
-    image.onerror = () => setLoadError(new Error('The picture could not be loaded.'));
-    image.src = url;
   }, [url]);
 
   const apply = useAction({ label: 'Cropping the picture' }, async () => {
     const file = await cropped(picture.current, box);
-    const { url: newUrl } = await api.uploadImage(file);
+    const { url: newUrl } = await api.uploadImage(file, {
+      original: imageUrl,
+      box: [box.x, box.y, box.width, box.height],
+    });
     onApply(newUrl);
     onClose();
   });
@@ -102,12 +127,15 @@ export default function CropEditor({ url, onApply, onClose }) {
           height: `${(box.height / size.height) * 100}%`,
         }
       : null;
-  const isUnchanged = !box || isWholeImage(box, size);
+  const isUnchanged = !box || isWholeImage(box, size) || sameBox(box, initial.current);
 
   return (
     <div className="crop-inline">
       <div className="crop-inline-body">
-        <p className="hint">Drag on the picture to select the part to keep, then move or resize the box.</p>
+        <p className="hint">
+          Drag on the picture to select the part to keep, then move or resize the box. A picture that was cropped before
+          shows in full, so you can widen the crop again.
+        </p>
         {loadError ? <ErrorNote error={loadError} /> : null}
         {size ? (
           <div
@@ -118,7 +146,7 @@ export default function CropEditor({ url, onApply, onClose }) {
             onPointerUp={end}
             onPointerCancel={end}
           >
-            <img src={url} alt="" draggable={false} />
+            <img src={imageUrl} alt="" draggable={false} />
             {box ? (
               <div
                 className="crop-box"

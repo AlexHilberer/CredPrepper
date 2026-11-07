@@ -101,11 +101,16 @@ export const api = {
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   helperTurn: (examSlug, body) =>
     request(examSlug ? `/api/exams/${examSlug}/helper/turn/` : '/api/helper/turn/', { method: 'POST', body }),
-  uploadImage: file => {
+  uploadImage: (file, cropOf = null) => {
     const form = new FormData();
     form.append('image', file);
+    if (cropOf) {
+      form.append('original', cropOf.original);
+      form.append('box', cropOf.box.map(Math.round).join(','));
+    }
     return request('/api/uploads/', { method: 'POST', body: form });
   },
+  cropSource: url => request(`/api/crop-source/?url=${encodeURIComponent(url)}`),
   deletedItems: () => request('/api/admin/deleted/'),
   deletedQuestion: id => request(`/api/admin/deleted/questions/${id}/`),
   restoreDeleted: (kind, id) => request('/api/admin/deleted/restore/', { method: 'POST', body: { kind, id } }),

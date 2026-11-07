@@ -84,6 +84,34 @@ async function run(browser, width, height) {
 
   await page.getByRole('button', { name: 'Crop picture' }).first().click();
   await page.waitForSelector('.crop-stage img');
+  await page.waitForFunction(() => document.querySelector('.crop-stage img').naturalWidth > 0);
+  const full = await page.evaluate(() => document.querySelector('.crop-stage img').naturalWidth);
+  check(`${width}px: cropping again shows the whole original`, full === 400, `natural width ${full}`);
+  check(
+    `${width}px: the old crop is the selection and Apply waits for a change`,
+    (await page.locator('.crop-box').count()) === 1 &&
+      (await page.locator('.crop-inline').getByRole('button', { name: 'Apply' }).isDisabled()),
+  );
+  const stageBox = await page.locator('.crop-stage img').boundingBox();
+  const handle = await page.locator('.crop-handle-w').boundingBox();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + 1, handle.y + handle.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await page.locator('.crop-inline').getByRole('button', { name: 'Apply' }).click();
+  await page.waitForSelector('.crop-inline', { state: 'detached', timeout: 15000 });
+  const wider = await page.evaluate(
+    () =>
+      new Promise(resolve => {
+        const image = document.querySelector('.markdown-picture img');
+        const read = () => resolve(image.naturalWidth);
+        image.complete && image.naturalWidth ? read() : image.addEventListener('load', read);
+      }),
+  );
+  check(`${width}px: the crop could be widened again`, wider > size.width, `${size.width} -> ${wider}`);
+
+  await page.getByRole('button', { name: 'Crop picture' }).first().click();
+  await page.waitForSelector('.crop-stage img');
   await page.locator('.crop-inline').getByRole('button', { name: 'Cancel' }).click();
   check(`${width}px: Cancel closes the cropper`, (await page.locator('.crop-inline').count()) === 0);
   await context.close();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxBetween, clampBox, dragBox, isWholeImage } from './cropBox.js';
+import { boxBetween, clampBox, dragBox, isWholeImage, sameBox } from './cropBox.js';
 
 const image = { width: 200, height: 100 };
 
@@ -37,5 +37,13 @@ describe('isWholeImage', () => {
   it('recognises an unchanged selection', () => {
     expect(isWholeImage({ x: 0, y: 0, width: 200, height: 100 }, image)).toBe(true);
     expect(isWholeImage({ x: 0, y: 0, width: 199, height: 100 }, image)).toBe(false);
+  });
+});
+
+describe('sameBox', () => {
+  it('compares to whole pixels and tolerates a missing box', () => {
+    expect(sameBox({ x: 1.2, y: 2, width: 3, height: 4 }, { x: 1, y: 2, width: 3.4, height: 4 })).toBe(true);
+    expect(sameBox({ x: 1, y: 2, width: 3, height: 4 }, { x: 2, y: 2, width: 3, height: 4 })).toBe(false);
+    expect(sameBox({ x: 1, y: 2, width: 3, height: 4 }, null)).toBe(false);
   });
 });

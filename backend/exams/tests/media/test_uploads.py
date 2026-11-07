@@ -39,3 +39,40 @@ class UploadTests(StorageTestCase):
     def test_anonymous_users_cannot_upload(self):
         self.logout()
         self.assertEqual(self.upload(PNG).status_code, 403)
+
+
+class CropSourceTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.login(self.make_user("tester"))
+
+    def upload(self, **extra):
+        return self.client.post("/api/uploads/", {"image": SimpleUploadedFile("c.png", PNG), **extra})
+
+    def test_a_crop_remembers_its_original_and_box(self):
+        url = self.upload(original="/api/media/microsoft/az-900/images/q1.jpg", box="10,20,300,200").json()["url"]
+        source = self.client.get("/api/crop-source/", {"url": url}).json()
+        self.assertEqual(source, {"original": "/api/media/microsoft/az-900/images/q1.jpg", "box": [10, 20, 300, 200]})
+
+    def test_a_plain_upload_has_no_source(self):
+        url = self.upload().json()["url"]
+        self.assertEqual(self.client.get("/api/crop-source/", {"url": url}).json(), {})
+
+    def test_odd_crop_data_is_refused(self):
+        for extra in [
+            {"original": "https://evil.example/x.png", "box": "1,2,3,4"},
+            {"original": "/api/uploads/../x.png", "box": "1,2,3,4"},
+            {"original": "/api/uploads/questions/a.png", "box": "1,2,3"},
+            {"original": "/api/uploads/questions/a.png", "box": "1,2,x,4"},
+            {"original": "/api/uploads/questions/a.png", "box": "1,2,3,-4"},
+            {"box": "1,2,3,4"},
+        ]:
+            self.assertEqual(self.upload(**extra).status_code, 400, extra)
+
+    def test_other_links_give_nothing(self):
+        for link in ["", "/api/media/a/b.png", "/api/uploads/../x", "/api/uploads/questions/x.crop.json"]:
+            self.assertEqual(self.client.get("/api/crop-source/", {"url": link}).json(), {}, link)
+
+    def test_anonymous_users_get_nothing(self):
+        self.logout()
+        self.assertEqual(self.client.get("/api/crop-source/").status_code, 403)
