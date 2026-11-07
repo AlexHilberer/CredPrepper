@@ -86,3 +86,10 @@ def test_breakable_escape_only_touches_long_words():
 def test_dollar_signs_are_text_not_math():
     result = to_latex({"x": "Use {{$userId}} and {{$name}} here, it costs $5"}, "markdown")["x"]
     assert r"\(" not in result and r"\{\{\$userId\}\}" in result and r"\$5" in result
+
+
+def test_underline_tags_become_underlined_text_with_balanced_braces():
+    result = to_latex({"a": "x <u>under</u> y", "open": "x <u>open", "stray": "x </u> y"}, "markdown")
+    assert r"\underline{under}" in result["a"]
+    assert result["open"].count("{") == result["open"].count("}")
+    assert "underline" not in result["stray"] and "</u>" not in result["stray"]

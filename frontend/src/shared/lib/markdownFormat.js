@@ -1,19 +1,25 @@
-const WRAPS = { bold: '**', italic: '*', code: '`' };
-const PREFIXES = { bullet: () => '- ', numbered: index => `${index + 1}. `, quote: () => '> ' };
-const PREFIX_PATTERN = { bullet: /^- /, numbered: /^\d+\. /, quote: /^> / };
+const WRAPS = {
+  bold: ['**', '**'],
+  italic: ['*', '*'],
+  underline: ['<u>', '</u>'],
+  strike: ['~~', '~~'],
+  code: ['`', '`'],
+};
+const PREFIXES = { bullet: () => '- ', numbered: index => `${index + 1}. `, quote: () => '> ', heading: () => '## ' };
+const PREFIX_PATTERN = { bullet: /^- /, numbered: /^\d+\. /, quote: /^> /, heading: /^#{1,6} / };
 
-function wrap(text, start, end, mark) {
+function wrap(text, start, end, [open, close]) {
   const before = text.slice(0, start);
   const selected = text.slice(start, end);
   const after = text.slice(end);
-  if (before.endsWith(mark) && after.startsWith(mark)) {
+  if (before.endsWith(open) && after.startsWith(close)) {
     return {
-      text: before.slice(0, -mark.length) + selected + after.slice(mark.length),
-      start: start - mark.length,
-      end: end - mark.length,
+      text: before.slice(0, -open.length) + selected + after.slice(close.length),
+      start: start - open.length,
+      end: end - open.length,
     };
   }
-  return { text: before + mark + selected + mark + after, start: start + mark.length, end: end + mark.length };
+  return { text: before + open + selected + close + after, start: start + open.length, end: end + open.length };
 }
 
 function prefixLines(text, start, end, kind) {
@@ -44,7 +50,7 @@ function link(text, start, end) {
   };
 }
 
-/** Applies a formatting `kind` (bold, italic, code, bullet, numbered, quote, link) to a selection; returns the new text and selection. */
+/** Applies a formatting `kind` (bold, italic, underline, strike, code, heading, bullet, numbered, quote, link) to a selection; returns the new text and selection. */
 export function applyFormat(text, start, end, kind) {
   if (WRAPS[kind]) return wrap(text, start, end, WRAPS[kind]);
   if (PREFIXES[kind]) return prefixLines(text, start, end, kind);

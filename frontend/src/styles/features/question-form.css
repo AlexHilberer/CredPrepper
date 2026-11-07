@@ -78,11 +78,11 @@
 
 .correct-toggle input { width: 16px; height: 16px; }
 
-.editor-example { display: flex; flex-direction: column; gap: 14px; border: 1px dashed var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); padding: 6px 20px; }
+.editor-example { display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--color-border); border-radius: var(--radius); background: var(--color-surface-2); padding: 0 16px; }
 
-.editor-example[open] { padding-bottom: 18px; }
+.editor-example[open] { padding-bottom: 14px; }
 
-.editor-example summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.editor-example summary { padding: 7px 0; font-size: 0.88rem; cursor: pointer; font-weight: 600; }
 
 .editor-example > .hint, .editor-example > p { margin: 0; }
 

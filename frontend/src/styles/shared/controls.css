@@ -249,5 +249,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-formats { display: flex; gap: 1px; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--color-border); }
 .markdown-toolbar .markdown-format { min-width: 26px; color: var(--color-text); }
 .markdown-toolbar .markdown-format:hover { background: var(--color-surface); }
-.markdown-toolbar .markdown-format.is-bold { font-weight: 700; }
-.markdown-toolbar .markdown-format.is-italic { font-style: italic; }
+.markdown-toolbar .markdown-format { display: inline-flex; align-items: center; justify-content: center; padding: 4px 7px; }
+.markdown-toolbar .markdown-format .icon { width: 15px; height: 15px; margin: 0; }
+.markdown-formats:first-child { margin-left: 0; padding-left: 0; border-left: none; }

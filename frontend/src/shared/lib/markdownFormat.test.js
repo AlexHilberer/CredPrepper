@@ -11,6 +11,13 @@ describe('wrapping formats', () => {
   it('removes the marks when the selection is already wrapped', () => {
     expect(applyFormat('a **this** b', 4, 8, 'bold')).toEqual({ text: 'a this b', start: 2, end: 6 });
   });
+  it('underlines with the html tag and strikes through with tildes', () => {
+    expect(applyFormat('a b c', 2, 3, 'underline').text).toBe('a <u>b</u> c');
+    expect(applyFormat('a b c', 2, 3, 'strike').text).toBe('a ~~b~~ c');
+  });
+  it('removes an underline again', () => {
+    expect(applyFormat('a <u>b</u> c', 5, 6, 'underline')).toEqual({ text: 'a b c', start: 2, end: 3 });
+  });
   it('supports inline code', () => {
     expect(applyFormat('run ls now', 4, 6, 'code').text).toBe('run `ls` now');
   });
@@ -22,6 +29,10 @@ describe('line formats', () => {
   });
   it('numbers the lines in order', () => {
     expect(applyFormat('a\nb', 0, 3, 'numbered').text).toBe('1. a\n2. b');
+  });
+  it('makes a heading and turns it off', () => {
+    expect(applyFormat('Title', 0, 0, 'heading').text).toBe('## Title');
+    expect(applyFormat('## Title', 0, 0, 'heading').text).toBe('Title');
   });
   it('turns the format off again when all lines have it', () => {
     expect(applyFormat('- a\n- b', 0, 7, 'bullet').text).toBe('a\nb');

@@ -46,3 +46,40 @@ function Code(code)
     return inlines
   end
 end
+
+-- Underline is written as <u>...</u>; a stray closing tag is dropped and an open one is closed at the paragraph end, so braces stay balanced.
+function Inlines(inlines)
+  local function tag(inline)
+    if inline.t ~= "RawInline" or inline.format ~= "html" then
+      return nil
+    end
+    local text = inline.text:lower()
+    if text == "<u>" then return "open" end
+    if text == "</u>" then return "close" end
+    return nil
+  end
+  local changed, result, depth = false, {}, 0
+  for _, inline in ipairs(inlines) do
+    local kind = tag(inline)
+    if kind == "open" then
+      changed = true
+      depth = depth + 1
+      table.insert(result, pandoc.RawInline("latex", "\\underline{"))
+    elseif kind == "close" then
+      changed = true
+      if depth > 0 then
+        depth = depth - 1
+        table.insert(result, pandoc.RawInline("latex", "}"))
+      end
+    else
+      table.insert(result, inline)
+    end
+  end
+  if not changed then
+    return nil
+  end
+  for _ = 1, depth do
+    table.insert(result, pandoc.RawInline("latex", "}"))
+  end
+  return result
+end

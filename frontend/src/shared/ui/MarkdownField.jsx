@@ -4,17 +4,21 @@ import { insertAt } from '../lib/listOps.js';
 import { applyFormat } from '../lib/markdownFormat.js';
 import { joinSegments, replaceImageUrl, splitSegments } from '../lib/markdownImages.js';
 import CropEditor from './CropEditor.jsx';
+import Icon from './Icon.jsx';
 import RichText from './RichText.jsx';
 import { Field } from './FormBits.jsx';
 
 const FORMATS = [
-  { kind: 'bold', label: 'B', title: 'Bold', className: 'is-bold' },
-  { kind: 'italic', label: 'I', title: 'Italic', className: 'is-italic' },
-  { kind: 'code', label: '</>', title: 'Code' },
-  { kind: 'bullet', label: '•', title: 'Bulleted list' },
-  { kind: 'numbered', label: '1.', title: 'Numbered list' },
-  { kind: 'quote', label: '“', title: 'Quote' },
-  { kind: 'link', label: 'Link', title: 'Link' },
+  { kind: 'bold', icon: 'bold', title: 'Bold' },
+  { kind: 'italic', icon: 'italic', title: 'Italic' },
+  { kind: 'underline', icon: 'underline', title: 'Underline' },
+  { kind: 'strike', icon: 'strike', title: 'Strikethrough' },
+  { kind: 'code', icon: 'code', title: 'Code' },
+  { kind: 'heading', icon: 'heading', title: 'Heading' },
+  { kind: 'bullet', icon: 'list-bullet', title: 'Bulleted list' },
+  { kind: 'numbered', icon: 'list-number', title: 'Numbered list' },
+  { kind: 'quote', icon: 'quote', title: 'Quote' },
+  { kind: 'link', icon: 'link', title: 'Link' },
 ];
 
 function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPaste, onCaret, inputRef }) {
@@ -175,13 +179,13 @@ export default function MarkdownField({
                   <button
                     key={item.kind}
                     type="button"
-                    className={`markdown-format ${item.className ?? ''}`.trim()}
+                    className="markdown-format"
                     title={item.title}
                     aria-label={item.title}
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => format(item.kind)}
                   >
-                    {item.label}
+                    <Icon name={item.icon} />
                   </button>
                 ))}
               </div>
