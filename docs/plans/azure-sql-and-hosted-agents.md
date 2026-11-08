@@ -1,24 +1,26 @@
-# Plan: Azure SQL, hosted agents and a private-by-identity setup
+# Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions. No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (twice). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
 
 ## 1. Decisions taken
 
 | Question | Decision |
 |---|---|
 | Main goal | **Speed first**, a clean relational model as a welcome side effect. Phase 0 therefore measures where the time goes before and while SQL is built. |
-| Network | **Managed identity everywhere and Azure's private networking as far as possible, without designing subnets.** The plan uses a Network Security Perimeter (see 6), not a virtual network with private endpoints. |
+| Network and access | **Keep it simple: managed identities everywhere (always preferred), Entra-only access, services not publicly open beyond what identity allows.** No virtual network, no private endpoints, no Network Security Perimeter (judged over-engineered for now). |
 | Data access | **Django ORM** (`mssql-django`) with Django migrations, not hand-written SQL. |
+| Embeddings | **Stay in the storage account** (the `embeddings` table and the NumPy lookup); they need no fast lookup. |
+| Messaging | **Storage Queues stay**; Service Bus is too much for this application. |
 | PDF export | **Processing moves into Foundry hosted agents.** Pre-built PDFs live in the storage account and are fetched from there quickly; a **custom build** request runs on a hosted agent. |
 
 ## 2. Summary
 
 | Topic | Plan |
 |---|---|
-| Data | Structured data (catalog, questions, users, progress, flags, attempts, import state, OAuth tokens, embeddings) in **Azure SQL Database**, accessed through the Django ORM. Files stay in **Blob Storage**. Queues stay (Storage Queues, or Service Bus later). Table Storage is retired. |
+| Data | Structured data (catalog, questions, users, progress, flags, attempts, import state, OAuth tokens) in **Azure SQL Database**, accessed through the Django ORM. Files, **embeddings** and queues stay in the storage account. The other Table Storage tables are retired. |
 | Speed | Phase 0 measures cold start, query time and file delivery. Likely biggest wins: a warm API (no cold start), cacheable file delivery, indexed queries. |
-| Jobs | PDF import, picture translation, assistant, voice and **PDF export** run as **Foundry hosted agents**. A small queue-triggered dispatcher starts them. |
-| Network | No VNet. Entra-only access with managed identities for every service, and the data services (Storage, SQL, Key Vault, Foundry) inside one **Network Security Perimeter**. |
+| Jobs | PDF import, picture translation, assistant, voice and **PDF export** run as **Foundry hosted agents**. A small queue-triggered dispatcher (the existing Storage Queues) starts them. |
+| Access | No VNet and no perimeter. Managed identities for every service, Entra-only SQL, shared keys off on Storage, Foundry API key removed, least-privilege roles. |
 | Stability | Remote Terraform state, CI/CD with OIDC, a test environment, a model evaluation set. See 9. |
 
 ## 3. Premises checked against the code
@@ -34,7 +36,7 @@ Status: **proposal, nothing implemented.** First written 2026-11-14 as a base fo
 
 ### 4.1 What it fixes and what it does not
 
-Table Storage has no joins, counts, offsets or secondary indexes. The code works around that: lists scan one exam partition of light columns and page in Python; statistics scan whole columns; `?q=` downloads documents; JSON is chunked over properties; concurrency is hand-made with ETags; duplicate detection runs NumPy over vectors read from a table; the backup is custom code. SQL gives indexes, counts, joins, transactions, full-text search, a native `vector` type and built-in restore.
+Table Storage has no joins, counts, offsets or secondary indexes. The code works around that: lists scan one exam partition of light columns and page in Python; statistics scan whole columns; `?q=` downloads documents; JSON is chunked over properties; concurrency is hand-made with ETags; the backup is custom code. SQL gives indexes, counts, joins, transactions, full-text search and built-in restore. Duplicate detection keeps its NumPy lookup over the vectors in the storage account.
 
 It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s request limit or model latency. Phase 0 measures first.
 
@@ -50,10 +52,10 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 | flags and review queues | SQL |
 | imports, import items, decisions | SQL (the item document as a `JSONField`) |
 | MCP OAuth clients, states, codes, tokens | SQL, hashed values, expiry column |
-| embeddings | SQL `vector(1536)` column, exact `VECTOR_DISTANCE` per exam (far under the 50,000 vectors where exact search is recommended); needs a custom field and raw queries because the ORM has no vector type **[verify]** with both drivers |
+| embeddings | **stay in the storage account** (`embeddings` table, packed vectors, NumPy lookup per exam); no change, no fast lookup needed |
 | pictures, uploads, crop records, exported PDFs, import sources and page renders, window results, picture-translation cache, archive | Blob (record rows in SQL) |
-| backups | SQL automated backups and long-term retention; blob versioning and soft delete for files; keep an occasional logical export for portability |
-| queues | Storage Queues for now; Service Bus when dead-lettering is wanted **[decide]** |
+| backups | SQL automated backups and long-term retention; blob versioning and soft delete for files; the existing backup of the remaining tables (embeddings) can stay as is; keep an occasional logical export for portability |
+| queues | Storage Queues stay (decision: no Service Bus) |
 
 ### 4.3 How the ORM fits the existing architecture
 
@@ -78,13 +80,13 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 1. Models and migrations, plus the SQL implementation of each `store/` module behind a setting, so both stores run in parallel for the same test suite.
 2. A one-off management command copies Tables to SQL and verifies counts and a content hash per exam; it can be repeated until the cut-over.
 3. Cut over per environment with a short read-only window.
-4. Keep the Tables read-only for two weeks as the way back, then delete the Table code, the chunking and the light-column logic.
+4. Keep the migrated Tables read-only for two weeks as the way back, then delete their code, the chunking and the light-column logic. The `embeddings` table and its code stay.
 
 ### 4.6 Risks
 
-- The suite needs a SQL Server container; check run time.
+- The suite needs a SQL Server container next to Azurite (embeddings, blobs and queues stay there); check run time.
 - Any code that depended on partial entity updates or on the table's exact JSON needs a test pass.
-- The vector and full-text parts leave the ORM and need raw SQL with their own tests.
+- Full-text search leaves the ORM and needs raw SQL with its own tests.
 - Fixed monthly SQL cost replaces pay-per-use Table Storage; accepted for predictability.
 
 ## 5. Part B: Foundry hosted agents
@@ -134,36 +136,35 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 - Idle timeouts drive cost on interactive agents.
 - Conversation history and background results live in Foundry: plan retention and deletion of personal data.
 
-## 6. Private by identity, without subnets
+## 6. Access: simple and identity-based
 
-Goal from the owner: managed identity and Azure's private networking as far as possible, no subnet design. The tool for this is the **Network Security Perimeter (NSP)**: a logical boundary around PaaS resources outside any VNet (generally available in all public regions for supported resources).
+Decision: no VNet, private endpoints or Network Security Perimeter. Security rests on identity, with the data services kept as closed as their own settings allow without any network design.
 
-- **Members:** Storage, Key Vault, Foundry (Azure OpenAI) and **Azure SQL Database, which is in preview** under NSP **[decide]** whether a preview feature is acceptable for the database; the fallback is Entra-only plus the SQL firewall and "allow Azure services" restricted by identity.
-- **Behaviour:** members reach each other when authenticated by managed identity or role assignment; everything else is denied unless a rule allows it. Start in *transition mode* (logs only), read the access logs, then switch to *enforced*.
-- **Callers outside the perimeter** (the Function, Container Apps jobs, hosted agents, the MCP app) are admitted by **inbound rules**: by subscription (managed identity), IP range or service tag. **[verify]** that each of these compute types matches a subscription rule; hosted agents run in Microsoft-managed infrastructure, so this is the part to test first. Fallback: IP and service-tag rules.
-- **Limits:** SAS tokens are rejected for intra-perimeter and subscription-based inbound access, so browsers cannot be handed SAS links to a perimeter-protected storage account (see 7). Private endpoints are exempt from perimeter rules; we use none.
-- **Secrets:** managed identity for Storage, SQL, Foundry and Key Vault; the Entra client secret for sign-in stays in Key Vault until that moves to a federated credential.
-- **Later, if needed:** a VNet with private endpoints is still possible; the NSP is not a step backwards from it.
+- **Managed identities everywhere** (always preferred): the Function, the Container Apps jobs and the MCP app each have one; hosted agents have their agent identity. Roles are least-privilege: Storage data roles per container or queue, SQL database users mapped to the identities with only the roles they need.
+- **SQL:** Microsoft Entra authentication only (no SQL logins); TLS enforced; the server firewall limited to what is needed (the "allow Azure services" switch is the simple option and is acceptable because every login needs an identity) **[verify]** whether a narrower rule per identity is practical.
+- **Storage:** shared keys stay off (already so); the firewall and "trusted Azure services" or resource-instance rules where the calling service supports them, otherwise identity alone **[verify]** per caller.
+- **Foundry:** local (key) authentication off once the jobs and agents use identities; the `FOUNDRY_API_KEY` and its Key Vault secret are removed.
+- **Key Vault:** only what cannot be an identity (the Entra client secret for sign-in; a federated credential can replace it later).
+- **What this does not give:** network isolation. Services keep public endpoints, protected by identity and the services' own firewalls. This is a conscious trade-off for simplicity and can be tightened later (the plan does not block private endpoints).
 
 ## 7. Fast delivery of pictures and PDFs
 
 Today every file passes through the API. Options, in order of preference:
 
-1. **Make the API path fast** (a warm API, `Cache-Control: private, max-age` already set, `ETag`/`Last-Modified` for revalidation, streaming without buffering). No security change; the first fetch of each file still costs one API request.
-2. **Embed time-limited links** in the question JSON (user-delegation SAS, Entra-signed, hour-bucketed so URLs stay cacheable) so the browser fetches pictures directly from Blob and never wakes the Function. Needs the storage account reachable with SAS from the internet, which conflicts with section 6 for that account.
-3. **A separate delivery storage account** for pictures and pre-built PDFs (SAS-reachable, holds nothing private), while the data account stays inside the perimeter. This keeps both goals and costs one more account and a publish step.
+1. **Make the API path fast** (a warm API; `Cache-Control: private, max-age` is already set; add `ETag` and `Last-Modified` for cheap revalidation; stream without buffering). No security change; the first fetch of each file still costs one API request.
+2. **Embed time-limited links** in the question JSON (Entra-signed user-delegation SAS, bucketed by hour so URLs stay cacheable) so the browser fetches pictures and pre-built PDFs straight from Blob and never wakes the Function. Works on the single storage account because no perimeter blocks SAS; the login check moves to link creation.
 
-Recommendation: 1 now, measured in Phase 0; 3 if the numbers show file delivery dominates **[decide]**.
+Recommendation: 1 now and measure in Phase 0; add 2 if file delivery shows up as the main cost **[decide]**.
 
 ## 8. Phases
 
 | Phase | Content | Exit criteria |
 |---|---|---|
-| 0 Measure and spike (about a week) | Cold and warm times per endpoint and per picture request; try an always-ready instance; spike driver in the Flex runtime and job image; spike `JSONField`, full-text and vector from the ORM; spike NSP with the Function and a hosted agent; one agent run end to end | Measurements, a go/no-go with expected gain, chosen driver, NSP caller test result |
+| 0 Measure and spike (about a week) | Cold and warm times per endpoint and per picture request; try an always-ready instance; spike driver in the Flex runtime and job image; spike `JSONField` and full-text from the ORM; one agent run end to end; check whether hosted agents can reach SQL and Storage with their identity | Measurements, a go/no-go with expected gain, chosen driver, an agent run reading SQL and Blob |
 | 1 Foundations | Django 5.2 upgrade; remote Terraform state and a pipeline; a test environment | Pipeline applies to the test environment; suite green on 5.2 |
 | 2 SQL | Models, migrations, `store/` implementation behind a setting, copy command, tests on SQL Server | Suite green on both stores; counts and hashes match on a copy of production |
 | 3 SQL cut-over | Production cut-over, two-week Table fallback, then removal | No rollback in two weeks |
-| 4 Network | NSP in transition then enforced; Foundry local auth off; key removed | No denied legitimate traffic for a week |
+| 4 Identity hardening | Foundry local auth off and key removed; SQL Entra-only; storage and SQL firewalls tightened where the callers allow; roles reviewed | Everything runs on identities for a week |
 | 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
 | 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
 | 7 Clean-up | Remove old jobs, Table code, key; update READMEs and the deploy guide | README checker and layer tests green |
@@ -183,15 +184,13 @@ Each phase ends with the READMEs of the folders it touched updated and can be st
 
 ## 10. Open points
 
-1. Accept Azure SQL under NSP while that feature is in preview, or run SQL Entra-only without NSP at first?
-2. Delivery of pictures and PDFs: API only, or a separate delivery account (7)?
-3. Vector and full-text search: raw SQL inside the ORM layer, or keep vectors in a blob/NumPy path until the vector type is proven with the chosen driver?
-4. Service Bus now or later?
-5. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
-6. Test environment: separate subscription or resource group?
+1. Delivery of pictures and PDFs: API only (option 1) or also direct links (option 2)? Decide after Phase 0.
+2. SQL firewall: "allow Azure services" with Entra-only logins, or a narrower rule per caller if one can be made to work.
+3. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
+4. Test environment: separate subscription or resource group?
 
 ## 11. Facts used and what is unverified
 
-Read in the documentation on 2026-11-14: hosted agents (containers, sessions, sandboxes, idle timeout, protocols, background mode, crash-recovery opt-in, limits, regions); Azure SQL serverless auto-pause; `vector` type, `VECTOR_DISTANCE` and vector indexes generally available in Azure SQL Database; `mssql-django` 2.0 (Django 5.2 to 6.1, `JSONField`, `ActiveDirectoryMsi`, `mssql-python` option, test database limitation with managed identity); Network Security Perimeter (generally available, supported resources, SQL Database in preview, subscription-based inbound rules, SAS not accepted in those paths, Foundry can join).
+Read in the documentation on 2026-11-14: hosted agents (containers, sessions, sandboxes, idle timeout, protocols, background mode, crash-recovery opt-in, limits, regions); Azure SQL serverless auto-pause; `mssql-django` 2.0 (Django 5.2 to 6.1, `JSONField`, `ActiveDirectoryMsi`, `mssql-python` option, test database limitation with managed identity); SQL full-text search is part of Azure SQL Database. The Network Security Perimeter was researched and **dropped by decision** (Azure SQL support was still in preview).
 
-To check in Phase 0: hosted-agent general availability and price; the SQL driver in the Function runtime; whether Function, Container Apps and hosted-agent identities match NSP subscription rules; full-text options in the chosen tier; vector use from the ORM; the PDF image's disk footprint in the sandbox; real cold-start numbers for the API.
+To check in Phase 0: hosted-agent general availability and price; the SQL driver in the Function runtime; whether hosted-agent identities can reach SQL and Storage as planned; the SQL firewall options per caller; full-text options in the chosen tier; the PDF image's disk footprint in the sandbox; real cold-start numbers for the API.
