@@ -60,7 +60,7 @@ resource "azurerm_cognitive_deployment" "pdf" {
 
   sku {
     name     = "GlobalStandard"
-    capacity = 400 # thousand tokens per minute; billed per token, so the limit only decides how fast a bulk import can run
+    capacity = 1000 # thousand tokens per minute (this subscription's quota for gpt-6.1-terra); billed per token, so the limit only decides how fast a bulk import or picture translation can run
   }
 
   depends_on = [azurerm_cognitive_deployment.embeddings]
