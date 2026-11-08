@@ -1,7 +1,7 @@
 # Tunable limits and thresholds of the system, in one place.
 # Change a value here, or override it without editing the file by setting the environment variable
 # CERTPREPPER_<SECTION>_<KEY> (upper case), e.g. CERTPREPPER_PDF_WINDOW_PAGES=10.
-# The prompts of the PDF importer live in exams/bulk_import/prompts/, the known exam-practice text in exams/data/.
+# The prompts of the model calls live in exams/ai/prompts/, the known exam-practice text in exams/core/data/.
 
 [similarity]  # duplicate detection by meaning (embeddings)
 threshold = 0.85            # a score from which a question counts as a possible duplicate (env also SIMILARITY_THRESHOLD)

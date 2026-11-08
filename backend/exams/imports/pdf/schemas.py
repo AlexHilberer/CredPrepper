@@ -1,6 +1,4 @@
-"""The strict JSON schemas of the PDF pipeline and its prompts (as tuned in the spike,
-docs/bulk-upload.md section 14b).
-"""
+"""The strict JSON schemas of the PDF pipeline and its prompts, as tuned in an early spike."""
 
 from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, array_of, strict
@@ -63,7 +61,7 @@ ANSWER_SCHEMA = strict(
 )
 
 
-# One shape per type of the public question format (docs/question-schema.md); the model picks exactly one.
+# One shape per type of the public question format (backend/exams/questions/schema/README.md); the model picks exactly one.
 
 
 # The texts are files (prompts/*.md); the examples follow the system prompt on a new line.

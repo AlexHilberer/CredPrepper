@@ -1,5 +1,5 @@
 """The public question format v2: types, their fields and how they map to the internal types
-(docs/question-schema.md).
+(backend/exams/questions/schema/README.md).
 """
 
 FORMAT = "certprepper-questions/v2"

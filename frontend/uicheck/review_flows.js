@@ -1,5 +1,5 @@
 // Browser check of the real screens against the dev stack (needs AUTH_MODE=local and TEST_USER_*
-// from .env). Run: see CLAUDE.md, UI check.
+// from .env). Run: see frontend/uicheck/README.md.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const base = 'http://localhost:5173';

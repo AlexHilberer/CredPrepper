@@ -1,5 +1,5 @@
 // Browser check of the practice runner: the options popover, the two separate shuffles and what
-// happens to remembered answers. Run: see CLAUDE.md, UI check.
+// happens to remembered answers. Run: see frontend/uicheck/README.md.
 const { chromium } = require('playwright');
 const base = 'http://localhost:5173';
 const results = [];

@@ -1,5 +1,5 @@
 // Browser check of Admin and Exam maintenance: the preview dialog scrolls, the Cases & scenarios
-// list, and deleting a user. Run: see CLAUDE.md, UI check.
+// list, and deleting a user. Run: see frontend/uicheck/README.md.
 const { chromium } = require('playwright');
 const base = 'http://localhost:5173';
 const results = [];

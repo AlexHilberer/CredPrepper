@@ -23,7 +23,7 @@ LAYERS = {
     "assistants": 6,
     "media": 7,
 }
-TOOLING = {"management", "backup", "tests", "urls", "apps", "build_info", "__init__"}
+TOOLING = {"management", "backup", "tests", "urls", "apps", "build_info", "__init__", "README"}
 
 
 def modules():

@@ -1,5 +1,5 @@
 # Backups: a weekly job writes every table and image to the backups container, here or in another storage account;
-# `deploy.sh backup` and `deploy.sh restore` run the same commands by hand (see docs/technical-management.md, chapter 18).
+# `deploy.sh backup` and `deploy.sh restore` run the same commands by hand (see backend/exams/backup/README.md).
 locals {
   backup_account = var.backup_storage_account_id == "" ? "" : element(split("/", var.backup_storage_account_id), length(split("/", var.backup_storage_account_id)) - 1)
 }

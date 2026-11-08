@@ -1,4 +1,4 @@
-"""Questions of the public format v2 (docs/question-schema.md) as import candidates."""
+"""Questions of the public format v2 (backend/exams/questions/schema/README.md) as import candidates."""
 
 from rest_framework.exceptions import ValidationError
 

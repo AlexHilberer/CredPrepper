@@ -56,7 +56,7 @@ export function createAnalytics(connectionString, loadSdk = () => import('@micro
         sdk.addTelemetryInitializer(anonymize);
         return sdk;
       })
-      .catch(() => null); // Workaround: telemetry must never break the page; a blocked or failed SDK means no reports. See CLAUDE.md#pitfalls
+      .catch(() => null); // Workaround: telemetry must never break the page; a blocked or failed SDK means no reports. See frontend/src/shared/lib/README.md
     return client;
   };
   return {

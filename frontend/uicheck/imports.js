@@ -1,5 +1,5 @@
 // Browser check of the import screens: the upload card and its wording, the leave warning, no
-// parallel uploads, and the layout of the list and the details step. Run: see CLAUDE.md, UI check.
+// parallel uploads, and the layout of the list and the details step. Run: see frontend/uicheck/README.md.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const base = 'http://localhost:5173';

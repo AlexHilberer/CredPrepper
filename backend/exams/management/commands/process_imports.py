@@ -51,7 +51,7 @@ def handle_message(message):
         if imports.get_job(job_id):
             processing.fail(
                 job_id, f"Unexpected error: {error}"
-            )  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See CLAUDE.md#pitfalls
+            )  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See backend/exams/imports/README.md
 
 
 class Command(BaseCommand):
