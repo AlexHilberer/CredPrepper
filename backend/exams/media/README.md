@@ -1,0 +1,50 @@
+# Media
+
+## Purpose
+
+Moving files in and out of the blob storage on behalf of signed-in users: uploading pictures for questions and logos, remembering where a cropped picture was cut from, and streaming stored files (question pictures, uploads, import pictures and page renders, PDFs) back to the browser. Blob names are never exposed directly; every file is served behind the app's sign-in.
+
+## Where it fits
+
+Layer `media`, near the top of the stack, above `assistants`. It imports from `core`, `store`, `accounts` (`login_required`) and `exports` (to name a downloaded PDF). Only `urls.py` imports it.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `urls.py` | Routes of the upload, the crop source lookup and every streamed file. |
+| `uploads.py` | `POST /api/uploads/` (an image to the `uploads` container, with an optional crop record) and `GET /api/crop-source/`. |
+| `blobs.py` | The streaming views (`media`, `uploads`, import images and pages, exports) and the path safety check. |
+
+## How it works
+
+**Upload.** `POST /api/uploads/` takes a multipart `image`. The type is detected from the first bytes (PNG, JPEG, GIF, WebP; SVG is refused because it can carry scripts) and the size is limited to 5 MB. The file is stored as `questions/<random hex>.<ext>` in the `uploads` container and the answer is `{url: "/api/uploads/questions/<name>"}`.
+
+**Crop records.** A figure cut from a larger picture can be widened later, so the upload may carry `original` (a link to a picture of this app: `/api/uploads|media/...` or a staged import picture `/api/imports/<job>/images/<name>`) and `box` (`x,y,width,height` in pixels, each 0 to 100,000). The record `{original, box}` is stored next to the picture as `<name>.crop.json`. When the original is a staged import picture, its bytes are first copied into `uploads` so the original outlives the import (the import must be visible to the person: owner or admin, not being deleted). `GET /api/crop-source/?url=<picture link>` returns `{original, box}` for an upload that has a record, for a staged import picture the record kept in the import (`<job>/wide/<name>.json`), and `{}` otherwise.
+
+**Streaming.** `stream(container, path)` opens a blob, answers with `Content-Length` and `Cache-Control: private, max-age=86400`, and a 404 for a missing blob. `is_safe_path` refuses empty segments, `..`, backslashes and control characters before storage is asked. All views need a sign-in; an unauthenticated request is redirected to `/`.
+
+## Interfaces
+
+All under `/api/`:
+
+| URL | Container | Who |
+|---|---|---|
+| `POST uploads/` | `uploads` | any signed-in user |
+| `GET crop-source/?url=` | `uploads`, `imports` | signed in; import records only for the import's owner or an admin |
+| `GET media/<path>` | `media` (exam source images, logos) | signed in |
+| `GET uploads/<path>` | `uploads` (user pictures, source page copies) | signed in |
+| `GET imports/<job>/images/<name>` | `imports` | owner of the import or admin |
+| `GET imports/<job>/pages/<n>/` | `imports` (PDF page render, jpg) | owner of the import or admin |
+| `GET exports/<provider>/<exam>/<key>.pdf` | `exports` | signed in; filename `<code>_<variant>_<date>.pdf` |
+
+Links stored in questions use `MEDIA_URL = /api/media/` and `UPLOAD_URL = /api/uploads/` from the settings.
+
+## Tests
+
+`backend/exams/tests/media/`. Run `docker compose exec backend python manage.py test exams.tests.media --parallel 4`.
+
+## Gotchas
+
+- Vite proxies `/api`, `/media`, `/uploads` and `/exports` to the backend; a new URL prefix must be added to `frontend/vite.config.js`, or the browser gets `index.html` instead.
+- The `uploads` container also holds the source page copies of unverified PDF questions (`sources/<exam>/<number>/`), which are deleted when the question is verified or deleted.

@@ -1,0 +1,61 @@
+# Backend tests
+
+## Purpose
+
+The Django test suite of the backend. The tests run against a real storage emulator (Azurite), so they exercise the table, blob and queue code paths for real; the hosted AI models are replaced by fakes.
+
+## Where it fits
+
+Tooling on top of every layer, like `management/` and `backup/`: tests may import anything, and nothing imports them. The folders mirror the app's areas. `architecture/` is what keeps the area structure honest.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `support.py` | `StorageTestCase` (a base class giving every test its own prefixed tables, containers and queues, removed afterwards), helpers to make users, exams and questions, log in, import the fixture bank, and `FIXTURES`. |
+| `pdf_samples.py` | `make_pdf`: builds tiny valid PDFs (text pages and blank pages that poppler reads as scans) for the PDF import tests. |
+| `fixtures/` | The fixture bank in the legacy source layout: `microsoft/demo-100/demo-100.json` and `case_studies/q1.json`; imported with `import_exams --skip-images --skip-info`. |
+| `accounts/` | Sign-in modes (local, Entra, Static Web Apps), permissions, preferences, `ensure_users`. |
+| `admin_api/` | The statistics and activity log endpoints. |
+| `ai/` | The chat and embeddings clients, deployments, similarity text, image-to-Markdown conversion. |
+| `architecture/` | `test_layers.py`: the dependency rules between the areas. |
+| `assistants/` | The question assistant, voice turns, the assistant data layer and the MCP server. |
+| `catalog/` | Providers, exams, areas, exam info, data consistency. |
+| `core/` | Input parsing and boilerplate removal. |
+| `exports/` | The PDF export variants, keys, states and endpoints. |
+| `imports/` | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the worker, the old bank importer. |
+| `media/` | Uploads, crop records and file streaming. |
+| `practice/` | Exam composition, progress and attempts. |
+| `questions/` | Question endpoints, validation, flags, problems, trash, panels, question edits, the public format. |
+| `store/` | Concurrency (ETags), import records, table scans. |
+| `tooling/` | Backup and restore, the Function entry point, the `system.toml` consistency check. |
+
+## How it works
+
+- **Isolation.** `StorageTestCase.setUp` overrides `STORAGE_PREFIX` with a random value and `AUTH_MODE` with `local`, creates the storage, and registers a cleanup that deletes every table, container and queue. Tests therefore never share state and can run in parallel.
+- **Helpers.** `make_user`, `login` (a signed-cookie session), `add_exam`, `add_question`, `change_question`, `area_id` and `import_fixtures` keep the tests short.
+- **Fake models.** With `FOUNDRY_ENDPOINT=fake`, `llm.chat` calls a handler the test sets and embeddings use a local word-based embedder.
+- **Architecture tests** (`architecture/test_layers.py`): every top-level module or package of `exams/` must belong to an area or be tooling; an area may import only from an area with a lower number (`core` 0, `store` 1, `ai` and `accounts` 2, `catalog` 3, `questions` 4, `practice`, `imports`, `exports` and `admin_api` 5, `assistants` 6, `media` 7) and only with absolute imports; `core` and `store` import nothing above themselves; and `backend/mcp_server` may import only `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.
+
+## Interfaces
+
+Run from the repository root with the stack's storage emulator up (`docker compose up -d azurite`):
+
+```
+docker compose exec backend python manage.py test --parallel 4          # everything, about a minute
+docker compose exec backend python manage.py test exams.tests.questions # one area
+docker compose exec backend python manage.py test exams.tests.questions.test_flags # one file
+docker compose run --rm --no-deps backend python manage.py test --parallel 4  # without the running backend
+```
+
+Always run the whole suite in parallel; serially it takes about four times as long. The MCP tests need the `mcp` package, which the dev image installs. The frontend tests are separate (`docker compose exec frontend npm test`), as are the exporter tests (`docker compose exec exporter pytest -q`, which also need Azurite).
+
+## Tests
+
+This folder is the tests. Add a test next to the area whose behaviour changed, subclass `StorageTestCase` when storage is involved, and keep tests offline and independent.
+
+## Gotchas
+
+- Azurite must be running, or every storage test fails at setup.
+- `store/clients.py` caches one storage client per service and account; before that, a new client per call opened a connection each time and exhausted local ports in parallel runs.
+- Tests run against the emulator, not against Azure: behaviour that only differs in Azure (managed identity, shared-key access off) is not covered.

@@ -1,0 +1,75 @@
+# Questions
+
+## Purpose
+
+Everything about a single question after it exists: listing and filtering questions of an exam, submitting and editing them, the maintainers' review (verify, problems, retire, delete), flags raised by learners, the deleted-items bin, the case studies and scenarios (panels) a question can belong to, the PDF source pages kept for reviewers, the checked-in fixes to imported questions and the duplicate search shown in the editor. It also holds the public question format (`schema/`, see [schema/README.md](schema/README.md)).
+
+## Where it fits
+
+Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `admin_api` and `assistants`. It imports from `core`, `store`, `ai`, `accounts` and `catalog`, and nothing above. It is imported by `urls.py` (the route list), `practice`, `imports` (commit, PDF build, JSON formats, matching preview), `assistants` (question helper, MCP data), the management commands `import_exams` and `apply_question_edits`, and the separate `mcp_server` package through `assistants`.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `urls.py` | The routes of this area (questions, panels, flags, review, trash, badges, similar search). |
+| `question_views.py` | Question list with filters (`area`, `context`, `type`, `verified_only`, `retired`, `q`, `seed`), create, read, edit, delete, verify, accept a problem, retire. |
+| `lookups.py` | `load_question` (404 for missing or deleted, takes `If-Match` as the version), panel lookups, `question_cards` for review pages. |
+| `serializers.py` | `question_data` and `panel_data`: the JSON shape of a question, with person names and source pages only for those allowed to see them. |
+| `question_validation.py` | Per-type validators for submitted questions; errors keyed by field path, length and count caps. |
+| `submissions.py` | Saves a validated submission as Unverified (numbering with retry, new panel written first and removed again on failure), updates, verifies. |
+| `review_views.py` | `GET /api/review/`: the maintainers' queues (unverified, problems, flags count, retired). |
+| `problems.py` | The two problem kinds (`no_area`, `reveal_only`), accepted problems, and the filter helpers behind the Problems queue. |
+| `flags.py` | Flag rules: kinds, text and link limits, one open flag per user, kind and question; accepting or denying settles all open flags of the same kind. |
+| `flag_views.py` | Flag endpoints, the review list of open flags and the menu badge counts. |
+| `retirement.py` | `set_retired`: hides a question from practice, exam mode, progress and PDFs without deleting it. |
+| `panel_views.py` | Case studies and scenarios of an exam: list with their questions, edit title, kind and text. |
+| `similar_views.py` | `POST .../questions/similar/`: the closest existing questions to a draft. |
+| `source_pages.py` | Copies, links and releases the PDF page images a reviewer sees beside an imported question. |
+| `question_edits.py` | Applies the checked-in list of fixes to imported questions; safe to repeat. |
+| `model_shapes.py` | The six strict JSON shapes the model is asked for when converting a question, and `problems_of`, the check that its answer is a valid question. |
+| `trash.py` | The deleted-items bin: list, restore and purge (with cascades) of questions, exams and providers. |
+| `trash_views.py` | The admin-only endpoints over `trash.py`. |
+| `data/` | `question_edits.json`: 325 entries (an exam, a number and `set`, `stem_replace`, `area`, `accept` or `delete`) from a one-by-one review. |
+
+The public question format lives in [schema/](schema/README.md), which has its own README.
+
+## How it works
+
+Question ids are `<exam-slug>.<number>`; numbers are never reused (a deleted question keeps its number). The stored question uses the internal types `multiple_choice`, `dropdown`, `drag_drop`, `statements` and `answer_reveal` with a `payload` that always has every key (`full_payload`). The API serves `{id, version, number, type, status, area, stem, explanation, answer_text, retired, payload, flags, panel, ...}`.
+
+**Lifecycle.** Anyone signed in may submit a question (`POST /api/exams/<slug>/questions/`); it is saved Unverified, numbered after the exam's last question, its embedding is queued and the exam's counts and version are refreshed (`lifecycle.recount`, which also outdates the PDFs). The creator may edit it while it is Unverified; maintainers (admins or the exam's listed maintainers) may edit any question. Every edit resets the question to Unverified. A maintainer verifies it (`.../verify/`), which also deletes its source pages. Delete is soft (`deleted_at`, `deleted_by`); the Deleted tab of the admin page restores or purges it. Purge removes uploaded images no other question of the exam uses, the question row, its embedding, its progress and its flags.
+
+**Concurrency.** `get_question` attaches the row's ETag as `question.version`. Edit, verify, accept, retire and delete send it back in the `If-Match` header (`load_question(pk, request)`); a save of a row that changed meanwhile fails with `QuestionChanged`, a 409 "changed by someone else". Without the header the version read at the start of the request still guards that request.
+
+**Review queues** (`GET /api/review/?kind=`): `unverified` (oldest first), `problems` (`problem=no_area|reveal_only`, `state=open|accepted|all`), `retired`, and a `flags` count. Only the exams the person maintains are shown. A problem is accepted per question (`POST .../accept/ {problem, accepted}`) without touching status or PDFs.
+
+**Flags.** `POST /api/questions/<id>/flags/ {kind: retired|wrong_answer|other, reason, link?}` (reason 10 to 2000 characters, link http or https up to 500). A maintainer answers with `POST /api/flags/<exam>/<id>/resolve/ {decision: accept|deny, note, retire?}`; a denial needs a note, and the decision settles every other open flag of that kind (an accepted retirement also settles open "retired" flags). Users read their own flags at `GET /api/flags/mine/` (`?exam=`, `?summary=1`), mark answers as seen with `POST /api/flags/seen/` and withdraw an open one with `DELETE /api/flags/<exam>/<id>/`. Flags on deleted questions or exams are skipped everywhere.
+
+**Retired questions** stay in the table. List endpoints take `retired=hide|show|only` (default `hide`); `POST .../retire/ {retired, reason?}` is maintainer-only.
+
+**Panels.** `GET /api/exams/<slug>/panels/` lists every case study and scenario with the questions that use it (id, number, status, area, retired, a 140-character preview); `PATCH .../panels/<id>/ {title, text, kind}` edits one and keeps its id, so questions stay linked. Both need an admin or the exam's maintainer. A new panel is written together with a question submission.
+
+**Source pages.** When an import commits a PDF question, `copy_pages` copies its page renders to `uploads/sources/<exam>/<number>/p<page>.jpg`; `question_data` shows `source_pages` and `source_file` only to maintainers. Verifying or deleting the question calls `release`, so nothing outlives the review. Questions committed before this feature have none.
+
+**Question edits.** `apply_edits` reads `data/question_edits.json` after every import. An entry may `set` fields (validated with the editor's validators), `stem_replace` pairs, name an `area`, `accept` problems or `delete`. Image links are written relative (`images/x.png`) and localized. A question a person verified or retired is skipped; a changed one goes back to Unverified and its embedding is refreshed.
+
+**Similar questions.** The search compares the draft with the embeddings of the exam; see the `ai` area for the vectors and thresholds. With no Foundry endpoint the answer is `{enabled: false}`; a Foundry failure is a 503.
+
+## Interfaces
+
+Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|accept|retire|flags/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/`, `review/flags/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`.
+
+Command: `python manage.py apply_question_edits [--file path]`.
+
+## Tests
+
+`backend/exams/tests/questions/` (and `tests/core`, `tests/catalog` for shared pieces). Run `docker compose exec backend python manage.py test exams.tests.questions --parallel 4`.
+
+## Gotchas
+
+- Trash purge of a question deletes uploaded images only when no other question of the exam links them.
+- A deleted question's number is never reused, so a rerun of an import cannot clash with it.
+- A write path that skips `lifecycle.recount` leaves counts, review badges and the PDF version stale.
+- Question text search (`?q=`) reads the documents (stem and answers, never the explanation) in chunks, so it is slower than the light-column filters.
+- Hotspot questions were converted to other types by `question_edits`; the exporter once failed with `KeyError: 'statements'` for questions that stored only their own payload keys, which `full_payload` now prevents.
