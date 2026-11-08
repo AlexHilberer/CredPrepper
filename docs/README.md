@@ -18,6 +18,10 @@ Keep it to 40 to 150 lines, in plain sentence-case English. Do not put a README 
 
 Check the READMEs after changing files: `python3 docs/check_readmes.py`.
 
+## Plans
+
+- [`plans/azure-sql-and-hosted-agents.md`](plans/azure-sql-and-hosted-agents.md): a proposal, not implemented: moving the data to Azure SQL and the model-heavy jobs to Foundry hosted agents.
+
 ## Index
 
 The root [`README.md`](../README.md) explains the whole project; each folder below explains itself.
