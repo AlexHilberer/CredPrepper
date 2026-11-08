@@ -78,7 +78,7 @@ resource "azurerm_cognitive_deployment" "assistant" {
 
   sku {
     name     = "GlobalStandard"
-    capacity = 400 # thousand tokens per minute; billed per token, so the limit only decides how fast a bulk import can run
+    capacity = 250 # thousand tokens per minute: the most this subscription's quota allows for gpt-6-luna; billed per token
   }
 
   depends_on = [azurerm_cognitive_deployment.pdf]
