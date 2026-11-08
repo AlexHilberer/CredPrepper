@@ -1,6 +1,6 @@
 # Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (three times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (four times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
 
 ## 1. Decisions taken
 
@@ -12,6 +12,10 @@ Status: **proposal, nothing implemented.** First written 2026-11-14 as a base fo
 | Embeddings | **Stay in the storage account** (the `embeddings` table and the NumPy lookup); they need no fast lookup. |
 | Messaging | **Storage Queues stay**; Service Bus is too much for this application. |
 | Question check | A new **verification job on Terra with the Microsoft Learn MCP server**: is the question still current, is the given answer right (or which given answer is best), and a rewritten explanation that **overwrites** the old one. The **PDF import runs the same check** on its candidates. |
+| Question check scope | **Microsoft only for now.** Every other provider is skipped. The verifier takes its sources from configuration, so more MCP servers can be added later without code changes. |
+| Question check trust | **The agents are trusted and auto-approve**: explanation rewrites and answer changes apply without review. |
+| CI/CD agents | **Self-hosted** Azure DevOps agents (probably). |
+| Golden evaluation set | **In the repository**, managed by the team that owns the repository. |
 | Environments and CI/CD | **Three stages** (dev, automatic test, prod) on **Azure DevOps Pipelines** with workload-identity service connections, **as parallel as possible**. This is the **last step** of the programme. |
 | PDF export | **Processing moves into Foundry hosted agents.** Pre-built PDFs live in the storage account and are fetched from there quickly; a **custom build** request runs on a hosted agent. |
 
@@ -156,23 +160,27 @@ The model is **Terra** (the more capable one). The agent must have the **Microso
 
 - The verifier is one module and one prompt: input a question (type, stem, choices or other payload, current answer, current explanation, exam and areas), output a structured verdict. It lives next to the other model code (`ai/`) and runs inside a hosted agent.
 - **Caller 1, the batch job:** walks an exam's questions (or a chosen list) and stores one verdict each. Started per exam, on demand and on a cadence.
-- **Caller 2, the PDF import (and JSON/ZIP imports):** after the question has been built and matched, the import pipeline asks the verifier about each candidate of a Microsoft exam. The review screen then shows the verdict next to the candidate. This also helps where the PDF had no answer or a community answer disagreed with the site answer; today the answer lookup (`imports/pdf/answers.py`) only reads more PDF pages, it never consults documentation.
+- **Caller 2, the PDF import (and JSON/ZIP imports):** after the question has been built and matched, the import pipeline asks the verifier about each candidate of a Microsoft exam and **applies** the verdict to the candidate (answer, explanation), listing what the agent changed as an issue on the card so the person reviewing the import sees it. The reviewer still decides whether to add the candidate. This also helps where the PDF had no answer or a community answer disagreed with the site answer; today the answer lookup (`imports/pdf/answers.py`) only reads more PDF pages, it never consults documentation.
 - Because both use the same code, a question that was checked at import time does not need an immediate re-check.
 
 ### 6.3 Coverage and sources
 
-- The Learn MCP server covers **Microsoft documentation only**: 59 of the 132 exams (the Microsoft provider). For the other providers (AWS, Google, Databricks, Snowflake, ISTQB, NVIDIA, Anthropic) there is no equivalent source in this design. Options: Foundry web search limited to the provider's documentation domains, or each provider's own documentation tool if one exists **[decide]**. Until then those questions are reported as "not checked", never as "ok".
-- A verdict without a citation is not accepted: the output schema requires source URLs and short quotes; "inconclusive" is a valid result.
-- The MCP tool has a 100 second limit per non-streaming call in the Foundry agent runtime **[verify]**; the agent keeps each call short and bounded (a few searches, one or two fetches per question).
+- **Microsoft only, for now.** The Learn MCP server covers Microsoft documentation, which is 59 of the 132 exams. Questions of every other provider are **skipped** and recorded as `not_checked` (never as `ok`).
+- **Extensible by configuration, optional.** The verifier reads a table of *source adapters* per provider from the settings file: provider slug, MCP server URL, authentication kind (none or managed identity), allowed tools, and a short instruction for the model about how to use that source. Today there is one entry (`microsoft` with the Learn endpoint). Adding AWS, Google or others later means adding an entry and a golden-set slice, not changing the code. A provider without an entry stays `not_checked`.
+- **Citations required.** The output schema requires source URLs and short quotes; "inconclusive" is a valid result and is never turned into a change.
+- **Tool limits.** The MCP tool has a 100 second limit per non-streaming call in the Foundry agent runtime **[verify]**; the agent keeps each call short and bounded (a few searches, one or two fetches per question).
 
-### 6.4 Result and what overwrites what
+### 6.4 Result and what the agent changes
 
-Stored per check (SQL, new tables `question_check` and `explanation_history`): verdict (`ok`, `outdated`, `answer_differs`, `ambiguous`, `inconclusive`, `not_checked`), the proposed answer, the new explanation, sources (URL, title, quote), confidence, model and prompt version, run id, timestamp, and the Learn page versions seen.
+Stored per check (SQL, new tables `question_check`, `explanation_history` and `answer_history`): verdict (`ok`, `outdated`, `answer_differs`, `ambiguous`, `inconclusive`, `not_checked`), the proposed answer, the new explanation, sources (URL, title, quote), confidence, model and prompt version, run id, timestamp, and the Learn page versions seen.
 
-- The **explanation is overwritten automatically**, as requested, with the previous text kept in `explanation_history` so it can be reverted and so a person can see the change. It is marked as machine-written with its sources and date.
-- An **answer change is not applied automatically**: it creates an item in the maintainers' queue (a new review tab, "AI check") showing the question, the current answer, the proposed answer and the evidence; accepting applies it. This keeps a wrong model answer from silently corrupting the bank **[decide]** whether high-confidence, well-sourced answer changes may be applied without review.
-- **Status rule [decide]:** today any edit sets a question back to Unverified. An explanation rewrite that leaves the answer unchanged keeps Verified (proposal); an accepted answer change sets Unverified.
-- `outdated` verdicts create a flag of a new kind (`outdated`) so existing flag handling, counts and retirement apply.
+Decision: **the agents are trusted and auto-approve.** So, without a review step:
+
+- The **explanation is overwritten** whenever the agent produced a cited one.
+- A **changed answer is applied** when the verdict is `answer_differs` with citations. For multiple choice and similar types the correct answer markers change; the types the verifier cannot judge (custom, reveal-only without an answer) are `inconclusive`.
+- **`outdated`** raises a flag of a new kind (`outdated`) so it appears in the maintainers' flag queue and counts; **retiring stays a maintainer action** because it removes a question from practice and exams. This is a conservative assumption; changing it to auto-retire is a one-line policy switch **[confirm]**.
+- **Status:** a change by the agent counts as a verification by the agent. The question stays (or becomes) Verified with `verified_by` showing the agent identity, and the UI shows an "agent-verified" badge with the sources and date, so people can tell human and agent verification apart. Any later human edit behaves as today (back to Unverified).
+- **Safety net even with auto-approve:** every overwrite stores the previous text and answer (`explanation_history`, `answer_history`), so a maintainer can revert one question or a whole run (all changes of a run id), and the audit trail records model, prompt version and sources. A run-level kill switch (setting) stops the agent from writing without stopping the checks.
 
 ### 6.5 Running it
 
@@ -184,12 +192,12 @@ Stored per check (SQL, new tables `question_check` and `explanation_history`): v
 ### 6.6 Quality
 
 - A golden set of questions with known good answers and known outdated ones drives an evaluation (see 9.5): accuracy of verdicts, citation validity (every URL resolves and contains the quote), false "answer differs" rate.
-- Sample a percentage of automatic explanation rewrites for human review.
+- Because nothing waits for review, a **sampling report** (a random percentage of each run's changes, with before and after and sources) goes to the maintainers, and a run whose answer-change rate is far above the golden-set baseline stops itself (run-level guard).
 - Log every model call and tool call with the question id for audit.
 
 ### 6.7 Risks
 
-- A confident wrong verdict: mitigated by required citations, review of answer changes, history and revert.
+- A confident wrong verdict is applied immediately: mitigated by required citations, the golden-set accuracy bar before the first bulk run, history and revert per run, the sampling report and the run-level guard.
 - MCP server availability and rate limits are not documented in what was read **[verify]**; the agent must back off and record "inconclusive" rather than fail the run.
 - Learn pages change: re-check verdicts older than the page version they cite.
 - Cost and quota contention (above).
@@ -231,7 +239,8 @@ Isolation: a **separate subscription per stage** is the clean choice (separate q
 - **Service connections:** Azure Resource Manager with **workload identity federation** backed by a **user-assigned managed identity per stage** (no secrets). One connection per stage, never "grant access to all pipelines", least-privilege roles at the stage's subscription or resource group. Terraform creates role assignments, so the identity needs a role that can do that, limited to the stage's scope; the sign-in redirect script in `entra.tf` needs permission on the app registration (or moves into the pipeline as an explicit step) **[verify]**.
 - **Approvals and checks on the prod service connection**, not on the environment (checks on the connection cannot be bypassed from pipeline code); a required template so only the governed pipeline can use it; branch policies on `main` (pull request, build validation).
 - **Terraform:** remote state in a storage account with Entra access and blob-lease locking, one container per stage; `plan` published as an artifact and the **same plan applied** after approval; a scheduled drift check per stage; environment values as non-secret `.tfvars` files per stage in the repository; secrets stay in Key Vault.
-- **Agents:** Microsoft-hosted agents are 2 vCPU, 7 GB machines with a fresh image per job. **Parallelism is limited by purchased parallel jobs**: the free tier is one Microsoft-hosted parallel job with 1,800 minutes a month and 60 minutes per job (needs billing linked to an Azure subscription), paid parallel jobs lift the time limit to 6 hours. To parallelise as much as asked, buy several parallel jobs, or use Managed DevOps Pools / self-hosted agents (self-hosted parallel jobs have no time limit) **[decide]**.
+- **Agents: self-hosted (decision, probably).** Self-hosted parallel jobs have no time limit, and Azure DevOps charges for the number of jobs run at the same time, not the number of agents registered (one self-hosted parallel job is free; more are bought). Practical shape **[decide]**: a **Linux VM scale set** (or Managed DevOps Pools, the managed alternative) with Docker, Python, Node, Terraform and the Azure CLI, built from an image by a pipeline and patched regularly, with a managed identity for reading private resources and no stored credentials. Docker on the agent matters: the pull-request tests need **service containers** (SQL Server, Azurite), which agents running as Azure Container Apps jobs cannot provide, so that cheaper option is only suitable for the deployment jobs. Scale the pool to zero when idle; size it for the parallel graph in 9.3.
+- **Licensing note:** Microsoft-hosted agents would give a free job with 1,800 minutes a month and a 60 minute job limit; the self-hosted route avoids the time limit that long model evaluations would hit.
 
 ### 9.3 Pipelines
 
@@ -254,7 +263,7 @@ Isolation: a **separate subscription per stage** is the clean choice (separate q
 
 ### 9.5 Model evaluation (test stage)
 
-A versioned **golden set** kept outside the repository in a private container (it contains exam material): picture cases (hundreds of pictures with the expected Markdown and the expected "convertible or keep"), PDF cases (a few PDFs with the expected questions and answers), verifier cases (questions with known verdicts).
+A versioned **golden set** kept **in the repository** under `evaluation/golden/` and **managed by the team that owns the repository** (reviewed through pull requests, owners named in a `CODEOWNERS` file): picture cases (hundreds of pictures with the expected Markdown and the expected "convertible or keep"), PDF cases (a few PDFs with the expected questions and answers), verifier cases (questions with known verdicts). Keep it small and curated (a few hundred pictures, a handful of PDFs, a few dozen verifier cases) so the repository stays light. It is derived from exam material, so the repository must stay private; a README in `evaluation/` documents the format and how to add a case (the README checker applies).
 
 - **Picture extraction metrics:** share of pictures classified as convertible/keep correctly; for tables, cell-level accuracy and exact-table match; code and text, character-level similarity; confidence calibration (how often confidence 0.9 or more is wrong).
 - **Gates:** no drop beyond an agreed margin against the stored baseline; a model or prompt change fails the pipeline until the baseline is consciously updated.
@@ -276,7 +285,7 @@ A versioned **golden set** kept outside the repository in a private container (i
 | 4 Identity hardening | Foundry local auth off and key removed; SQL Entra-only; storage and SQL firewalls tightened where the callers allow; roles reviewed | Everything runs on identities for a week |
 | 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
 | 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
-| 7 Question check | The verifier agent with the Learn MCP tool; batch job over the Microsoft exams; the same check inside the PDF import; review tab and explanation history | Golden-set accuracy meets the agreed bar; import shows the verdict; explanation overwrite revertible |
+| 7 Question check | The verifier agent with the Learn MCP tool; batch job over the Microsoft exams; the same check inside the PDF import; agent-verified badge, explanation and answer history with revert per run | Golden-set accuracy meets the agreed bar; import shows the verdict; changes revertible per run |
 | 8 Clean-up | Remove old jobs, Table code, key; update READMEs and the deploy guide | README checker and layer tests green |
 | 9 **Environments and CI/CD (last)** | Test and prod stages in their subscriptions, remote Terraform state, Azure DevOps project, service connections with workload identity federation, approvals on prod, pull request and deployment pipelines, parallel graph, test stage with unit, integration, smoke and model evaluation | A merge flows dev to test to prod with the evaluation gate; rollback rehearsed once |
 
@@ -293,19 +302,22 @@ Each phase ends with the READMEs of the folders it touched updated and can be st
 
 ## 12. Open points
 
+Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; auto-approving agents; self-hosted pipeline agents; the golden set in the repository.
+
+Still open:
+
 1. Delivery of pictures and PDFs: API only (option 1) or also direct links (option 2)? Decide after Phase 0.
 2. SQL firewall: "allow Azure services" with Entra-only logins, or a narrower rule per caller if one can be made to work.
 3. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
 4. Test and dev stages: separate subscriptions (recommended) or resource groups?
-5. Question check outside Microsoft: web search limited to the providers' documentation, per-provider tools, or leave unchecked?
-6. Question check policy: may high-confidence, well-sourced answer changes apply without review? Does an explanation rewrite keep Verified?
-7. Azure DevOps agents: buy several Microsoft-hosted parallel jobs, use Managed DevOps Pools, or self-hosted agents?
-8. Where the golden evaluation set lives and who curates it.
+5. Self-hosted agent form: VM scale set, Managed DevOps Pools, or a single VM; and who patches the image.
+6. Question check: should an `outdated` verdict stay a flag (planned) or retire the question automatically?
+7. Azure DevOps parallel jobs: how many to buy for the parallel graph.
 
 ## 13. Facts used and what is unverified
 
 Read in the documentation on 2026-11-14: hosted agents (containers, sessions, sandboxes, idle timeout, protocols, background mode, crash-recovery opt-in, limits, regions); Azure SQL serverless auto-pause; `mssql-django` 2.0 (Django 5.2 to 6.1, `JSONField`, `ActiveDirectoryMsi`, `mssql-python` option, test database limitation with managed identity); SQL full-text search is part of Azure SQL Database. The Network Security Perimeter was researched and **dropped by decision** (Azure SQL support was still in preview).
 
-Also read: the Microsoft Learn MCP server is a remote, unauthenticated endpoint (`https://learn.microsoft.com/api/mcp`) that can be added to a Foundry agent as a custom MCP tool; non-streaming MCP tool calls have a 100 second limit (preview note); Azure DevOps workload identity federation service connections (managed identity type) are generally available; approvals are best placed on the service connection; Microsoft-hosted agents have one free parallel job with 1,800 minutes a month and 60 minutes per job for private projects, paid parallel jobs lift the limits; self-hosted parallel jobs have no time limit.
+Also read: self-hosted parallel jobs have no time limit and are charged per job run at the same time, not per agent; the Microsoft Learn MCP server is a remote, unauthenticated endpoint (`https://learn.microsoft.com/api/mcp`) that can be added to a Foundry agent as a custom MCP tool; non-streaming MCP tool calls have a 100 second limit (preview note); Azure DevOps workload identity federation service connections (managed identity type) are generally available; approvals are best placed on the service connection; Microsoft-hosted agents have one free parallel job with 1,800 minutes a month and 60 minutes per job for private projects, paid parallel jobs lift the limits; self-hosted parallel jobs have no time limit.
 
 To check in Phase 0: hosted-agent general availability and price; the SQL driver in the Function runtime; whether hosted-agent identities can reach SQL and Storage as planned; the SQL firewall options per caller; full-text options in the chosen tier; the PDF image's disk footprint in the sandbox; real cold-start numbers for the API. To check in Phase 7: how the Learn MCP tool is attached to a hosted agent (toolbox or MCP client in code), its rate limits, and whether any comparable source exists for the other providers. To check in Phase 9: the permissions the pipeline identity needs for Terraform role assignments and the sign-in app registration, and the cost of the parallel jobs.
