@@ -1,0 +1,52 @@
+# question
+
+## Purpose
+
+Everything to show, answer, grade, flag and describe a single question: the card with its renderers, the grading rules, the drag and drop rules, flag and retire dialogs, the source pages of a PDF candidate, similar-question logic and the conversion between an editor draft and an API question.
+
+## Where it fits
+
+Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, exam mode, review, imports, the editor and the question form (all through `QuestionCard`, `questionTypes.js` and `draftConvert.js`), by admin (`QuestionPreviewDialog`) and by catalog (`questionTypes.js`). Styles: `styles/domain/question.css`.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `QuestionCard.jsx` | One question: header chips, stem, the renderer for its type, Check answer / Show solution, result, explanation, flags, edit and delete. |
+| `ContextPanel.jsx` | A collapsible case study or scenario text shown above its questions. |
+| `FlagActions.jsx` | Flag, retire and reactivate buttons of a card, and a chip for the person's own open flags. |
+| `QuestionPreviewDialog.jsx` | A question as users see it, answer revealed, in a dialog with optional extra footer buttons. |
+| `QuestionWithSource.jsx` | A question with the PDF pages it was read from beside it, when a maintainer still has to check it. |
+| `RetireDialog.jsx` | Retires a question with an optional reason that users will see. |
+| `SourcePages.jsx` | The pages of the PDF a candidate was read from, as thumbnails with a bigger view on click; `importPages` builds the page URLs of an import job. |
+| `draftConvert.js` | Editor draft to API submission and payload, API question to draft, and a draft to a displayable question for the live preview; `emptyDraft`, `LETTERS`. |
+| `dragDrop.js` | Pure rules for drag and drop: moving an item between slots, tap-to-place, and detection of ordering questions. |
+| `flags.js` | Flag kinds and labels, text limit, validation of a flag and of a maintainer's answer to a flag. |
+| `grading.js` | Expected answers per type, an empty response, whether a response counts as answered, and the grade `{ correct, total }`. |
+| `pagesLabel.js` | "p. 12", "pp. 12-14" or "pp. 4, 7-8" from a list of page numbers. |
+| `questionTypes.js` | Labels and descriptions of the question types, context labels; an ordering is labelled "Ordering". |
+| `similarity.js` | Logic for the duplicate search of the editor: the request body, a stable key, thresholds, match bands and the reducer of the search state. |
+| `renderers/` | One component per question type plus `Template` and `AnswerSelect`, and `renderers.js`, the type-to-component map. |
+
+## How it works
+
+- `QuestionCard` keeps the response in state (`emptyResponse` by type) and picks `RENDERERS[question.type]`. "Check answer" reveals the result (`gradeQuestion`) once something is answered; a single-choice question reveals as soon as one choice is picked. `onChecked(question, result, response)` reports a graded check, but not for a response restored from saved progress. `isRevealedByDefault` reveals all cards (maintenance views); the explanation is a native `<details>`, open only when `isExplanationOpen` is set (practice and exam results keep it closed for small screens, maintenance, flags, import and editor views open it).
+- Editing: when the question allows it (`can_edit`, `can_delete`), the card shows an edit link (`editUrl`) and a delete button; delete is optimistic (`onDeleting`, `onDeleteFailed`, `onDeleted`) and sends the question's `version` so a changed question answers 409.
+- Renderers: `MultipleChoice` (radio or checkbox group), `Dropdown` and `DragDrop` (both can render a `Template` with `{{id}}` placeholders replaced by selects or drop zones), `Statements` (a Yes/No grid), `AnswerReveal` (the person works it out, then shows the solution; self-graded in exam mode). Drag and drop works by dragging, by tapping an item and then a target, or with the keyboard (`dragDrop.tapAction`). Text parts use `RichText`.
+- Flags and retirement: `FlagActions` opens the flag dialog supplied by the screen (`onFlag`) and `RetireDialog` for maintainers; both send the question's `version`.
+- Drafts: the editor works on a flat draft (`areaId` as text, `panelMode`, `answerIndex` for blanks and slots); `draftToSubmission` builds the payload for `POST/PUT`, `questionToDraft` is its inverse, and `draftToQuestion` builds the card shape for the preview.
+- Similarity: the editor asks the backend for the closest existing questions only when the stem is long enough (`MIN_STEM_LENGTH` 15) and the draft is not inside a new case study. Scores at or above `strong_threshold` are shown as "very likely a duplicate". The reducer ignores answers that arrive for an older draft key.
+
+## Interfaces
+
+- Calls `api.deleteQuestion`, `api.retireQuestion` and through `FlagActions` the flag endpoints supplied by the screen.
+- Page images come from `/api/imports/<job>/pages/<n>/`; question pictures from `/api/media/` and `/api/uploads/`.
+
+## Tests
+
+`draftConvert.test.js`, `dragDrop.test.js`, `flags.test.js`, `grading.test.js`, `pagesLabel.test.js` and `similarity.test.js` test the pure logic. `questionVersion.test.js` tests that `api` sends a question's version as `If-Match` (it exercises `shared/lib/api.js`). Run `docker compose exec frontend npm test`.
+
+## Gotchas
+
+- A new question type needs a renderer in `renderers/`, an entry in `RENDERERS`, `grading.js` (`expectedAnswers`, `emptyResponse`, `isAnswered`, `gradeQuestion`), `questionTypes.js`, `examMode.maxPoints`/`scoreQuestion` and the editor.
+- `isOrdering` needs slot labels like "Step 1" or "2", no template, no reuse and different answers; otherwise the question is a plain drag and drop.

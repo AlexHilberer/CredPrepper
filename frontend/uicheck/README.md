@@ -1,0 +1,74 @@
+# uicheck
+
+## Purpose
+
+Browser checks that drive the real screens of the running dev stack with Playwright. They catch what unit tests cannot: layout at phone width, dialogs that must scroll, dragging, optimistic updates with slow or failing requests, and screens that must look the same after a refactor. Each script prints `PASS` or `FAIL` lines and exits non-zero on a failure. Scripts clean up after themselves.
+
+## Where it fits
+
+Developer tooling next to the frontend. Nothing in the app imports it and it is not part of the build or the test suite.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `run.sh` | Runs one script in the Playwright image against http://localhost:5173 and optionally copies the screenshots out. |
+| `visual.js` | Screenshots of about 20 screens at desktop (1280x900) and phone (390x844) width for before/after comparison. |
+| `compare_screens.py` | Compares two folders of `visual.js` screenshots pixel by pixel. |
+| `review_flows.js` | Exam maintenance and import review with delayed and failing requests: verify, delete, review decisions, queued bulk and commit. |
+| `mobile.js` | Visits the main screens at phone width, reports sideways overflow and the widest offender, saves a screenshot of each. |
+| `mobile_widths.js` | Practice page, its settings sheet and the user button at 320, 360, 375, 390 and 412 px. |
+| `helper.js` | The question assistant with a stubbed model: paste, apply, undo, chat memory, sessions, the import dialog, phone width. |
+| `maintenance.js` | The Questions tab of Exam maintenance (search and list). |
+| `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
+| `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
+| `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
+| `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
+| `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |
+| `import_dialog.js` | The import review's edit dialog: it scrolls, stays inside the window and shows the assistant (existing exam and new exam). |
+| `crop.js` | Picture crop in question text fields. |
+| `crop_import.js` | Picture crop inside the import review's edit dialog, for a PDF import with staged pictures. |
+| `format.js` | The formatting buttons above question text fields. |
+
+## How it works
+
+`run.sh <script>` (name without `.js`):
+
+1. Reads `TEST_USER_USERNAME` and `TEST_USER_PASSWORD` from the repository's `.env`.
+2. For `admin` only, first seeds a throwaway local user (`uicheck-temp`) through `manage.py shell` in the backend container.
+3. Creates a container from `mcr.microsoft.com/playwright:v1.48.0-jammy` on the host network, with `frontend/public` mounted at `/public` (scripts upload the example ZIP from there), installs `playwright@1.48.0`, copies the script in and runs it.
+4. Passes `U` and `P` (the login), `WIDTH`, `THEME` and `SHOT_DIR=/work` as environment variables, streams the output and removes the container.
+5. If `SHOTS_OUT` is set, copies everything the script wrote (screenshots) to that folder.
+
+Requirements: the stack must be up (`docker compose up -d`) and the backend must use password sign-in: `AUTH_MODE=local docker compose up -d --force-recreate backend import-worker`. Restore it afterwards with a plain `docker compose up -d --force-recreate backend import-worker`. The test user needs admin rights because the scripts open Admin and Exam maintenance.
+
+Variables (set them in front of the command):
+
+- `WIDTH`: viewport width, used by `mobile.js` (default 390; use 320 for the narrowest phone).
+- `THEME`: `dark` makes `visual.js` use the dark colour scheme, anything else is light (default `light`).
+- `SHOTS_OUT`: folder that receives the screenshots.
+- `JOB`: import job id read by `crop_import.js` (default `c0ffee0123456789`).
+
+Screenshot comparison for refactors:
+
+```
+SHOTS_OUT=/tmp/before frontend/uicheck/run.sh visual
+# change the code, then
+SHOTS_OUT=/tmp/after frontend/uicheck/run.sh visual
+python3 frontend/uicheck/compare_screens.py /tmp/before /tmp/after 0.05
+```
+
+`visual.js` freezes animations and transitions and hides `<time>` elements so runs are comparable. `compare_screens.py` (needs Pillow) counts pixels whose brightness differs by more than 24 and fails when a screenshot differs by more than the tolerance in percent (default 0.05), is missing or has another size.
+
+## Test data some scripts need
+
+- `review_flows.js`, `imports.js`, `import_dialog.js`, `helper.js` and `review_layout.js` create imports from `certprepper-questions-example.zip` and delete them again.
+- `crop_import.js` needs an existing PDF import in review whose candidates hold staged pictures. Every run saves one more crop, so seed a new job when none is left.
+- `visual.js`, `mobile.js` and `runner.js` use the imported bank, for example exam `az-900` of provider `microsoft`, so the exam bank must be imported.
+- `helper.js`, `runner.js`, `review_layout.js` and `review_flows.js` stub API answers with Playwright routes; no model is called.
+
+## Gotchas
+
+- `run.sh` forwards only `U`, `P`, `WIDTH`, `THEME` and `SHOT_DIR` into the container. `JOB` is not forwarded, so `crop_import.js` always uses its default id when started through `run.sh`.
+- The comment at the top of `run.sh` still names only two scripts; the usage line lists them all.
+- Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. Do one warm-up drag and use a tall viewport.

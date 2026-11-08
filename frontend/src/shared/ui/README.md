@@ -1,0 +1,53 @@
+# ui
+
+## Purpose
+
+Generic React components that know nothing about exams: modal dialogs, tabs, switches, form rows, icons, pagination, a Markdown renderer and the Markdown text field with in-place picture cropping.
+
+## Where it fits
+
+Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and third-party packages (`react-router-dom` in `PageTitle` and `Breadcrumbs`, `marked` and `dompurify` in `RichText`). Used by `domain/`, `features/` and `app/`. Styles are in `styles/shared/` (controls, tabs, dialog).
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `Breadcrumbs.jsx` | Providers / provider / exam / current page links; the last given level is plain text. |
+| `ConfirmDialog.jsx` | Asks before a destructive action; a failure stays in the dialog, success closes it; optional banners and one extra footer button. |
+| `CropEditor.jsx` | Drag a box over a picture in place, with eight handles and keyboard nudging; Apply uploads the cut copy and returns its link. |
+| `Dialog.jsx` | Modal shell with a title: portalled, focus trap, focus returns on close, the page behind is made `inert`, Escape closes unless busy. |
+| `ErrorBoundary.jsx` | Shows a message instead of a blank page when a child throws, reports the error to analytics, and clears when `resetKey` changes. |
+| `ErrorNote.jsx` | One red error line (`role="alert"`) for an `Error`, nothing when there is none. |
+| `FormBits.jsx` | `Field` (label, hint and error tied to a control), `FieldError` and `AddButton`. |
+| `HelpTip.jsx` | A "?" button with an explanation that opens on hover, tap or Enter and closes with Escape or a click elsewhere. |
+| `Icon.jsx` | Inline SVG line icons placed before button text; decorative (`aria-hidden`). `ICON_NAMES` lists the names. |
+| `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs. |
+| `PageTitle.jsx` | The heading of a menu page with a close link back to `/`. |
+| `Pagination.jsx` | Page number buttons with gaps, previous and next. |
+| `RichText.jsx` | Renders Markdown (or ready HTML) sanitised with DOMPurify; links open in a new tab. |
+| `Segmented.jsx` | Pill-shaped radio group; options are `[value, label]` pairs or `{ value, label, isDisabled }`. |
+| `Status.jsx` | Spinner and error line for a request (pass a `useFetch` result as `fetch`, or `isLoading` and `error`); a "waking up" hint appears after 15 seconds. |
+| `Switch.jsx` | A labelled on/off switch; extra props go to the checkbox. |
+| `Tabs.jsx` | Tab strip with roving tabindex and arrow, Home and End keys; `tabPanelProps` gives the matching panel its ids and roles. |
+
+## How it works
+
+- Dialogs: `Dialog` renders into a portal, keeps a stack of open dialogs so only the top one traps focus, and sets `inert` on `#root` while one is open. Children provide `.dialog-body` and `.dialog-footer`; a `<form>` directly inside a dialog is a flex column (`styles/shared/dialog.css`), otherwise a long body would never scroll.
+- Markdown text: `MarkdownField` splits the text into text and image segments (`lib/markdownImages.splitSegments`). Only the app's own pictures (`/api/media/`, `/api/uploads/` and staged import pictures under `/api/imports/<job>/images/`) are shown in place; each text part is its own auto-growing textarea, so editing never touches an image link. Formatting buttons call `lib/markdownFormat.applyFormat` on the selection. Uploading goes through `api.uploadImage`, which inserts `![image](url)` at the caret; a pasted or dropped picture is inserted the same way.
+- Cropping: clicking a picture opens `CropEditor` in its place. It asks `api.cropSource(url)` for the original file and the box of an earlier crop, so a crop can be widened again; if that lookup fails it crops the shown picture. The box maths is in `lib/cropBox.js`. Apply cuts the picture on a canvas, uploads the result with the original's link and box (`api.uploadImage(file, { original, box })`) and swaps the link in the text with `replaceImageUrl`.
+- Banners: `ConfirmDialog` takes `actionLabel` and `successMessage` and passes them to `useAction`, which reports in banners.
+- Accessibility: `Tabs`, `Segmented`, `Switch`, `HelpTip` and `Dialog` handle keyboard use; `Field` ties labels to controls with generated ids.
+
+## Interfaces
+
+- Uploads: `POST /api/uploads/` and `GET /api/crop-source/` through `lib/api.js`.
+- Markup classes (`.dialog`, `.help-tip`, `.segmented`, `.editor-textarea`, `.crop-*`) are styled in `styles/` (the dialog and crop rules are in `styles/shared/dialog.css`), so renaming a class means searching the styles too.
+
+## Tests
+
+`HelpTip.test.jsx` and `Icon.test.jsx` sit here; the logic of the other components lives in `lib/` and is tested there. Run `docker compose exec frontend npm test`.
+
+## Gotchas
+
+- A new icon is a list of SVG path strings in `Icon.jsx`; keep stroke-only paths so it follows the text colour.
+- `RichText` is the only place that uses `dangerouslySetInnerHTML`; always go through it so content is sanitised.
