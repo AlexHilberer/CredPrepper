@@ -1,6 +1,6 @@
-const IMAGE = /!\[([^\]]*)\]\(((?:\/api\/media\/|\/api\/uploads\/)[^)\s]+)\)/g;
+const IMAGE = /!\[([^\]]*)\]\(((?:\/api\/media\/|\/api\/uploads\/|\/api\/imports\/[0-9a-f]+\/images\/)[^)\s]+)\)/g;
 
-/** The app's own images in a Markdown text, in order. */
+/** The app's own images (uploads, exam pictures and staged import pictures) in a Markdown text, in order. */
 export function listImages(markdown) {
   return [...(markdown ?? '').matchAll(IMAGE)].map(match => ({ alt: match[1], url: match[2], index: match.index }));
 }

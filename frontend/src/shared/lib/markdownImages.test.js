@@ -10,6 +10,12 @@ describe('listImages', () => {
     expect(images[0]).toMatchObject({ alt: 'one', index: 2 });
   });
 
+  it('also finds the staged pictures of an import', () => {
+    expect(listImages('![f](/api/imports/ab12/images/c3.jpg)').map(image => image.url)).toEqual([
+      '/api/imports/ab12/images/c3.jpg',
+    ]);
+  });
+
   it('handles empty text', () => {
     expect(listImages(undefined)).toEqual([]);
   });

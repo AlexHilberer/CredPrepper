@@ -1,5 +1,7 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 
+from exams.store import files, imports
+from exams.store.import_files import wide_blob
 from exams.tests.support import StorageTestCase
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
@@ -76,3 +78,52 @@ class CropSourceTests(StorageTestCase):
     def test_anonymous_users_get_nothing(self):
         self.logout()
         self.assertEqual(self.client.get("/api/crop-source/").status_code, 403)
+
+
+class StagedPictureCropTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user("tester")
+        self.login(self.user)
+        imports.create_job(imports.ImportJob(id="abc123", user="tester", kind="pdf", exam="x", status="review"))
+        files.put("imports", "abc123/images/aa11.jpg", PNG, "image/jpeg")
+        files.put("imports", "abc123/images/bb22.jpg", PNG + b"1", "image/jpeg")
+        files.put(
+            "imports",
+            wide_blob("abc123", "aa11.jpg"),
+            b'{"image": "bb22.jpg", "box": [5, 6, 70, 80]}',
+            "application/json",
+        )
+
+    def test_a_staged_figure_knows_its_roomier_picture(self):
+        source = self.client.get("/api/crop-source/", {"url": "/api/imports/abc123/images/aa11.jpg"}).json()
+        self.assertEqual(source, {"original": "/api/imports/abc123/images/bb22.jpg", "box": [5, 6, 70, 80]})
+
+    def test_cropping_a_staged_picture_keeps_a_permanent_copy_of_its_original(self):
+        response = self.client.post(
+            "/api/uploads/",
+            {
+                "image": SimpleUploadedFile("c.png", PNG),
+                "original": "/api/imports/abc123/images/bb22.jpg",
+                "box": "1,2,3,4",
+            },
+        )
+        url = response.json()["url"]
+        source = self.client.get("/api/crop-source/", {"url": url}).json()
+        self.assertRegex(source["original"], r"^/api/uploads/questions/[0-9a-f]{32}\.jpg$")
+        self.assertEqual(files.get("uploads", source["original"].split("/api/uploads/")[1]), PNG + b"1")
+
+    def test_other_peoples_staged_pictures_are_not_available(self):
+        self.login(self.make_user("other"))
+        self.assertEqual(
+            self.client.get("/api/crop-source/", {"url": "/api/imports/abc123/images/aa11.jpg"}).json(), {}
+        )
+        response = self.client.post(
+            "/api/uploads/",
+            {
+                "image": SimpleUploadedFile("c.png", PNG),
+                "original": "/api/imports/abc123/images/bb22.jpg",
+                "box": "1,2,3,4",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
