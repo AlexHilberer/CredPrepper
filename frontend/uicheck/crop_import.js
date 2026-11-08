@@ -1,5 +1,5 @@
 // Browser check of the picture crop inside the import review's edit dialog (needs AUTH_MODE=local, TEST_USER_* and
-// a PDF import in review whose candidates hold staged pictures, set with WIDTH for phones).
+// a PDF import in review whose candidates hold staged pictures; every run saves one more of them, so reseed the job when none is left.
 const { chromium } = require('playwright');
 const base = 'http://localhost:5173';
 const job = process.env.JOB || 'c0ffee0123456789';
@@ -21,6 +21,9 @@ const check = (name, passed, extra = '') => {
   await page.waitForSelector('article.import-item', { timeout: 20000 });
   const withPicture = page.locator('article.import-item', { has: page.locator('img[src^="/api/imports/"]') }).first();
   check('a candidate shows its picture', (await withPicture.count()) === 1);
+  const uploadsBefore = await page
+    .locator('article.import-item', { has: page.locator('img[src^="/api/uploads/questions/"]') })
+    .count();
   await withPicture.getByRole('button', { name: 'Edit' }).click();
   await page.waitForSelector('.markdown-picture img');
   const before = await page.locator('.markdown-picture img').first().getAttribute('src');
@@ -49,6 +52,21 @@ const check = (name, passed, extra = '') => {
   await page.waitForFunction(() => document.querySelector('.crop-stage img').naturalWidth > 0);
   const again = await page.evaluate(() => document.querySelector('.crop-stage img').src);
   check('cropping again still opens the roomier picture', again.includes('/api/uploads/questions/'), again);
+  const grip = await page.locator('.crop-handle-w').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 40, grip.y + grip.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.waitForSelector('.dialog', { state: 'detached', timeout: 20000 });
+  const saved = await page
+    .locator('article.import-item', { has: page.locator('img[src^="/api/uploads/questions/"]') })
+    .count();
+  check(
+    'Save applies a pending crop without clicking Apply first',
+    saved === uploadsBefore + 1,
+    `${uploadsBefore} -> ${saved} candidate(s) with an upload`,
+  );
   await browser.close();
   console.log(ok.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
   process.exit(ok.every(Boolean) ? 0 : 1);

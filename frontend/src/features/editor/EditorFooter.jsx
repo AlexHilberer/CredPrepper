@@ -52,7 +52,13 @@ export default function EditorFooter({
           </Link>
         )}
         {canVerify && (
-          <button type="button" className="button button-text" onClick={onSaveAndVerify} disabled={isSubmitting}>
+          <button
+            type="button"
+            className="button button-text"
+            data-saves
+            onClick={onSaveAndVerify}
+            disabled={isSubmitting}
+          >
             <Icon name="verify" />
             Save &amp; verify
           </button>

@@ -35,6 +35,8 @@ export default function CropEditor({ url, onApply, onClose }) {
   const [loadError, setLoadError] = useState(null);
   const [imageUrl, setImageUrl] = useState(null);
   const initial = useRef(null);
+  const root = useRef(null);
+  const guard = useRef({ isPending: false, isBusy: false });
 
   useEffect(() => {
     let isCurrent = true;
@@ -75,6 +77,34 @@ export default function CropEditor({ url, onApply, onClose }) {
     onApply(newUrl);
     onClose();
   });
+
+  useEffect(() => {
+    // A pending crop is applied first when the person saves, so Save never needs an Apply click before it.
+    async function applyThen(proceed) {
+      if (await apply.run()) requestAnimationFrame(() => setTimeout(proceed, 0));
+    }
+    function beforeSaveClick(event) {
+      const button = event.target.closest?.('button');
+      if (!button || root.current.contains(button) || !button.matches('[type=submit], [data-saves]')) return;
+      if (!guard.current.isPending && !guard.current.isBusy) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (guard.current.isPending) applyThen(() => button.click());
+    }
+    function beforeSubmit(event) {
+      if (!guard.current.isPending) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      applyThen(() => event.target.requestSubmit());
+    }
+    const form = root.current.closest('form');
+    document.addEventListener('click', beforeSaveClick, true);
+    form?.addEventListener('submit', beforeSubmit, true);
+    return () => {
+      document.removeEventListener('click', beforeSaveClick, true);
+      form?.removeEventListener('submit', beforeSubmit, true);
+    };
+  }, [apply.run]);
 
   function scaleOf() {
     return size.width / stage.current.getBoundingClientRect().width;
@@ -130,8 +160,10 @@ export default function CropEditor({ url, onApply, onClose }) {
   // With an earlier crop the whole original is a real change; without one it is the picture as it is.
   const isUnchanged = !box || (initial.current ? sameBox(box, initial.current) : isWholeImage(box, size));
 
+  guard.current = { isPending: !isUnchanged && !apply.isBusy, isBusy: apply.isBusy };
+
   return (
-    <div className="crop-inline">
+    <div className="crop-inline" ref={root}>
       <div className="crop-inline-body">
         <p className="hint">
           Drag on the picture to select the part to keep, then move or resize the box. A picture that was cropped before
