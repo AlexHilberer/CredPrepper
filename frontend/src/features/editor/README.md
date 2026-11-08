@@ -1,0 +1,55 @@
+# Question editor feature
+
+## Purpose
+
+The page where a question is added or edited. It holds the form (four numbered sections), a sticky side rail with a live preview, the similar-question check and the assistant, a footer with the problem list and the save buttons, and the guards against losing work or adding a duplicate.
+
+## Where it fits
+
+A feature folder of the frontend. It imports `shared/`, `domain/` (`draftConvert`, `QuestionCard`, `similarity`, `QuestionPreviewDialog`, `questionTypes`) and, by the dependency rule's exception, `features/question-form` (the form parts and the assistant). No other feature imports it and it imports no other feature. Routes (declared in `app/App.jsx`), both rendering `QuestionEditor`:
+
+| Route | Meaning |
+|-------|---------|
+| `/:providerSlug/:examSlug/new` | add a question |
+| `/:providerSlug/:examSlug/questions/:questionId/edit` | edit; `?review=1` returns to Exam maintenance after saving |
+
+The catalog landing page, the question cards of the practice feature and the review feature link here.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `QuestionEditor.jsx` | The page: wires the hooks, renders the four section cards (Question, Answers, Explanation, Attach case study or scenario), the rail, the footer, the bottom sheet and the dialogs. |
+| `useQuestionEditor.js` | Loading the exam and the question, the draft, validation, the save flow (submit, update, save and verify), the unsaved-changes guard, the return URL. |
+| `useSimilarQuestions.js` | Debounced (700 ms) call of the similar-question search for the draft, with states idle, checking, ready, unavailable, disabled. |
+| `EditorRail.jsx` | The rail's tabs: Preview, Compare (with a count chip), Assistant. |
+| `PreviewPane.jsx` | The draft rendered as a `QuestionCard`, with a Show answers switch. |
+| `EditorFooter.jsx` | Sticky footer: problem summary, Cancel, Submit for review (new) or Save, and Save & verify (for maintainers). |
+| `ErrorSummary.jsx` | The problem count; a popover lists each problem and jumps to its field. |
+| `DuplicateConfirm.jsx` | The confirmation shown once before saving when a very likely duplicate exists, with a view of that question. |
+| `PanelPicker.jsx` | Attach no case study or scenario, an existing one, or write a new one. |
+| `editorHelp.js` | The text behind each section's "?". |
+| `focusField.js` | Focuses a field by id and the first field with a problem. |
+| `draftDirty.js` | `isDirty`: whether the draft differs from the loaded one. |
+
+## How it works
+
+- `useQuestionEditor` keeps `initial` and `draft`; `liveProblems` come from `validateDraft` while typing, shown as section status, and full errors appear after the first save attempt. Server errors are keyed by field path and mapped to the same fields.
+- Saving a new question calls `POST /api/exams/<slug>/questions/` and lands on the exam page with a notice; it is Unverified until a maintainer verifies it. Editing sends `PATCH /api/questions/<id>/` with the question's `version` (an `If-Match` guard: a 409 means someone else changed it) and an edit resets the status to Unverified. Save & verify then calls the verify endpoint with the new version.
+- The rail: at 1100 px and wider it sits beside the form (it widens while comparing); below that a footer chip opens it as a bottom sheet dialog.
+- While typing, once the question text has at least 15 characters (and the case study is not a new one), the draft is compared with existing questions; a score at or above the strong threshold makes the Compare count red and asks once before saving.
+- The assistant tab uses `useQuestionHelper` with session key `question:<id>` or `new:<id>`; `usePasteImage` sends a picture pasted outside text fields to it.
+- `useLeaveWarning` warns about closing the tab with unsaved changes; Cancel asks before discarding.
+
+## Interfaces
+
+Calls `GET /api/exams/<slug>/`, `GET /api/questions/<id>/`, `POST /api/exams/<slug>/questions/`, `PATCH /api/questions/<id>/`, `POST /api/questions/<id>/verify/`, `POST /api/exams/<slug>/questions/similar/`, `POST /api/uploads/` (pictures in Markdown fields). Analytics events: `question_submitted`, `question_edited`.
+
+## Tests
+
+Vitest tests next to the files: `draftDirty.test.js`, `editorHelp.test.js`; the form logic is tested in `features/question-form` and `domain/question`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, option examples), `helper` (assistant), `crop` and `format` (picture crop and formatting buttons in text fields), `mobile`.
+
+## Gotchas
+
+- Question writes are version-checked: the page must send the version it showed, or a concurrent change would be overwritten.
+- The editor's sections must keep the section numbers used in `question-form/editorProblems.js`, or problems are listed under the wrong card.

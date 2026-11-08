@@ -1,0 +1,55 @@
+# Admin feature
+
+## Purpose
+
+The admin page, for people with the admin role: statistics, the activity log, the catalog (providers, exams, levels, areas), the PDF exports, users and roles, and the list of deleted items. What maintainers may do for their own exams (verifying, flags, case studies, areas) lives in the review feature, not here.
+
+## Where it fits
+
+A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEditor`, `ConfirmDeleteDialog`, `NewExamDialog`, `NewProviderDialog`, `QuestionPreviewDialog`, `exportOptions`, `questionTypes`). It imports no other feature. It is routed at `/admin` (`Admin`, in `app/App.jsx`), which shows "Only admins can open the admin page." to anyone else; the server checks the role again on every call. The tab is in the URL: `/admin?tab=catalog` (the overview has no parameter); an unknown tab opens the overview. The old `/panel` redirects here.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `Admin.jsx` | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change. |
+| `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Users, Deleted) and reading the tab from the URL. |
+| `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |
+| `Overview.jsx` | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers. |
+| `ActivityChart.jsx` | The weekly activity chart drawn as SVG. |
+| `chartScale.js` | Rounds an axis maximum to 1, 2 or 5 times a power of ten. |
+| `ActivityLog.jsx` | The activity log with kind filters and "show more"; entries link to where they can be handled. |
+| `activityKinds.js` | The kinds (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling. |
+| `CatalogManager.jsx` | Providers and exams: level and retired switch per exam, unsaved changes saved together, new and delete dialogs. |
+| `ExamRow.jsx` | One exam row: level select, retired switch, delete. |
+| `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
+| `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
+| `AreasManager.jsx` | Exam areas for any exam, with the shared `AreaEditor`. |
+| `ExamPicker.jsx` | The exam picker (search and select) used by the areas manager. |
+| `ExportsManager.jsx` | PDF exports per exam: state chips, build outdated or all, one variant, failure reasons. |
+| `useRebuildQueue.js` | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building. |
+| `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
+| `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |
+| `userDraft.js` | Whether the role or the maintained exams differ from the saved user. |
+| `DeletedItems.jsx` | Deleted questions, exams and providers with Restore and Delete for good (typed confirmation), and a preview of a deleted question. |
+
+## How it works
+
+- Overview reads `GET /api/admin/stats/`. Activity reads `GET /api/admin/activity/?kind=&limit=`; PDF builds are off at first because the weekly rebuild produces many.
+- Catalog changes to exams (level, retired) collect in `pending` and are saved together through `PATCH /api/exams/<slug>/`. Levels go through `PATCH /api/providers/<slug>/` `{levels: [{name, was?}]}`.
+- PDFs: the list comes from `GET /api/admin/exports/`; a rebuild is `POST /api/admin/exports/refresh/` with `{mode: outdated|all, exam?}`, sent one exam per request so the 45-second request limit is never hit.
+- Users: `PATCH /api/users/<id>/` `{role, maintained_exams}`; `DELETE /api/users/<id>/` removes the account, progress, attempts and MCP tokens but keeps questions, flags, panels and finished imports; the server refuses it for yourself and while the person has an import in progress.
+- Deleted: everything is a soft delete; restoring and deleting for good are admin only (`/api/admin/deleted/`, `.../restore/`, `.../purge/`).
+
+## Interfaces
+
+Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/api/admin/exports/refresh/`, `/api/admin/deleted/*`, `/api/users/`, `/api/providers/`, `/api/exams/`, `/api/exams/<slug>/areas/`. No browser storage.
+
+## Tests
+
+Vitest tests next to the files: `activityKinds.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
+
+## Gotchas
+
+- A failed PDF status poll keeps the last data and polling continues; before, one failed poll cleared the list and stopped it.
+- With Microsoft sign-in a deleted user is registered again as a plain user on the next request.
