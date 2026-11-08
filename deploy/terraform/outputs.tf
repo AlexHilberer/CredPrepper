@@ -24,7 +24,7 @@ output "worker_job_name" {
 }
 
 output "weekly_job_name" {
-  value = azurerm_container_app_job.weekly.name
+  value = one(azurerm_container_app_job.weekly[*].name)
 }
 
 output "importer_job_name" {
@@ -59,7 +59,7 @@ output "appinsights_connection_string" {
 
 
 output "backup_job_name" {
-  value = azurerm_container_app_job.backup.name
+  value = one(azurerm_container_app_job.backup[*].name)
 }
 
 output "backup_location" {

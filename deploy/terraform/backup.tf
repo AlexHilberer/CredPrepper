@@ -13,6 +13,7 @@ resource "azurerm_role_assignment" "backup_remote" {
 }
 
 resource "azurerm_container_app_job" "backup" {
+  count                        = var.scheduled_jobs ? 1 : 0
   name                         = "job-certprepper-backup-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location

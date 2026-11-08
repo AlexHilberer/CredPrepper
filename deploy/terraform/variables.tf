@@ -57,6 +57,12 @@ variable "backup_storage_account_id" {
   default     = ""
 }
 
+variable "scheduled_jobs" {
+  description = "Whether the weekly PDF rebuild and the weekly backup jobs exist; turn off for a temporary deployment"
+  type        = bool
+  default     = true
+}
+
 variable "backup_schedule" {
   description = "Cron expression (UTC) of the weekly backup job"
   type        = string

@@ -34,10 +34,10 @@ flowchart TD
 | `entra.tf` | Adds the Static Web App's sign-in callback to the Entra app registration. |
 | `keyvault.tf` | Key Vault, its roles and the secrets. |
 | `registry.tf` | Container registry and the jobs' pull role. |
-| `jobs.tf` | Container Apps environment, the jobs identity, the PDF worker, weekly rebuild and importer jobs. |
+| `jobs.tf` | Container Apps environment, the jobs identity, the PDF worker, the weekly rebuild job (only when `scheduled_jobs` is true) and the importer job. |
 | `extractor.tf` | The import extractor job and its own identity. |
 | `mcp.tf` | The MCP server Container App, its identity and its sign-in callback. |
-| `backup.tf` | The weekly backup job and optional access to another storage account. |
+| `backup.tf` | The weekly backup job (only when `scheduled_jobs` is true) and optional access to another storage account. |
 | `foundry.tf` | AI Foundry account, project and three model deployments. |
 | `monitoring.tf` | Log Analytics workspace and Application Insights. |
 | `budget.tf` | Monthly budget with e-mail alerts. |
@@ -63,7 +63,7 @@ Names get a five-character random suffix (`main.tf`), which is why resource name
 
 ## Interfaces
 
-Variables: `location`, `resource_group_name`, `entra_client_id`, `entra_client_secret` (sensitive), `entra_tenant_id`, `entra_admin_emails`, `image_tag`, `function_max_instances`, `monthly_budget`, `extra_tags`, `backup_storage_account_id`, `backup_schedule`. Outputs (read by `deploy.sh`): `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `foundry_endpoint`, `foundry_deployments`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
+Variables: `location`, `resource_group_name`, `entra_client_id`, `entra_client_secret` (sensitive), `entra_tenant_id`, `entra_admin_emails`, `image_tag`, `function_max_instances`, `monthly_budget`, `extra_tags`, `backup_storage_account_id`, `backup_schedule`, `scheduled_jobs` (false removes the weekly rebuild and backup jobs, for a temporary deployment; the `weekly_job_name` and `backup_job_name` outputs are then empty). Outputs (read by `deploy.sh`): `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `foundry_endpoint`, `foundry_deployments`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
 
 ## Tests
 

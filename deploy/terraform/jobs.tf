@@ -85,6 +85,7 @@ resource "azapi_resource" "worker" {
 
 # Every Sunday: queue a rebuild of every PDF.
 resource "azurerm_container_app_job" "weekly" {
+  count                        = var.scheduled_jobs ? 1 : 0
   name                         = "job-certprepper-weekly-${local.suffix}"
   resource_group_name          = azurerm_resource_group.main.name
   location                     = azurerm_resource_group.main.location
