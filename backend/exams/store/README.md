@@ -1,0 +1,100 @@
+# store
+
+## Purpose
+
+The data layer. Every read and write of Azure Table Storage, Blob Storage and Storage Queues goes through this package: the record dataclasses, one module per table, the blob helpers, and the rules that make writes safe (chunked JSON documents, light columns for cheap scans, ETag concurrency, soft delete and purge cascades). There is no relational database; Azurite stands in for the storage account locally.
+
+## Where it fits
+
+Second layer of `backend/exams/`: it may import `core` (the error types, input parsing) and `config.system_config`, nothing above. `ai`, `accounts`, `catalog`, `questions`, `practice`, `imports`, `exports`, `admin_api`, `assistants`, `media`, the management commands, `backup/` and the separate `mcp_server/` package all import it. Views never talk to the Azure SDKs directly.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `attempts.py` | Exam-mode attempt history, one row per attempt, listed per user and exam, deleted per user. |
+| `catalog.py` | Providers and exams: list, get, save; soft-deleted ones are hidden unless asked for. |
+| `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage`. |
+| `concurrency.py` | `modify` and `modify_record`: read, change, write only if the ETag is unchanged, retry up to 5 times, then `UpdateConflict`. |
+| `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
+| `embeddings.py` | Packed float32 vectors per question (full text and stem) with text hash and model, for duplicate detection. |
+| `exports.py` | PDF export records (state per exam and variant key) and the `export-requests` queue message. |
+| `files.py` | Blob helpers: put, get, ranges, streaming, staged blocks for big uploads, discarding unfinished uploads, delete by prefix. |
+| `flags.py` | Question flags (retired, wrong answer, other) with light columns for the review queue and "my flags". |
+| `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
+| `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
+| `imports.py` | Import jobs and their candidate items, summaries for the review, the `import-requests` queue message, progress. |
+| `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`). |
+| `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
+| `panels.py` | Case studies and scenarios per exam, with a light summary read that skips their texts. |
+| `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |
+| `questions.py` | Question rows, light-column scans, batched reads and writes, number allocation, ETag-guarded saves. |
+| `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Attempt`, `User`) and `now_iso`. |
+| `tables.py` | Shared get, list and delete helpers over one partition, with one `BATCH_SIZE` (100, the transaction limit). |
+| `users.py` | The `users` table: list, find by username, concurrency-safe update. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Tables
+        providers["providers (p, slug)"]
+        exams["exams (e, slug)"]
+        panels["panels (exam, panel id)"]
+        questions["questions (exam, number)"]
+        embeddings["embeddings (exam, number)"]
+        users["users (u, id)"]
+        progress["progress (user, exam)"]
+        attempts["attempts (exam, user|id)"]
+        flags["flags (exam, number|id)"]
+        exports["exports (exam, key)"]
+        imports["imports (job, id)"]
+        importitems["importitems (job id, index)"]
+        mcp["mcpclients mcpstates mcpcodes mcptokens"]
+    end
+    subgraph Containers
+        media["media: exam source images"]
+        uploads["uploads: user images, logos, sources"]
+        exportpdf["exports: built PDFs"]
+        importblobs["imports: uploads, pages, windows, archive"]
+        backups["backups"]
+    end
+    subgraph Queues
+        eq["export-requests"]
+        iq["import-requests"]
+    end
+    exports -. state .-> eq
+    imports -. work .-> iq
+```
+
+- **Documents.** A record is stored as compact JSON in properties `d00`, `d01`, ... of 30,000 characters each (a string property holds at most 32K characters). The whole document may not exceed 480,000 characters, else `DocumentTooLarge` (the API answers 413). `decode` joins the chunks in name order.
+- **Light columns.** Next to the document an entity can carry a few plain columns so that lists, counts and filters scan without downloading documents. Questions carry `number, status, type, area_id, panel_id, panel_kind, accepted, retired, deleted_at, deleted_by, created_by, created_at, verified_by, verified_at`; panels `kind, title, ref`; flags `user, status, kind, number, created_at`; import jobs `user, status, exam, created_at`; import items `category, decision, top_score, type`. `questions.scan(exam, where=..., retired="hide"|"show"|"only")` returns only those columns, ordered by number, and hides deleted rows unless `include_deleted=True`.
+- **Keys.** Question rows are `<number:06d>` inside the exam's partition, so one exam is one partition (about 600 light rows at most). Attempts use rows `<user>|<id>` and are listed with a key range (`}` sorts right after `|`). Flags use `<number:06d>|<id>`. Single-partition tables use a constant partition (`p`, `e`, `u`, `job`).
+- **Concurrency.** `concurrency.modify` reads the entity, applies the change and writes with `If-Not-Modified` on the ETag, retrying up to 5 times; a missing row is started by `create()`. Users, flags, progress and import jobs go through `modify_record`. Questions are different: `get_question` and `fetch` put the row's ETag on `question.version`, and `save_question` writes only if it still matches, otherwise `QuestionChanged` (a 409). A question without a version is upserted, which the importer relies on.
+- **Batching.** Transactions hold at most 100 operations and 4 MB, so `save_questions` and `delete_rows` cut batches by count (`BATCH_SIZE`) and by about 3 MB. Batched reads (`fetch`, `get_panels`) group 40 keys per query because the filter length is limited, and query parameters must be separated from parentheses by spaces.
+- **Delete.** Deleting is soft: `deleted_at` on questions, exams and providers. A provider's exams get the provider's timestamp, so a restore brings back exactly those. `lifecycle.delete_exam` and `delete_provider` purge for good: questions, panels, exports (rows and PDFs), progress, attempts, flags, embeddings, media and uploaded images, and the exam from every maintainer's list. `lifecycle.recount` refreshes `Exam.counts` and sets `Exam.version`; a stored PDF is outdated when its `source_version` no longer matches that version.
+- **Clients.** `cached_client` keeps one client per service and account for the process; creating one per call opened a connection each time and exhausted local ports in parallel test runs. With `STORAGE_CONNECTION_STRING` it uses that, otherwise `DefaultAzureCredential` against `STORAGE_ACCOUNT_NAME`. Table names get `STORAGE_PREFIX` in front (tests give each case its own prefix); container and queue names are lower-cased with `_` turned into `-`.
+- **Big blobs.** `stage_block` and `commit_blocks` build a blob from numbered pieces; `discard_upload` also removes staged but uncommitted pieces of an interrupted upload.
+
+## Interfaces
+
+- Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `attempts`, `flags`, `embeddings`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`.
+- Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `export-requests` and `import-requests`; import messages look like `{job, action, ...}` with action `process`, `delete`, `bulk`, `commit` or `embed`.
+- Settings: `STORAGE_CONNECTION_STRING`, `STORAGE_ACCOUNT_NAME`, `STORAGE_PREFIX` (read in `config/settings.py`), `[progress] max_responses_chars` in `system.toml`.
+- `clients.create_storage()` creates every table, container and queue if missing; the backend does it on start.
+
+## Tests
+
+`backend/exams/tests/store/` (concurrency, scans, import store). They need Azurite (`docker compose up -d azurite`); `support.StorageTestCase` gives each test its own prefixed tables and containers.
+
+```
+docker compose exec backend python manage.py test --parallel 4 exams.tests.store
+```
+
+## Gotchas
+
+- Table Storage has no joins, counts or offsets: lists scan one partition and page in Python, and the admin statistics scan across partitions with `created_by ne ''` filters. Do not add a feature that needs a count per row without a light column for it.
+- A write path that changes a question must call `lifecycle.recount`, otherwise Home and the review badge show stale counts and PDFs are not rebuilt.
+- A deleted question's number is never reused, because `next_number` counts deleted rows too.
+- Panel rows written before the light columns existed lack `title`; `list_panel_summaries` falls back to a full read for them.
+- With shared-key access off in Azure, connection strings do not work there; a dev machine needs `az login` and a data role.

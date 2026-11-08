@@ -1,0 +1,62 @@
+# ai
+
+## Purpose
+
+Everything that talks to the hosted models: the chat client with strict JSON answers, the embeddings client, duplicate detection by meaning, the conversion of text-only pictures to Markdown, and the loader for the prompt files. The PDF importer, the question assistant, the voice page and the editor's "similar questions" panel all call into it.
+
+## Where it fits
+
+Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `store` (and `config.system_config`), nothing above. It is used by `catalog` and `questions` (similarity search and the embedding refresh after saves), `imports` (PDF pipeline, bulk matching, picture reading), `assistants` (helper and voice), `management` commands (`embed_questions`, `convert_images`) and the importer. The `prompts/` folder holds the prompt texts; it has no README because a test requires every file there to be a prompt.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `embeddings.py` | Stores and refreshes the two vectors per question, queues refreshes after a save, reports coverage, and `search` for the questions most like a draft. |
+| `foundry.py` | Stdlib client for the embeddings endpoint (batches of 64, retries on 429 and 5xx, a local fake embedder). |
+| `image_text.py` | Turns pictures that are only a table, code or text into Markdown, for existing exams (`run`, `revert_question`) and for the pictures of an uploaded file (`read_pictures`). |
+| `llm.py` | Chat client: strict JSON-schema answers, images, worked examples as earlier turns, retries, a token pacer shared by the process, token counts, a fake mode for tests. |
+| `prompt_text.py` | `prompt(name)` reads `prompts/<name>.md` once and caches it. |
+| `schema.py` | Two helpers for strict JSON schemas: `strict(properties)` (all keys required, no extras) and `array_of`. |
+| `similarity_text.py` | Builds the cleaned text a question is compared by, and its hash. |
+| `prompts/` | The model prompts as Markdown files (listed below). |
+
+## How it works
+
+- **Models and deployments.** Calls name a deployment through Django settings, which read environment variables:
+
+  | Deployment | Setting (default) | Used for |
+  |------------|-------------------|----------|
+  | Terra, the "pdf" deployment | `FOUNDRY_PDF_DEPLOYMENT` (`pdf`) | PDF window extraction, the converter that turns extracted questions into editor shapes, picture to Markdown, and the area sorting of an import; it is also what `llm.chat` uses when no deployment is passed |
+  | Luna, the "assistant" deployment | `FOUNDRY_ASSISTANT_DEPLOYMENT` (`assistant`) | the PDF answer lookup, the question assistant, the voice page |
+  | Embeddings, `text-embedding-3-small` | `FOUNDRY_EMBEDDINGS_DEPLOYMENT` (empty) | the two vectors per question |
+
+  `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account. An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
+- **Chat.** `llm.chat(system, parts, schema, deployment, effort, max_output, shots)` posts to `<endpoint>/openai/deployments/<deployment>/chat/completions` with `response_format` set to a strict JSON schema and returns `(answer, Usage)`. Parts are text or base64 images (`text_part`, `image_part`). `shots` are worked examples sent as earlier user and assistant turns. A `Pacer` keeps the estimated tokens of the last minute under `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (default from `[llm]` in `system.toml`). It retries 429 and 5xx up to 5 times, honouring `Retry-After` up to 60 s; a cut-off answer (`finish_reason: length`) or unreadable JSON raises `LlmError`.
+- **Prompts.** `prompts/` holds: `extract_system` and `extract_examples` (one PDF window to questions), `answer_lookup_system` (a choice question with no answer found), `area_sort_system` (sort questions into the areas the uploader listed), `convert_system` and `convert_rescue_note` (extracted question to one of the six editor shapes; the question assistant reuses `convert_system` and adds `question_helper_rules`), `image_text_system` (pictures to Markdown), `voice_prompt` (the voice page; read directly by the voice module, not through `prompt()`).
+- **Embeddings.** Each question has two unit vectors in table `embeddings` (full cleaned text, and the stem alone), stored as packed float32 with the text hash and model name. `similarity_text` keeps stem, choices, statements, dropdown labels and options, items, slot labels, template and the answer of a reveal question; it never uses the explanation or the case study. Markdown, URLs, tags, special characters, case and line breaks are removed, answers are sorted, and known exam-practice boilerplate is stripped. A hash that differs from the stored one marks a vector stale.
+- **Refreshing.** `refresh_later` only queues `{action: embed, exam, number}` on the import queue (the worker calls `refresh_queued`); with no queue it embeds at once. Failures are logged, never fail a save. `refresh_exam` embeds what `coverage` finds missing or stale in batches, falling back to one by one. Bulk jobs must use it rather than queueing a message per question.
+- **Search.** `search(exam, type, stem, ...)` embeds the draft (stem only, or full and stem when it has answers), compares with the vectors of the same case study or scenario or among standalone questions (retired included), and returns up to `max_results` scores at or above `SIMILARITY_THRESHOLD`.
+- **Pictures to Markdown.** One model call per picture, cached by image content in `imports/imagetext/results/<sha1>.json`. A result is used only when convertible, kind table, code or text, confidence at least 0.9, at most 8,000 characters, and tables with equal row widths. `run` keeps a question's Verified status, skips one saved meanwhile, stores originals under `imports/imagetext/originals/` for `revert_question`, bumps the exam version and leaves the vectors to be refreshed later. `read_pictures` does the same for an uploaded file before matching.
+
+## Interfaces
+
+- Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
+- `system.toml`: `[similarity]` (threshold 0.85, strong_threshold 0.93, min_query_chars, max_results, text_chars, embedding_batch) and `[llm]`.
+- Table `embeddings` (partition exam, row question number); queue message `{action: embed, exam, number}` on `import-requests`.
+- Errors: `LlmError` (chat) and `EmbeddingUnavailable` (embeddings).
+
+## Tests
+
+`backend/exams/tests/ai/`, offline (the fake endpoint and mocked HTTP). `test_deployments.py` checks which deployment each call site uses.
+
+```
+docker compose exec backend python manage.py test --parallel 4 exams.tests.ai
+```
+
+## Gotchas
+
+- The threshold 0.85 was calibrated on real vectors: the known duplicate pairs az-801 #103/#318 and ms-102 #67/#114 score 0.884 and 0.89, and 0.83 would add many borderline pairs.
+- Queueing one embed message per question once blocked a PDF upload for hours (messages are handled in order). Embed in batches with `refresh_exam`.
+- A Static Web App cuts any request at 45 s, so callers on a request path (helper, voice) pass fewer attempts and a shorter timeout to `llm.chat`.
+- Screenshots with controls, diagrams, charts and photos must stay pictures; only the strict checks above let a conversion through.
