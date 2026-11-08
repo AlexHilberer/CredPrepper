@@ -1,184 +1,197 @@
-# Plan: Azure SQL and Foundry hosted agents
+# Plan: Azure SQL, hosted agents and a private-by-identity setup
 
-Status: **proposal, nothing implemented.** Written 2026-11-14 as a base for discussion; no code changes come with it. Decisions are marked **[decide]**, facts that must be checked before committing are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions. No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
 
-## 1. Summary
+## 1. Decisions taken
 
-| Topic | Recommendation |
+| Question | Decision |
 |---|---|
-| Data | Move the structured data (catalog, questions, users, progress, flags, attempts, import state, OAuth tokens, embeddings) into **Azure SQL Database**. Keep **Blob Storage** for files and **Storage Queues** (or move to Service Bus) for dispatch. Retire Table Storage. |
-| Latency | **Measure first.** The slowest request is probably the Function's cold start, not the data layer. Fix that in the same project (always-ready instance), then judge what SQL still has to buy. |
-| Jobs | Move the **LLM-heavy, long-running work** (PDF import, picture translation, assistant, voice, later the MCP practice agent) to **Foundry hosted agents**. Keep the **PDF export on Container Apps**: it is CPU work with no model, so an agent adds cold starts and nothing else. |
-| Framework | The code does **not** use LangGraph today (see 2). Do not add a framework only to deploy. Host the existing Python behind the Invocations protocol; adopt Microsoft Agent Framework or LangGraph only if a graph (branching, human approval steps) is wanted. |
-| Stability items | Remote Terraform state, CI/CD with OIDC, Entra-only access to Foundry and SQL, model evaluation set, staging environment. See 9. |
+| Main goal | **Speed first**, a clean relational model as a welcome side effect. Phase 0 therefore measures where the time goes before and while SQL is built. |
+| Network | **Managed identity everywhere and Azure's private networking as far as possible, without designing subnets.** The plan uses a Network Security Perimeter (see 6), not a virtual network with private endpoints. |
+| Data access | **Django ORM** (`mssql-django`) with Django migrations, not hand-written SQL. |
+| PDF export | **Processing moves into Foundry hosted agents.** Pre-built PDFs live in the storage account and are fetched from there quickly; a **custom build** request runs on a hosted agent. |
 
-## 2. Premises checked against the code
+## 2. Summary
 
-- **LangGraph is not used.** The PDF pipeline in `backend/exams/imports/pdf/` is plain Python: `prepare` → `extract` → `stitch` → `answers` → `build` → `areas`, with each window's model answer stored as a blob so a repeated run skips finished work. No LangGraph or LangChain dependency exists; the old design document planned it and it was never built. The existing blob checkpoints are already the durable-execution mechanism a hosted agent would want.
-- **Table Storage is the only database.** Everything goes through `backend/exams/store/`, the one layer that touches storage. That is what makes a data migration tractable: views and domain code do not change if the repository interface stays.
-- **The jobs today:** import worker (queue-triggered Container Apps job, 2 vCPU / 4 GiB, up to 3 at once), PDF export worker (queue-triggered, 1 vCPU / 2 GiB, LaTeX), manual importer job (data load, picture translation, embeddings, backups), weekly rebuild and weekly backup (scheduled; switchable off with `scheduled_jobs`).
-- **Models:** `pdf` (Terra) and `assistant` (Luna) deployments plus embeddings, all in one Foundry account that already has a project.
+| Topic | Plan |
+|---|---|
+| Data | Structured data (catalog, questions, users, progress, flags, attempts, import state, OAuth tokens, embeddings) in **Azure SQL Database**, accessed through the Django ORM. Files stay in **Blob Storage**. Queues stay (Storage Queues, or Service Bus later). Table Storage is retired. |
+| Speed | Phase 0 measures cold start, query time and file delivery. Likely biggest wins: a warm API (no cold start), cacheable file delivery, indexed queries. |
+| Jobs | PDF import, picture translation, assistant, voice and **PDF export** run as **Foundry hosted agents**. A small queue-triggered dispatcher starts them. |
+| Network | No VNet. Entra-only access with managed identities for every service, and the data services (Storage, SQL, Key Vault, Foundry) inside one **Network Security Perimeter**. |
+| Stability | Remote Terraform state, CI/CD with OIDC, a test environment, a model evaluation set. See 9. |
 
-## 3. Goals and non-goals
+## 3. Premises checked against the code
 
-Goals: faster, more predictable reads for questions and lists; fewer places where correctness lives in application code (counts, joins, concurrency, search); a runtime for model-heavy work that shows what each run did; no long-lived secrets; a repeatable, reviewable deployment.
+- **LangGraph is not used.** The PDF pipeline in `backend/exams/imports/pdf/` is plain Python (`prepare` → `extract` → `stitch` → `answers` → `build` → `areas`) with each window's model answer stored as a blob, so a repeated run skips finished work. The old design document planned LangGraph and it was never built. Host the existing code as it is; add a framework only if branching or approval steps are wanted.
+- **Everything storage-related goes through `backend/exams/store/`**, the lowest data layer, which keeps the migration contained.
+- **Every picture and PDF is streamed through the API** (`media/blobs.py`, login required, `Cache-Control: private, max-age=86400`). A page with many pictures costs one Function request per picture the first time; a cold Function makes each of them slow. This may matter more than any query.
+- **Django is pinned to 5.1** (`requirements.txt`). `mssql-django` 2.0 supports Django 5.2 to 6.1, so the move needs a Django upgrade first.
+- **Jobs today:** import worker (queue-triggered, 2 vCPU / 4 GiB, up to 3 at once), PDF export worker (queue-triggered, 1 vCPU / 2 GiB, LaTeX), manual importer job (data load, picture translation, embeddings), weekly rebuild and backup (scheduled; removable with `scheduled_jobs`).
+- **Models:** `pdf` (Terra), `assistant` (Luna) and embeddings in one Foundry account that already has a project.
 
-Non-goals: changing the public API, the question format, URLs or the frontend; changing the layer rules (`store/` stays the only data layer); renaming anything stored.
+## 4. Part A: Azure SQL with the Django ORM
 
-## 4. Part A: Azure SQL
+### 4.1 What it fixes and what it does not
 
-### 4.1 Why SQL, and what it will not fix
+Table Storage has no joins, counts, offsets or secondary indexes. The code works around that: lists scan one exam partition of light columns and page in Python; statistics scan whole columns; `?q=` downloads documents; JSON is chunked over properties; concurrency is hand-made with ETags; duplicate detection runs NumPy over vectors read from a table; the backup is custom code. SQL gives indexes, counts, joins, transactions, full-text search, a native `vector` type and built-in restore.
 
-Table Storage has no joins, counts, offsets or secondary indexes, and the code works around that: list endpoints scan one exam partition of light columns (up to about 600 rows) and page in Python; the Admin statistics scan whole columns; `?q=` text search downloads documents; documents are chunked over string properties because of the 32K limit; concurrency uses ETags in `store/concurrency.py`; duplicate detection runs NumPy over vectors fetched from a table; the backup is custom code. SQL gives indexes, `COUNT`, joins, transactions, `rowversion`, full-text search, native `vector` columns and built-in point-in-time restore.
-
-It will **not** fix: Flex Consumption cold starts, the Static Web App's 45 s request limit, or model latency. If the first request after idle takes seconds, that is the Function waking up, and a faster database cannot help it. **Phase 0 measures this** before any migration (see 8).
+It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s request limit or model latency. Phase 0 measures first.
 
 ### 4.2 Where each kind of data goes
 
-| Data today | Target | Why |
-|---|---|---|
-| providers, exams, areas, panels, levels | SQL | Small, relational, read on every page |
-| questions (payload JSON, status, area, panel, retired, accepted, deleted) | SQL, typed columns plus an `NVARCHAR(MAX)` JSON payload with a CHECK `ISJSON` | Filters and counts become indexed queries; the payload stays flexible per question type |
-| question text for search | SQL full-text index on a plain-text column (stem, answers; never explanations, as today) | Replaces the document scan behind `?q=` **[verify]** full-text availability and language settings |
-| users, roles, maintained exams, preferences | SQL | Joins with progress and flags |
-| progress, attempts | SQL (largest tables: user × question) | Per-user per-exam summaries by one query |
-| flags and review queues | SQL | Queues become filtered, ordered queries |
-| imports, import items, decisions, counts | SQL | Category tabs and counts are queries instead of scans; the `importitems` document stays a JSON column |
-| MCP OAuth clients, states, codes, tokens | SQL (hashed values, expiry column) | Simple TTL cleanup |
-| embeddings | SQL `vector(1536)` column; exact `VECTOR_DISTANCE` per exam | One exam has far under 50,000 vectors, the range where exact search is recommended; drops the NumPy path and the packed-float table **[verify]** version and index options in the chosen tier |
-| pictures (`media`, `uploads`), crop records | Blob | Files |
-| exported PDFs | Blob (record rows in SQL) | Files |
-| import sources, page renders, window results, picture-translation cache and originals, archive | Blob | Write-once files; keep as is |
-| backups | SQL built-in backups plus long-term retention; keep an occasional logical export to Blob for portability | Replaces `backup_data`/`restore_data` for the database; images are covered by blob soft delete and versioning |
-| queues `import-requests`, `export-requests` | Keep Storage Queues for now; consider Service Bus | Service Bus adds dead-lettering and delivery counts that the workers emulate today **[decide]** |
+| Data today | Target |
+|---|---|
+| providers, exams, areas, panels, levels | SQL tables |
+| questions (type, status, area, panel, retired, accepted, deleted, authors, timestamps, version) | SQL table with typed columns; the type-specific payload in a Django `JSONField` (stored as `nvarchar(max)`) |
+| question search text | SQL full-text index on a plain-text column (stem and answers, never explanations), queried with raw `CONTAINS`/`FREETEXT` **[verify]** |
+| users, roles, maintained exams, preferences | SQL |
+| progress, attempts | SQL (the largest tables) |
+| flags and review queues | SQL |
+| imports, import items, decisions | SQL (the item document as a `JSONField`) |
+| MCP OAuth clients, states, codes, tokens | SQL, hashed values, expiry column |
+| embeddings | SQL `vector(1536)` column, exact `VECTOR_DISTANCE` per exam (far under the 50,000 vectors where exact search is recommended); needs a custom field and raw queries because the ORM has no vector type **[verify]** with both drivers |
+| pictures, uploads, crop records, exported PDFs, import sources and page renders, window results, picture-translation cache, archive | Blob (record rows in SQL) |
+| backups | SQL automated backups and long-term retention; blob versioning and soft delete for files; keep an occasional logical export for portability |
+| queues | Storage Queues for now; Service Bus when dead-lettering is wanted **[decide]** |
 
-### 4.3 Tier and connectivity
+### 4.3 How the ORM fits the existing architecture
 
-- **Service:** Azure SQL Database, one database. General Purpose, **serverless with auto-pause disabled** (minimum 0.5 to 1 vCore, maximum 2 to 4), or a small provisioned size. Auto-pause resume takes about a minute, which is the very latency we want to remove, and the driver docs advise a 60 s connection timeout with retries when it is on. Hyperscale is not needed at this size **[decide]** based on measured load.
-- **Authentication:** Microsoft Entra only, no SQL logins. The Function, the Container Apps jobs and any hosted agent each use a managed identity mapped to a database user with the least role they need (`db_datareader`/`db_datawriter`, plus DDL only for the migration identity).
-- **Network:** today there is no virtual network. Minimum: Entra-only plus the server firewall. Better for stability and security: VNet integration for the Function and the jobs and a **private endpoint** for SQL, with public access off. This is a bigger change (Flex Consumption supports VNet integration; the Container Apps environment needs a subnet; hosted agents can use a delegated subnet) **[decide]**.
-- **Driver:** `mssql-python` (Microsoft's own driver, takes an `azure-identity` credential directly) or `pyodbc` with ODBC Driver 18. **[verify]** which one runs in the Flex Consumption Python runtime and in the job images without extra packages; this is a one-day spike.
-- **Access layer:** two options. (1) Keep the dataclass records and write SQL in `store/` (a thin module per table, parameterised queries, a small connection pool). (2) Django models with `mssql-django` and Django migrations. Option 2 brings migrations and less hand-written SQL but pulls the ORM into a codebase that deliberately has none. **Recommendation:** option 1 with a migration tool (plain versioned `.sql` files applied by a management command), because it preserves the current architecture; revisit after the spike **[decide]**.
-- **Concurrency:** `rowversion` replaces the ETag; the API keeps accepting `If-Match` with the version as before.
-- **Ids:** keep `<exam-slug>.<number>` question ids, area numbers per exam and panel hashes so URLs, stored links and PDFs stay valid.
+- Models live in the data layer (`store/`), so the layer rules stay. Django finds models through the app's `models` module, so `exams/models.py` re-exports them (it counts as tooling in the layer test).
+- The `store/` functions keep their signatures at first and return the existing record dataclasses, built from model instances; domain code and views do not change in the first step. Later steps let functions return model instances where that is simpler.
+- Migrations are Django migrations, committed, run by `manage.py migrate` in a deploy step and at local start.
+- **Concurrency:** an integer `version` column checked in the `UPDATE ... WHERE version = ...` replaces the ETag; the API's `If-Match` carries the integer.
+- **Ids:** keep `<exam-slug>.<number>` question ids, per-exam area numbers and panel hashes so URLs, links and PDFs stay valid.
+- **Tests:** Django `TestCase` with transaction rollback against a SQL Server container is faster and simpler than per-test tables. Azurite stays for blob and queue tests. Managed identity cannot create a test database, so tests use a local SQL login against the container (`--keepdb` is only needed in Azure).
 
-### 4.4 Migration approach
+### 4.4 Versions, driver and connection
 
-1. Define the schema and the `store/` implementation next to the Table one, selected by a setting. Run the existing backend test suite against both (SQL Server in Docker Compose for local tests; Azurite stays for blobs and queues).
-2. A one-off command copies Tables to SQL and verifies counts and a content hash per exam. It can be repeated until the cut-over.
-3. Cut over per environment with a short read-only window (writes return 503 while the final copy runs).
-4. Keep the Tables read-only for two weeks as a rollback, then drop them.
-5. Remove the Table code and the table-specific limits (chunking, light columns) in a follow-up.
+- `mssql-django` 2.0 (Microsoft-maintained): Django 5.2 to 6.1, Python 3.10 to 3.14, Azure SQL Database, migrations, `JSONField`, bulk operations, built-in transient-error retry, Entra authentication.
+- **Upgrade Django 5.1 to 5.2** first (and check Django REST Framework 3.16 against it) as its own, tested change.
+- **Driver:** `pyodbc` with ODBC Driver 18 (the default; needs the driver installed in the Function runtime and job images) or `mssql-python` (no ODBC install; `OPTIONS = {"python_driver": "mssql_python"}`). **[verify]** which works in the Flex Consumption Python runtime and in the Dockerfiles; a one-day spike decides.
+- **Authentication:** `Authentication=ActiveDirectoryMsi` (system- or user-assigned managed identity, token refreshed by the driver). No SQL passwords anywhere in Azure.
+- **Connections:** short-lived requests on Functions need `CONN_MAX_AGE` tuned and a connection timeout of at least 60 s only if auto-pause is left on; with auto-pause off, retries still cover failovers.
+- **Tier:** General Purpose serverless with **auto-pause disabled** (about a minute to resume would defeat the goal), minimum 0.5 to 1 vCore, or a small provisioned size **[decide]** from measured load.
 
-### 4.5 Risks
+### 4.5 Migration approach
 
-- Test and local development now need a SQL Server container; the suite will be slower than against Azurite **[verify]** timing.
-- Serverless and paused databases surface as connection errors (error 40613) while resuming: retries are mandatory even with auto-pause off, because of failovers.
-- SQL cost is a fixed floor, unlike Table Storage; that is accepted for predictability.
-- The model of "documents in properties" disappears: any code that relied on partial updates or on the exact JSON the table returned needs a test pass.
+1. Models and migrations, plus the SQL implementation of each `store/` module behind a setting, so both stores run in parallel for the same test suite.
+2. A one-off management command copies Tables to SQL and verifies counts and a content hash per exam; it can be repeated until the cut-over.
+3. Cut over per environment with a short read-only window.
+4. Keep the Tables read-only for two weeks as the way back, then delete the Table code, the chunking and the light-column logic.
+
+### 4.6 Risks
+
+- The suite needs a SQL Server container; check run time.
+- Any code that depended on partial entity updates or on the table's exact JSON needs a test pass.
+- The vector and full-text parts leave the ORM and need raw SQL with their own tests.
+- Fixed monthly SQL cost replaces pay-per-use Table Storage; accepted for predictability.
 
 ## 5. Part B: Foundry hosted agents
 
-### 5.1 What they are (from the documentation read on 2026-11-14)
+### 5.1 What they are (documentation read on 2026-11-14)
 
-- Your own code in a **container image** (any framework, Python or C#, linux/amd64), pushed to Azure Container Registry; Foundry gives each agent a dedicated **Entra agent identity** and an **endpoint**. Deploy with `azd`, the SDK, REST or **Terraform**, also from a source zip.
-- **Per-session sandboxes:** each session gets its own VM-isolated sandbox of 0.5/1/2 vCPU with 1/2/4 GiB, a persistent `$HOME` (about 20 GiB total disk at 1 vCPU or more, 20 % reserved, shared with the image), scale to zero after an **idle timeout of 2 to 240 minutes** (default 15), session state kept 30 days.
-- **Protocols:** Responses (chat, platform-managed history, **background mode**), Invocations (arbitrary JSON, webhooks, batch, async), Invocations over WebSocket (voice). A2A and Activity (Teams/M365) exist.
-- **Long-running work:** background execution lets work continue after the client disconnects; **crash recovery is off by default** and must be enabled (`resilient_background`, or the resilient task primitive for Invocations); the agent is still responsible for idempotent side effects.
-- **Limits:** 1,000 concurrent sessions per subscription and region by default (2,000 in a few regions); billing by CPU and memory while sessions are active; versions are immutable with pinning and promotion; Application Insights tracing is injected. West Europe is a supported region.
-- **[verify]** whether the features we need are generally available or preview in the account's region and tenant: the pages read do not state it clearly, and long-running MCP is marked preview.
+- Your own **container image** (Python or C#, linux/amd64) pushed to Azure Container Registry; Foundry gives each agent a dedicated **Entra agent identity** and an **endpoint**; deploy with `azd`, SDK, REST, **Terraform** or a source zip.
+- **Per-session sandboxes** of 0.5, 1 or 2 vCPU with 1, 2 or 4 GiB; persistent `$HOME` (about 20 GiB total at 1 vCPU or more, 20 % reserved, shared with the image); compute scales to zero after an **idle timeout of 2 to 240 minutes** (default 15); session state kept 30 days.
+- **Protocols:** Responses (chat, platform-managed history, background mode), Invocations (arbitrary JSON, batch, async), Invocations over WebSocket (voice).
+- **Long-running work:** background execution survives the client disconnecting; **crash recovery is off by default** and must be enabled; the agent still has to be idempotent.
+- **Limits:** 1,000 concurrent sessions per subscription and region by default; billing by CPU and memory while sessions are active; immutable versions with pinning; Application Insights tracing injected. West Europe is supported.
+- **[verify]** general-availability status and price for this tenant; the pages read do not state it.
 
 ### 5.2 Fit per workload
 
-| Workload | Fit | Notes |
+| Workload | Fit | How |
 |---|---|---|
-| PDF import (prepare, windows, extract, stitch, answers, build, areas, stage) | **Good** | Long-running, model-heavy, already checkpointed in blobs. One session per import gives isolation and parallelism without sizing a worker pool. Poppler and Pillow go in the image. Disk: a 900 MB upload plus page renders stays inside the budget, but check the largest real PDF **[verify]**. |
-| Picture translation, embeddings backfill, answer lookup | **Good** | Batch work with model calls; Invocations protocol, one session per exam. |
-| Question assistant, voice page | **Very good** | Interactive; Responses protocol gives conversation history, streaming and guardrails. Today the browser stores the history and the server is stateless; this moves it to the platform. Voice fits the WebSocket protocol. Keep the idle timeout long (hours) so the warm-up is rare. |
-| MCP practice server | **Possible** | It is an agent in all but name (tools plus OAuth). Hosting it as a hosted agent could also publish it to Teams. Not a priority; keep the Container App until the rest works. |
-| **PDF export (LaTeX)** | **Poor** | No model, pure CPU: pandoc and LuaLaTeX, 60 to 120 s per PDF, a big TeX Live image, 1 vCPU / 2 GiB. A sandbox per PDF adds a cold start and the idle billing for nothing. It needs a queue consumer and a weekly trigger, which hosted agents do not offer. Keep it on Container Apps. If one runtime is the goal, it can run behind Invocations, at the price of the warm-up per session. **[decide]** |
-| API (Django) | Not applicable | Stays a Function (or moves to Container Apps/App Service, see 9). |
+| PDF import | Good | One session per import (isolation, parallelism without a worker pool); Invocations; poppler and Pillow in the image; existing blob checkpoints give crash safety |
+| Picture translation, embeddings backfill, answer lookup | Good | Invocations, one session per exam |
+| Question assistant, voice | Very good | Responses protocol (history, streaming, guardrails); voice over WebSocket; long idle timeout so the warm-up is rare |
+| **PDF export (LaTeX)** | Acceptable, by decision | See 5.3 |
+| MCP practice server | Possible later | Stays a Container App until the rest works |
+| API (Django) | Not applicable | Stays a Function, or Container Apps with a minimum replica |
 
-### 5.3 What changes in the architecture
+### 5.3 PDF export in Foundry
 
-- **Dispatch.** Hosted agents are called over HTTPS; they do not read queues or run on a schedule. The API (or a small queue-triggered Function) starts a run (`background=true` on Responses, or an Invocations call) and stores the run id on the import job; the existing job row and polling UI stay. The weekly rebuild and backup need a timer: an Azure Functions timer trigger or a GitHub Actions schedule calling the endpoint.
-- **Retries and visibility.** Today the worker deletes the queue message after finishing and drops a message handed out twice. With agents, the platform's recovery re-enters the handler: enable `resilient_background`, keep every step idempotent (per-window results already are), and keep the job row as the source of truth.
-- **Identity and secrets.** The agent identity gets roles on Foundry, Storage and SQL, so `FOUNDRY_API_KEY` and its Key Vault secret can be removed and Foundry local auth turned off. Today the jobs hold the key.
-- **Observability.** Traces go to Application Insights automatically; the job logs that vanish when a Container Apps replica ends (a current pain) get replaced by queryable traces.
-- **Releases.** Image per agent version, endpoint pinning, promote after a test: better than today's "rebuild the job image and hope".
-- **Warm-up.** First request on a cold session pays sandbox provisioning. Acceptable for imports (minutes long); manage it for interactive agents with a long idle timeout.
+- **Two paths.** (1) *Pre-built PDFs*: the standard variants of each exam (questions only, with solutions, with explanations; panel placement) are built ahead of time by an agent and kept in Blob Storage; a download is a plain file fetch. (2) *Custom builds*: a user-requested variant (for example including unverified questions) is built on demand by an agent session and then stored like any other.
+- **Session shape:** one session per exam rebuild (3 to 12 variants share one warm LaTeX and font cache, which `$HOME` keeps between runs); one session per custom build, reused for the same exam while it is warm.
+- **Dispatch:** keep the `export-requests` queue as the buffer, with a small queue-triggered **dispatcher Function** that starts the agent in background mode, so retries and visibility timeouts stay. The weekly and "outdated" rebuilds come from a **timer** calling the existing refresh endpoint.
+- **Records:** the `exports` rows (state `ready`, `outdated`, `building`, `failed`, error text, source version) move to SQL; the PDF itself stays in Blob.
+- **Fast retrieval:** see 7.
+- **Fit check [verify]:** the image (pandoc, TeX Live, fonts) must fit in the sandbox disk budget next to `$HOME`; 1 vCPU / 2 GiB equals today's worker, so build times of 60 to 120 s stay the same. Compute cost is the same order as today (billed while active); the warm-up shows only on custom builds, which already show a "building" state.
+- **Honest trade-off:** compared with the queue-triggered Container Apps job, this gains one identity, tracing and versioned releases, and loses native queue scaling and cron (the dispatcher and timer replace them). Keep the job image buildable until the agent has run a month without incident.
 
-### 5.4 Code impact
+### 5.4 Other architecture changes
 
-- `imports/pdf/job.py` and the process steps run unchanged inside an Invocations handler; the queue message handling in `management/commands/process_imports.py` becomes the handler's entry.
-- `ai/llm.py` keeps its retries and pacer; the pacer is per process today and must become per-deployment aware if sessions run in parallel (the model quota is per deployment, 1000K tokens a minute for Terra in the current subscription).
-- A new `agents/` folder for the image definitions and agent code, with its own README.
-- `deploy/terraform`: a Foundry project exists already; add the hosted-agent resource per the Terraform guide and remove the extractor job when the agent replaces it.
+- **Identity:** the agent identity gets roles on Storage, SQL and Foundry, so `FOUNDRY_API_KEY` and its Key Vault secret go away, and Foundry's local auth can be switched off.
+- **Observability:** traces in Application Insights replace the job logs that vanish when a replica ends.
+- **Releases:** an image per agent version, an endpoint pinned to production, promote after a test.
+- **Pacing:** the token pacer in `ai/llm.py` is per process; parallel sessions share one model quota (Terra 1000K tokens a minute here), so pacing must become per deployment aware, or rely on 429 retries.
+- **Code:** new `agents/` folder with image definitions and handlers; the pipeline modules run unchanged inside handlers; the queue handling in `process_imports.py` becomes the dispatcher.
 
 ### 5.5 Risks
 
-- Hosted agents are young; behaviour and limits change. Pin versions, keep the Container Apps path available until the agent has run a month without incident.
-- A session sandbox maximum of 2 vCPU / 4 GiB equals today's extractor job, so no headroom for bigger PDFs than today.
-- Per-session billing means idle timeouts matter: a 240-minute timeout on a busy interactive agent costs real compute.
-- Background results and conversation history live in Foundry; plan retention and deletion for personal data (the assistant sees user text).
+- Hosted agents are young: pin versions, keep the old path until proven.
+- A 2 vCPU / 4 GiB sandbox equals today's extractor job, with no headroom for larger PDFs.
+- Idle timeouts drive cost on interactive agents.
+- Conversation history and background results live in Foundry: plan retention and deletion of personal data.
 
-## 6. Part C: Other suggestions, ranked by value for stability
+## 6. Private by identity, without subnets
 
-1. **Remote Terraform state with locking** (a storage account container with Entra access), plus a pipeline. The state is local and contains secrets today, and a crashed session already left a half-finished deployment to untangle by hand.
-2. **CI/CD with OIDC** (GitHub Actions or Azure DevOps): format, tests, the README checker, `terraform plan` on pull requests, `apply` on approval. Replaces most of `deploy.sh`.
-3. **Cold-start fix first:** an always-ready instance on the Flex Consumption app, or hosting the API on Container Apps with a minimum replica. Probably the largest user-visible speed-up for the least work; do it in Phase 0.
-4. **A second environment** (test) in its own subscription or resource group, created by the same Terraform with a different workspace. The deploy to a new subscription this month shows the pieces that only work in an old setup (the API health check on a new site, quotas that differ per subscription).
-5. **Model evaluation set.** Keep a golden set (a few PDFs with expected questions, the picture cases with expected Markdown) and run it in CI or on demand with Foundry evaluations, so a model swap (we just moved to Terra and Luna) is measured instead of assumed.
-6. **Entra-only Foundry** (local auth off) once agents and jobs use identities.
-7. **Storage hardening:** blob versioning and soft delete, resource locks on the data accounts.
-8. **Service Bus** for the import and export dispatch if dead-lettering or session ordering is wanted.
-9. **Guardrails** (content safety) on the assistant and voice agents.
-10. **Front-end caching:** the in-memory 5-minute cache is sound; after SQL, add `ETag`/`Cache-Control` on list endpoints so the Static Web App edge and the browser revalidate cheaply.
+Goal from the owner: managed identity and Azure's private networking as far as possible, no subnet design. The tool for this is the **Network Security Perimeter (NSP)**: a logical boundary around PaaS resources outside any VNet (generally available in all public regions for supported resources).
 
-## 7. Target architecture (sketch)
+- **Members:** Storage, Key Vault, Foundry (Azure OpenAI) and **Azure SQL Database, which is in preview** under NSP **[decide]** whether a preview feature is acceptable for the database; the fallback is Entra-only plus the SQL firewall and "allow Azure services" restricted by identity.
+- **Behaviour:** members reach each other when authenticated by managed identity or role assignment; everything else is denied unless a rule allows it. Start in *transition mode* (logs only), read the access logs, then switch to *enforced*.
+- **Callers outside the perimeter** (the Function, Container Apps jobs, hosted agents, the MCP app) are admitted by **inbound rules**: by subscription (managed identity), IP range or service tag. **[verify]** that each of these compute types matches a subscription rule; hosted agents run in Microsoft-managed infrastructure, so this is the part to test first. Fallback: IP and service-tag rules.
+- **Limits:** SAS tokens are rejected for intra-perimeter and subscription-based inbound access, so browsers cannot be handed SAS links to a perimeter-protected storage account (see 7). Private endpoints are exempt from perimeter rules; we use none.
+- **Secrets:** managed identity for Storage, SQL, Foundry and Key Vault; the Entra client secret for sign-in stays in Key Vault until that moves to a federated credential.
+- **Later, if needed:** a VNet with private endpoints is still possible; the NSP is not a step backwards from it.
 
-```mermaid
-flowchart TB
-    B["Browser: React"] --> SWA["Static Web App"]
-    SWA --> API["API: Django on Functions or Container Apps (always warm)"]
-    API --> SQL[("Azure SQL<br/>catalog, questions, users, progress, imports, vectors")]
-    API --> BLOB[("Blob<br/>pictures, PDFs, import files")]
-    API -->|"start run"| AG["Foundry hosted agents<br/>import, pictures, assistant, voice"]
-    AG --> SQL
-    AG --> BLOB
-    AG --> M["Foundry models<br/>Terra, Luna, embeddings"]
-    API -->|"queue"| EXP["Container Apps job: PDF export"]
-    EXP --> BLOB
-    EXP --> SQL
-    TIMER["Timer: weekly rebuild, backup"] --> API
-```
+## 7. Fast delivery of pictures and PDFs
+
+Today every file passes through the API. Options, in order of preference:
+
+1. **Make the API path fast** (a warm API, `Cache-Control: private, max-age` already set, `ETag`/`Last-Modified` for revalidation, streaming without buffering). No security change; the first fetch of each file still costs one API request.
+2. **Embed time-limited links** in the question JSON (user-delegation SAS, Entra-signed, hour-bucketed so URLs stay cacheable) so the browser fetches pictures directly from Blob and never wakes the Function. Needs the storage account reachable with SAS from the internet, which conflicts with section 6 for that account.
+3. **A separate delivery storage account** for pictures and pre-built PDFs (SAS-reachable, holds nothing private), while the data account stays inside the perimeter. This keeps both goals and costs one more account and a publish step.
+
+Recommendation: 1 now, measured in Phase 0; 3 if the numbers show file delivery dominates **[decide]**.
 
 ## 8. Phases
 
 | Phase | Content | Exit criteria |
 |---|---|---|
-| 0 Measure and spikes (about a week) | Time cold and warm requests per endpoint (list, detail, stats, search, review) and where the time goes; try the always-ready instance; spike `mssql-python` versus `pyodbc` in the Flex runtime and a job image; spike one hosted agent running the picture translation for one exam | A table of measurements; a go/no-go for SQL with the expected gain; a chosen driver; one agent run end to end |
-| 1 Foundations | Remote state, CI/CD, test environment, Entra-only Foundry design | Pipeline applies to the test environment |
-| 2 SQL | Schema, `store/` SQL implementation behind a setting, tests against SQL Server, migration command | Full suite green on both stores; counts and hashes match on a copy of production |
-| 3 SQL cut-over | Production cut-over, two-week read-only Table fallback, then removal | No rollback needed for two weeks; Table code removed |
-| 4 Agents, interactive | Assistant and voice as hosted agents | Latency and cost within agreed bounds for a month |
-| 5 Agents, batch | PDF import and picture translation as agents; extractor job removed | Imports run through agents with crash recovery tested by killing a run |
-| 6 Clean-up | Remove the API key, old jobs and Table code; update READMEs and the deploy guide | README checker and layer tests green |
+| 0 Measure and spike (about a week) | Cold and warm times per endpoint and per picture request; try an always-ready instance; spike driver in the Flex runtime and job image; spike `JSONField`, full-text and vector from the ORM; spike NSP with the Function and a hosted agent; one agent run end to end | Measurements, a go/no-go with expected gain, chosen driver, NSP caller test result |
+| 1 Foundations | Django 5.2 upgrade; remote Terraform state and a pipeline; a test environment | Pipeline applies to the test environment; suite green on 5.2 |
+| 2 SQL | Models, migrations, `store/` implementation behind a setting, copy command, tests on SQL Server | Suite green on both stores; counts and hashes match on a copy of production |
+| 3 SQL cut-over | Production cut-over, two-week Table fallback, then removal | No rollback in two weeks |
+| 4 Network | NSP in transition then enforced; Foundry local auth off; key removed | No denied legitimate traffic for a week |
+| 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
+| 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
+| 7 Clean-up | Remove old jobs, Table code, key; update READMEs and the deploy guide | README checker and layer tests green |
 
-Each phase ends with the READMEs of the folders it touched updated, and can be stopped without losing the earlier gains.
+Each phase ends with the READMEs of the folders it touched updated and can be stopped without losing earlier gains.
 
-## 9. Decisions to take together
+## 9. Other suggestions, ranked by value for stability
 
-1. Is the goal "faster questions" first (then Phase 0 decides how much SQL is needed), or "a proper relational model" (then SQL regardless of the measurement)?
-2. Private endpoint and VNet now, or Entra-only with firewall first?
-3. SQL access: hand-written `store/` SQL (recommended) or Django ORM?
-4. PDF export: stay on Container Apps (recommended) or move behind a hosted agent for one runtime?
-5. Queue: stay on Storage Queues or move to Service Bus?
-6. Keep the Container Apps import worker as a fallback after the agent is live, and for how long?
-7. Test environment: separate subscription or resource group in the same one?
+1. Remote Terraform state with locking and a pipeline (today the state is local and holds secrets; a crashed session already left a half-finished deployment).
+2. CI/CD with OIDC: format, tests, README check, `plan` on pull requests, `apply` on approval.
+3. A warm API (always-ready instance, or Container Apps with a minimum replica): probably the largest user-visible speed-up for the least work.
+4. A second environment by workspace, in its own subscription or resource group; the deploy to a new subscription this month exposed what only works in an old setup.
+5. A model evaluation set (a few PDFs with expected questions, picture cases with expected Markdown) run on demand, so a model change is measured.
+6. Blob versioning and soft delete, resource locks on the data accounts.
+7. Guardrails (content safety) on the assistant and voice agents.
+8. `ETag` and `Cache-Control` on list endpoints so the browser revalidates cheaply after SQL.
 
-## 10. Facts used and what is unverified
+## 10. Open points
 
-Read in the documentation on 2026-11-14: hosted agents (containers, sandboxes, sessions, idle timeout, protocols, background mode, crash recovery opt-in, limits, regions including West Europe); Azure SQL serverless auto-pause (about a minute to resume; a 60 s connection timeout advised); vector data type, `VECTOR_DISTANCE` and vector indexes generally available in Azure SQL Database; the `mssql-python` driver with `azure-identity`; Flex Consumption with managed-identity access to Azure SQL.
+1. Accept Azure SQL under NSP while that feature is in preview, or run SQL Entra-only without NSP at first?
+2. Delivery of pictures and PDFs: API only, or a separate delivery account (7)?
+3. Vector and full-text search: raw SQL inside the ORM layer, or keep vectors in a blob/NumPy path until the vector type is proven with the chosen driver?
+4. Service Bus now or later?
+5. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
+6. Test environment: separate subscription or resource group?
 
-Not verified, to be checked in Phase 0: hosted agents' general-availability status and pricing for this tenant; the SQL driver in the Function runtime; full-text search options; the exact disk footprint of the PDF image inside the sandbox budget; real cold-start numbers for the current API.
+## 11. Facts used and what is unverified
+
+Read in the documentation on 2026-11-14: hosted agents (containers, sessions, sandboxes, idle timeout, protocols, background mode, crash-recovery opt-in, limits, regions); Azure SQL serverless auto-pause; `vector` type, `VECTOR_DISTANCE` and vector indexes generally available in Azure SQL Database; `mssql-django` 2.0 (Django 5.2 to 6.1, `JSONField`, `ActiveDirectoryMsi`, `mssql-python` option, test database limitation with managed identity); Network Security Perimeter (generally available, supported resources, SQL Database in preview, subscription-based inbound rules, SAS not accepted in those paths, Foundry can join).
+
+To check in Phase 0: hosted-agent general availability and price; the SQL driver in the Function runtime; whether Function, Container Apps and hosted-agent identities match NSP subscription rules; full-text options in the chosen tier; vector use from the ORM; the PDF image's disk footprint in the sandbox; real cold-start numbers for the API.
