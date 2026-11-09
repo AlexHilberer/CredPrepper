@@ -62,6 +62,14 @@ class ExamModeApiTests(StorageTestCase):
         self.assertEqual(areas(8, {"1": 1, "2": 0}), [1] * 6 + [2] * 2)
         self.assertEqual(areas(8, {"1": 1, "2": 1}), [1] * 4 + [2] * 4)
 
+    def test_the_shown_percent_never_reaches_the_pass_mark_unless_the_attempt_passes(self):
+        just_below = self.attempt(points=139, max_points=200).json()
+        exact = self.attempt(points=7, max_points=10).json()
+        self.assertEqual(
+            (just_below["percent"], just_below["passed"], exact["percent"], exact["passed"]),
+            (69, False, 70, True),
+        )
+
     def test_attempts_are_saved_listed_newest_first_and_deleted(self):
         first = self.attempt().json()
         second = self.attempt(points=6).json()

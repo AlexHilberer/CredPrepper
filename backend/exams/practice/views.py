@@ -149,7 +149,7 @@ def attempt_data(attempt):
         "taken_at": attempt.taken_at,
         "points": attempt.points,
         "max_points": attempt.max_points,
-        "percent": round(attempt.points * 100 / attempt.max_points),
+        "percent": attempt.points * 100 // attempt.max_points,
         "passed": exam_mode.is_passed(attempt.points, attempt.max_points),
         "questions": attempt.questions,
         "time_limit": attempt.time_limit,

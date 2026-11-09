@@ -247,3 +247,21 @@ def test_line_breaks_inside_items_and_answers_still_compile(tmp_path):
     assert "First line second line" in "\n".join(
         pdf_pages(build(FakeBackend(questions=[multiline]), solutions=True), tmp_path)
     )
+
+
+def test_every_dropdown_field_shows_its_correct_choice(tmp_path):
+    dropdown = question(
+        1,
+        "dropdown",
+        {
+            "template": "",
+            "blanks": [
+                {"id": "a", "label": "Set up price one.", "options": ["Alpha one", "Beta one"], "answer": "Beta one"},
+                {"id": "b", "label": "Set up price two.", "options": ["Alpha two", "Beta two"], "answer": "Alpha two"},
+                {"id": "c", "label": "Set up price three.", "options": ["Alpha three", "Beta three"], "answer": "Beta three"},
+            ],
+        },
+    )
+    text = "\n".join(pdf_pages(build(FakeBackend(questions=[dropdown]), solutions=True), tmp_path))
+    solution = text.split("Solution", 1)[1]
+    assert all(answer in solution for answer in ("Beta one", "Alpha two", "Beta three"))

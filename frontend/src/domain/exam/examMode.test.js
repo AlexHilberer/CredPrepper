@@ -79,7 +79,7 @@ describe('scoreExam', () => {
 
   it('totals the points and groups them by area, with case study and scenario as groups of their own', () => {
     const result = scoreExam(questions, responses, { 4: true });
-    expect(result).toMatchObject({ points: 6, max: 9, percent: 67 });
+    expect(result).toMatchObject({ points: 6, max: 9, percent: 66 });
     expect(result.groups.map(group => [group.label, group.points, group.max])).toEqual([
       ['Compute', 4, 5],
       ['Network', 1, 3],
@@ -187,10 +187,17 @@ describe('the scenario lock', () => {
 });
 
 describe('percentOf and isScenario', () => {
-  it('rounds the share and treats an empty total as zero', () => {
+  it('rounds the share down and treats an empty total as zero', () => {
     expect(percentOf(1, 3)).toBe(33);
-    expect(percentOf(2, 3)).toBe(67);
+    expect(percentOf(2, 3)).toBe(66);
     expect(percentOf(0, 0)).toBe(0);
+  });
+
+  it('never shows the pass mark for a score that fails it', () => {
+    expect(percentOf(139, 200)).toBe(69);
+    expect(isPassed(139, 200, 70)).toBe(false);
+    expect(percentOf(7, 10)).toBe(70);
+    expect(isPassed(7, 10, 70)).toBe(true);
   });
 
   it('recognises scenario questions only', () => {

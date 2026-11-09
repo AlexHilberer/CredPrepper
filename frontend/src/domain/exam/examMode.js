@@ -27,7 +27,8 @@ export function scoreQuestion(question, response, isSelfGradedCorrect = false) {
   return { points: gradeQuestion(question, response).correct, max };
 }
 
-export const percentOf = (points, max) => (max ? Math.round((points * 100) / max) : 0);
+// Rounded down so a shown 70 % never fails the pass mark.
+export const percentOf = (points, max) => (max ? Math.floor((points * 100) / max) : 0);
 
 export const isPassed = (points, max, passPercent) => max > 0 && points * 100 >= passPercent * max;
 
