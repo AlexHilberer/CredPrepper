@@ -39,12 +39,6 @@ variable "function_max_instances" {
   default     = 100
 }
 
-variable "monthly_budget" {
-  description = "Monthly budget of the resource group in the billing currency; the admin addresses get an alert at 80 and 100 percent"
-  type        = number
-  default     = 15
-}
-
 variable "extra_tags" {
   description = "Tags the subscription adds to every resource (for example owner); declared here so Terraform stops removing them"
   type        = map(string)
