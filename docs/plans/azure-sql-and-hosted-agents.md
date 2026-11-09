@@ -17,16 +17,16 @@ Status: **proposal, nothing implemented.** First written 2026-11-14 and revised 
 - Switching off Foundry key authentication takes **minutes to several hours** to propagate.
 - A Flex Consumption **timer trigger with a user-assigned identity needs "Monitoring Metrics Publisher"** on Application Insights or it never fires.
 
-**Proposed changes to earlier decisions** (each needs the owner's OK; until then the earlier decision stands):
+**Changes to earlier decisions, accepted by the owner on 2026-11-14:**
 
-| # | Earlier decision | Proposal | Why |
+| # | Earlier decision | Now | Why |
 |---|---|---|---|
 | P1 | CI/CD is the last step | Split it: a **small pipeline early** (remote state, pull-request checks, automatic deploy to dev and test) and the **full CI/CD last** (prod approvals, evaluation gate, full parallel graph) | Phases 2 to 7 change the database, Django, the runtime and add an agent; doing that by hand repeats this month's crash and manual fixes |
 | P2 | Any agent change makes the question Unverified | **Explanation-only rewrites keep Verified** (still marked as agent suggestion and listed in the filter); answer changes and retirements make it Unverified | All imported questions start Verified; a first run that rewrites ~13,000 explanations would otherwise empty the "verified only" view overnight |
 | P3 | Assistant and voice move to hosted agents | **Keep the assistant and voice in the API**, calling the models directly as today; hosted agents for long-running and batch work only | Static Web Apps allows no WebSocket and cuts requests at 45 s; an extra hop plus a session cold start makes interactive turns slower, and both features already work |
 | P4 | Self-hosted pipeline agents on a VM scale set | **Managed DevOps Pools** | They count as self-hosted (same licensing, no time limit) but Microsoft runs and patches the machines |
 
-New items without a conflict: a measurable speed target (p95), a **pilot gate** before the bulk question check, the dispatcher inside the existing Function app, and a decision on the internal question format at the re-import.
+Also added: a measurable speed target (p95), a **pilot gate** before the bulk question check, the dispatcher inside the existing Function app, and a decision on the internal question format at the re-import.
 
 ## 1. Decisions taken
 
@@ -39,11 +39,12 @@ New items without a conflict: a measurable speed target (p95), a **pilot gate** 
 | Messaging | **Storage Queues stay**; no Service Bus. |
 | Question check | **Verification agent on Terra with the Microsoft Learn MCP server**: current or not, correct answer or the best given one, a rewritten explanation that overwrites the old one. **The PDF import runs the same check.** |
 | Question check scope | **Microsoft only for now**; other providers skipped; sources configurable for later MCP servers. |
-| Question check trust | Changes are **applied but not approved**: marked as agent suggestion, **maintainers filter by agent suggestions and bulk verify**. **`outdated` retires** the question (reversible in bulk). See P2. |
+| Question check trust | Changes are **applied but not approved**: marked as agent suggestion, **maintainers filter by agent suggestions and bulk verify**. Answer changes and retirements make a question Unverified; **explanation-only rewrites keep Verified** (P2). **`outdated` retires** the question (reversible in bulk). |
 | Stage isolation | **Resource groups** (one per stage) in one subscription. |
 | Old jobs and data | **No fallback period; no data migrated, everything re-imported** (early alpha, no active users). |
-| CI/CD | **Three stages** (dev, automatic test, prod) on **Azure DevOps Pipelines** with workload-identity service connections, as parallel as possible. See P1. |
-| CI/CD agents | **Self-hosted** (see P4). |
+| CI/CD | **Three stages** (dev, automatic test, prod) on **Azure DevOps Pipelines** with workload-identity service connections, as parallel as possible; **a small pipeline early, the full CI/CD last** (P1). |
+| CI/CD agents | **Managed DevOps Pools** (self-hosted licensing, Microsoft-managed machines) (P4). |
+| Assistant and voice | **Stay in the API**, calling the models directly (P3). |
 | Golden evaluation set | **In the repository**, managed by the repository team. |
 | PDF export | **Processing in Foundry hosted agents**; pre-built PDFs in Blob Storage and fetched from there; custom builds run on an agent. |
 | Defaults accepted | API delivery of files first; "allow Azure services" with Entra-only logins (see 7); agent suggestions shown in practice like any unverified question; about four parallel jobs to start. |
@@ -54,7 +55,7 @@ New items without a conflict: a measurable speed target (p95), a **pilot gate** 
 |---|---|
 | Data | Catalog, questions, users, progress, flags, attempts, import state and OAuth tokens in **Azure SQL** through the Django ORM. Files, embeddings and queues stay in the storage account. |
 | Speed | Measure first against a p95 target. Likely wins: always-ready API instance, cacheable file delivery, indexed queries. |
-| Jobs | PDF import, picture translation, question check and **PDF export** as **Foundry hosted agents**, started by queue-triggered functions in the existing Function app. Assistant and voice stay in the API (P3). |
+| Jobs | PDF import, picture translation, question check and **PDF export** as **Foundry hosted agents**, started by queue-triggered functions in the existing Function app. Assistant and voice stay in the API. |
 | Access | Managed identities, Entra-only SQL, shared keys off, Foundry keys off, least privilege. Honest limit: services keep public endpoints (section 7). |
 | Question check | One verifier (Terra plus Learn MCP) used by a batch job and by the PDF import; pilot before the bulk run. |
 | Environments and CI/CD | Dev, test (unit, integration, smoke, model evaluation), prod in resource groups; Azure DevOps; early small pipeline, full CI/CD last (P1). |
@@ -193,7 +194,7 @@ Microsoft exams only (59 of 132). Other providers are `not_checked`. Sources com
 Stored per check (SQL `question_check`, `explanation_history`, `answer_history`): verdict (`ok`, `outdated`, `answer_differs`, `ambiguous`, `inconclusive`, `not_checked`), proposed answer, new explanation, sources (URL, title, quote, fetch time, hash), confidence, model and prompt version, run id, timestamp.
 
 - **Applied but not approved:** a cited explanation overwrites the old one; `answer_differs` with citations changes the answer; unjudgeable types stay `inconclusive`.
-- **Status:** the question carries an agent-suggestion marker (`agent_state = suggested`, `last_changed_by = agent:verifier`, `agent_run_id`). Answer changes make it Unverified; **explanation-only rewrites keep Verified under P2** (until P2 is accepted, every change makes it Unverified).
+- **Status:** the question carries an agent-suggestion marker (`agent_state = suggested`, `last_changed_by = agent:verifier`, `agent_run_id`). Answer changes make it Unverified; **explanation-only rewrites keep Verified** (P2) but stay listed in the filter.
 - **`outdated` retires** the question, with the same marker and sources; reversible.
 - **Maintainers' filter** "Agent suggestions" (all, answer changed, explanation only, retired by agent, per run) with before and after and sources; bulk verify, bulk revert, bulk keep retired, bulk reactivate. API: `?agent=suggested` on the question list and one bulk endpoint.
 - **Safety net:** history and revert per run; a run-level guard that stops a run whose answer-change rate is far above the golden-set baseline; a kill switch for writing.
@@ -245,7 +246,7 @@ No VNet, private endpoints or perimeter. Security rests on identity.
 - **Service connections:** Azure Resource Manager with **workload identity federation backed by a user-assigned managed identity per stage** (generally available); never "grant access to all pipelines"; roles at the stage's resource group. Terraform creates role assignments, so the identity needs a role that can do that at that scope; the sign-in redirect script in `entra.tf` needs permission on the app registration or becomes an explicit step **[verify]**.
 - **Approvals and checks on the prod service connection** (not on the environment, where pipeline code could bypass them); a required template; branch policies on `main`.
 - **Terraform remote state:** a storage account outside the workload, one key per stage, Entra access with **`use_azuread_auth = true`** (without it the backend may ask for a storage key, and shared keys are off), the pipeline identity given Blob data access to it; locking is automatic; `plan` published and the same plan applied after approval; scheduled drift check.
-- **Agents: Managed DevOps Pools (P4)** or a VM scale set. Both count as self-hosted: one self-hosted parallel job is free, more are bought, **no time limit**. Managed DevOps Pools run on Microsoft-managed machines and scale in steps of one. Docker on the agent is needed for service containers (SQL Server, Azurite); agents in Container Apps jobs cannot run Docker, so they would only suit deployment steps. Microsoft-hosted agents would cap a job at 60 minutes on the free tier (360 when paid).
+- **Agents: Managed DevOps Pools** (P4; a VM scale set is the fallback). Both count as self-hosted: one self-hosted parallel job is free, more are bought, **no time limit**. Managed DevOps Pools run on Microsoft-managed machines and scale in steps of one. Docker on the agent is needed for service containers (SQL Server, Azurite); agents in Container Apps jobs cannot run Docker, so they would only suit deployment steps. Microsoft-hosted agents would cap a job at 60 minutes on the free tier (360 when paid).
 
 ### 9.3 Pipelines
 
@@ -298,10 +299,9 @@ Interactive agents are no longer a phase (P3). Each phase updates the READMEs of
 
 ## 12. Open points
 
-1. P1 to P4 (section 0).
-2. The speed target numbers (section 3).
-3. Internal question format at the re-import (section 4.2).
-4. Delivery of pictures and PDFs: API only, or also direct links (after Phase 0).
+1. The speed target numbers (section 3).
+2. Internal question format at the re-import (section 4.2).
+3. Delivery of pictures and PDFs: API only, or also direct links (after Phase 0).
 
 ## 13. Things only a test settles
 
