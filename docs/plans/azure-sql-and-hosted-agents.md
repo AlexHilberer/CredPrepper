@@ -1,6 +1,6 @@
 # Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (four times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (five times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
 
 ## 1. Decisions taken
 
@@ -13,7 +13,7 @@ Status: **proposal, nothing implemented.** First written 2026-11-14 as a base fo
 | Messaging | **Storage Queues stay**; Service Bus is too much for this application. |
 | Question check | A new **verification job on Terra with the Microsoft Learn MCP server**: is the question still current, is the given answer right (or which given answer is best), and a rewritten explanation that **overwrites** the old one. The **PDF import runs the same check** on its candidates. |
 | Question check scope | **Microsoft only for now.** Every other provider is skipped. The verifier takes its sources from configuration, so more MCP servers can be added later without code changes. |
-| Question check trust | **The agents are trusted and auto-approve**: explanation rewrites and answer changes apply without review. |
+| Question check trust | The agent **applies its changes at once but they are not approved**: a changed question becomes **Unverified and marked as an agent suggestion**. Maintainers **filter by agent suggestions only and bulk verify** them. An `outdated` verdict **retires** the question (also marked, and reversible in bulk). |
 | CI/CD agents | **Self-hosted** Azure DevOps agents (probably). |
 | Golden evaluation set | **In the repository**, managed by the team that owns the repository. |
 | Environments and CI/CD | **Three stages** (dev, automatic test, prod) on **Azure DevOps Pipelines** with workload-identity service connections, **as parallel as possible**. This is the **last step** of the programme. |
@@ -170,17 +170,17 @@ The model is **Terra** (the more capable one). The agent must have the **Microso
 - **Citations required.** The output schema requires source URLs and short quotes; "inconclusive" is a valid result and is never turned into a change.
 - **Tool limits.** The MCP tool has a 100 second limit per non-streaming call in the Foundry agent runtime **[verify]**; the agent keeps each call short and bounded (a few searches, one or two fetches per question).
 
-### 6.4 Result and what the agent changes
+### 6.4 Result and how changes reach the bank
 
 Stored per check (SQL, new tables `question_check`, `explanation_history` and `answer_history`): verdict (`ok`, `outdated`, `answer_differs`, `ambiguous`, `inconclusive`, `not_checked`), the proposed answer, the new explanation, sources (URL, title, quote), confidence, model and prompt version, run id, timestamp, and the Learn page versions seen.
 
-Decision: **the agents are trusted and auto-approve.** So, without a review step:
+Decision: the agent's work is **applied but not approved**.
 
-- The **explanation is overwritten** whenever the agent produced a cited one.
-- A **changed answer is applied** when the verdict is `answer_differs` with citations. For multiple choice and similar types the correct answer markers change; the types the verifier cannot judge (custom, reveal-only without an answer) are `inconclusive`.
-- **`outdated`** raises a flag of a new kind (`outdated`) so it appears in the maintainers' flag queue and counts; **retiring stays a maintainer action** because it removes a question from practice and exams. This is a conservative assumption; changing it to auto-retire is a one-line policy switch **[confirm]**.
-- **Status:** a change by the agent counts as a verification by the agent. The question stays (or becomes) Verified with `verified_by` showing the agent identity, and the UI shows an "agent-verified" badge with the sources and date, so people can tell human and agent verification apart. Any later human edit behaves as today (back to Unverified).
-- **Safety net even with auto-approve:** every overwrite stores the previous text and answer (`explanation_history`, `answer_history`), so a maintainer can revert one question or a whole run (all changes of a run id), and the audit trail records model, prompt version and sources. A run-level kill switch (setting) stops the agent from writing without stopping the checks.
+- **What the agent writes.** A cited explanation overwrites the old one; a verdict `answer_differs` with citations changes the correct answer markers; the types the verifier cannot judge (custom, reveal-only without an answer) end as `inconclusive` and change nothing. Verdict `ok` with an unchanged explanation changes nothing at all.
+- **Status.** As for any edit today, a changed question goes back to **Unverified**. It also carries an **agent suggestion marker** (`agent_state = suggested`, who and which run: `verified_by` stays empty, `last_changed_by = agent:verifier`, `agent_run_id`). Practice and exam mode keep showing it like any Unverified question (people who want only checked questions already use the "verified only" filter).
+- **`outdated` retires** the question (`retired = true`, with the same agent marker and the sources). It leaves practice, exam mode and PDFs until a maintainer reactivates it. This is reversible per question or in bulk.
+- **Maintainers filter and bulk verify.** The maintenance pages (To verify and Questions) get a filter **"Agent suggestions"** (all, answer changed, explanation only, retired by agent, per run) next to the existing filters, with the change shown as before and after and the cited sources. Actions on the filtered list: **bulk verify** (sets Verified by the maintainer and clears the marker), **bulk revert** (puts back the stored explanation and answer, clears the marker), and for retired ones **bulk keep retired** or **bulk reactivate**. The existing single-question verify and retire stay. The API gains the filter parameter (`?agent=suggested`) on the question list and one bulk endpoint taking the same filter or a list of ids.
+- **Safety net.** Every overwrite stores the previous text and answer (`explanation_history`, `answer_history`); an audit record keeps model, prompt version and sources; a **run-level guard** stops a run whose answer-change rate is far above the golden-set baseline; a settings **kill switch** stops the agent writing while keeping the checks.
 
 ### 6.5 Running it
 
@@ -192,12 +192,13 @@ Decision: **the agents are trusted and auto-approve.** So, without a review step
 ### 6.6 Quality
 
 - A golden set of questions with known good answers and known outdated ones drives an evaluation (see 9.5): accuracy of verdicts, citation validity (every URL resolves and contains the quote), false "answer differs" rate.
-- Because nothing waits for review, a **sampling report** (a random percentage of each run's changes, with before and after and sources) goes to the maintainers, and a run whose answer-change rate is far above the golden-set baseline stops itself (run-level guard).
+- The maintainers' agent-suggestion filter is the review surface; a random sample of each run is also reported to them with before and after and sources, and a run whose answer-change rate is far above the golden-set baseline stops itself (run-level guard).
 - Log every model call and tool call with the question id for audit.
 
 ### 6.7 Risks
 
-- A confident wrong verdict is applied immediately: mitigated by required citations, the golden-set accuracy bar before the first bulk run, history and revert per run, the sampling report and the run-level guard.
+- A confident wrong verdict is applied immediately but only as an unverified suggestion: mitigated by required citations, the golden-set accuracy bar before the first bulk run, the maintainers' filter and bulk revert, history, the sample report and the run-level guard. A wrong `outdated` verdict hides a good question until a maintainer reactivates it (bulk action available).
+- Practice shows suggestions like any Unverified question, so a wrong change can be seen by learners before a maintainer looks; the filter and revert shorten that window **[decide]** whether agent suggestions should be hidden from practice until verified.
 - MCP server availability and rate limits are not documented in what was read **[verify]**; the agent must back off and record "inconclusive" rather than fail the run.
 - Learn pages change: re-check verdicts older than the page version they cite.
 - Cost and quota contention (above).
@@ -285,7 +286,7 @@ A versioned **golden set** kept **in the repository** under `evaluation/golden/`
 | 4 Identity hardening | Foundry local auth off and key removed; SQL Entra-only; storage and SQL firewalls tightened where the callers allow; roles reviewed | Everything runs on identities for a week |
 | 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
 | 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
-| 7 Question check | The verifier agent with the Learn MCP tool; batch job over the Microsoft exams; the same check inside the PDF import; agent-verified badge, explanation and answer history with revert per run | Golden-set accuracy meets the agreed bar; import shows the verdict; changes revertible per run |
+| 7 Question check | The verifier agent with the Learn MCP tool; batch job over the Microsoft exams; the same check inside the PDF import; agent-suggestion marker, maintainer filter with bulk verify, bulk revert and bulk reactivate, explanation and answer history with revert per run | Golden-set accuracy meets the agreed bar; import shows the verdict; changes revertible per run |
 | 8 Clean-up | Remove old jobs, Table code, key; update READMEs and the deploy guide | README checker and layer tests green |
 | 9 **Environments and CI/CD (last)** | Test and prod stages in their subscriptions, remote Terraform state, Azure DevOps project, service connections with workload identity federation, approvals on prod, pull request and deployment pipelines, parallel graph, test stage with unit, integration, smoke and model evaluation | A merge flows dev to test to prod with the evaluation gate; rollback rehearsed once |
 
@@ -302,7 +303,7 @@ Each phase ends with the READMEs of the folders it touched updated and can be st
 
 ## 12. Open points
 
-Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; auto-approving agents; self-hosted pipeline agents; the golden set in the repository.
+Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; agent changes applied but unverified, with a maintainer filter and bulk verify; `outdated` retires the question; self-hosted pipeline agents; the golden set in the repository.
 
 Still open:
 
@@ -311,7 +312,7 @@ Still open:
 3. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
 4. Test and dev stages: separate subscriptions (recommended) or resource groups?
 5. Self-hosted agent form: VM scale set, Managed DevOps Pools, or a single VM; and who patches the image.
-6. Question check: should an `outdated` verdict stay a flag (planned) or retire the question automatically?
+6. Question check: should agent suggestions be hidden from practice until a maintainer verifies them (planned: shown like any Unverified question)?
 7. Azure DevOps parallel jobs: how many to buy for the parallel graph.
 
 ## 13. Facts used and what is unverified
