@@ -88,9 +88,9 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 ### 4.5 Migration approach
 
 1. Models and migrations, plus the SQL implementation of each `store/` module behind a setting, so both stores run in parallel for the same test suite.
-2. A one-off management command copies Tables to SQL and verifies counts and a content hash per exam; it can be repeated until the cut-over.
-3. Cut over. With no active users no read-only window is needed; because the app is early alpha, the banks can also simply be re-imported into SQL instead of copied, and only the data worth keeping (users and roles, progress, flags, questions people added, agent history) is copied **[decide]** which of these to keep.
-4. Once counts and hashes match, delete the migrated Tables' code, the chunking and the light-column logic and drop the tables (take one last backup first). No fallback period. The `embeddings` table and its code stay.
+2. Run the same suite against both stores until the SQL one is complete, so the cut-over changes only a setting.
+3. **No data is carried over.** The app is early alpha with no active users, so the migration is a clean start: a new SQL database, `manage.py migrate`, then `import_exams` to load the banks, `apply_data_files` for the question edits and exam info, and the picture translation and embeddings steps as in the current runbook. Users are created again at first sign-in (and from `.env` locally). No copy command, no read-only window, no content hashes to compare; the check is that the SQL counts equal the bank files (132 exams, the same question and picture counts).
+4. Delete the Table code (except the `embeddings` table and its code), the chunking and the light-column logic, and drop the old tables. No fallback period. If anything is worth keeping later, a one-off export from the old tables is possible before they are dropped, but none is planned.
 
 ### 4.6 Risks
 
@@ -283,8 +283,8 @@ A versioned **golden set** kept **in the repository** under `evaluation/golden/`
 |---|---|---|
 | 0 Measure and spike (about a week) | Cold and warm times per endpoint and per picture request; try an always-ready instance; spike driver in the Flex runtime and job image; spike `JSONField` and full-text from the ORM; one agent run end to end; check whether hosted agents can reach SQL and Storage with their identity | Measurements, a go/no-go with expected gain, chosen driver, an agent run reading SQL and Blob |
 | 1 Foundations | Django 5.2 upgrade; a warm API; a manually created dev stage with its own Terraform workspace | Suite green on 5.2; dev stage reproducible from the Terraform |
-| 2 SQL | Models, migrations, `store/` implementation behind a setting, copy command, tests on SQL Server | Suite green on both stores; counts and hashes match on a copy of production |
-| 3 SQL cut-over | Cut-over (re-import the banks, copy what is worth keeping), then removal of the Table code and tables | Counts and hashes match; one last backup taken |
+| 2 SQL | Models, migrations, `store/` implementation behind a setting, tests on SQL Server | Suite green on both stores |
+| 3 SQL cut-over | New SQL database, migrate, re-import the banks, edits and exam info, picture translation, embeddings; then removal of the Table code and tables | SQL counts equal the bank files; the full suite and smoke tests pass on SQL |
 | 4 Identity hardening | Foundry local auth off and key removed; SQL Entra-only; storage and SQL firewalls tightened where the callers allow; roles reviewed | Everything runs on identities for a week |
 | 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
 | 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
@@ -305,11 +305,11 @@ Each phase ends with the READMEs of the folders it touched updated and can be st
 
 ## 12. Open points
 
-Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; agent changes applied but unverified, with a maintainer filter and bulk verify; `outdated` retires the question; self-hosted pipeline agents; the golden set in the repository; resource groups for the stages; no fallback period for the old jobs and tables.
+Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; agent changes applied but unverified, with a maintainer filter and bulk verify; `outdated` retires the question; self-hosted pipeline agents; the golden set in the repository; resource groups for the stages; no fallback period for the old jobs and tables; **no data is migrated, everything is re-imported**.
 
 Settled by the defaults the owner accepted: pictures and PDFs through the API first, with direct links only if Phase 0 shows file delivery dominates; the simple SQL firewall setting with Entra-only logins; agent suggestions shown in practice like any unverified question; a VM scale set with Docker for the pipeline agents, patched by a scheduled image build; about four parallel jobs to start.
 
-Nothing is open that blocks a phase. What remains are the things Phase 0 and later phases must **verify** (listed in 13), and one small choice at cut-over: which existing data to keep when the banks are re-imported (users and roles, progress, flags, questions people added, agent history).
+Nothing is open that blocks a phase. What remains are the things Phase 0 and later phases must **verify** (listed in 13).
 
 ## 13. Facts used and what is unverified
 
