@@ -1,6 +1,6 @@
 # Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (five times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 as a base for discussion and revised the same day with the owner's decisions (six times). No code changes come with it. Open points are marked **[decide]**; facts that must be checked before committing are marked **[verify]**.
 
 ## 1. Decisions taken
 
@@ -16,6 +16,8 @@ Status: **proposal, nothing implemented.** First written 2026-11-14 as a base fo
 | Question check trust | The agent **applies its changes at once but they are not approved**: a changed question becomes **Unverified and marked as an agent suggestion**. Maintainers **filter by agent suggestions only and bulk verify** them. An `outdated` verdict **retires** the question (also marked, and reversible in bulk). |
 | CI/CD agents | **Self-hosted** Azure DevOps agents (probably). |
 | Golden evaluation set | **In the repository**, managed by the team that owns the repository. |
+| Stage isolation | **Resource groups** (one per stage), not separate subscriptions. |
+| Old jobs | **No fallback period.** The Container Apps jobs and the Table code are wiped as soon as the replacements work; the app is early alpha with no active users. |
 | Environments and CI/CD | **Three stages** (dev, automatic test, prod) on **Azure DevOps Pipelines** with workload-identity service connections, **as parallel as possible**. This is the **last step** of the programme. |
 | PDF export | **Processing moves into Foundry hosted agents.** Pre-built PDFs live in the storage account and are fetched from there quickly; a **custom build** request runs on a hosted agent. |
 
@@ -87,8 +89,8 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 
 1. Models and migrations, plus the SQL implementation of each `store/` module behind a setting, so both stores run in parallel for the same test suite.
 2. A one-off management command copies Tables to SQL and verifies counts and a content hash per exam; it can be repeated until the cut-over.
-3. Cut over per environment with a short read-only window.
-4. Keep the migrated Tables read-only for two weeks as the way back, then delete their code, the chunking and the light-column logic. The `embeddings` table and its code stay.
+3. Cut over. With no active users no read-only window is needed; because the app is early alpha, the banks can also simply be re-imported into SQL instead of copied, and only the data worth keeping (users and roles, progress, flags, questions people added, agent history) is copied **[decide]** which of these to keep.
+4. Once counts and hashes match, delete the migrated Tables' code, the chunking and the light-column logic and drop the tables (take one last backup first). No fallback period. The `embeddings` table and its code stay.
 
 ### 4.6 Risks
 
@@ -127,7 +129,7 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 - **Records:** the `exports` rows (state `ready`, `outdated`, `building`, `failed`, error text, source version) move to SQL; the PDF itself stays in Blob.
 - **Fast retrieval:** see 8.
 - **Fit check [verify]:** the image (pandoc, TeX Live, fonts) must fit in the sandbox disk budget next to `$HOME`; 1 vCPU / 2 GiB equals today's worker, so build times of 60 to 120 s stay the same. Compute cost is the same order as today (billed while active); the warm-up shows only on custom builds, which already show a "building" state.
-- **Honest trade-off:** compared with the queue-triggered Container Apps job, this gains one identity, tracing and versioned releases, and loses native queue scaling and cron (the dispatcher and timer replace them). Keep the job image buildable until the agent has run a month without incident.
+- **Honest trade-off:** compared with the queue-triggered Container Apps job, this gains one identity, tracing and versioned releases, and loses native queue scaling and cron (the dispatcher and timer replace them). The Container Apps jobs are removed once the agents work; there is no fallback period.
 
 ### 5.4 Other architecture changes
 
@@ -139,7 +141,7 @@ It does **not** fix Flex Consumption cold starts, the Static Web App's 45 s requ
 
 ### 5.5 Risks
 
-- Hosted agents are young: pin versions, keep the old path until proven.
+- Hosted agents are young: pin versions. There is no old path to fall back to once the jobs are removed, so the cut-over is gated by the Phase 0 spike and by the crash-recovery test.
 - A 2 vCPU / 4 GiB sandbox equals today's extractor job, with no headroom for larger PDFs.
 - Idle timeouts drive cost on interactive agents.
 - Conversation history and background results live in Foundry: plan retention and deletion of personal data.
@@ -233,11 +235,11 @@ Recommendation: 1 now and measure in Phase 0; add 2 if file delivery shows up as
 | **test** | Automatic: tests are written and run here; **the model is evaluated on picture extraction** | A fixed fixture bank plus the golden evaluation set | Automatically on every merge to `main`, and nightly |
 | **prod** | The real thing | The full bank | Promotes exactly what passed in test, after an approval |
 
-Isolation: a **separate subscription per stage** is the clean choice (separate quotas for models, separate blast radius; this month's move to a new subscription showed how much differs per subscription). Minimum: separate resource groups. Dev and test can use smaller sizes (SQL serverless with auto-pause is fine there, not in prod; lower model capacity; `scheduled_jobs = false`) **[decide]**.
+Isolation: **one resource group per stage** in the same subscription (decision), named `rg-certprepper-dev`, `-test` and `-prod` with a stage suffix on every resource name. Consequences to plan for: (1) **model quota is per subscription and region, not per resource group**, so the three Foundry accounts share it (Terra 1000K tokens a minute, Luna 250K in the current subscription); give each stage a fixed share, for example prod the largest, test enough for the evaluation runs, dev a small one, and keep their sum under the quota; (2) roles are granted at resource-group scope so the dev pipeline identity cannot touch prod; (3) budgets and alerts are set per resource group; (4) dev and test use smaller sizes (SQL serverless with auto-pause is fine there, not in prod; low model capacity; `scheduled_jobs = false`).
 
 ### 9.2 Azure DevOps setup (done once, at the end)
 
-- **Service connections:** Azure Resource Manager with **workload identity federation** backed by a **user-assigned managed identity per stage** (no secrets). One connection per stage, never "grant access to all pipelines", least-privilege roles at the stage's subscription or resource group. Terraform creates role assignments, so the identity needs a role that can do that, limited to the stage's scope; the sign-in redirect script in `entra.tf` needs permission on the app registration (or moves into the pipeline as an explicit step) **[verify]**.
+- **Service connections:** Azure Resource Manager with **workload identity federation** backed by a **user-assigned managed identity per stage** (no secrets). One connection per stage, never "grant access to all pipelines", least-privilege roles at the **stage's resource group**. Terraform creates role assignments, so the identity needs a role that can do that, limited to the stage's scope; the sign-in redirect script in `entra.tf` needs permission on the app registration (or moves into the pipeline as an explicit step) **[verify]**.
 - **Approvals and checks on the prod service connection**, not on the environment (checks on the connection cannot be bypassed from pipeline code); a required template so only the governed pipeline can use it; branch policies on `main` (pull request, build validation).
 - **Terraform:** remote state in a storage account with Entra access and blob-lease locking, one container per stage; `plan` published as an artifact and the **same plan applied** after approval; a scheduled drift check per stage; environment values as non-secret `.tfvars` files per stage in the repository; secrets stay in Key Vault.
 - **Agents: self-hosted (decision, probably).** Self-hosted parallel jobs have no time limit, and Azure DevOps charges for the number of jobs run at the same time, not the number of agents registered (one self-hosted parallel job is free; more are bought). Practical shape **[decide]**: a **Linux VM scale set** (or Managed DevOps Pools, the managed alternative) with Docker, Python, Node, Terraform and the Azure CLI, built from an image by a pipeline and patched regularly, with a managed identity for reading private resources and no stored credentials. Docker on the agent matters: the pull-request tests need **service containers** (SQL Server, Azurite), which agents running as Azure Container Apps jobs cannot provide, so that cheaper option is only suitable for the deployment jobs. Scale the pool to zero when idle; size it for the parallel graph in 9.3.
@@ -282,7 +284,7 @@ A versioned **golden set** kept **in the repository** under `evaluation/golden/`
 | 0 Measure and spike (about a week) | Cold and warm times per endpoint and per picture request; try an always-ready instance; spike driver in the Flex runtime and job image; spike `JSONField` and full-text from the ORM; one agent run end to end; check whether hosted agents can reach SQL and Storage with their identity | Measurements, a go/no-go with expected gain, chosen driver, an agent run reading SQL and Blob |
 | 1 Foundations | Django 5.2 upgrade; a warm API; a manually created dev stage with its own Terraform workspace | Suite green on 5.2; dev stage reproducible from the Terraform |
 | 2 SQL | Models, migrations, `store/` implementation behind a setting, copy command, tests on SQL Server | Suite green on both stores; counts and hashes match on a copy of production |
-| 3 SQL cut-over | Production cut-over, two-week Table fallback, then removal | No rollback in two weeks |
+| 3 SQL cut-over | Cut-over (re-import the banks, copy what is worth keeping), then removal of the Table code and tables | Counts and hashes match; one last backup taken |
 | 4 Identity hardening | Foundry local auth off and key removed; SQL Entra-only; storage and SQL firewalls tightened where the callers allow; roles reviewed | Everything runs on identities for a week |
 | 5 Agents, interactive | Assistant and voice | Latency and cost within bounds for a month |
 | 6 Agents, batch | Import, picture translation, **PDF export** (pre-built and custom) | Crash recovery tested by killing a run; PDFs served from Blob quickly |
@@ -303,17 +305,11 @@ Each phase ends with the READMEs of the folders it touched updated and can be st
 
 ## 12. Open points
 
-Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; agent changes applied but unverified, with a maintainer filter and bulk verify; `outdated` retires the question; self-hosted pipeline agents; the golden set in the repository.
+Settled by the owner on 2026-11-14 and now part of the plan: Microsoft-only question check with optional later sources; agent changes applied but unverified, with a maintainer filter and bulk verify; `outdated` retires the question; self-hosted pipeline agents; the golden set in the repository; resource groups for the stages; no fallback period for the old jobs and tables.
 
-Still open:
+Settled by the defaults the owner accepted: pictures and PDFs through the API first, with direct links only if Phase 0 shows file delivery dominates; the simple SQL firewall setting with Entra-only logins; agent suggestions shown in practice like any unverified question; a VM scale set with Docker for the pipeline agents, patched by a scheduled image build; about four parallel jobs to start.
 
-1. Delivery of pictures and PDFs: API only (option 1) or also direct links (option 2)? Decide after Phase 0.
-2. SQL firewall: "allow Azure services" with Entra-only logins, or a narrower rule per caller if one can be made to work.
-3. How long to keep the Container Apps import and export jobs as a fallback after the agents are live?
-4. Test and dev stages: separate subscriptions (recommended) or resource groups?
-5. Self-hosted agent form: VM scale set, Managed DevOps Pools, or a single VM; and who patches the image.
-6. Question check: should agent suggestions be hidden from practice until a maintainer verifies them (planned: shown like any Unverified question)?
-7. Azure DevOps parallel jobs: how many to buy for the parallel graph.
+Nothing is open that blocks a phase. What remains are the things Phase 0 and later phases must **verify** (listed in 13), and one small choice at cut-over: which existing data to keep when the banks are re-imported (users and roles, progress, flags, questions people added, agent history).
 
 ## 13. Facts used and what is unverified
 
