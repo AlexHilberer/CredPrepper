@@ -357,7 +357,7 @@ Today's import upserts by number and protects verified and retired questions. Fo
 | 4 Identity hardening | Foundry keys off and key removed; roles reviewed; blob soft delete and versioning | Everything runs on identities for a week |
 | 5 Agents, batch | Import and picture translation as hosted agents; dispatcher in the Function app; Container Apps import job removed | Crash recovery tested; imports and pictures run through agents |
 | 6 Question check | Verifier with Learn MCP; inside the PDF import; **area suggestion moves into the verifier call with the Learn tool for Microsoft exams (6.8)**; marker, filter, bulk actions, history; **pilot on one or two exams, then decide the bulk run** | Golden-set bar met; pilot numbers reviewed |
-| 7 PDF export agent | Pre-built and custom builds on the agent; Container Apps export job removed | Image fits the sandbox; PDFs served from Blob |
+| 7 PDF export agent | Pre-built and custom builds on the agent; Container Apps export job removed; the multi-dropdown export bug (12.5) is fixed first | Image fits the sandbox; PDFs served from Blob; multi-dropdown questions show every correct choice |
 | 8 Clean-up | Remove leftover old jobs and settings; update READMEs and deploy guide | README checker and layer tests green |
 | 9 Full CI/CD (last) | Prod approvals, evaluation gate, full parallel graph, drift checks, rollback rehearsal | A merge flows dev to test to prod with the gate; rollback rehearsed once |
 
@@ -369,6 +369,7 @@ Interactive agents are no longer a phase (P3). Each phase updates the READMEs of
 2. `ETag` and `Cache-Control` on list endpoints after SQL.
 3. Guardrails (content safety) on the assistant and voice model calls.
 4. Start the golden set early, by hand, before the pipelines exist.
+5. **Bug, independent of the phases: the LaTeX export prints only one correct answer for a question with several dropdown fields.** Every field has its own correct choice and all of them must appear in the PDF. Fix it in the exporter (`exporter/app/templates/question.tex.j2`) before the PDF export moves to the agent (Phase 7), with a test using a multi-dropdown question; the golden set (9.5) gets such a question as an export case.
 
 ## 13. Open points
 
