@@ -1,6 +1,6 @@
 # Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 and revised: with the owner's decisions, against the Microsoft Learn documentation, and (2026-11-16) with the uniform upload path and area suggestion, refined the same day (every statement about an Azure service is checked; sources in section 15). No code changes come with it. Open points are marked **[decide]**; things only a test can settle are marked **[verify]**.
+Status: **proposal, nothing implemented.** First written 2026-11-14 and revised: with the owner's decisions, against the Microsoft Learn documentation, and (2026-11-16) with the uniform upload path and area suggestion, refined the same day (every statement about an Azure service is checked; sources in section 15). No code changes come with it. Open points are marked **[decide]**; things only a test can settle are marked **[verify]**; proposed defaults the owner still has to confirm are marked **[confirm]**.
 
 ## 0. What changed in this revision
 
@@ -43,7 +43,7 @@ Also added: a measurable speed target (p95), a **pilot gate** before the bulk qu
 | Embeddings | **Stay in the storage account** (`embeddings` table, NumPy lookup). |
 | Messaging | **Storage Queues stay**; no Service Bus. |
 | Question check | **Verification agent on Terra with the Microsoft Learn MCP server**: current or not, correct answer or the best given one, a rewritten explanation that overwrites the old one. **The PDF import runs the same check.** |
-| Upload path | **One path for all questions**: the initial bank load is a bulk upload (packages in the public format). An **auto-approve toggle for admins only** (upload screen) and the system identity, meant for trusted bulk loads such as the initial test-bank load; ordinary users and ordinary uploads always go through review. The local layout changes to upload packages (section 10). |
+| Upload path | **One path for all questions**: the initial bank load is a bulk upload (packages in the public format). An **auto-approve toggle for admins only** (upload screen) and the system identity, meant for trusted bulk loads such as the initial test-bank load; with the toggle off (the default, and always for non-admins) every upload goes through review. The local layout changes to upload packages (section 10). |
 | Area suggestion | **Terra suggests an area when none is given, for every provider and exam type; Microsoft exams get the Learn MCP tool for it; the highest-confidence area wins and is applied** as an agent suggestion (6.8). |
 | Question check scope | **Microsoft only for now**; other providers skipped; sources configurable for later MCP servers. |
 | Question check trust | Changes are **applied but not approved**: marked as agent suggestion, **maintainers filter by agent suggestions and bulk verify**. Answer changes and retirements make a question Unverified; **explanation-only rewrites keep Verified** (P2). **`outdated` retires** the question (reversible in bulk). |
@@ -183,7 +183,7 @@ For one question, with sources: is it still current (renamed or retired services
 
 - One module and one prompt in `ai/`, run inside the `verifier` agent; structured verdict out.
 - **Batch job:** per exam or for a list of questions, on demand and on a cadence.
-- **Every import (PDF, JSON, ZIP, bank packages):** a shared **area stage** runs for all candidates without an area (6.8). For Microsoft candidates, after building and matching, Microsoft candidates are checked and the verdict is **applied to the candidate** (answer, explanation) and listed on its card; the reviewer still decides whether to add it. This fills the gap where today's answer lookup only reads more PDF pages.
+- **Every import (PDF, JSON, ZIP, bank packages):** a shared **area stage** runs for all candidates without an area (6.8). After building and matching, Microsoft candidates are checked and the verdict is **applied to the candidate** (answer, explanation) and listed on its card; the reviewer still decides whether to add it. This fills the gap where today's answer lookup only reads more PDF pages.
 
 ### 6.3 Using the Learn MCP server correctly
 
@@ -206,7 +206,7 @@ Stored per check (SQL `question_check`, `explanation_history`, `answer_history`)
 - **Status:** the question carries an agent-suggestion marker (`agent_state = suggested`, `last_changed_by = agent:verifier`, `agent_run_id`). Answer changes make it Unverified; **explanation-only rewrites keep Verified** (P2) but stay listed in the filter.
 - **Area suggestion** (6.8) is stored and applied the same way: marker, history, filter, bulk verify or revert; it never overwrites an existing area.
 - **`outdated` retires** the question, with the same marker and sources; reversible.
-- **Maintainers' filter** "Agent suggestions" (all, answer changed, explanation only, retired by agent, per run) with before and after and sources; bulk verify, bulk revert, bulk keep retired, bulk reactivate. API: `?agent=suggested` on the question list and one bulk endpoint.
+- **Maintainers' filter** "Agent suggestions" (all, answer changed, explanation only, area suggested, retired by agent, per run) with before and after and sources; bulk verify, bulk revert, bulk keep retired, bulk reactivate. API: `?agent=suggested` on the question list and one bulk endpoint.
 - **Safety net:** history and revert per run; a run-level guard that stops a run whose answer-change rate is far above the golden-set baseline; a kill switch for writing.
 
 ### 6.6 Running it
@@ -226,12 +226,12 @@ Stored per check (SQL `question_check`, `explanation_history`, `answer_history`)
 ### 6.8 Area suggestion (all exam types)
 
 - **What:** when a question has **no area**, Terra proposes the best-fitting area from the **exam's own area list** (catalog areas). It applies to **every provider and exam type**.
-- **Microsoft exams have the Learn MCP tool for it.** The same `verifier` agent session gets the Microsoft Learn MCP server (6.3), so it can read the official skills outline and product pages to place a question, in addition to the outline text kept in `exam_info.json`. For Microsoft questions without an area the area suggestion is **part of the verifier call** (one call gives verdict, explanation and area), so no extra call is needed for questions that are checked anyway.
+- **Microsoft exams have the Learn MCP tool for it.** The same `verifier` agent session gets the Microsoft Learn MCP server (6.3), so it can read the official skills outline and product pages to place a question, in addition to the exam description in the package's `exam` block (10.2). For Microsoft questions without an area the area suggestion is **part of the verifier call** (one call gives verdict, explanation and area), so no extra call is needed for questions that are checked anyway.
 - **Other providers** have no source in this design, so their areas come from a **classification call without tools**; if a provider later gets an entry in the source table (6.4), area mapping for it uses that source as well.
 - **Input and output:** stem, answers, a short explanation, the area names with descriptions or weights where known, the exam description. Strict schema: `area` as an **enum of the exam's area ids** (an invalid area can never be returned), `confidence`, `reason`, optionally `second_best`.
 - **The highest-confidence area wins:** what Terra suggests is applied, with its confidence and reason stored; there is no minimum threshold and no "unmapped" bucket. If the exam has no areas defined, the result is `no_areas_defined` and nothing is applied. Maintainers see the confidence and can sort by it to review the weakest mappings.
 - **Never overrides an existing area.**
-- **Where it runs:** (1) a **shared stage in the import pipeline for every import kind** (PDFs already sort into given areas in `imports/pdf/areas.py`; JSON, ZIP and bank packages without a topic now get the same stage before matching and commit); (2) a **batch job over existing questions without an area**, which replaces the manual `no_area` problem queue and the area entries in `question_edits.json`.
+- **Where it runs:** (1) a **shared stage in the import pipeline for every import kind** (PDFs already sort into given areas in `imports/pdf/areas.py`; JSON, ZIP and bank packages without a topic now get the same stage before matching and commit); (2) a **batch job over existing questions without an area**, which replaces the manual `no_area` problem queue and the hand-written area fixes (dropped with the edits file, 10.2).
 - **How it shows:** on an import candidate as an issue chip "Area suggested: X (confidence)", already applied; on an existing question as an agent suggestion with the filter option "area suggested", included in bulk verify and bulk revert; `area_history` stores previous area, new area, confidence, reason and run id.
 - **Cost:** classification-only calls are batched 20 to 40 questions per call (as `pdf/areas.py` does); Microsoft questions use the verifier call. **[verify]** accuracy of batched against single-question calls on the golden set.
 - **Quality:** golden set with the expected area per exam; metrics are accuracy and confidence calibration.
@@ -318,7 +318,7 @@ Decision: **the bank load is a bulk upload.** Every exam's files are an upload p
 
 ### 10.4 The auto-approve toggle
 
-- **Purpose:** trusted bulk loads such as the **initial test-bank load**. It is not meant for ordinary uploads: ordinary users never see it, and ordinary uploads, PDFs included, always go through review.
+- **Purpose:** trusted bulk loads such as the **initial test-bank load**. Non-admins never see it, and with the toggle off every upload, PDFs included, goes through review.
 - **Who:** **admins only.** The upload screen's details step shows the toggle ("Approve every question automatically") **only to admins**, with a confirmation dialog stating what it does; the API accepts the field `auto_approve` only from admins; the system identity (CLI or service token) can set it for the first load. Each use is written to the activity log with the job id. Default is off; an admin may use it on any upload kind, including a PDF.
 - **Effect:** when processing ends, every candidate gets the decision `accept` (candidates with issues and possible duplicates included; the issues stay recorded) and the commit is queued automatically, with no review step. A candidate that fails validation is rejected individually and listed in the job summary; the job fails only if a file cannot be read.
 - **Status of the committed questions:** Verified, with `verified_by = system:auto-approve` and the job id (today's bank load also produces Verified questions). Not decided explicitly yet; this is the proposed default **[confirm]**.
@@ -341,7 +341,7 @@ Today's import upserts by number and protects verified and retired questions. Fo
 ### 10.7 Risks
 
 - The job path does more per question (validation, model calls for pictures, optional matching), so the first load of about 30,000 questions must run as many parallel jobs; the time is **measured in Phase 1b**.
-- `replace` must reproduce today's rules exactly; prove it on a fixture bank before switching, running old and new path side by side once.
+- The package load must give the same questions, pictures and counts as today's bank import; prove it on a fixture bank before switching, running old and new path side by side once.
 - The toggle is powerful; keep it admin-only, confirmed and logged as above.
 - Temporary candidate rows for 30,000 questions: purge the jobs and items of system loads after the commit (retention setting).
 
@@ -351,14 +351,14 @@ Today's import upserts by number and protects verified and retired questions. Fo
 |---|---|---|
 | 0 Measure and spike | Today's numbers against the target; always-ready instance; `mssql-python` in the Flex runtime; `JSONField` and full-text from the ORM; one hosted-agent run reading SQL and Blob with its identity | Measurements, go/no-go per part, driver confirmed, agent reaches SQL and Blob |
 | 1 Foundations | Django 5.2; warm API; dev and test resource groups; **small pipeline with remote state (P1)** | Suite green on 5.2; a merge deploys to dev and test automatically |
-| 1b Uniform upload path | Convert the local bank to upload packages; `upload_packages`, the admin-only auto-approve toggle (CLI, API and upload screen) and the `replace` mode; the shared area stage; fold edits and exam info into the packages; remove `bank.py` after a side-by-side run on a fixture bank (works on the current Table store, so it is done **before** SQL) | The full bank loads through the upload path with the same counts as today; reruns follow the same rules |
+| 1b Uniform upload path | Convert the local bank to upload packages; `upload_packages`, the admin-only auto-approve toggle (CLI, API and upload screen) and the `replace` mode; the shared area stage with the tool-less classification call for every provider (Microsoft gets the Learn tool in Phase 6); fold edits and exam info into the packages; remove `bank.py` after a side-by-side run on a fixture bank (works on the current Table store, so it is done **before** SQL) | The full bank loads through the upload path with the same counts as today; a rerun with `replace` gives the same counts again |
 | 2 SQL | Models, migrations, `store/` implementation behind a setting; format decision (4.2) | Suite green on both stores |
 | 3 SQL cut-over | New database, migrate, **load the packages through the uniform upload with auto-approve** (edits, info, pictures and areas included), embeddings; remove Table code | Counts equal the bank files; suite and smoke tests green on SQL |
 | 4 Identity hardening | Foundry keys off and key removed; roles reviewed; blob soft delete and versioning | Everything runs on identities for a week |
 | 5 Agents, batch | Import and picture translation as hosted agents; dispatcher in the Function app; Container Apps import job removed | Crash recovery tested; imports and pictures run through agents |
-| 6 Question check | Verifier with Learn MCP; inside the PDF import; **area suggestion for all providers (6.8)**; marker, filter, bulk actions, history; **pilot on one or two exams, then decide the bulk run** | Golden-set bar met; pilot numbers reviewed |
+| 6 Question check | Verifier with Learn MCP; inside the PDF import; **area suggestion moves into the verifier call with the Learn tool for Microsoft exams (6.8)**; marker, filter, bulk actions, history; **pilot on one or two exams, then decide the bulk run** | Golden-set bar met; pilot numbers reviewed |
 | 7 PDF export agent | Pre-built and custom builds on the agent; Container Apps export job removed | Image fits the sandbox; PDFs served from Blob |
-| 8 Clean-up | Remove old jobs, Table code, key; update READMEs and deploy guide | README checker and layer tests green |
+| 8 Clean-up | Remove leftover old jobs and settings; update READMEs and deploy guide | README checker and layer tests green |
 | 9 Full CI/CD (last) | Prod approvals, evaluation gate, full parallel graph, drift checks, rollback rehearsal | A merge flows dev to test to prod with the gate; rollback rehearsed once |
 
 Interactive agents are no longer a phase (P3). Each phase updates the READMEs of the folders it touches and can stop without losing earlier gains.
