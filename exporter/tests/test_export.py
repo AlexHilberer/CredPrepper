@@ -265,3 +265,24 @@ def test_every_dropdown_field_shows_its_correct_choice(tmp_path):
     text = "\n".join(pdf_pages(build(FakeBackend(questions=[dropdown]), solutions=True), tmp_path))
     solution = text.split("Solution", 1)[1]
     assert all(answer in solution for answer in ("Beta one", "Alpha two", "Beta three"))
+
+
+def test_dropdown_options_are_always_boxes_even_when_long(tmp_path):
+    mixed = question(
+        1,
+        "dropdown",
+        {
+            "template": "",
+            "blanks": [
+                {"id": "a", "label": "Action:", "options": ["Block it.", "Allow it."], "answer": "Block it."},
+                {
+                    "id": "b",
+                    "label": "Mitigation:",
+                    "options": ["Enable Spotlighting.", "Use optical character recognition to extract the text first."],
+                    "answer": "Enable Spotlighting.",
+                },
+            ],
+        },
+    )
+    text = "\n".join(pdf_pages(build(FakeBackend(questions=[mixed])), tmp_path))
+    assert "•" not in text and "Enable Spotlighting." in text

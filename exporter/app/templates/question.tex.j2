@@ -19,12 +19,8 @@
 {\raggedright\setlength{\lineskip}{4pt}((* for text in texts *))\itemtag{((( text )))}((* if not loop.last *))\hspace{5pt plus 3pt}\allowbreak((* endif *))((* endfor *))\par}
 ((* endmacro *))
 
-((* macro bullets(texts) *))
-\begin{itemize}[label={\textcolor{muted}{\textbullet}}, leftmargin=1.3em, itemsep=2pt]
-((* for text in texts *))
-  \item ((( text )))
-((* endfor *))
-\end{itemize}
+((* macro boxes(texts) *))
+{\raggedright((* for text in texts *))\itembox{((( text )))}((* if not loop.last *))\par\vspace{4pt}((* endif *))((* endfor *))\par}
 ((* endmacro *))
 
 ((* macro template_box(q, body) *))
@@ -93,7 +89,7 @@
 \begin{itemize}[leftmargin=3.6em, labelwidth=3.1em, labelsep=0.5em, align=left, itemsep=8pt, topsep=6pt]
 ((* for blank in q.blanks *))
   \item[{\blank{((( blank.number )))}}] ((* if blank.label *))((( blank.label )))\par\smallskip((* endif *))
-  ((* if blank.options_are_short *))((( tags(blank.options) )))((* else *))((( bullets(blank.options) )))((* endif *))
+  ((* if blank.options_are_short *))((( tags(blank.options) )))((* else *))((( boxes(blank.options) )))((* endif *))
 ((* endfor *))
 \end{itemize}
 ((* elif q.type == "drag_drop" *))

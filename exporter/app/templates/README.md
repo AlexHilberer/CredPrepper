@@ -13,7 +13,7 @@ Part of the exporter worker (see the exporter README). `render.py` loads this fo
 | File | What it does |
 |------|--------------|
 | `document.tex.j2` | Packages and fonts, colours, boxes (`tcolorbox` styles for question, solution, case study, code), the placement macros, title page with the filter summary, contents, one section per area, the appendix of case studies and scenarios. |
-| `question.tex.j2` | Jinja macros: `question`, `solution`, `body` per type (multiple choice, dropdown, drag and drop, statements, reveal), `item_pool`, `target_table`, `statements_table`, `template_box`, `tags`, `bullets`, `panel` (appendix) and `inline_panel`. |
+| `question.tex.j2` | Jinja macros: `question`, `solution`, `body` per type (multiple choice, dropdown, drag and drop, statements, reveal), `item_pool`, `target_table`, `statements_table`, `template_box`, `tags`, `boxes`, `panel` (appendix) and `inline_panel`. |
 
 ## How it works
 

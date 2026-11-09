@@ -69,6 +69,7 @@
 \newcommand{\answerbox}{\tikz[baseline=-0.75ex]\draw[ink!60, dashed, dash pattern=on 2.2pt off 1.6pt, line width=0.8pt, rounded corners=2pt] (0,-1.1ex) rectangle (2.4em,1.4ex);}
 \newtcolorbox{itempool}{enhanced, unbreakable, colback=paper, colframe=paper, boxrule=0pt, borderline={0.8pt}{0pt}{ink!40, dashed}, arc=2.5pt, left=10pt, right=10pt, top=7pt, bottom=8pt, before skip=8pt, after skip=8pt, parbox=false}
 \newcommand{\itemtag}[1]{\tikz[baseline=(b.base)]\node[draw=ink!45, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small] (b) {\strut #1};}
+\newcommand{\itembox}[1]{\tikz[baseline=(b.base)]\node[draw=ink!45, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small, text width=\dimexpr\linewidth-14pt\relax, align=left] (b) {\strut #1};}
 \newcommand{\answerline}{\textcolor{rule}{\rule[-0.5ex]{0.42\linewidth}{0.6pt}}}
 \newcommand{\metasep}{\enspace\textcolor{rule}{|}\enspace}
 \newcommand{\solutionheading}[1]{{\sffamily\bfseries\color{success}#1}\par\smallskip}

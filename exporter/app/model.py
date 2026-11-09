@@ -95,6 +95,9 @@ def build_question(question, latex, sequence, panel_labels):
     template_answers = (
         {identifier: letters.get(answer, "?") for identifier, answer in answers.items()} if is_drag else answers
     )
+    options_fit_inline = all(
+        len(option) <= MAX_INLINE_CHARACTERS for blank in payload["blanks"] for option in blank["options"]
+    )
     model = {
         "sequence": sequence,
         "number": question["number"],
@@ -140,7 +143,7 @@ def build_question(question, latex, sequence, panel_labels):
                 "label": part("blank", index),
                 "answer": breakable_escape(blank["answer"] or ""),
                 "options": [breakable_escape(option) for option in blank["options"]],
-                "options_are_short": all(len(option) <= MAX_INLINE_CHARACTERS for option in blank["options"]),
+                "options_are_short": options_fit_inline,
             }
             for index, blank in enumerate(payload["blanks"])
         ],
