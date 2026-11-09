@@ -370,6 +370,7 @@ Interactive agents are no longer a phase (P3). Each phase updates the READMEs of
 3. Guardrails (content safety) on the assistant and voice model calls.
 4. Start the golden set early, by hand, before the pipelines exist.
 5. **Bug, independent of the phases: the LaTeX export prints only one correct answer for a question with several dropdown fields.** Every field has its own correct choice and all of them must appear in the PDF. Fix it in the exporter (`exporter/app/templates/question.tex.j2`) before the PDF export moves to the agent (Phase 7), with a test using a multi-dropdown question; the golden set (9.5) gets such a question as an export case.
+6. **Bug, independent of the phases: in the exam simulation exactly 70 % is shown as failed, but 70 % passes.** Both checks already read `points * 100 >= pass_percent * max` (`exams/practice/exam_mode.py`, `frontend/src/domain/exam/examMode.js`), so the cause is not yet found; suspects are a fractional or rounded score (a percentage rounded up for display while the points fall just below) and the other result views. Reproduce first with a test at exactly 70 % (for example 7 of 10, 42 of 60 and a multiple-choice score with deductions), then fix the one place that disagrees. Both the backend and the frontend get the boundary test.
 
 ## 13. Open points
 
