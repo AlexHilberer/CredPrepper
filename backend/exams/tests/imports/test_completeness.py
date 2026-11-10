@@ -1,0 +1,110 @@
+import json
+import re
+from unittest import mock
+
+from django.test import override_settings
+
+from exams.ai import llm
+from exams.imports.jobs import auto_approve, commit, processing
+from exams.store import files, imports, questions
+from exams.tests.imports.test_bulk_commit import AREAS
+from exams.tests.support import StorageTestCase
+
+
+def question(number, text="Which service?"):
+    return {
+        "type": "choice",
+        "area": AREAS[0],
+        "text": f"{text} ({number})",
+        "choices": [{"text": "one", "correct": True}, {"text": "two"}],
+        "explanation": "Because.",
+    }
+
+
+def fake(system, parts, schema):
+    """Flags every listed question whose text contains MISSING."""
+    listing = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+    found = re.findall(r"\[(\d+)\]([^\[]*)", listing)
+    return {
+        "checks": [
+            {"index": int(index), "complete": "MISSING" not in body, "reason": "The exhibit is not included."}
+            for index, body in found
+        ]
+    }
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class CompletenessTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("dp-700", areas=AREAS)
+        self.ann, self.boss = self.make_user("ann"), self.make_user("boss", "admin")
+
+    def process(self, texts, user="ann", **fields):
+        doc = {
+            "format": "certprepper-questions/v2",
+            "areas": AREAS,
+            "questions": [question(n, t) for n, t in enumerate(texts, 1)],
+        }
+        imports.create_job(
+            imports.ImportJob(
+                id="j1", user=user, kind="json", exam="dp-700", status="processing", stage=processing.WAITING, **fields
+            )
+        )
+        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        with mock.patch.object(llm, "FAKE_HANDLER", fake):
+            processing.process_document("j1")
+        return [imports.fetch_items("j1", [i])[i] for i in range(len(texts))]
+
+    def test_a_question_with_missing_information_is_discarded_with_the_reason(self):
+        items = self.process(["Fine", "See MISSING exhibit", "Fine too"])
+        self.assertEqual([item.decision for item in items], ["pending", "discarded", "pending"])
+        self.assertEqual(items[1].check, "The exhibit is not included.")
+        self.assertTrue(any("Missing information" in note for note in items[1].issues))
+        self.assertEqual(items[0].check, "")
+        self.assertEqual(imports.summary("j1")["incomplete"], 1)
+
+    def test_a_failing_model_flags_nothing(self):
+        def broken(system, parts, schema):
+            raise llm.LlmError("down")
+
+        doc = {"format": "certprepper-questions/v2", "areas": AREAS, "questions": [question(1)]}
+        imports.create_job(
+            imports.ImportJob(
+                id="j1", user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+            )
+        )
+        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        with mock.patch.object(llm, "FAKE_HANDLER", broken):
+            processing.process_document("j1")
+        self.assertEqual(imports.get_item("j1", 0).check, "")
+
+    def test_the_uploader_can_restore_a_discarded_question(self):
+        self.process(["Fine", "See MISSING exhibit"])
+        imports.update_job("j1", lambda job: setattr(job, "status", "review"))
+        self.login(self.ann)
+        response = self.client.post(
+            "/api/imports/j1/items/1/decision/", {"decision": "pending"}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(imports.get_item("j1", 1).decision, "pending")
+
+    def test_after_an_auto_approved_load_only_its_admin_can_restore_and_the_job_returns_to_review(self):
+        self.process(["Fine", "See MISSING exhibit"], user="boss", auto_approve=True)
+        imports.update_job("j1", lambda job: setattr(job, "status", "review"))
+        auto_approve.run("j1", "boss")
+        commit.run_commit("j1")
+        self.assertEqual(imports.get_job("j1").status, "done")
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 1)
+        self.login(self.ann)
+        body = {"decision": "accepted"}
+        self.assertEqual(
+            self.client.post("/api/imports/j1/items/1/decision/", body, content_type="application/json").status_code,
+            404,
+        )
+        self.login(self.boss)
+        self.assertEqual(
+            self.client.post("/api/imports/j1/items/1/decision/", body, content_type="application/json").status_code,
+            200,
+        )
+        self.assertEqual(imports.get_job("j1").status, "review")

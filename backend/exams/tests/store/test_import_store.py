@@ -65,6 +65,7 @@ class ImportStoreTests(StorageTestCase):
                 "accepted": 1,
                 "discarded": 1,
                 "added": 0,
+                "incomplete": 0,
                 "reveal": 0,
             },
         )

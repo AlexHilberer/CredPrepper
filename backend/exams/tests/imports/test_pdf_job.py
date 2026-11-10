@@ -128,6 +128,8 @@ class Model:
             if self.answer_error:
                 raise llm.LlmError(self.answer_error)
             return self.answer_queue.pop(0) if self.answer_queue else self.answer
+        if "checks" in schema["properties"]:
+            return {"checks": []}
         if "areas" in schema["properties"]:
             self.area_calls += 1
             names = schema["properties"]["areas"]["items"]["properties"]["area"]["enum"]

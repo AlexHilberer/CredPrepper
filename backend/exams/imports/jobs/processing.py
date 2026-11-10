@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
-from exams.imports.jobs import area_stage
+from exams.imports.jobs import area_stage, completeness
 from exams.imports.matching import duplicates, panel_match
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
@@ -110,6 +110,9 @@ def stage_candidates(
     for index, message in (image_problems or {}).items():
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
+    for index, reason in completeness.check(candidates).items():
+        candidates[index].check = reason
+        candidates[index].issues.append(completeness.NOTE.format(reason=reason))
     matches = find_matches(job, candidates)
     note_known_panels(job, candidates)
     twins = find_twins(job, candidates)
@@ -280,6 +283,8 @@ def item_of(job_id, candidate, matches, twin=None):
         source_number=candidate.source_number,
         pages=candidate.pages,
         errors=candidate.errors,
+        check=candidate.check,
+        decision="discarded" if candidate.check else "pending",
         issues=issues,
         twin_score=twin[1] if twin else 0.0,
         matches=matches,

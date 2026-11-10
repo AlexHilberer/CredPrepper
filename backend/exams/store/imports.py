@@ -12,7 +12,7 @@ QUEUE = "import-requests"
 ITEMS = "importitems"
 JOBS = "job"
 JOB_COLUMNS = ["user", "status", "exam", "created_at"]
-ITEM_COLUMNS = ["category", "decision", "top_score", "type"]
+ITEM_COLUMNS = ["category", "decision", "top_score", "type", "incomplete"]
 REVEAL = "answer_reveal"
 BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
@@ -39,6 +39,7 @@ class ImportJob(Record):
     warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
     committer: str = ""  # username of the person whose commit the worker carries out
     mode: str = "add"  # "replace" (admins only) deletes every question of the exam before loading the file
+    cleared: bool = False  # a replace commit has emptied the exam, so a resumed commit must not do it again
     auto_approve: bool = False  # admins only: every valid candidate is accepted and committed without review
     done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts
     total: int = 0
@@ -63,6 +64,7 @@ class ImportItem(Record):
     pages: list = field(default_factory=list)  # pages of the source PDF the question was read from
     twin_score: float = 0.0  # similarity to an earlier candidate of the same file that this one repeats
     matches: list = field(default_factory=list)  # [{number, score}] the closest questions of the exam
+    check: str = ""  # why the completeness check discarded the question ("" when nothing is missing)
     category: str = "clean"
     decision: str = "pending"
     edited: bool = False
@@ -87,6 +89,7 @@ def item_columns(item):
         "decision": item.decision,
         "top_score": float(item.top_score),
         "type": str(item.data.get("type") or ""),
+        "incomplete": bool(item.check),
     }
 
 
@@ -192,6 +195,7 @@ def summary(job_id):
         "total": len(rows),
         **{category: sum(row["category"] == category for row in pending) for category in CATEGORIES},
         **{decision: sum(row["decision"] == decision for row in rows) for decision in DECISIONS},
+        "incomplete": sum(bool(row["incomplete"]) and row["decision"] != "added" for row in rows),
         "reveal": sum(row["type"] == REVEAL and row["decision"] in ("pending", "accepted") for row in rows),
     }
 

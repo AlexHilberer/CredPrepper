@@ -23,6 +23,7 @@ FILTERS = {
     "reveal": lambda row: row["type"] == "answer_reveal" and row["decision"] in ("pending", "accepted"),
     "accepted": lambda row: row["decision"] == "accepted",
     "discarded": lambda row: row["decision"] == "discarded",
+    "incomplete": lambda row: bool(row["incomplete"]) and row["decision"] != "added",
     "added": lambda row: row["decision"] == "added",
 }
 
@@ -50,6 +51,7 @@ def item_data(job, exam, item, cards):
         "number": item.number or None,
         "errors": item.errors,
         "issues": item.issues,
+        "check": item.check,
         "retired": item.retired,
         "source_number": item.source_number or None,
         "source_url": item.source_url or None,
@@ -163,6 +165,10 @@ class ImportItemDecision(APIView):
         if decision == "accepted" and item.errors:
             raise ValidationError({"decision": "Fix the problems of this question before adding it."})
         imports.update_item(job.id, item.index, lambda stored: setattr(stored, "decision", decision))
+        if decision != "discarded":
+            imports.update_job(
+                job.id, lambda stored: setattr(stored, "status", "review") if stored.status == "done" else None
+            )
         return Response({"index": item.index, "decision": decision})
 
 

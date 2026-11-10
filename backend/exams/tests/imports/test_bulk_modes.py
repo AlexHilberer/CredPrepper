@@ -84,3 +84,46 @@ class BulkModeTests(StorageTestCase):
 
     def test_an_unknown_mode_is_refused(self):
         self.assertEqual(self.start({"mode": "wipe"}).status_code, 400)
+
+    def test_replace_does_not_empty_the_exam_when_nothing_is_accepted(self):
+        imports.update_job("job1", lambda job: setattr(job, "mode", "replace"))
+        commit.commit("job1", self.boss)
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 3)
+
+    def test_a_resumed_replace_commit_does_not_clear_or_duplicate(self):
+        imports.update_job("job1", lambda job: setattr(job, "mode", "replace"))
+        for row in imports.scan_items("job1"):
+            imports.update_item("job1", row["index"], lambda item: setattr(item, "decision", "accepted"))
+        commit.commit("job1", self.boss)
+        self.assertTrue(imports.get_job("job1").cleared)
+        imports.update_item("job1", 0, lambda item: setattr(item, "decision", "accepted"))
+        commit.commit("job1", self.boss)
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 15)
+
+    def test_auto_approve_discards_duplicates_when_adding_but_not_when_replacing(self):
+        for mode, expected in (("add", "discarded"), ("replace", "accepted")):
+            imports.update_job(
+                "job1", lambda job, mode=mode: (setattr(job, "auto_approve", True), setattr(job, "mode", mode))
+            )
+            for row in imports.scan_items("job1"):
+                imports.update_item(
+                    "job1",
+                    row["index"],
+                    lambda item: (
+                        setattr(item, "decision", "pending"),
+                        setattr(item, "category", "duplicate") if item.index == 0 else None,
+                    ),
+                )
+            auto_approve.decide("job1", mode)
+            self.assertEqual(imports.get_item("job1", 0).decision, expected)
+
+    def test_a_repeated_process_message_does_not_queue_the_commit_twice(self):
+        imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))
+        auto_approve.run("job1", "boss")
+        imports.update_job("job1", lambda job: setattr(job, "status", "review"))
+        auto_approve.run("job1", "boss")
+        self.assertEqual(imports.get_job("job1").status, "review")
+
+    def test_auto_approve_must_be_a_real_true(self):
+        self.assertEqual(self.start({"auto_approve": "false"}).status_code, 202)
+        self.assertEqual(imports.get_job("up1").auto_approve, False)

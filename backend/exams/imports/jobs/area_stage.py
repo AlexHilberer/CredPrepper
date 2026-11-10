@@ -23,9 +23,7 @@ def text_of(raw):
 
 
 def fill_missing(names, raws):
-    """Set `area` of every question without one to the model's choice among `names`; returns {position:
-    area name}. A model failure leaves the questions without an area (the review then asks for one).
-    """
+    """Set `area` of every question without one to the model's choice; returns {position: area name}."""
     wanted = [position for position, raw in enumerate(raws) if isinstance(raw, dict) and not has_area(raw)]
     if not wanted or not names:
         return {}

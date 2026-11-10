@@ -10,6 +10,7 @@ class Candidate:
             source_number,
         )
         self.errors, self.cleaned = {}, None
+        self.check = ""  # set when the completeness check finds information missing
         self.pages = []  # the pages of the source PDF the question was read from
 
 

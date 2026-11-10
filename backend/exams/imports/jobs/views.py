@@ -91,7 +91,7 @@ class ImportStart(APIView):
         data = body(request)
         exam, new_exam = exam_details(data)
         require_areas(job, new_exam)
-        mode, auto = data.get("mode", "add"), bool(data.get("auto_approve"))
+        mode, auto = data.get("mode", "add"), data.get("auto_approve") is True
         if mode not in imports.MODES:
             raise ValidationError({"mode": "Choose add or replace."})
         if (auto or mode != "add") and not request.user.is_admin:

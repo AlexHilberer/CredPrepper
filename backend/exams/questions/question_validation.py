@@ -192,7 +192,7 @@ def validate_panel(panels, data, errors):
         "kind": field(new_panel, "kind"),
         "title": errors.text(field(new_panel, "title"), "new_panel.title", limit=255),
         "markdown": errors.text(
-            field(new_panel, "markdown") or "" if has_html else field(new_panel, "markdown"),
+            (field(new_panel, "markdown") or "") if has_html else field(new_panel, "markdown"),
             "new_panel.markdown",
             required=not has_html,
             limit=MAX_LONG_TEXT * 5,

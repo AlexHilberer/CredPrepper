@@ -191,10 +191,9 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
 
         question = already_created(exam.slug, item, cleaned, user.username) if item.number else None
         if question is None:
-            imports.update_item(
-                job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number)
-            )
-            question = reserve_and_create(exam.slug, build, planned.get(item.index, next_number))
+            target = planned.get(item.index, next_number)
+            imports.update_item(job.id, item.index, lambda stored, number=target: setattr(stored, "number", number))
+            question = reserve_and_create(exam.slug, build, target)
         source_pages.copy_pages(job.id, question)
         next_number = max(next_number, question.number + 1)
         imports.update_item(
@@ -241,10 +240,10 @@ def commit(job_id, user):
     """
     job = imports.get_job(job_id)
     exam = catalog.get_exam(job.exam)
-    if job.mode == "replace" and not any(
-        row["decision"] == "added" for row in imports.scan_items(job_id)
-    ):  # a resumed commit must not clear again
+    rows = imports.scan_items(job_id)
+    if job.mode == "replace" and not job.cleared and any(row["decision"] == "accepted" for row in rows):
         clear_exam(exam.slug)
+        imports.update_job(job_id, lambda stored: setattr(stored, "cleared", True))
     created = add_accepted(
         job,
         exam,

@@ -101,6 +101,8 @@ def job_data(job):
         "stage": job.stage,
         "error": "This import stopped unexpectedly; delete it and upload the file again." if stalled else job.error,
         "counts": job.counts,
+        "mode": job.mode,
+        "auto_approve": job.auto_approve,
         "warnings": job.warnings,
         "progress": {"done": job.done, "total": job.total},
         "created_at": job.created_at,
