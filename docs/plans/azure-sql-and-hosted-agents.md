@@ -73,7 +73,7 @@ Also added: a measurable speed target (p95), a **pilot gate** before the bulk qu
 
 ## 3. Premises and target
 
-- **LangGraph is not used.** The PDF pipeline (`backend/exams/imports/pdf/`) is plain Python with per-window results stored as blobs, so a repeated run skips finished work. Host it as it is.
+- **LangGraph is not used today** (decision 2026-11-16: it is combined with the Microsoft Agent Framework in the hosted agents where the framework cannot do the job alone, see 5.4). The PDF pipeline (`backend/exams/imports/pdf/`) is plain Python with per-window results stored as blobs, so a repeated run skips finished work. Host it as it is.
 - **All storage access goes through `backend/exams/store/`**, which keeps the migration contained.
 - **Every picture and PDF is streamed through the API** (`media/blobs.py`, login required, `Cache-Control: private, max-age=86400`): a page with many pictures costs one Function request per picture the first time.
 - **Django is pinned to 5.2** (upgraded 2026-11-16, 778 backend tests green; `mssql-django` 2.0 needs Django 5.2 to 6.1) with Django REST Framework 3.16.
@@ -169,6 +169,7 @@ Table Storage has no joins, counts, offsets or secondary indexes; an entity hold
 - **Observability:** Application Insights traces replace job logs that vanish with a replica.
 - **Pacing:** a deployment enforces tokens per minute **and** requests per minute; parallel sessions share both. The pacer in `ai/llm.py` must count requests too, or rely on 429 retries with back-off.
 - **Code:** a new `agents/` folder with image definitions and handlers; the pipeline modules run unchanged inside handlers.
+- **Microsoft Agent Framework (owner's decision, 2026-11-16):** hosted agents are written with the Microsoft Agent Framework and its Foundry hosting package wherever possible (agent loop, tools, MCP client for the Learn server, sessions, tracing) instead of hand-made protocol handlers; the Phase 0 spike used the bare `azure-ai-agentserver-invocations` host only to prove access. Notes: the Python hosting package is still prerelease (pin exact versions); plain batch work such as the import pipeline stays ordinary functions called from a framework agent so the code stays testable without Azure. **Combined with LangGraph (owner's decision, same day):** where the Agent Framework cannot express a workflow (stateful multi-step graphs with checkpoints and loops, for example the verifier's search-judge-rewrite loop or a resumable import graph) the agent is a LangGraph graph hosted through `langchain-azure-ai[hosting]`, which Foundry supports next to the Agent Framework; both run in the same hosted-agent images and share the same pipeline functions. Choose per agent in its phase and record the choice in the phase notes.
 
 ### 5.5 Risks
 
