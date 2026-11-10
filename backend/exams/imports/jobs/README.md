@@ -13,6 +13,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | File | What it does |
 |------|--------------|
 | `access.py` | Who may see a job (`load_job`: owner or admin, deleting jobs look missing), stalled and abandoned detection, `start_deleting`, the per-person limit (`check_capacity`) and the JSON shape of a job (`job_data`). |
+| `area_stage.py` | `fill_missing`: the shared area stage; a JSON or ZIP question that names no area gets the exam's area the model picks (same call as the PDF sort), noted as "Area suggested"; a model failure leaves it without an area. |
 | `auto_approve.py` | `run`: admin-only auto-approve; after processing it accepts every candidate without errors, discards the invalid ones, creates a proposed exam and queues the commit as the admin. |
 | `bulk.py` | `run_bulk`: the worker's bulk decisions ("accept every clean candidate", "discard very likely duplicates") with progress. |
 | `candidate.py` | `Candidate` (one question of an upload with its errors and issues) and `AreasOnly` (lets a not yet created exam be validated). |
@@ -53,7 +54,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 ## Tests
 
-`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
+`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_area_stage.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
 
 ## Gotchas
 

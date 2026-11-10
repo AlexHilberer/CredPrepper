@@ -12,6 +12,7 @@ from rest_framework.exceptions import ValidationError
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
+from exams.imports.jobs import area_stage
 from exams.imports.matching import duplicates, panel_match
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
@@ -92,7 +93,10 @@ def stage_candidates(
     areas = exam_areas(job, meta, area_names, raw)
     if areas is None:
         return fail(job.id, f"The exam {job.exam} no longer exists.")
+    suggested = area_stage.fill_missing([area["name"] for area in areas], raw)
     candidates = json_format.translate(raw, areas, panels, v2)
+    for position, name in suggested.items():
+        candidates[position].issues.append(area_stage.NOTE.format(name=name))
     for candidate, found in zip(candidates, pages):
         candidate.pages = found
     for index, note in (picture_notes or {}).items():
