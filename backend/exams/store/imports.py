@@ -39,6 +39,7 @@ class ImportJob(Record):
     warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
     committer: str = ""  # username of the person whose commit the worker carries out
     mode: str = "add"  # "replace" (admins only) deletes every question of the exam before loading the file
+    no_match: bool = False  # skip duplicate detection (a bank load into an empty store)
     cleared: bool = False  # a replace commit has emptied the exam, so a resumed commit must not do it again
     auto_approve: bool = False  # admins only: every valid candidate is accepted and committed without review
     done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts

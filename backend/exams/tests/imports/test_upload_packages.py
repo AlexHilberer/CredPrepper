@@ -1,0 +1,78 @@
+import json
+import tempfile
+from io import StringIO
+from pathlib import Path
+
+from django.core.management import call_command
+from django.test import override_settings
+
+from exams.store import catalog, imports, questions
+from exams.tests.imports.test_bulk_commit import AREAS
+from exams.tests.support import StorageTestCase
+
+
+def write_package(root, provider, slug, count=2):
+    folder = Path(root) / provider / slug
+    folder.mkdir(parents=True)
+    document = {
+        "format": "certprepper-questions/v2",
+        "provider": "Acme",
+        "exam": {"code": slug.upper(), "title": "Acme Admin", "level": "Expert", "description": "For admins."},
+        "areas": AREAS,
+        "case_studies": [{"id": "cs", "kind": "case_study", "title": "Contoso", "html": "<p>Overview</p>"}],
+        "questions": [
+            {
+                "type": "choice",
+                "area": AREAS[number % 3],
+                "text": f"Which service number {number}?",
+                "choices": [{"text": "one", "correct": True}, {"text": "two"}],
+                "explanation": "Because.",
+                "source_number": number,
+                **({"case_study": "cs"} if number == 1 else {}),
+            }
+            for number in range(1, count + 1)
+        ],
+    }
+    (folder / "exam.json").write_text(json.dumps(document))
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class UploadPackagesTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.boss = self.make_user("boss", "admin")
+        self.root = tempfile.mkdtemp()
+        write_package(self.root, "acme", "ac-1")
+        (Path(self.root) / "providers.json").write_text(
+            json.dumps({"acme": {"name": "Acme", "levels": ["Core", "Expert"]}})
+        )
+
+    def run_command(self, *args):
+        out = StringIO()
+        call_command("upload_packages", self.root, "--inline", "--auto-approve", "--admin", "boss", *args, stdout=out)
+        return out.getvalue()
+
+    def test_a_package_becomes_an_exam_with_verified_questions_and_its_provider_levels(self):
+        self.run_command()
+        provider = catalog.get_provider("acme")
+        exam = catalog.get_exam("ac-1")
+        self.assertEqual((provider.name, provider.levels), ("Acme", ["Core", "Expert"]))
+        self.assertEqual((exam.level, exam.description, exam.provider), ("Expert", "For admins.", "acme"))
+        rows = questions.scan("ac-1", retired="show")
+        self.assertEqual(sorted(row["number"] for row in rows), [1, 2])
+        question = questions.get_question("ac-1", 1)
+        self.assertEqual(
+            (question.status, question.verified_by, question.panel_kind), ("Verified", "boss", "case_study")
+        )
+
+    def test_an_existing_exam_is_skipped_unless_replace_is_given(self):
+        self.run_command()
+        self.assertIn("exists", self.run_command())
+        self.assertEqual(len(imports.list_jobs(None)), 1)
+        self.run_command("--replace")
+        self.assertEqual(len(questions.scan("ac-1", retired="show")), 2)
+        self.assertEqual(len(imports.list_jobs(None)), 2)
+
+    def test_no_match_is_stored_on_the_job(self):
+        self.run_command("--no-match")
+        self.assertTrue(imports.list_jobs(None)[0].no_match)

@@ -113,9 +113,10 @@ def stage_candidates(
     for index, reason in completeness.check(candidates).items():
         candidates[index].check = reason
         candidates[index].issues.append(completeness.NOTE.format(reason=reason))
-    matches = find_matches(job, candidates)
-    note_known_panels(job, candidates)
-    twins = find_twins(job, candidates)
+    matches = None if job.no_match else find_matches(job, candidates)
+    if not job.no_match:
+        note_known_panels(job, candidates)
+    twins = {} if job.no_match else find_twins(job, candidates)
     imports.save_items(
         [
             item_of(job.id, candidate, matches[position] if matches else [], twins.get(position))
