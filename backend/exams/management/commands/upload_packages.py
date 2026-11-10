@@ -1,10 +1,11 @@
+import io
 import json
-import tempfile
 import zipfile
 from pathlib import Path
 from uuid import uuid4
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.text import slugify
 
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import catalog, files, imports, users
@@ -19,13 +20,12 @@ def packages_of(folder):
 
 
 def zip_of(package):
-    handle = tempfile.TemporaryFile()
+    handle = io.BytesIO()
     with zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(package.rglob("*")):
             if path.is_file():
                 archive.write(path, path.relative_to(package).as_posix())
-    handle.seek(0)
-    return handle.read()
+    return handle.getvalue()
 
 
 def ensure_providers(folder):
@@ -35,6 +35,9 @@ def ensure_providers(folder):
         provider = catalog.get_provider(slug, include_deleted=True)
         if provider is None:
             catalog.save_provider(Provider(slug=slug, name=entry.get("name") or slug, levels=entry.get("levels", [])))
+        elif any(level not in provider.levels for level in entry.get("levels", [])):
+            provider.levels = provider.levels + [level for level in entry["levels"] if level not in provider.levels]
+            catalog.save_provider(provider)
 
 
 class Command(BaseCommand):
@@ -76,19 +79,32 @@ class Command(BaseCommand):
         for provider_slug, exam_slug, package in packages_of(folder):
             if (provider and provider != provider_slug) or (exam and exam != exam_slug):
                 continue
-            existing = catalog.get_exam(exam_slug, include_deleted=True)
-            if existing and not replace:
-                self.stdout.write(f"{exam_slug}: exists, skipped (use --replace)")
+            code = (json.loads((package / "exam.json").read_text(encoding="utf-8")).get("exam") or {}).get("code") or ""
+            slug = slugify(code)
+            if not slug:
+                self.stdout.write(f"{exam_slug}: no exam code in exam.json, skipped")
                 continue
+            existing = catalog.get_exam(slug, include_deleted=True)
+            if existing and existing.deleted_at:
+                self.stdout.write(f"{slug}: deleted, skipped (an admin can restore it)")
+                continue
+            if existing and not replace:
+                self.stdout.write(f"{slug}: exists, skipped (use --replace)")
+                continue
+            if any(job.filename == f"{slug}.zip" and job.status != "done" for job in imports.list_jobs(None)):
+                self.stdout.write(f"{slug}: already queued, skipped")
+                continue
+            if existing:
+                self.stdout.write(f"{slug}: replacing {existing.counts.get('questions', 0)} questions")
             job = imports.create_job(
                 imports.ImportJob(
                     id=uuid4().hex[:16],
                     user=admin_user.username,
                     kind="zip",
-                    filename=f"{exam_slug}.zip",
+                    filename=f"{slug}.zip",
                     status="processing",
                     stage=processing.WAITING,
-                    exam=exam_slug if existing else "",
+                    exam=slug if existing else "",
                     new_exam={} if existing else {"provider": provider_slug},
                     mode="replace" if existing else "add",
                     auto_approve=auto_approve,
@@ -97,12 +113,12 @@ class Command(BaseCommand):
                 )
             )
             files.put("imports", processing.source_name(job.id), zip_of(package), "application/zip")
-            started.append((exam_slug, job.id))
+            started.append((slug, job.id))
             if inline:
                 self.run_inline(job.id, admin_user.username)
             else:
                 imports.enqueue(job.id)
-            self.stdout.write(f"{exam_slug}: job {job.id}")
+            self.stdout.write(f"{slug}: job {job.id}")
         self.stdout.write(f"{len(started)} packages started")
 
     def run_inline(self, job_id, username):
@@ -111,3 +127,5 @@ class Command(BaseCommand):
         if job.auto_approve and job.status == "review":
             auto_approve.run(job_id, username)
             commit.run_commit(job_id)
+        elif job.status == "review":
+            self.stdout.write(f"{job_id}: needs review in the app")

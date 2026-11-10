@@ -167,7 +167,12 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
                     **cleaned["new_panel"],
                 )
                 panel_store.save_panel(made_panels[key])
-                known.append((made_panels[key], boilerplate.words(boilerplate.plain(made_panels[key].markdown))))
+                known.append(
+                    (
+                        made_panels[key],
+                        boilerplate.words(boilerplate.plain(made_panels[key].markdown or made_panels[key].html)),
+                    )
+                )
             panel = made_panels[key]
 
         def build(number, cleaned=cleaned, panel=panel, item=item):

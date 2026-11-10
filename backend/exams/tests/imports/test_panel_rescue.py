@@ -123,3 +123,16 @@ class PanelRescueTests(StorageTestCase):
         self.assertEqual(
             (item.decision, item.data.get("panel_id"), item.data.get("new_panel")), ("pending", "old1", None)
         )
+
+    def test_questions_rescued_with_the_same_file_case_study_share_one_panel(self):
+        from exams.imports.jobs import commit
+
+        self.make_user("boss", "admin")
+        items = self.process(
+            Model("Contoso network"), [question("What is the address of Server1?"), question("Server1 address again?")]
+        )
+        self.assertEqual([item.panel_key for item in items], ["network", "network"])
+        for item in items:
+            imports.update_item("j1", item.index, lambda stored: setattr(stored, "decision", "accepted"))
+        commit.commit("j1", self.make_user("ann"))
+        self.assertEqual(len(panel_store.list_panels("dp-700")), 1)

@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.test import override_settings
 
 from exams.store import catalog, imports, questions
+from exams.store.records import Provider
 from exams.tests.imports.test_bulk_commit import AREAS
 from exams.tests.support import StorageTestCase
 
@@ -76,3 +77,23 @@ class UploadPackagesTests(StorageTestCase):
     def test_no_match_is_stored_on_the_job(self):
         self.run_command("--no-match")
         self.assertTrue(imports.list_jobs(None)[0].no_match)
+
+    def test_an_exam_with_an_unfinished_job_is_not_queued_twice(self):
+        out = StringIO()
+        call_command("upload_packages", self.root, "--auto-approve", "--admin", "boss", stdout=out)
+        again = StringIO()
+        call_command("upload_packages", self.root, "--auto-approve", "--admin", "boss", stdout=again)
+        self.assertIn("already queued", again.getvalue())
+        self.assertEqual(len(imports.list_jobs(None)), 1)
+
+    def test_a_package_without_an_exam_code_is_refused_with_a_message(self):
+        document = json.loads((Path(self.root) / "acme" / "ac-1" / "exam.json").read_text())
+        del document["exam"]["code"]
+        (Path(self.root) / "acme" / "ac-1" / "exam.json").write_text(json.dumps(document))
+        self.assertIn("no exam code", self.run_command())
+        self.assertEqual(imports.list_jobs(None), [])
+
+    def test_levels_missing_from_an_existing_provider_are_added(self):
+        catalog.save_provider(Provider(slug="acme", name="Acme", levels=["Core"]))
+        self.run_command()
+        self.assertEqual(catalog.get_provider("acme").levels, ["Core", "Expert"])

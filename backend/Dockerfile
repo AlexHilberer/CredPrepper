@@ -6,4 +6,4 @@ COPY requirements.txt requirements-mcp.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-mcp.txt
 COPY . .
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py ensure_storage && python manage.py ensure_users && python manage.py upload_packages /data --auto-approve --no-match && python manage.py runserver 0.0.0.0:8000"]
+CMD ["sh", "-c", "python manage.py ensure_storage && python manage.py ensure_users && (python manage.py upload_packages /data --auto-approve --no-match || true) && python manage.py runserver 0.0.0.0:8000"]
