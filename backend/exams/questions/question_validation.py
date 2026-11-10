@@ -186,10 +186,18 @@ def validate_panel(panels, data, errors):
         return None, None
     if field(new_panel, "kind") not in PANEL_KINDS:
         errors.add("new_panel.kind", "Choose case study or scenario.")
+    html = field(new_panel, "html")
+    has_html = isinstance(html, str) and bool(html.strip())
     return None, {
         "kind": field(new_panel, "kind"),
         "title": errors.text(field(new_panel, "title"), "new_panel.title", limit=255),
-        "markdown": errors.text(field(new_panel, "markdown"), "new_panel.markdown", limit=MAX_LONG_TEXT * 5),
+        "markdown": errors.text(
+            field(new_panel, "markdown") or "" if has_html else field(new_panel, "markdown"),
+            "new_panel.markdown",
+            required=not has_html,
+            limit=MAX_LONG_TEXT * 5,
+        ),
+        "html": errors.text(html, "new_panel.html", required=False, limit=MAX_LONG_TEXT * 5) if has_html else "",
     }
 
 

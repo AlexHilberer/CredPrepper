@@ -34,7 +34,7 @@ A sub-package of `questions` (layer `questions`). It imports only `exams.store.r
 
 - `format` may be left out; `certprepper-import/v1` and the old bank layout (`stemRaw`, `topic`, flat `choices/answers/blanks/...`) are still read and converted. An unknown `format` is refused.
 - `provider`, `exam`, `areas` and `case_studies` are optional. When importing into an existing exam, `areas` and `exam` are ignored and each question's `area` must be one of that exam's areas (compared ignoring case).
-- `case_studies[].kind` is `case_study` or `scenario`.
+- `case_studies[].kind` is `case_study` or `scenario`. A case study gives its content as `text` (Markdown) or, when it only exists as formatted HTML (the original exam banks), as `html`; both may be present and `text` is then used for matching.
 - Images are Markdown links to files in the ZIP (`![Exhibit](images/q3.png)`) or `data:` URIs; remote URLs are rejected.
 - The verification status is never part of a file: everything imported starts Unverified.
 

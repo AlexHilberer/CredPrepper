@@ -69,6 +69,12 @@ def exam_areas(job, meta, area_names, raw):
     return [{"id": position, "name": name} for position, name in enumerate(names, 1)]
 
 
+def panel_text(panel):
+    """The text a proposed case study or scenario is compared by: its markdown, else its html."""
+    panel = panel or {}
+    return panel.get("markdown") or panel.get("html") or ""
+
+
 def claim(job_id, status="processing", started="Reading the file"):
     """The job when it waits for a worker in `status` (now marked as started), else None; two workers
     cannot both get it.
@@ -204,7 +210,7 @@ def note_known_panels(job, candidates):
     known = panel_match.known_panels(job.exam)
     for candidate in candidates:
         same = (
-            panel_match.find(known, (candidate.data.get("new_panel") or {}).get("markdown"))
+            panel_match.find(known, panel_text(candidate.data.get("new_panel")))
             if candidate.data.get("new_panel")
             else None
         )
@@ -233,7 +239,7 @@ def find_matches(job, candidates):
         return None
     valid = [candidate for candidate in candidates if not candidate.errors]
     exam_panels = [panel.markdown or panel.html for panel in panel_store.list_panels(job.exam)]
-    own_panels = [(candidate.data.get("new_panel") or {}).get("markdown", "") for candidate in candidates]
+    own_panels = [panel_text(candidate.data.get("new_panel")) for candidate in candidates]
     try:
         found = duplicates.closest(
             job.exam, [candidate.data for candidate in valid], case_studies=exam_panels + own_panels

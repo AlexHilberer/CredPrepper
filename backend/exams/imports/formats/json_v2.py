@@ -16,6 +16,7 @@ def read_v2(document):
                 "kind": study.get("kind"),
                 "title": study.get("title"),
                 "markdown": study.get("text"),
+                "html": study.get("html"),
             }
     return panels, [name for name in document.get("areas") or [] if isinstance(name, str) and name.strip()]
 

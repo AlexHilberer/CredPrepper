@@ -179,7 +179,10 @@ def queries_of(exam_slug, drafts, stems):
     """[(draft index, stem to compare, allowed question numbers or None)]; a draft in a panel is also
     compared with the questions of the same panel.
     """
-    texts = [(draft.get("new_panel") or {}).get("markdown") or "" for draft in drafts]
+    texts = [
+        (draft.get("new_panel") or {}).get("markdown") or (draft.get("new_panel") or {}).get("html") or ""
+        for draft in drafts
+    ]
     if not any(texts):
         return [(index, stem, None) for index, stem in enumerate(stems)]
     known = [

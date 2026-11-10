@@ -14,6 +14,7 @@ from exams.ai import embeddings
 from exams.core import boilerplate
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.core.images import CONTENT_TYPES
+from exams.imports.jobs import processing
 from exams.imports.jobs.processing import claim, image_prefix
 from exams.imports.matching import panel_match
 from exams.questions import source_pages
@@ -138,7 +139,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
         same = (
-            panel_match.find(known, (data.get("new_panel") or {}).get("markdown"))
+            panel_match.find(known, processing.panel_text(data.get("new_panel")))
             if data.get("new_panel") and not data.get("panel_id")
             else None
         )
