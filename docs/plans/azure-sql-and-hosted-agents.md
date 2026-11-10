@@ -56,6 +56,8 @@ Also added: a measurable speed target (p95), a **pilot gate** before the bulk qu
 | PDF export | **Processing in Foundry hosted agents**; pre-built PDFs in Blob Storage and fetched from there; custom builds run on an agent. |
 | Defaults accepted | API delivery of files first; "allow Azure services" with Entra-only logins (see 7); agent suggestions shown in practice like any unverified question; about four parallel jobs to start. |
 
+**Decided 2026-11-16 (after the Phase 0 spikes):** the SQL database is created in **Sweden Central** (West Europe refuses new SQL servers on the subscription; the resource group may hold resources of several regions, so it stays in the one group). The question bank is imported **once, into SQL** (Phase 3); Phase 1b is built and tested locally on the Table store without loading the bank into Azure first. The speed baseline is therefore measured after Phase 3, on the loaded SQL store (and compared with the Table numbers from the local stack).
+
 ## 2. Summary
 
 | Topic | Plan |
@@ -114,6 +116,7 @@ Table Storage has no joins, counts, offsets or secondary indexes; an entity hold
 - **Upgrade Django 5.1 to 5.2** first, as its own tested change. **Done 2026-11-16.**
 - **Driver: `mssql-python`** (`OPTIONS = {"python_driver": "mssql_python"}`): it installs Microsoft ODBC Driver 18 as a pip dependency, so a zip deployment to Flex Consumption works without a custom image. It never enables MARS, which this app does not need. **[verify]** in the Flex runtime with a one-day spike.
 - **Authentication:** managed identity (`ActiveDirectoryMsi`, or a token from `azure-identity`); Entra-only authentication switched on at the server, so no SQL login can connect.
+- **Region:** Sweden Central (decided 2026-11-16); the Function and Foundry stay in West Europe unless a later measurement says otherwise.
 - **Tier:** General Purpose serverless with **auto-pause disabled** in prod (resume takes about a minute); auto-pause is fine in dev and test (then use a 60 s connection timeout and retry error 40613).
 
 ### 4.5 Migration approach
