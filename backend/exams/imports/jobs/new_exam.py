@@ -101,8 +101,15 @@ def create_exam(job):
             "code": new.get("code"),
             "title": new.get("title"),
             "official_url": new.get("official_url", ""),
+            "description": new.get("description", ""),
             "areas": new.get("areas") or [],
         }
     )
     serializer.is_valid(raise_exception=True)
-    return serializer.save()
+    exam = serializer.save()
+    provider = catalog.get_provider(exam.provider)
+    if new.get("level") in (provider.levels if provider else []):
+        exam.level = new["level"]
+    exam.is_retired = new.get("retired") is True
+    catalog.save_exam(exam)
+    return exam

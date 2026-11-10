@@ -61,6 +61,8 @@ def read_document(document):
         "title": exam.get("title") or document.get("exam_title") or "",
         "official_url": exam.get("official_url") or "",
         "level": exam.get("level") or "",
+        "description": exam.get("description") or "",
+        "retired": exam.get("retired") is True,
     }
     if is_v2(document):
         panels, areas = json_v2.read_v2(document)

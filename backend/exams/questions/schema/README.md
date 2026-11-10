@@ -25,7 +25,7 @@ A sub-package of `questions` (layer `questions`). It imports only `exams.store.r
 {
   "format": "certprepper-questions/v2",
   "provider": "Microsoft",
-  "exam": { "code": "DP-700", "title": "Implementing Data Engineering Solutions Using Microsoft Fabric", "official_url": "https://example.com", "level": "Associate" },
+  "exam": { "code": "DP-700", "title": "Implementing Data Engineering Solutions Using Microsoft Fabric", "official_url": "https://example.com", "level": "Associate", "description": "Optional text.", "retired": false },
   "areas": ["Ingest and transform data", "Monitor and optimize an analytics solution"],
   "case_studies": [ { "id": "contoso", "kind": "case_study", "title": "Contoso, Ltd.", "text": "Markdown of the whole case study" } ],
   "questions": [ ]
