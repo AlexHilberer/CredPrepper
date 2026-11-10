@@ -59,6 +59,7 @@ max_json_document_mb = 200  # the JSON inside a ZIP
 multipart_max_mb = 25       # the old single-request upload of small files
 piece_mb = 8                # the largest piece the API accepts (the page sends half of it)
 max_active_jobs = 3         # imports in flight per person (admins are not limited)
+rescue_panel_chars = 700           # characters of a case study or scenario shown when a discarded question is matched to one
 completeness_batch = 20         # questions per completeness-check call (Terra)
 completeness_snippet_chars = 3000  # characters of one question shown to the completeness check
 abandoned_after_minutes = 30       # an upload that received nothing for this long was interrupted and is removed

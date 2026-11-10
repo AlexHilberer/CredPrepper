@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
-from exams.imports.jobs import area_stage, completeness
+from exams.imports.jobs import area_stage, completeness, panel_rescue
 from exams.imports.matching import duplicates, panel_match
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
@@ -113,6 +113,7 @@ def stage_candidates(
     for index, reason in completeness.check(candidates).items():
         candidates[index].check = reason
         candidates[index].issues.append(completeness.NOTE.format(reason=reason))
+    panel_rescue.rescue(job, candidates, panels)
     matches = None if job.no_match else find_matches(job, candidates)
     if not job.no_match:
         note_known_panels(job, candidates)
@@ -190,7 +191,13 @@ def process_document(job_id):
     from exams.ai import image_text
 
     imports.set_progress(job_id, "Reading the pictures")
-    notes, unread = image_text.read_pictures(job_id, raw)
+    notes, unread = image_text.read_pictures(
+        job_id,
+        raw,
+        on_progress=lambda done, total: (
+            done % 10 == 0 and imports.set_progress(job_id, "Reading the pictures", done, total)
+        ),
+    )
     warnings = [f"{unread} pictures could not be checked for text and stay pictures."] if unread else []
     stage_candidates(
         job,

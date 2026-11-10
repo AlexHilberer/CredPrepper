@@ -201,7 +201,7 @@ def model_is_ready():
     )
 
 
-def read_pictures(job_id, raw_questions, workers=6):
+def read_pictures(job_id, raw_questions, workers=6, on_progress=lambda done, total: None):
     """Turns text-only pictures of an import file's questions (already staged in the job) into
     Markdown, in place; returns ({question index: note}, number of pictures the model could not be
     asked about).
@@ -220,11 +220,16 @@ def read_pictures(job_id, raw_questions, workers=6):
     if not links:
         return {}, 0
 
+    finished = []
+
     def work(link):
         try:
             return transcribe(link)[0]
         except llm.LlmError:
             return "failed"
+        finally:
+            finished.append(link)
+            on_progress(len(finished), len(links))
 
     with ThreadPoolExecutor(workers) as pool:
         found = dict(zip(links, pool.map(work, links)))

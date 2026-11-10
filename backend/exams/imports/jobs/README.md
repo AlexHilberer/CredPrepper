@@ -18,6 +18,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | `bulk.py` | `run_bulk`: the worker's bulk decisions ("accept every clean candidate", "discard very likely duplicates") with progress. |
 | `candidate.py` | `Candidate` (one question of an upload with its errors and issues) and `AreasOnly` (lets a not yet created exam be validated). |
 | `completeness.py` | `check`: the completeness gate; Terra (batched strict-schema call, very tolerant prompt) flags questions with a severe defect (missing exhibit or answers, cut-off stem); they are discarded with the reason and can be restored by the person reviewing; a model failure flags nothing. |
+| `panel_rescue.py` | `rescue`: the last staging step; a question the completeness check discarded and that has no case study or scenario is offered the file's and the exam's existing ones; Terra picks one, the check runs again with it attached, and only then the question is restored with a note (else it stays discarded). |
 | `commit.py` | `run_commit`: adds the accepted candidates to the exam as Unverified questions (Verified by the admin with auto-approve; mode `replace` deletes the exam's questions and panels first and keeps the file's source numbers when they are unique), copies their pictures, creates panels, recounts and refreshes vectors. |
 | `item_views.py` | The review endpoints: item list with filters and previews, edit one candidate, set one decision, queue a bulk operation. |
 | `new_exam.py` | What a job says about its exam: existing exam or new exam details, provider choice, the uploader's area list, creating the exam and provider at commit. |
@@ -55,7 +56,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 ## Tests
 
-`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_area_stage.py`, `test_completeness.py`, `test_exam_block.py`, `test_html_panels.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
+`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_area_stage.py`, `test_completeness.py`, `test_panel_rescue.py`, `test_exam_block.py`, `test_html_panels.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
 
 ## Gotchas
 

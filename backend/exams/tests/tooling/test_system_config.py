@@ -72,6 +72,7 @@ class PromptFileTests(SimpleTestCase):
         "convert_rescue_note",
         "area_sort_system",
         "completeness_system",
+        "panel_rescue_system",
         "answer_lookup_system",
         "question_helper_rules",
         "voice_prompt",
