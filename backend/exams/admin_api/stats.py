@@ -43,8 +43,8 @@ class StatsView(APIView):
         users, providers, exams = user_store.list_users(), catalog.list_providers(), catalog.list_exams()
         names = {user.username: user.shown_name for user in users}
         live = {exam.slug for exam in exams}
-        submitted = [row for row in questions.scan(where="created_by ne ''") if row["exam"] in live]
-        verified = [row for row in questions.scan(where="verified_at ne ''") if row["exam"] in live]
+        submitted = [row for row in questions.scan(created_by_set=True) if row["exam"] in live]
+        verified = [row for row in questions.scan(verified_at_set=True) if row["exam"] in live]
         total = sum(exam.counts["questions"] for exam in exams)
         today = datetime.now(timezone.utc).date()
         this_week = today - timedelta(days=today.weekday())

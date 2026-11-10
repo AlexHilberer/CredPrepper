@@ -79,7 +79,7 @@ class Feed:
         return self.exams[slug].code if slug in self.exams else slug
 
     def questions_added(self):
-        rows = [row for row in questions.scan(where="created_by ne ''") if row["exam"] in self.exams]
+        rows = [row for row in questions.scan(created_by_set=True) if row["exam"] in self.exams]
         for group in grouped(rows, lambda row: row["created_by"], lambda row: row["created_at"]):
             self.add(
                 "added",
@@ -92,7 +92,7 @@ class Feed:
             )
 
     def questions_verified(self):
-        for row in questions.scan(where="verified_at ne ''"):
+        for row in questions.scan(verified_at_set=True):
             if row["exam"] in self.exams and row["verified_by"]:
                 exam = self.exams[row["exam"]]
                 self.add(
@@ -121,7 +121,7 @@ class Feed:
             )
 
     def flagged(self):
-        for flag in flags.query("PartitionKey ne ''", {}):
+        for flag in flags.all_rows():
             if flag.exam in self.exams:
                 self.add(
                     "flagged",

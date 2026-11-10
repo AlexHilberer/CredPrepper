@@ -24,7 +24,7 @@ def question_row(question):
 
 def problem_rows(exams):
     """Light rows of questions that have any problem in the given exams, found with one filtered table query."""
-    rows = questions.scan(None, "( area_id eq @area or type eq @type )", {"area": 0, "type": "answer_reveal"})
+    rows = questions.scan(area_unset_or_type="answer_reveal")
     return [row for row in rows if row["exam"] in exams]
 
 

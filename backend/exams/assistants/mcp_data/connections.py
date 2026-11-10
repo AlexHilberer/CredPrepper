@@ -10,7 +10,7 @@ from exams.store import mcp_vault as vault
 
 def connections_of(user_id):
     """One entry per app the person connected: the refresh token is what keeps a connection alive."""
-    rows = vault.rows_of(vault.TOKENS, "user eq @user and kind eq 'refresh'", {"user": user_id})
+    rows = vault.rows_of(vault.TOKENS, user=user_id, kind="refresh")
     newest = {}
     for row in rows:
         if (row.get("expires_at") or 0) > time.time() and row["created_at"] > newest.get(
@@ -42,9 +42,7 @@ class Assistants(APIView):
 
 class AssistantDetail(APIView):
     def delete(self, request, client_id):
-        rows = vault.rows_of(
-            vault.TOKENS, "user eq @user and client eq @client", {"user": request.user.id, "client": client_id}
-        )
+        rows = vault.rows_of(vault.TOKENS, user=request.user.id, client=client_id)
         if not rows:
             raise NotFound("This assistant is not connected.")
         for row in rows:

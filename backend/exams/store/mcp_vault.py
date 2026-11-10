@@ -57,7 +57,14 @@ def count(table_key):
     )
 
 
-def rows_of(table_key, where, parameters):
+def rows_of(table_key, user, kind=None, client=None):
+    """A user's records, optionally only of one kind or one client."""
+    conditions, parameters = ["user eq @user"], {"user": user}
+    for name, value in (("kind", kind), ("client", client)):
+        if value is not None:
+            conditions.append(f"{name} eq @{name}")
+            parameters[name] = value
     return [
-        decode(row) | {"row": row["RowKey"]} for row in table(table_key).query_entities(where, parameters=parameters)
+        decode(row) | {"row": row["RowKey"]}
+        for row in table(table_key).query_entities(" and ".join(conditions), parameters=parameters)
     ]

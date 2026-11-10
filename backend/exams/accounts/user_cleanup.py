@@ -19,5 +19,5 @@ def delete_user(user):
     users.delete_user(user.id)
     delete_partition(progress.PROGRESS, user.id)
     attempts.delete_for_user(user.id)
-    for row in vault.rows_of(vault.TOKENS, "user eq @user", {"user": user.id}):
+    for row in vault.rows_of(vault.TOKENS, user=user.id):
         vault.drop(vault.TOKENS, row["row"])

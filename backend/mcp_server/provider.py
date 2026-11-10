@@ -215,8 +215,8 @@ class Provider:
         rows = await run_in_threadpool(
             vault.rows_of,
             vault.TOKENS,
-            "user eq @user and client eq @client",
-            {"user": token.subject, "client": token.client_id},
+            user=token.subject,
+            client=token.client_id,
         )
         for row in rows:
             await run_in_threadpool(vault.drop, vault.TOKENS, row["row"])

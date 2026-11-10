@@ -1,7 +1,8 @@
 from unittest import mock
 
 from exams.questions import flags
-from exams.store import catalog, lifecycle, questions
+from exams.store import catalog, lifecycle, mcp_vault, questions
+from exams.store import flags as flag_store
 from exams.store.records import Flag
 from exams.tests.support import StorageTestCase
 
@@ -82,7 +83,68 @@ class OpenFlagTests(StorageTestCase):
         self.assertEqual([flag.number for flag in found], [2])
 
     def test_only_the_flagged_questions_are_read_never_the_whole_exam(self):
-        with mock.patch.object(questions, "scan", wraps=questions.scan) as scan:
+        with mock.patch.object(questions, "query_light", wraps=questions.query_light) as read:
             flags.live([self.flag(2), self.flag(6)], {"az-1": self.exam})
-        self.assertEqual(scan.call_count, 1)
-        self.assertIn("RowKey eq", scan.call_args.kwargs["where"])
+        self.assertEqual(read.call_count, 1)
+        self.assertIn("RowKey eq", read.call_args.args[0])
+
+
+class ScanFilterTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("az-1", areas=["Storage"])
+        self.add_exam("az-2", areas=["Storage"])
+        self.add_question("az-1", 1, created_by="ann", status="Verified", verified_at="2026-01-01T00:00:00Z", area_id=1)
+        self.add_question("az-1", 2, status="Unverified", area_id=1, type="single")
+        self.add_question("az-1", 3, area_id=0, type="single")
+        self.add_question("az-2", 1, created_by="bob", area_id=1, type="single")
+        self.add_question("az-2", 2, area_id=1, type="single", deleted_at="2026-01-02T00:00:00Z")
+        self.add_question("az-2", 3, area_id=1, type="single", retired=True, created_by="bob")
+
+    def refs(self, rows):
+        return [(row["exam"], row["number"]) for row in rows]
+
+    def test_created_by_set_spans_exams_and_hides_retired(self):
+        self.assertEqual(self.refs(questions.scan(created_by_set=True)), [("az-1", 1), ("az-2", 1)])
+
+    def test_verified_at_set(self):
+        self.assertEqual(self.refs(questions.scan(verified_at_set=True)), [("az-1", 1)])
+
+    def test_status_within_an_exam(self):
+        self.assertEqual(self.refs(questions.scan("az-1", status="Unverified")), [("az-1", 2)])
+
+    def test_deleted_only_lists_just_the_deleted_rows(self):
+        self.assertEqual(self.refs(questions.scan(deleted_only=True)), [("az-2", 2)])
+
+    def test_area_unset_or_type_matches_either(self):
+        self.assertEqual(self.refs(questions.scan(area_unset_or_type="answer_reveal")), [("az-1", 1), ("az-1", 3)])
+
+
+class VaultRowsTests(StorageTestCase):
+    def test_rows_filter_by_user_kind_and_client(self):
+        mcp_vault.put(mcp_vault.TOKENS, "a", {}, user="u1", kind="refresh", client="c1")
+        mcp_vault.put(mcp_vault.TOKENS, "b", {}, user="u1", kind="access", client="c2")
+        mcp_vault.put(mcp_vault.TOKENS, "c", {}, user="u2", kind="refresh", client="c1")
+        rows = lambda **filters: sorted(row["row"] for row in mcp_vault.rows_of(mcp_vault.TOKENS, **filters))
+        self.assertEqual(rows(user="u1"), ["a", "b"])
+        self.assertEqual(rows(user="u1", kind="refresh"), ["a"])
+        self.assertEqual(rows(user="u1", client="c2"), ["b"])
+
+
+class AllFlagsTests(StorageTestCase):
+    def test_all_rows_spans_exams_newest_first(self):
+        for exam, created in (("az-1", "2026-01-01"), ("az-2", "2026-01-02")):
+            flag_store.save_flag(
+                Flag(
+                    id="f",
+                    exam=exam,
+                    number=1,
+                    user="u",
+                    kind="other",
+                    reason="x",
+                    username="u",
+                    status="open",
+                    created_at=created,
+                )
+            )
+        self.assertEqual([flag.exam for flag in flag_store.all_rows()], ["az-2", "az-1"])

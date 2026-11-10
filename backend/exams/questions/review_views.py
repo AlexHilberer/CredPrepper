@@ -39,7 +39,7 @@ class ReviewList(APIView):
                 row
                 for slug, exam in exams.items()
                 if exam.counts[STATUS_UNVERIFIED]
-                for row in questions.scan(slug, "status eq @status", {"status": STATUS_UNVERIFIED})
+                for row in questions.scan(slug, status=STATUS_UNVERIFIED)
             ],
             "problems": [row for row in problem_list if has_open_problem(row)],
             "flags": [],  # listed by /api/review/flags/; here only counted

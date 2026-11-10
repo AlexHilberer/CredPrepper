@@ -63,6 +63,11 @@ def query(where, parameters):
     )
 
 
+def all_rows():
+    """Every flag of every exam, newest first."""
+    return query("PartitionKey ne ''", {})
+
+
 def list_for_user(user_id, exam_slug=None):
     """The user's own flags, newest first."""
     if exam_slug:

@@ -107,22 +107,50 @@ def delete_questions(exam_slug, numbers=None):
 RETIRED_MODES = ("hide", "show", "only")
 
 
-def scan(exam_slug=None, where="", parameters=None, include_deleted=False, retired="hide"):
-    """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones
-    only on request, retired ones only when `retired` is "show" or "only".
-    """
-    conditions = ["PartitionKey eq @exam"] if exam_slug else []
-    conditions += [where] if where else []
+def query_light(where, parameters, include_deleted, retired):
     rows = table(QUESTIONS).query_entities(
-        " and ".join(conditions) or "PartitionKey ne ''",
-        parameters={"exam": exam_slug, **(parameters or {})},
-        select=["PartitionKey", *LIGHT_COLUMNS],
+        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *LIGHT_COLUMNS]
     )
     found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
     shown = (row for row in found if include_deleted or not row["deleted_at"])
     if not include_deleted and retired != "show":
         shown = (row for row in shown if bool(row["retired"]) == (retired == "only"))
     return sorted(shown, key=lambda row: (row["exam"], row["number"]))
+
+
+def scan(
+    exam_slug=None,
+    include_deleted=False,
+    retired="hide",
+    *,
+    status=None,
+    created_by_set=False,
+    verified_at_set=False,
+    deleted_only=False,
+    area_unset_or_type=None,
+):
+    """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones
+    only on request, retired ones only when `retired` is "show" or "only". The keywords narrow further:
+    a `status`, a set created_by / verified_at, deleted rows only, or no area / the given type.
+    """
+    conditions, parameters = [], {}
+    if exam_slug:
+        conditions.append("PartitionKey eq @exam")
+        parameters["exam"] = exam_slug
+    if status is not None:
+        conditions.append("status eq @status")
+        parameters["status"] = status
+    if created_by_set:
+        conditions.append("created_by ne ''")
+    if verified_at_set:
+        conditions.append("verified_at ne ''")
+    if deleted_only:
+        conditions.append("deleted_at ne ''")
+        include_deleted = True
+    if area_unset_or_type is not None:
+        conditions.append("( area_id eq 0 or type eq @type )")
+        parameters["type"] = area_unset_or_type
+    return query_light(" and ".join(conditions), parameters, include_deleted, retired)
 
 
 def fetch(refs):
@@ -148,11 +176,11 @@ def light_rows(exam_slug, numbers):
     for start in range(0, len(numbers), FETCH_SIZE):
         group = numbers[start : start + FETCH_SIZE]
         terms = " or ".join(f"RowKey eq @n{index}" for index in range(len(group)))
-        found += scan(
-            exam_slug,
-            where=f"( {terms} )",
-            parameters={f"n{index}": row_key(number) for index, number in enumerate(group)},
-            include_deleted=True,
+        found += query_light(
+            f"PartitionKey eq @exam and ( {terms} )",
+            {"exam": exam_slug, **{f"n{index}": row_key(number) for index, number in enumerate(group)}},
+            True,
+            "show",
         )
     return found
 

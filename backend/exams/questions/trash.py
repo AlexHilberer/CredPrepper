@@ -11,7 +11,7 @@ LISTED_QUESTIONS = 200
 def deleted_questions():
     """Questions deleted on their own (those of a deleted exam go with the exam), newest first."""
     exams = {exam.slug: exam for exam in catalog.list_exams(include_deleted=True)}
-    rows = questions.scan(None, "deleted_at ne @empty", {"empty": ""}, include_deleted=True)
+    rows = questions.scan(deleted_only=True)
     rows = sorted(
         (row for row in rows if row["exam"] in exams and not exams[row["exam"]].deleted_at),
         key=lambda row: row["deleted_at"],
