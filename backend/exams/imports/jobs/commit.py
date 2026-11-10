@@ -167,6 +167,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
                     **cleaned["new_panel"],
                 )
                 panel_store.save_panel(made_panels[key])
+                existing_panels.append(made_panels[key])
                 known.append(
                     (
                         made_panels[key],
