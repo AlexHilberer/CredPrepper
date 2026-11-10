@@ -8,10 +8,10 @@ from django.test import override_settings
 from exams.ai import embeddings
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.ai.similarity_text import similarity_text, stem_text, text_hash
-from exams.questions.question_edits import apply_edits
 from exams.store import embeddings as store
 from exams.store import imports, lifecycle, questions
 from exams.store.clients import queue
+from exams.store.records import full_payload
 from exams.tests.support import StorageTestCase
 
 STEM = "Which Azure service stores unstructured data such as images and backups in the cloud"
@@ -28,6 +28,13 @@ SUBMISSION = {
     "answer_text": "",
     "payload": PAYLOAD,
 }
+
+
+def convert_question(number, stem):
+    question = questions.get_question("demo-100", number)
+    question.type, question.stem, question.payload = "multiple_choice", stem, full_payload(PAYLOAD)
+    questions.save_question(question)
+    embeddings.refresh_question(question)
 
 
 def digest(question):
@@ -317,24 +324,12 @@ class EveryPathEmbedsTests(StorageTestCase):
                 store.get_row("demo-100", created)["text_hash"],
                 text_hash(similarity_text("multiple_choice", OTHER, "", PAYLOAD) + "\x00" + stem_text(OTHER), "fake"),
             )
-            apply_edits(
-                [
-                    {
-                        "exam": "demo-100",
-                        "number": 3,
-                        "set": {
-                            "type": "multiple_choice",
-                            "stem": "A converted reveal question about storage accounts",
-                            "payload": PAYLOAD,
-                        },
-                    }
-                ]
-            )
+            convert_question(3, "A converted reveal question about storage accounts")
             self.assert_current("demo-100", 3)
 
     def test_the_importer_embeds_new_exams_and_changed_sources(self):
         with override_settings(FOUNDRY_ENDPOINT="fake"):
-            self.import_fixtures()
+            self.import_fixtures(replace=True)
             numbers = [row["number"] for row in questions.scan("demo-100")]
             for number in numbers:
                 self.assert_current("demo-100", number)
@@ -359,15 +354,7 @@ class EveryPathEmbedsTests(StorageTestCase):
                 {**SUBMISSION, "area_id": self.area_id("Compute"), "stem": OTHER},
                 content_type="application/json",
             )
-            apply_edits(
-                [
-                    {
-                        "exam": "demo-100",
-                        "number": 3,
-                        "set": {"type": "multiple_choice", "stem": "Converted", "payload": PAYLOAD},
-                    }
-                ]
-            )
+            convert_question(3, "Converted")
         embed.assert_not_called()
         embed_here.assert_not_called()
         self.assertEqual(store.load_exam_vectors("demo-100"), {})
@@ -389,15 +376,7 @@ class EveryPathEmbedsTests(StorageTestCase):
                 ).status_code,
                 200,
             )
-            apply_edits(
-                [
-                    {
-                        "exam": "demo-100",
-                        "number": 3,
-                        "set": {"type": "multiple_choice", "stem": "Converted again", "payload": PAYLOAD},
-                    }
-                ]
-            )
+            convert_question(3, "Converted again")
         self.assertEqual(store.load_exam_vectors("demo-100"), {})
 
 

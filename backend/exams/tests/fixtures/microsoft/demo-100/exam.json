@@ -1,0 +1,19 @@
+{
+ "format": "certprepper-questions/v2",
+ "provider": "Microsoft",
+ "exam": {"code": "DEMO-100", "title": "Demo Exam"},
+ "areas": ["Compute", "Storage"],
+ "case_studies": [
+  {"id": "case_studies/q1", "kind": "case_study", "title": "Case study", "html": "<p>Contoso</p>"}
+ ],
+ "questions": [
+  {"type": "choice", "area": "Compute", "text": "Pick one", "case_study": "case_studies/q1",
+   "choices": [{"text": "Yes", "correct": true}, {"text": "No"}],
+   "explanation": "Because.", "source_url": "https://example.com/q", "source_number": 1},
+  {"type": "statements", "area": "Compute", "text": "Judge", "case_study": "case_studies/q1",
+   "statements": [{"text": "Sky is blue", "correct": "Yes"}],
+   "explanation": "Because.", "source_url": "https://example.com/q", "source_number": 2},
+  {"type": "reveal", "area": "Storage", "text": "Look", "answer": "Answer text",
+   "explanation": "Because.", "source_url": "https://example.com/q", "source_number": 3}
+ ]
+}

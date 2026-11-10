@@ -6,7 +6,7 @@ Everything about a single question after it exists: listing and filtering questi
 
 ## Where it fits
 
-Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `admin_api` and `assistants`. It imports from `core`, `store`, `ai`, `accounts` and `catalog`, and nothing above. It is imported by `urls.py` (the route list), `practice`, `imports` (commit, PDF build, JSON formats, matching preview), `assistants` (question helper, MCP data), the management commands `import_exams` and `apply_question_edits`, and the separate `mcp_server` package through `assistants`.
+Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `admin_api` and `assistants`. It imports from `core`, `store`, `ai`, `accounts` and `catalog`, and nothing above. It is imported by `urls.py` (the route list), `practice`, `imports` (commit, PDF build, JSON formats, matching preview), `assistants` (question helper, MCP data), and the separate `mcp_server` package through `assistants`.
 
 ## Files
 
@@ -26,11 +26,9 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 | `panel_views.py` | Case studies and scenarios of an exam: list with their questions, edit title, kind and text. |
 | `similar_views.py` | `POST .../questions/similar/`: the closest existing questions to a draft. |
 | `source_pages.py` | Copies, links and releases the PDF page images a reviewer sees beside an imported question. |
-| `question_edits.py` | Applies the checked-in list of fixes to imported questions; safe to repeat. |
 | `model_shapes.py` | The six strict JSON shapes the model is asked for when converting a question, and `problems_of`, the check that its answer is a valid question. |
 | `trash.py` | The deleted-items bin: list, restore and purge (with cascades) of questions, exams and providers. |
 | `trash_views.py` | The admin-only endpoints over `trash.py`. |
-| `data/` | `question_edits.json`: 325 entries (an exam, a number and `set`, `stem_replace`, `area`, `accept` or `delete`) from a one-by-one review. |
 
 The public question format lives in [schema/](schema/README.md), which has its own README.
 
@@ -52,15 +50,11 @@ Question ids are `<exam-slug>.<number>`; numbers are never reused (a deleted que
 
 **Source pages.** When an import commits a PDF question, `copy_pages` copies its page renders to `uploads/sources/<exam>/<number>/p<page>.jpg`; `question_data` shows `source_pages` and `source_file` only to maintainers. Verifying or deleting the question calls `release`, so nothing outlives the review. Questions committed before this feature have none.
 
-**Question edits.** `apply_edits` reads `data/question_edits.json` after every import. An entry may `set` fields (validated with the editor's validators), `stem_replace` pairs, name an `area`, `accept` problems or `delete`. Image links are written relative (`images/x.png`) and localized. A question a person verified or retired is skipped; a changed one goes back to Unverified and its embedding is refreshed.
-
 **Similar questions.** The search compares the draft with the embeddings of the exam; see the `ai` area for the vectors and thresholds. With no Foundry endpoint the answer is `{enabled: false}`; a Foundry failure is a 503.
 
 ## Interfaces
 
 Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|accept|retire|flags/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/`, `review/flags/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`.
-
-Command: `python manage.py apply_question_edits [--file path]`.
 
 ## Tests
 
@@ -72,4 +66,4 @@ Command: `python manage.py apply_question_edits [--file path]`.
 - A deleted question's number is never reused, so a rerun of an import cannot clash with it.
 - A write path that skips `lifecycle.recount` leaves counts, review badges and the PDF version stale.
 - Question text search (`?q=`) reads the documents (stem and answers, never the explanation) in chunks, so it is slower than the light-column filters.
-- Hotspot questions were converted to other types by `question_edits`; the exporter once failed with `KeyError: 'statements'` for questions that stored only their own payload keys, which `full_payload` now prevents.
+- Hotspot questions were converted to other types by hand edits; the exporter once failed with `KeyError: 'statements'` for questions that stored only their own payload keys, which `full_payload` now prevents.

@@ -135,12 +135,6 @@ run_manage_command() {
   run_import_job --container-name importer --image "$image" --env-vars $env "MANAGE_ARGS=$*" --command sh --args run_manage.sh
 }
 
-# Applies the checked-in question edits and exam info (no re-import, so changes made in the app stay).
-edits() {
-  build_importer
-  run_manage_command apply_data_files
-}
-
 case "${1:-}" in
   plan) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; $terraform init -input=false >/dev/null && TF_VAR_image_tag="$tag" $terraform plan ;;
   up) up ;;
@@ -149,7 +143,6 @@ case "${1:-}" in
   frontend) frontend ;;
   static) static ;;
   data) data ;;
-  edits) edits ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
@@ -160,5 +153,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|edits|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac

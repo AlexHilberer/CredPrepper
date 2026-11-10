@@ -14,7 +14,7 @@ Tooling on top of every layer, like `management/` and `backup/`: tests may impor
 |------|--------------|
 | `support.py` | `StorageTestCase` (a base class giving every test its own prefixed tables, containers and queues, removed afterwards), helpers to make users, exams and questions, log in, import the fixture bank, and `FIXTURES`. |
 | `pdf_samples.py` | `make_pdf`: builds tiny valid PDFs (text pages and blank pages that poppler reads as scans) for the PDF import tests. |
-| `fixtures/` | The fixture bank in the legacy source layout: `microsoft/demo-100/demo-100.json` and `case_studies/q1.json`; imported with `import_exams --skip-images --skip-info`. |
+| `fixtures/` | The fixture bank as an upload package: `providers.json` and `microsoft/demo-100/exam.json` (v2); `import_fixtures()` loads it with `upload_packages --inline --auto-approve` as a temporary admin. |
 | `accounts/` | Sign-in modes (local, Entra, Static Web Apps), permissions, preferences, `ensure_users`. |
 | `admin_api/` | The statistics and activity log endpoints. |
 | `ai/` | The chat and embeddings clients, deployments, similarity text, image-to-Markdown conversion. |
@@ -33,7 +33,7 @@ Tooling on top of every layer, like `management/` and `backup/`: tests may impor
 ## How it works
 
 - **Isolation.** `StorageTestCase.setUp` overrides `STORAGE_PREFIX` with a random value and `AUTH_MODE` with `local`, creates the storage, and registers a cleanup that deletes every table, container and queue. Tests therefore never share state and can run in parallel.
-- **Helpers.** `make_user`, `login` (a signed-cookie session), `add_exam`, `add_question`, `change_question`, `area_id` and `import_fixtures` keep the tests short.
+- **Helpers.** `make_user`, `login` (a signed-cookie session), `add_exam`, `add_question`, `change_question`, `area_id` and `import_fixtures` keep the tests short. `import_fixtures` restores the legacy shape the tests expect: no creator or verifier, question 2 without an area, question 3 with a picture-only answer.
 - **Fake models.** With `FOUNDRY_ENDPOINT=fake`, `llm.chat` calls a handler the test sets and embeddings use a local word-based embedder.
 - **Architecture tests** (`architecture/test_layers.py`): every top-level module or package of `exams/` must belong to an area or be tooling; an area may import only from an area with a lower number (`core` 0, `store` 1, `ai` and `accounts` 2, `catalog` 3, `questions` 4, `practice`, `imports`, `exports` and `admin_api` 5, `assistants` 6, `media` 7) and only with absolute imports; `core` and `store` import nothing above themselves; and `backend/mcp_server` may import only `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.
 

@@ -34,7 +34,7 @@ cp .env.example .env          # set the passwords
 docker compose up --build -d
 ```
 
-The first start creates the storage, the users from `.env` and imports every bank in `exam_questions/` (about a minute for ~130 exams).
+The first start creates the storage, the users from `.env` and queues every package in `exam_questions/` as an import job for the import worker, which reads the pictures and checks the questions with the model when `FOUNDRY_*` is set (all of it takes an hour or more for ~130 exams).
 
 | What | Where |
 |---|---|
@@ -69,7 +69,7 @@ Models: two chat deployments plus embeddings. The `pdf` deployment (Terra) reads
 |---|---|
 | Provider | A certification vendor (for example `microsoft`) with its own levels. |
 | Exam | One certification exam of a provider, such as `az-900`. Questions belong to one exam; their ids are `<exam>.<number>`. |
-| Bank | The source files of one exam in `exam_questions/<provider>/<exam>/`. |
+| Package | One exam as an upload package: `exam_questions/<provider>/<exam>/exam.json` (public format) plus `images/`. |
 | Area | A skill area of an exam (for example "Describe cloud concepts"); the exam's own list. |
 | Panel | A case study or a scenario: text shared by several questions. |
 | Question status | Unverified (new or edited) or Verified (checked by a maintainer). Retired questions are hidden from practice. |
@@ -130,7 +130,7 @@ flowchart TB
 ```bash
 # run
 docker compose up --build -d              # azurite, backend, exporter, frontend, import worker, MCP server
-docker compose exec backend python manage.py import_exams /data    # import the banks again (idempotent)
+docker compose exec backend python manage.py upload_packages /data --auto-approve --no-match    # load the packages again (existing exams are skipped; --replace reloads them)
 
 # test
 docker compose up -d azurite
@@ -177,9 +177,9 @@ Roles: **user** (practise, add questions, flag, edit their own unverified questi
 
 ## Data format
 
-An exam bank is a folder `exam_questions/<provider>/<exam>/` with `<exam>.json` (`exam_code`, `exam_title`, `provider`, `questions[]`), and optional `images/`, `scenarios/` and `case_studies/`. Question text, answers and explanations are Markdown with relative image links. The format people upload (JSON or ZIP, also what the model fills in when it reads a PDF) is specified in [`backend/exams/questions/schema/`](backend/exams/questions/schema/README.md); the importers in [`backend/exams/imports/`](backend/exams/imports/README.md) also read this older bank layout.
+An exam package is a folder `exam_questions/<provider>/<exam>/` with `exam.json` in the public format (an `exam` block with code, title, level, official page, description and `retired`, `areas`, `case_studies` as `text` or `html`, and `questions`) and `images/`, referenced by relative links; `exam_questions/providers.json` names each provider and its levels. Zip one package folder and it can be uploaded by hand in the app. The format is specified in [`backend/exams/questions/schema/`](backend/exams/questions/schema/README.md); the loader and the pipeline are described in [`backend/exams/imports/`](backend/exams/imports/README.md).
 
-The import keeps everything people did in the app: questions a person verified or retired are never overwritten, statuses and areas stay, and unchanged exams are skipped.
+Loading a package is an admin action: existing exams are skipped unless `--replace`, which deletes the exam's questions and loads the package fresh (alpha rule, nothing is merged).
 
 ## Deployment to Azure
 
@@ -194,7 +194,6 @@ az login
 deploy/deploy.sh up          # first deployment: registry, images, infrastructure, site
 deploy/deploy.sh static      # API and frontend only
 deploy/deploy.sh data        # import the question banks as a job
-deploy/deploy.sh edits       # apply the checked-in question edits and exam info
 ```
 
 It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `.env`; `AUTO_APPROVE=1` skips confirmations. Every command and the gotchas are in [`deploy/README.md`](deploy/README.md). Terraform state is local and contains secrets; keep it out of version control.

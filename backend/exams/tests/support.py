@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 
 from exams.accounts.identity import SESSION_KEY
-from exams.store import catalog, lifecycle, questions
+from exams.store import catalog, imports, lifecycle, questions
 from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
@@ -17,6 +17,7 @@ from exams.store.clients import (
     blob_service,
     container_name,
     create_storage,
+    queue,
     queue_service,
     table_name,
     table_service,
@@ -24,6 +25,7 @@ from exams.store.clients import (
 from exams.store.records import Exam, Question, User
 
 FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES_LEGACY = Path(__file__).parent / "fixtures_legacy"
 
 
 def delete_storage():
@@ -49,8 +51,28 @@ class StorageTestCase(SimpleTestCase):
         create_storage()
         self.addCleanup(delete_storage)
 
-    def import_fixtures(self):
-        call_command("import_exams", str(FIXTURES), "--skip-images", "--skip-info", stdout=StringIO())
+    def import_fixtures(self, replace=False):
+        if catalog.get_exam("demo-100") and not replace:
+            return
+        admin = self.make_user("fixture-admin", "admin")
+        call_command(
+            "upload_packages",
+            str(FIXTURES),
+            "--inline",
+            "--auto-approve",
+            "--admin",
+            admin.username,
+            *(["--replace"] if replace else []),
+            stdout=StringIO(),
+        )
+        user_store.delete_user(admin.id)
+        queue(imports.QUEUE).clear_messages()
+        # Workaround: an upload needs an area, a text answer and a user, so the legacy shape is restored after the load.
+        for number in (1, 2, 3):
+            self.change_question("demo-100", number, created_by="", verified_by="", created_at="", verified_at="")
+        if not replace:
+            self.change_question("demo-100", 2, area_id=0)
+            self.change_question("demo-100", 3, answer_text="![Answer image](images/demo-100-q3-answer.png)")
 
     def make_user(self, username, role="user", maintained=(), **fields):
         user = User(id=f"local-{username}", username=username, role=role, maintained_exams=list(maintained), **fields)

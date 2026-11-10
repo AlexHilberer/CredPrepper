@@ -74,16 +74,3 @@ class RetiredQuestionTests(StorageTestCase):
         self.assertEqual(self.retire(self.other).status_code, 403)
         self.assertEqual(self.retire(self.keeper, reason="x" * 2001).status_code, 400)
         self.assertFalse(questions.get_question("demo-100", 2).retired)
-
-    def test_import_and_edits_leave_a_retired_question_alone(self):
-        from exams.questions.question_edits import apply_edits
-
-        self.retire(self.keeper, 3)
-        stem = questions.get_question("demo-100", 3).stem
-        self.import_fixtures()
-        self.assertEqual(
-            (questions.get_question("demo-100", 3).retired, questions.get_question("demo-100", 3).stem), (True, stem)
-        )
-        lines = []
-        apply_edits([{"exam": "demo-100", "number": 3, "set": {"stem": "Changed"}}], lines.append)
-        self.assertEqual((questions.get_question("demo-100", 3).stem, lines), (stem, ["skipped demo-100.3: retired"]))

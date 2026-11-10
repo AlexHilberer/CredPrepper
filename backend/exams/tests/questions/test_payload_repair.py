@@ -28,9 +28,3 @@ class FullPayloadTests(StorageTestCase):
         self.login(self.keeper)
         payload = self.client.get("/api/questions/demo-100.1/").json()["payload"]
         self.assertEqual(set(payload), set(DEFAULT_PAYLOAD))
-
-    def test_an_edit_that_converts_a_question_stores_a_complete_payload(self):
-        from exams.questions.question_edits import apply_edits
-
-        apply_edits([{"exam": "demo-100", "number": 3, "set": CHOICES}])
-        self.assertEqual(set(questions.get_question("demo-100", 3).payload), set(DEFAULT_PAYLOAD))

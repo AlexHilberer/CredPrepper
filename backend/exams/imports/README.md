@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Everything that brings questions into the system in bulk. It has two jobs. `bank.py` loads the checked-in exam banks from `exam_questions/<provider>/<exam>/` (JSON, images, case studies, scenarios) into the tables and the `media` container. The rest of the package is the bulk import that users run in the app: someone uploads a PDF dump, a JSON file or a ZIP, a worker turns it into reviewable candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the heavy work.
+Everything that brings questions into the system in bulk. It is one pipeline, the bulk import: the same path serves users in the app and the initial bank load (`manage.py upload_packages`, an admin loading packages with auto-approve). someone uploads a PDF dump, a JSON file or a ZIP, a worker turns it into reviewable candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the heavy work.
 
 ## Where it fits
 
-Layer `imports` of the backend. Order of the layers: `core` -> `store` -> `ai`, `accounts` -> `catalog` -> `questions` -> `practice`, `imports`, `exports`, `admin_api` -> `assistants` -> `media` -> `urls.py`. This package may import `core`, `store`, `ai`, `accounts`, `catalog` and `questions` (for example `questions.question_validation`, `questions.submissions`, `questions.source_pages`, `accounts.permissions`, `catalog.admin_serializers`). Nothing in `practice`, `exports`, `admin_api`, `assistants` or `media` imports it. It is imported by `exams/urls.py` (through `imports/urls.py`) and by the management commands `import_exams`, `process_imports` and `archive_pdfs`. `tests/architecture/test_layers.py` fails on an upward import.
+Layer `imports` of the backend. Order of the layers: `core` -> `store` -> `ai`, `accounts` -> `catalog` -> `questions` -> `practice`, `imports`, `exports`, `admin_api` -> `assistants` -> `media` -> `urls.py`. This package may import `core`, `store`, `ai`, `accounts`, `catalog` and `questions` (for example `questions.question_validation`, `questions.submissions`, `questions.source_pages`, `accounts.permissions`, `catalog.admin_serializers`). Nothing in `practice`, `exports`, `admin_api`, `assistants` or `media` imports it. It is imported by `exams/urls.py` (through `imports/urls.py`) and by the management commands `upload_packages`, `process_imports` and `archive_pdfs`. `tests/architecture/test_layers.py` fails on an upward import.
 
 Sub-packages: [jobs](jobs/README.md) (the job state machine, views, worker steps), [formats](formats/README.md) (JSON and ZIP readers), [matching](matching/README.md) (duplicate and panel matching), [pdf](pdf/README.md) (the PDF pipeline).
 
@@ -14,20 +14,13 @@ Sub-packages: [jobs](jobs/README.md) (the job state machine, views, worker steps
 
 | File | What it does |
 |------|--------------|
-| `bank.py` | Loads an exam bank folder into tables and blobs: provider, exam, areas, panels, questions, images; skips an unchanged source by hash. |
 | `urls.py` | The routes under `/api/imports/` (list, create, pieces, complete, start, exam, retry, commit, items, decision, bulk). |
 
 ## How it works
 
-### The bank import (`bank.py`)
+### The package load
 
-`import_exam(exam_file)` is called by `manage.py import_exams <dir>` (which also applies the question edits and the exam info afterwards) and, in Azure, by the importer job.
-
-- A file counts when it is `<provider>/<exam>/<exam>.json`. The provider and exam rows are created or updated; a title ending in " Retired" sets `is_retired` (never cleared, so a hand-made change survives). A deleted exam or provider is left alone.
-- A question number used by a user submission (`created_by` set) makes the import fail with `ImportConflict`.
-- Questions are upserted, so readers never see a gap. Only numbers that vanished from the source and are not protected get deleted. A question a person verified or retired is never touched; for the others the status, area, accepted flag and deleted marker of the earlier import are kept.
-- Image links `images/...` in questions and panels are rewritten to `/api/media/<provider>/<exam>/images/`; the files go to the `media` container (16 threads, a file with the same size is skipped). Case studies and scenarios become panels whose id is a hash of their `ref`, updated in place.
-- `Exam.source_hash` (sha256 of the exam's JSON files) is stored only when images were uploaded; an unchanged source is skipped without bumping `Exam.version`, so the PDFs are not rebuilt. After a change the counts are recounted and the embeddings refreshed in one batch.
+`manage.py upload_packages <folder>` loads upload packages (`<provider>/<exam>/exam.json` in the public format plus `images/`, and an optional `providers.json`) as one zip job each, as an admin, through the same worker steps as a user upload: read, picture-to-text, area stage, completeness check and case-study rescue, validation, matching (skippable), then automatic acceptance and commit with `--auto-approve`. A new exam is created from the package's `exam` block; an existing exam is skipped unless `--replace`, which deletes its questions and loads the package fresh (alpha rule, see jobs/README.md). Questions committed this way are Verified by the admin; questions the pipeline discards stay in the job for an admin to restore.
 
 ### The bulk import
 
@@ -87,7 +80,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - **Container `imports`:** `<job>/source`, `<job>/images/`, `<job>/pages/`, `<job>/windows/`, `<job>/answers/`, `<job>/wide/`, `archive/<job>/`.
 - **Queue:** `import-requests`.
 - **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, plain JSON 200 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
-- **Commands:** `import_exams`, `process_imports --once|--forever`, `archive_pdfs`.
+- **Commands:** `upload_packages`, `process_imports --once|--forever`, `archive_pdfs`.
 
 ## Tests
 

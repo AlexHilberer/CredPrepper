@@ -29,7 +29,7 @@ flowchart LR
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
-| `importer.Dockerfile` | Backend plus the question banks in `/data`; runs `manage.py import_exams /data`; also used for every manage command run by `deploy.sh` and by the backup job. |
+| `importer.Dockerfile` | Backend plus the question banks in `/data`; runs `manage.py upload_packages /data --auto-approve --no-match`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration (described below). |
 
@@ -50,7 +50,6 @@ flowchart LR
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
 | `data` | Builds the importer image with `exam_questions/` and runs it as the manual importer job (idempotent import into the live tables). |
-| `edits` | Builds the importer image and runs `apply_data_files` (checked-in question edits and exam info) without a re-import. |
 | `report` | Runs `report_exports`: PDF export states with grouped failure reasons. |
 | `embed [args]` | Runs `embed_questions` (backfill or `--check` coverage of the duplicate-detection vectors). |
 | `similar [args]` | Runs `similar_report` (nearest pairs, `--exam X`). |
@@ -104,5 +103,5 @@ None for the scripts. `deploy.sh api` and `deploy.sh frontend` check their own r
 - **A new subscription needs a new state.** The local Terraform state lists the resources of the subscription it was created in. Use a workspace for another one (`terraform -chdir=deploy/terraform workspace new <name>`, then `TF_WORKSPACE=<name> deploy/deploy.sh up`); the old state stays untouched. `az account set` chooses the subscription, because the script reads it from `az account show`.
 - **On a brand-new Static Web App the API check in `deploy.sh api` cannot pass.** It reads `/api/health/` through the site, and a site with no content answers 404 even though the Function is running. Run `deploy.sh frontend` instead (it deploys the app and then checks both); the `api` step's zip upload itself works.
 - **Model quotas are per subscription and model.** Check them with `az cognitiveservices usage list -l <region>` before an apply: the Terra (`pdf`) deployment is set to 1000K tokens a minute and the Luna (`assistant`) one to 250K, the limits of the subscription it was written for. A deployment asking for more than the quota fails the apply.
-- **After importing, translate the pictures, then embed.** `deploy.sh data` and `edits` only copy pictures. `deploy.sh images --dry-run` shows what the Terra model would convert; `deploy.sh images` converts. Because one importer job reads 6 pictures at a time, a full run is faster as several jobs started with `az containerapp job start` over groups of exams (about 220 picture calls a minute with six jobs). `deploy.sh embed` then fills in what is missing. Importing many exams in parallel with the model service switched off is much faster than with it on, because the embeddings model rate-limits (429) quickly.
+- **After importing, translate the pictures, then embed.** `deploy.sh data` queues the packages as import jobs for the queue worker (pictures are read as text by the pipeline itself). `deploy.sh images --dry-run` shows what the Terra model would convert; `deploy.sh images` converts. Because one importer job reads 6 pictures at a time, a full run is faster as several jobs started with `az containerapp job start` over groups of exams (about 220 picture calls a minute with six jobs). `deploy.sh embed` then fills in what is missing. Importing many exams in parallel with the model service switched off is much faster than with it on, because the embeddings model rate-limits (429) quickly.
 - Set `scheduled_jobs = false` in `terraform.tfvars` for a temporary deployment, so no weekly rebuild or backup job is created.

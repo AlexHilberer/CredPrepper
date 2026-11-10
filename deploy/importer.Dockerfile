@@ -5,4 +5,4 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ .
 COPY exam_questions/ /data/
-CMD ["python", "manage.py", "import_exams", "/data"]
+CMD ["python", "manage.py", "upload_packages", "/data", "--auto-approve", "--no-match"]
