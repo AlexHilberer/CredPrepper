@@ -349,7 +349,7 @@ Today's import upserts by number and protects verified and retired questions. Fo
 
 | Phase | Content | Exit criteria |
 |---|---|---|
-| 0 Measure and spike | Today's numbers against the target; always-ready instance; `mssql-python` in the Flex runtime; `JSONField` and full-text from the ORM; one hosted-agent run reading SQL and Blob with its identity | Measurements, go/no-go per part, driver confirmed, agent reaches SQL and Blob |
+| 0 Measure and spike | **Done 2026-11-16 except the speed baseline** (measured after the bank is reloaded in Phase 1b); results in section 14: `mssql-python` and `mssql-django`, `JSONField`, full-text, Flex runtime, hosted agent reaching SQL and Blob all confirmed; SQL must be created in Germany West Central or Sweden Central (West Europe is refused) | Go for SQL, go for hosted agents; baseline pending |
 | 1 Foundations | **Done 2026-11-16 (reduced):** Django 5.2 and DRF 3.16 (778 tests green); the warm API is a switch `function_always_ready`, default 0 (about $20 a month at 2 GB per instance, to be checked on the pricing page; switch on if Phase 0 shows the cold start matters). Dev and test resource groups and the small pipeline are deferred with the CI/CD work | Suite green on 5.2 |
 | 1b Uniform upload path | Convert the local bank to upload packages; `upload_packages`, the admin-only auto-approve toggle (CLI, API and upload screen) and the `replace` mode; the shared area stage with the tool-less classification call for every provider (Microsoft gets the Learn tool in Phase 6); fold edits and exam info into the packages; remove `bank.py` after a side-by-side run on a fixture bank (works on the current Table store, so it is done **before** SQL) | The full bank loads through the upload path with the same counts as today; a rerun with `replace` gives the same counts again |
 | 2 SQL | Models, migrations, `store/` implementation behind a setting; format decision (4.2) | Suite green on both stores |
@@ -384,7 +384,19 @@ Settled by the owner on 2026-11-16: the auto-approve toggle is admin-only and me
 
 ## 14. Things only a test settles
 
-`mssql-python` in the Flex runtime; a hosted agent reaching SQL and Blob with its agent identity; full-text configuration; the PDF image within the sandbox disk; real cold-start numbers; the pipeline identity's rights for Terraform role assignments and the sign-in app registration; Learn MCP behaviour under our load.
+Measured on 2026-11-16 in a throw-away resource group (deleted afterwards), subscription `alh`:
+
+| Item | Result |
+|---|---|
+| `mssql-python` 1.17 with `mssql-django` 2.0 on Django 5.2 | **Works.** Migrations, `JSONField` (round trip, `payload__type` and `payload__tags__0` filters), `bulk_create` of 30,000 rows (2.2 s on a local container, 23 s against Azure SQL from a laptop), `raw()` models and an optimistic `update(version=...)` all pass. Needs a trusted certificate locally (`TrustServerCertificate=yes`). |
+| Native libraries | The wheel brings the ODBC driver but a slim Debian image also needs `libltdl7`, `libkrb5-3`, `libgssapi-krb5-2` (and `unixodbc` for `mssql-django`, which still imports pyodbc). The Flex Consumption runtime needed nothing extra. |
+| Full-text search | **Works** on SQL Server 2022 (the stock container lacks the feature, so a custom image installs `mssql-server-fts`) and on Azure SQL: `CONTAINS` with phrases, `AND` and prefix terms, `FREETEXT`, `FREETEXTTABLE` ranking, through raw SQL. Index population needs a few seconds after bulk loads. |
+| Entra authentication | `Authentication=ActiveDirectoryDefault` (developer) and `ActiveDirectoryMSI` (Function) work through `mssql-python`; Entra-only server with "allow Azure services". |
+| Flex Consumption (West Europe) with a managed identity | **Works** with a zip build and no custom image: first request after idle about 1.5 s total (connect 0.95 s), warm 0.3 s; a 20-row list query takes 11 ms, a count over 30,000 rows 20 to 110 ms. |
+| Region | **West Europe and North Europe refuse new SQL servers on this subscription**; Germany West Central and Sweden Central accept them. Resource groups can hold resources of several regions, so the database can sit in Germany West Central while the rest stays in West Europe: measured cross-region cost is small (11 ms for a page of questions). Terra, Luna and the embedding model are also offered in Sweden Central (quota not checked). |
+| Hosted agent (West Europe, project `certprepper`) | **Works.** Container image from the registry, REST `POST /agents`, version `active` in under a minute, Invocations protocol, one dedicated agent identity per agent. The identity read a SQL table (database user created `FROM EXTERNAL PROVIDER`) and a blob (*Storage Blob Data Reader*). First call 15.7 s, later calls about 3 s; each call without a session header gets a new session. |
+| Hosted agent prerequisites found | The deploying person needs *Foundry Project Manager* on the project (took about 5 minutes to take effect). The first version failed with `ImageError`: the project's managed identity needs **AcrPull** on the registry, *Container Registry Repository Reader* alone was not enough. Blob roles took one to two minutes to apply. |
+| Not tested | Crash recovery of a killed run, sandbox disk against the PDF image, Learn MCP behaviour under load, auto-pause resume time, pipeline identity rights (CI/CD is deferred). The speed baseline of today's API is measured after the bank is loaded again (step 3). |
 
 ## 15. Sources (Microsoft Learn, read 2026-11-14)
 
