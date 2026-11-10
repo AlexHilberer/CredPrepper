@@ -18,6 +18,7 @@ BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
 CATEGORIES = ["clean", "attention", "duplicate"]
 DECISIONS = ["pending", "accepted", "discarded", "added"]
+MODES = ["add", "replace"]
 ACTIVE = ["created", "uploaded", "processing", "committing"]
 
 
@@ -37,6 +38,8 @@ class ImportJob(Record):
     counts: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
     committer: str = ""  # username of the person whose commit the worker carries out
+    mode: str = "add"  # "replace" (admins only) deletes every question of the exam before loading the file
+    auto_approve: bool = False  # admins only: every valid candidate is accepted and committed without review
     done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts
     total: int = 0
     tokens_in: int = 0

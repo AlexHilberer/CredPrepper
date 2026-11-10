@@ -23,7 +23,7 @@ from exams.store import catalog, files, imports, lifecycle, questions, users
 from exams.store import panels as panel_store
 from exams.store.images import store_crop_source
 from exams.store.import_files import wide_blob
-from exams.store.records import Panel, Question, now_iso
+from exams.store.records import STATUS_VERIFIED, Panel, Question, now_iso
 
 NUMBER_ATTEMPTS = 5
 logger = logging.getLogger(__name__)
@@ -102,6 +102,23 @@ def already_created(exam_slug, item, cleaned, username):
     return None
 
 
+def replace_numbers(accepted):
+    """{index: number} that keeps the numbers of the file when every candidate has a different one, else {}."""
+    numbers = [item.source_number for item in accepted]
+    return (
+        {item.index: item.source_number for item in accepted}
+        if all(numbers) and len(set(numbers)) == len(numbers)
+        else {}
+    )
+
+
+def clear_exam(exam_slug):
+    """Delete every question and panel of an exam so a `replace` load starts empty."""
+    questions.delete_questions(exam_slug)
+    for panel in panel_store.list_panels(exam_slug):
+        panel_store.delete_panel(exam_slug, panel.id)
+
+
 def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     """Create questions for every accepted candidate, returning [(index, number)]."""
     rows = [row for row in imports.scan_items(job.id) if row["decision"] == "accepted"]
@@ -116,6 +133,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     known = panel_match.known_panels(exam.slug)
     may_retire = Permissions(user).can_maintain(exam.slug)
     next_number = questions.next_number(exam.slug)
+    planned = replace_numbers(accepted) if job.mode == "replace" else {}
     for position, item in enumerate(accepted):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
@@ -154,6 +172,8 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         def build(number, cleaned=cleaned, panel=panel, item=item):
             question = Question(exam=exam.slug, number=number, type=cleaned["type"], created_by=user.username)
             apply_content(question, cleaned, panel)
+            if job.auto_approve:
+                question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
             if item.pages:
                 question.source_pages, question.source_file = (
                     source_pages.links_for(exam.slug, number, item.pages),
@@ -173,7 +193,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
             imports.update_item(
                 job.id, item.index, lambda stored, number=next_number: setattr(stored, "number", number)
             )
-            question = reserve_and_create(exam.slug, build, next_number)
+            question = reserve_and_create(exam.slug, build, planned.get(item.index, next_number))
         source_pages.copy_pages(job.id, question)
         next_number = max(next_number, question.number + 1)
         imports.update_item(
@@ -220,6 +240,10 @@ def commit(job_id, user):
     """
     job = imports.get_job(job_id)
     exam = catalog.get_exam(job.exam)
+    if job.mode == "replace" and not any(
+        row["decision"] == "added" for row in imports.scan_items(job_id)
+    ):  # a resumed commit must not clear again
+        clear_exam(exam.slug)
     created = add_accepted(
         job,
         exam,

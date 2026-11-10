@@ -13,9 +13,10 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | File | What it does |
 |------|--------------|
 | `access.py` | Who may see a job (`load_job`: owner or admin, deleting jobs look missing), stalled and abandoned detection, `start_deleting`, the per-person limit (`check_capacity`) and the JSON shape of a job (`job_data`). |
+| `auto_approve.py` | `run`: admin-only auto-approve; after processing it accepts every candidate without errors, discards the invalid ones, creates a proposed exam and queues the commit as the admin. |
 | `bulk.py` | `run_bulk`: the worker's bulk decisions ("accept every clean candidate", "discard very likely duplicates") with progress. |
 | `candidate.py` | `Candidate` (one question of an upload with its errors and issues) and `AreasOnly` (lets a not yet created exam be validated). |
-| `commit.py` | `run_commit`: adds the accepted candidates to the exam as Unverified questions, copies their pictures, creates panels, recounts and refreshes vectors. |
+| `commit.py` | `run_commit`: adds the accepted candidates to the exam as Unverified questions (Verified by the admin with auto-approve; mode `replace` deletes the exam's questions and panels first and keeps the file's source numbers when they are unique), copies their pictures, creates panels, recounts and refreshes vectors. |
 | `item_views.py` | The review endpoints: item list with filters and previews, edit one candidate, set one decision, queue a bulk operation. |
 | `new_exam.py` | What a job says about its exam: existing exam or new exam details, provider choice, the uploader's area list, creating the exam and provider at commit. |
 | `processing.py` | Worker entry points `process_document` (JSON/ZIP path, PDF dispatch), `claim`, `stage_candidates` (validate, match, save items, set review), `purge` and `fail`. |
@@ -52,11 +53,12 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 ## Tests
 
-`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
+`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
 
 ## Gotchas
 
 - Commit and bulk exclude each other through the job's `stage`; keep that check when adding a new worker step.
+- `mode=replace` and `auto_approve` are accepted only from admins (`ImportStart`); replace clears the exam only when no item is `added` yet, so a resumed commit never clears twice. Pictures of the deleted questions stay in the uploads container (alpha rule).
 - Commit must stay repeatable: every step (reserve number, create panel, mark item) is written so a rerun after a crash continues instead of duplicating.
 - `job_data` reports a stalled running job as `failed`; `ImportRetry` only accepts a failed job or a stalled `processing` job.
 - A listing never fails because of clean-up: abandoned uploads are deleted best-effort inside `visible_jobs`.

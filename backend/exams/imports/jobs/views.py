@@ -88,14 +88,23 @@ def queue_job(job_id):
 class ImportStart(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
-        exam, new_exam = exam_details(body(request))
+        data = body(request)
+        exam, new_exam = exam_details(data)
         require_areas(job, new_exam)
+        mode, auto = data.get("mode", "add"), bool(data.get("auto_approve"))
+        if mode not in imports.MODES:
+            raise ValidationError({"mode": "Choose add or replace."})
+        if (auto or mode != "add") and not request.user.is_admin:
+            raise PermissionDenied("Only admins can replace questions or approve them automatically.")
         begin(
             job.id,
             "uploaded",
             lambda stored: (
                 setattr(stored, "exam", exam),
                 setattr(stored, "new_exam", new_exam),
+                setattr(stored, "mode", mode),
+                setattr(stored, "auto_approve", auto),
+                setattr(stored, "committer", request.user.username if auto else ""),
                 setattr(stored, "status", "processing"),
                 setattr(stored, "stage", WAITING),
             ),

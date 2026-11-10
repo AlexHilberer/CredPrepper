@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 
 from config.system_config import setting
 from exams.ai import embeddings
-from exams.imports.jobs import bulk, processing
+from exams.imports.jobs import auto_approve, bulk, processing
 from exams.imports.jobs import commit as committing
 from exams.store import imports
 from exams.store.clients import queue
@@ -46,6 +46,9 @@ def handle_message(message):
             {"commit": committing.run_commit, "delete": processing.purge}.get(action, processing.process_document)(
                 job_id
             )
+            job = imports.get_job(job_id) if action == "process" else None
+            if job and job.auto_approve:
+                auto_approve.run(job_id, job.committer)
     except Exception as error:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):
