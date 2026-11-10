@@ -24,7 +24,8 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `uploadPieces.js` | Sends a file in pieces with retries (up to 6 tries, pauses of 1 to 16 s on network errors, 429 and 5xx) and progress. |
 | `ImportJob.jsx` | One import: header with status, steps, warnings, polling every 3 s while running, retry for failed jobs, delete. |
 | `ImportSteps.jsx` | The step bar: Upload, Details, Processing, Review. |
-| `ImportDetails.jsx` | Step 2: exam (existing or new) and, for a PDF, the areas of a new exam; starts processing. |
+| `ImportDetails.jsx` | Step 2: exam (existing or new) and, for a PDF, the areas of a new exam; admins also get the options Approve every question automatically and Replace the questions of this exam, each confirmed in a dialog before the start request; starts processing. |
+| `startOptions.js` | Pure logic for the admin-only start options (auto-approve, replace): request fields and the confirmation text. |
 | `ExamChoice.jsx` | Existing or new exam fields (`ExamFields`) and the areas list (`AreasField`). |
 | `examChoice.js` | Pure logic for those fields: form state from a job, readiness, request body, whether a change repoints the import. |
 | `AreaList.jsx` | Editable list of area names with reorder and remove. |
@@ -45,7 +46,7 @@ flowchart LR
 
 - Upload: `POST /api/imports/` `{filename, size}`, then `PUT /api/imports/<id>/pieces/<n>/` for each piece, then `POST .../complete/ {pieces}`. A failed or cancelled upload deletes the import. A job without a piece for 2 minutes is listed as Interrupted.
 - Start: `POST .../start/` with the exam choice. A PDF into a new exam must list its areas. Processing and commit are queued and run in the worker, so the page polls `GET /api/imports/<id>/` every 3 seconds while the job is `processing`, `committing` or in review with a bulk stage.
-- Review: tabs Needs attention, Possible duplicates, Clean, Reveal only, To add, Discarded, Added (the first with questions opens; Reveal only never first). The tab, page, size, type and search text are in the URL. A decision or a change of area is applied at once with `optimistically` and rolled back on failure; the counts are updated locally (`applyDecision`, `applyCategory`).
+- Review: tabs Needs attention, Possible duplicates, Clean, Reveal only, Incomplete (questions a completeness check discarded, with the reason; Restore returns one to pending), To add, Discarded, Added (the first with questions opens; Reveal only never first). The tab, page, size, type and search text are in the URL. A decision or a change of area is applied at once with `optimistically` and rolled back on failure; the counts are updated locally (`applyDecision`, `applyCategory`).
 - Bulk buttons (accept clean, discard duplicates) only queue work (202); the review applies the result to the visible page immediately and stays usable while the worker finishes.
 - Commit: `POST .../commit/` queues it; the commit bar shows progress and the job ends as Done, or returns to review with the reason.
 - Closest existing questions (`MatchCard`, `CompareDialog`) and the source pages of PDF candidates (`SourcePages`) sit beside the question, stacked below 1000 px.
@@ -56,7 +57,7 @@ Calls the `/api/imports/` family: create, pieces, complete, start, job, items (w
 
 ## Tests
 
-Vitest tests next to the files: `examChoice.test.js`, `importStatus.test.js`, `uploadPieces.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `imports` (upload card, leave warning, list and details layout), `review_flows` (decisions and queued bulk with delayed and failing requests), `review_layout` (matches and pages beside the question, compare dialog), `import_dialog` (the edit dialog scrolls and shows the assistant), `crop_import` (picture crop in the edit dialog), `helper`, `mobile`.
+Vitest tests next to the files: `examChoice.test.js`, `importStatus.test.js`, `startOptions.test.js`, `uploadPieces.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `imports` (upload card, leave warning, list and details layout), `review_flows` (decisions and queued bulk with delayed and failing requests), `review_layout` (matches and pages beside the question, compare dialog), `import_dialog` (the edit dialog scrolls and shows the assistant), `crop_import` (picture crop in the edit dialog), `helper`, `mobile`.
 
 ## Gotchas
 

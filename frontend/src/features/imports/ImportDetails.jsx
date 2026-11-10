@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
-import { choiceBody, emptyChoice, isChoiceReady } from './examChoice.js';
+import { emptyChoice, isChoiceReady } from './examChoice.js';
+import { emptyOptions, startBody, startWarning } from './startOptions.js';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import SectionCard from '../question-form/SectionCard.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
@@ -20,28 +22,32 @@ export default function ImportDetails({ job, onStarted }) {
   const exams = useFetch(api.allExams, []);
   const providers = useFetch(api.providers, []);
   const [choice, setChoice] = useState(emptyChoice());
+  const [options, setOptions] = useState(emptyOptions());
+  const [isConfirming, setIsConfirming] = useState(false);
   const [isStarted, setIsStarted] = useState(false);
   const isPdf = job.kind === 'pdf';
   const isReady = isChoiceReady(choice, isPdf);
-  const start = useAction(
-    {
-      label: 'Starting the import',
-      success: 'Processing started. You can leave this page; it carries on in the background.',
-    },
-    async () => {
-      analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
-      await api.startImport(job.id, choiceBody(choice));
-      setIsStarted(true); // the form stays locked until the page shows the running job
-      onStarted();
-    },
-  );
+  const warning = startWarning(options, choice.exam);
+  const send = async () => {
+    analytics.trackEvent('import_started', { kind: job.kind, mode: choice.mode });
+    await api.startImport(job.id, startBody(choice, options, user.is_admin));
+    setIsStarted(true); // the form stays locked until the page shows the running job
+    onStarted();
+  };
+  const startLabels = {
+    label: 'Starting the import',
+    success: 'Processing started. You can leave this page; it carries on in the background.',
+  };
+  const start = useAction(startLabels, send);
 
   return (
     <form
       className="import-details"
       onSubmit={event => {
         event.preventDefault();
-        if (isReady) start.run();
+        if (!isReady) return;
+        if (user.is_admin && warning) setIsConfirming(true);
+        else start.run();
       }}
     >
       <SectionCard number={1} title="Which exam are these questions for?" isDone={isChoiceReady(choice, false)}>
@@ -65,6 +71,27 @@ export default function ImportDetails({ job, onStarted }) {
           <AreasField value={choice} onChange={setChoice} isRequired={isPdf} />
         </SectionCard>
       )}
+      {user.is_admin && (
+        <fieldset className="import-admin-options">
+          <legend>Admin options</legend>
+          <label className="import-option">
+            <input
+              type="checkbox"
+              checked={options.autoApprove}
+              onChange={event => setOptions({ ...options, autoApprove: event.target.checked })}
+            />
+            Approve every question automatically
+          </label>
+          <label className="import-option">
+            <input
+              type="checkbox"
+              checked={options.replace}
+              onChange={event => setOptions({ ...options, replace: event.target.checked })}
+            />
+            Replace the questions of this exam
+          </label>
+        </fieldset>
+      )}
       <ErrorNote error={start.error} />
       <div className="form-actions">
         <button type="submit" className="button button-primary" disabled={!isReady || start.isBusy || isStarted}>
@@ -72,6 +99,17 @@ export default function ImportDetails({ job, onStarted }) {
           {start.isBusy || isStarted ? 'Starting…' : 'Start processing'}
         </button>
       </div>
+      {isConfirming && (
+        <ConfirmDialog
+          title="Start with these options?"
+          message={warning}
+          confirmLabel="Start processing"
+          actionLabel={startLabels.label}
+          successMessage={startLabels.success}
+          onConfirm={send}
+          onClose={() => setIsConfirming(false)}
+        />
+      )}
     </form>
   );
 }

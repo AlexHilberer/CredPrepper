@@ -19,6 +19,7 @@ export const FILTERS = [
   { id: 'duplicate', label: 'Possible duplicates' },
   { id: 'clean', label: 'Clean' },
   { id: 'reveal', label: 'Reveal only' },
+  { id: 'incomplete', label: 'Incomplete' },
   { id: 'accepted', label: 'To add' },
   { id: 'discarded', label: 'Discarded' },
   { id: 'added', label: 'Added' },
@@ -41,7 +42,7 @@ export function filterCounts(counts = {}) {
  * reveal-only tab cuts across the others, so it is never the first).
  */
 export const firstFilterWithItems = counts =>
-  FILTERS.find(({ id }) => id !== 'reveal' && (counts?.[id] ?? 0) > 0)?.id ?? FILTERS[0].id;
+  FILTERS.find(({ id }) => id !== 'reveal' && id !== 'incomplete' && (counts?.[id] ?? 0) > 0)?.id ?? FILTERS[0].id;
 
 export const PAGE_SIZES = [10, 25, 50];
 
@@ -84,6 +85,7 @@ export function issueChips(item, thresholds) {
     text: `${fieldLabel(path)}: ${message}`,
     tone: 'danger',
   }));
+  if (item.check) chips.unshift({ text: `Discarded: ${item.check}`, tone: 'warning' });
   const top = item.matches[0];
   if (top && top.score >= thresholds.threshold)
     chips.push({
@@ -187,6 +189,7 @@ export function belongsToFilter(item, filter) {
   if (filter === 'attention' || filter === 'duplicate' || filter === 'clean')
     return isPending && item.category === filter;
   if (filter === 'reveal') return item.draft?.type === 'answer_reveal' && (isPending || item.decision === 'accepted');
+  if (filter === 'incomplete') return Boolean(item.check) && item.decision !== 'added';
   return item.decision === filter;
 }
 

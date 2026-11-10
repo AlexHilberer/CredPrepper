@@ -105,6 +105,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
     setUnsaved(count => count + 1);
     try {
       await api.decideImportItem(job.id, item.index, decision);
+      if (isDone) reloadJob(); // restoring from a finished job reopens the review
     } catch (failure) {
       setDecisions(previous => ({ ...previous, [item.index]: shown.decision }));
       setJobCounts(previous => applyDecision(previous, { ...shown, decision }, shown.decision));
@@ -281,7 +282,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
               jobId={job.id}
               item={item}
               thresholds={items.data.thresholds}
-              isBusy={isWorking || isDone}
+              isBusy={isWorking || (isDone && !item.check)}
               areas={areas}
               onDecide={decide.run}
               onEdit={setEditing}
