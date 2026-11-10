@@ -39,6 +39,12 @@ variable "function_max_instances" {
   default     = 100
 }
 
+variable "function_always_ready" {
+  description = "Always-ready HTTP instances of the API Function (0 = scale to zero); each is billed for its memory (2 GB) around the clock with no free grant"
+  type        = number
+  default     = 0
+}
+
 variable "extra_tags" {
   description = "Tags the subscription adds to every resource (for example owner); declared here so Terraform stops removing them"
   type        = map(string)

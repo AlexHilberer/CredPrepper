@@ -60,6 +60,14 @@ resource "azurerm_function_app_flex_consumption" "api" {
     identity_ids = [azurerm_user_assigned_identity.api.id]
   }
 
+  dynamic "always_ready" {
+    for_each = var.function_always_ready > 0 ? [1] : []
+    content {
+      name           = "http"
+      instance_count = var.function_always_ready
+    }
+  }
+
   site_config {
     minimum_tls_version                    = "1.2"
     application_insights_connection_string = azurerm_application_insights.api.connection_string

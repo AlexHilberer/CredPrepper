@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The CertPrepper API: a Django 5 and Django REST Framework project that serves JSON only (there is no Django admin site and no relational database). It runs as a development server in Docker Compose, as an Azure Functions app in Azure, and its management commands run as the background jobs.
+The CertPrepper API: a Django 5.2 and Django REST Framework 3.16 project that serves JSON only (there is no Django admin site and no relational database). It runs as a development server in Docker Compose, as an Azure Functions app in Azure, and its management commands run as the background jobs.
 
 ## Where it fits
 

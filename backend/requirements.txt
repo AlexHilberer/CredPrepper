@@ -1,5 +1,5 @@
-Django>=5.1,<5.2
-djangorestframework>=3.15,<3.16
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
 azure-data-tables>=12.5,<13
 azure-storage-blob>=12.23,<13
 azure-identity>=1.19,<2

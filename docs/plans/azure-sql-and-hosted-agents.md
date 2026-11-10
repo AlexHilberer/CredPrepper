@@ -74,7 +74,7 @@ Also added: a measurable speed target (p95), a **pilot gate** before the bulk qu
 - **LangGraph is not used.** The PDF pipeline (`backend/exams/imports/pdf/`) is plain Python with per-window results stored as blobs, so a repeated run skips finished work. Host it as it is.
 - **All storage access goes through `backend/exams/store/`**, which keeps the migration contained.
 - **Every picture and PDF is streamed through the API** (`media/blobs.py`, login required, `Cache-Control: private, max-age=86400`): a page with many pictures costs one Function request per picture the first time.
-- **Django is pinned to 5.1**; `mssql-django` 2.0 needs Django 5.2 to 6.1.
+- **Django is pinned to 5.2** (upgraded 2026-11-16, 778 backend tests green; `mssql-django` 2.0 needs Django 5.2 to 6.1) with Django REST Framework 3.16.
 - **Jobs today:** import worker (queue-triggered, 2 vCPU / 4 GiB), PDF export worker (queue-triggered, 1 vCPU / 2 GiB), manual importer job; scheduled jobs are switched off for this deployment (`scheduled_jobs = false`).
 - **Target [decide the numbers]:** for example, p95 under 1 s for the question page and lists when warm, under 3 s for the first request after idle, pictures of a page loaded within 2 s. Phase 0 measures today's values; every phase reports against them.
 
@@ -111,7 +111,7 @@ Table Storage has no joins, counts, offsets or secondary indexes; an entity hold
 ### 4.4 Versions, driver and connection
 
 - `mssql-django` 2.0: Django 5.2 to 6.1, Python 3.10 to 3.14, migrations, `JSONField`, bulk operations, transient-error retry, Entra authentication.
-- **Upgrade Django 5.1 to 5.2** first, as its own tested change.
+- **Upgrade Django 5.1 to 5.2** first, as its own tested change. **Done 2026-11-16.**
 - **Driver: `mssql-python`** (`OPTIONS = {"python_driver": "mssql_python"}`): it installs Microsoft ODBC Driver 18 as a pip dependency, so a zip deployment to Flex Consumption works without a custom image. It never enables MARS, which this app does not need. **[verify]** in the Flex runtime with a one-day spike.
 - **Authentication:** managed identity (`ActiveDirectoryMsi`, or a token from `azure-identity`); Entra-only authentication switched on at the server, so no SQL login can connect.
 - **Tier:** General Purpose serverless with **auto-pause disabled** in prod (resume takes about a minute); auto-pause is fine in dev and test (then use a 60 s connection timeout and retry error 40613).
@@ -350,7 +350,7 @@ Today's import upserts by number and protects verified and retired questions. Fo
 | Phase | Content | Exit criteria |
 |---|---|---|
 | 0 Measure and spike | Today's numbers against the target; always-ready instance; `mssql-python` in the Flex runtime; `JSONField` and full-text from the ORM; one hosted-agent run reading SQL and Blob with its identity | Measurements, go/no-go per part, driver confirmed, agent reaches SQL and Blob |
-| 1 Foundations | Django 5.2; warm API; dev and test resource groups; **small pipeline with remote state (P1)** | Suite green on 5.2; a merge deploys to dev and test automatically |
+| 1 Foundations | **Done 2026-11-16 (reduced):** Django 5.2 and DRF 3.16 (778 tests green); the warm API is a switch `function_always_ready`, default 0 (about $20 a month at 2 GB per instance, to be checked on the pricing page; switch on if Phase 0 shows the cold start matters). Dev and test resource groups and the small pipeline are deferred with the CI/CD work | Suite green on 5.2 |
 | 1b Uniform upload path | Convert the local bank to upload packages; `upload_packages`, the admin-only auto-approve toggle (CLI, API and upload screen) and the `replace` mode; the shared area stage with the tool-less classification call for every provider (Microsoft gets the Learn tool in Phase 6); fold edits and exam info into the packages; remove `bank.py` after a side-by-side run on a fixture bank (works on the current Table store, so it is done **before** SQL) | The full bank loads through the upload path with the same counts as today; a rerun with `replace` gives the same counts again |
 | 2 SQL | Models, migrations, `store/` implementation behind a setting; format decision (4.2) | Suite green on both stores |
 | 3 SQL cut-over | New database, migrate, **load the packages through the uniform upload with auto-approve** (edits, info, pictures and areas included), embeddings; remove Table code | Counts equal the bank files; suite and smoke tests green on SQL |
