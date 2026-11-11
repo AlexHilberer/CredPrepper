@@ -70,3 +70,20 @@ output "backup_location" {
 output "mcp_url" {
   value = "${local.mcp_url}/mcp"
 }
+
+output "sql_server_name" {
+  value = coalesce(one(azurerm_mssql_server.main[*].name), "")
+}
+
+output "sql_database_name" {
+  value = coalesce(one(azurerm_mssql_database.main[*].name), "")
+}
+
+# name:role specs for `manage.py ensure_sql_users`; the jobs identity is the SQL admin and needs no user.
+output "sql_users" {
+  value = local.sql_enabled ? join(" ", [
+    "${azurerm_user_assigned_identity.api.name}:db_datareader,db_datawriter",
+    "${azurerm_user_assigned_identity.extractor.name}:db_datareader,db_datawriter",
+    "${azurerm_user_assigned_identity.mcp.name}:db_datareader,db_datawriter",
+  ]) : ""
+}

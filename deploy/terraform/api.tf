@@ -73,7 +73,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     application_insights_connection_string = azurerm_application_insights.api.connection_string
   }
 
-  app_settings = {
+  app_settings = merge({
     DEBUG                            = "0"
     ALLOWED_HOSTS                    = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
     AUTH_MODE                        = "swa"
@@ -91,7 +91,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     FOUNDRY_EMBEDDINGS_DEPLOYMENT    = azurerm_cognitive_deployment.embeddings.name
     FOUNDRY_PDF_DEPLOYMENT           = azurerm_cognitive_deployment.pdf.name
     FOUNDRY_ASSISTANT_DEPLOYMENT     = azurerm_cognitive_deployment.assistant.name
-  }
+  }, local.sql_environment)
 
   depends_on = [azurerm_role_assignment.storage]
 

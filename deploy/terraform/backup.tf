@@ -65,6 +65,13 @@ resource "azurerm_container_app_job" "backup" {
         secret_name = "django-secret-key"
       }
       dynamic "env" {
+        for_each = local.sql_environment
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+      dynamic "env" {
         for_each = local.backup_account == "" ? [] : [local.backup_account]
         content {
           name  = "BACKUP_STORAGE_ACCOUNT_NAME"

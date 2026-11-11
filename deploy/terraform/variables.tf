@@ -74,3 +74,31 @@ variable "entra_tenant_id" {
   type        = string
   default     = ""
 }
+
+variable "store_backend" {
+  description = "Where catalog, questions, users, flags, attempts and export records live: sql (Azure SQL) or table (Table Storage)"
+  type        = string
+  default     = "sql"
+  validation {
+    condition     = contains(["sql", "table"], var.store_backend)
+    error_message = "store_backend must be sql or table."
+  }
+}
+
+variable "sql_location" {
+  description = "Azure region of the SQL server (West Europe and North Europe refuse new SQL servers on some subscriptions)"
+  type        = string
+  default     = "swedencentral"
+}
+
+variable "sql_auto_pause_minutes" {
+  description = "Minutes of inactivity before the serverless database pauses (-1 never pauses; a paused database needs about a minute to resume, longer than the site's 45 second request limit)"
+  type        = number
+  default     = -1
+}
+
+variable "import_workers" {
+  description = "Most import workers (extractor job executions) running at the same time; raise it for a large bank load"
+  type        = number
+  default     = 3
+}

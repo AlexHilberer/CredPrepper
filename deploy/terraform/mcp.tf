@@ -53,7 +53,7 @@ resource "azapi_resource" "mcp" {
           name      = "mcp"
           image     = "${azurerm_container_registry.main.login_server}/certprepper-mcp:${var.image_tag}"
           resources = { cpu = 0.5, memory = "1Gi" }
-          env = [
+          env = concat([
             { name = "MCP_PUBLIC_URL", value = local.mcp_url },
             { name = "MCP_IDENTITY", value = "entra" },
             { name = "AUTH_MODE", value = "swa" },
@@ -64,7 +64,7 @@ resource "azapi_resource" "mcp" {
             { name = "ENTRA_TENANT_ID", value = coalesce(var.entra_tenant_id, data.azurerm_client_config.current.tenant_id) },
             { name = "ENTRA_BACKEND_CLIENT_ID", value = var.entra_client_id },
             { name = "ENTRA_BACKEND_CLIENT_SECRET", secretRef = "entra-client-secret" },
-          ]
+          ], [for name, value in local.sql_environment : { name = name, value = value }])
         }]
         scale = { minReplicas = 0, maxReplicas = 3 }
       }
