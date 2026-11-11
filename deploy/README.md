@@ -50,6 +50,7 @@ flowchart LR
 | `api` | Zips `backend/` (without tests and bytecode) with a build id in `exams/build_info.py`, deploys it to the Function with a remote build, and waits until `/api/health/` reports that build id. |
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
+| `sql` | Runs `ensure_sql_users` (database users of the api, extractor and MCP identities) and `migrate` in the importer job, whose identity is the SQL admin; part of `up`. |
 | `data` | Builds the importer image with `exam_questions/` and runs it as the manual importer job (idempotent import into the live tables). |
 | `report` | Runs `report_exports`: PDF export states with grouped failure reasons. |
 | `embed [args]` | Runs `embed_questions` (backfill or `--check` coverage of the duplicate-detection vectors). |

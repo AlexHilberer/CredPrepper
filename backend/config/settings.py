@@ -45,16 +45,23 @@ if STORE_BACKEND not in ("table", "sql"):
     raise ImproperlyConfigured(f"STORE_BACKEND must be 'table' or 'sql', not {STORE_BACKEND!r}")
 DATABASES = {}
 if STORE_BACKEND == "sql":
+    SQL_AUTH = os.environ.get("SQL_AUTH", "password")
+    if SQL_AUTH not in ("password", "msi"):
+        raise ImproperlyConfigured(f"SQL_AUTH must be 'password' or 'msi', not {SQL_AUTH!r}")
+    managed = SQL_AUTH == "msi"  # the identity of AZURE_CLIENT_ID signs in, no password
     DATABASES["default"] = {
         "ENGINE": "mssql",
         "NAME": os.environ.get("SQL_DATABASE", "certprepper"),
         "HOST": os.environ.get("SQL_HOST", "sqlserver"),
         "PORT": os.environ.get("SQL_PORT", "1433"),
-        "USER": os.environ.get("SQL_USER", ""),
-        "PASSWORD": os.environ.get("SQL_PASSWORD", ""),
+        "USER": os.environ.get("AZURE_CLIENT_ID", "") if managed else os.environ.get("SQL_USER", ""),
+        "PASSWORD": "" if managed else os.environ.get("SQL_PASSWORD", ""),
         "OPTIONS": {
             "python_driver": "mssql_python",
-            "extra_params": os.environ.get("SQL_EXTRA_PARAMS", "TrustServerCertificate=yes"),
+            "extra_params": os.environ.get(
+                "SQL_EXTRA_PARAMS",
+                "Authentication=ActiveDirectoryMSI;Encrypt=yes" if managed else "TrustServerCertificate=yes",
+            ),
         },
     }
 MIGRATION_MODULES = {"exams": "exams.store.migrations"}

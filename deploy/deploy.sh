@@ -33,7 +33,16 @@ up() {
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
+  sql_setup
   static
+}
+
+# Creates the database users of the managed identities and applies the migrations; the jobs identity is the SQL admin, so the importer job can do both.
+sql_setup() {
+  [ "$(output sql_server_name)" != "" ] || return 0
+  # shellcheck disable=SC2046
+  run_manage_command ensure_sql_users $(output sql_users)
+  run_manage_command migrate
 }
 
 # A Basic registry has no retention policy, so keep only the three newest exporter tags.
@@ -143,6 +152,7 @@ case "${1:-}" in
   frontend) frontend ;;
   static) static ;;
   data) data ;;
+  sql) sql_setup ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
@@ -153,5 +163,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|sql|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac
