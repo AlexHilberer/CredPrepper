@@ -17,6 +17,7 @@ The root URL file `config/urls.py` mounts this app's `urls.py` under `/api/`. Pa
 | File | What it does |
 |------|--------------|
 | `apps.py` | The Django app configuration (`exams`). |
+| `models.py` | Re-exports the SQL models of `store/models.py` so Django finds them (used with `STORE_BACKEND=sql`). |
 | `urls.py` | Includes the `urls.py` of every area; it is the only place the areas are assembled into one API. |
 
 ## Areas

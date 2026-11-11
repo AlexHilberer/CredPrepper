@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from exams.store import catalog, lifecycle, questions, tables
+from exams.store import catalog, lifecycle, questions
 from exams.store import exports as export_store
 from exams.store import panels as panel_store
 from exams.store.clients import table
@@ -129,7 +129,7 @@ class MissingParentTests(StorageTestCase):
 
     def test_a_deleted_question_whose_exam_row_is_gone_is_a_404(self):
         self.client.delete("/api/questions/demo-100.2/")
-        tables.delete_row(catalog.EXAMS, catalog.EXAM_PARTITION, "demo-100")
+        catalog.remove_exam("demo-100")
         self.assertEqual(self.client.get("/api/admin/deleted/questions/demo-100.2/").status_code, 404)
 
 

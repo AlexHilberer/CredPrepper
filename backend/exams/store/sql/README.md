@@ -1,0 +1,21 @@
+# store/sql
+
+## Purpose
+
+The SQL Server implementations (Django ORM, models in `store/models.py`) of the store modules that move to SQL. Selected with `STORE_BACKEND=sql`.
+
+## Where it fits
+
+Part of the `store` layer. The public module `exams/store/<name>.py` imports from here when `STORE_BACKEND=sql`. Functions keep the signatures and return the same record dataclasses (`store/records.py`) as their Table twins in `store/table/`, so callers do not change. Blobs, queues, progress, imports, MCP secrets and embeddings stay on the storage account.
+
+## Files
+
+| File | What it does |
+|------|--------------|
+| `catalog.py` | Providers, exams and areas (`ExamArea` rows) with ORM queries; `save_exam` replaces the areas in one transaction. |
+| `users.py` | Users and the exams they maintain (`UserMaintainedExam`); `update_user` changes a user under a row lock. |
+
+## Gotchas
+
+- `clear_all()` in `__init__.py` is a test helper: `StorageTestCase` empties every SQL table before and after each test (no transaction rollback, because the import worker tests use more than one connection).
+- Dates are ISO strings in `CharField`s, like the records, so values compare and sort the same on both stores.

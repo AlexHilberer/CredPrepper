@@ -10,7 +10,9 @@ The Django migrations of the SQL models in `exams/store/`, used only with `STORE
 
 ## Files
 
-None yet; migrations are added here by `makemigrations`.
+| File | What it does |
+|------|--------------|
+| `0001_initial.py` | Creates the provider, exam, exam area, user and maintained-exam tables. |
 
 ## Conventions
 

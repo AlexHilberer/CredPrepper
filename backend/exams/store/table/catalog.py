@@ -1,0 +1,51 @@
+from exams.store.clients import table
+from exams.store.documents import encode
+from exams.store.records import Exam, Provider
+from exams.store.tables import delete_row, get_record, list_records
+
+PROVIDERS, EXAMS = "providers", "exams"
+PROVIDER_PARTITION, EXAM_PARTITION = "p", "e"
+
+
+def visible(record, include_deleted):
+    return record if record is not None and (include_deleted or not record.deleted_at) else None
+
+
+def list_providers(include_deleted=False):
+    providers = list_records(PROVIDERS, PROVIDER_PARTITION, Provider)
+    return sorted(
+        (provider for provider in providers if include_deleted or not provider.deleted_at),
+        key=lambda provider: provider.name.lower(),
+    )
+
+
+def get_provider(slug, include_deleted=False):
+    return visible(get_record(PROVIDERS, PROVIDER_PARTITION, slug, Provider), include_deleted)
+
+
+def save_provider(provider):
+    table(PROVIDERS).upsert_entity(encode(PROVIDER_PARTITION, provider.slug, provider.to_dict()), mode="replace")
+
+
+def list_exams(provider=None, include_deleted=False):
+    exams = list_records(EXAMS, EXAM_PARTITION, Exam)
+    return sorted(
+        (exam for exam in exams if provider in (None, exam.provider) and (include_deleted or not exam.deleted_at)),
+        key=lambda exam: exam.code,
+    )
+
+
+def get_exam(slug, include_deleted=False):
+    return visible(get_record(EXAMS, EXAM_PARTITION, slug, Exam), include_deleted)
+
+
+def save_exam(exam):
+    table(EXAMS).upsert_entity(encode(EXAM_PARTITION, exam.slug, exam.to_dict()), mode="replace")
+
+
+def remove_provider(slug):
+    delete_row(PROVIDERS, PROVIDER_PARTITION, slug)
+
+
+def remove_exam(slug):
+    delete_row(EXAMS, EXAM_PARTITION, slug)

@@ -1,19 +1,17 @@
 from exams.store import attempts, embeddings, files, flags, progress, questions
 from exams.store.catalog import (
-    EXAM_PARTITION,
-    EXAMS,
-    PROVIDER_PARTITION,
-    PROVIDERS,
     get_exam,
     get_provider,
     list_exams,
+    remove_exam,
+    remove_provider,
     save_exam,
     save_provider,
 )
 from exams.store.exports import EXPORTS
 from exams.store.panels import PANELS
 from exams.store.records import now_iso
-from exams.store.tables import delete_partition, delete_row
+from exams.store.tables import delete_partition
 from exams.store.users import list_users, update_user
 
 
@@ -64,7 +62,7 @@ def delete_provider(slug):
         delete_exam(exam.slug)
     if provider and provider.logo:
         files.delete("uploads", provider.logo)
-    delete_row(PROVIDERS, PROVIDER_PARTITION, slug)
+    remove_provider(slug)
 
 
 def delete_exam(slug):
@@ -92,7 +90,7 @@ def delete_exam(slug):
                     stored, "maintained_exams", [item for item in stored.maintained_exams if item != slug]
                 ),
             )
-    delete_row(EXAMS, EXAM_PARTITION, slug)
+    remove_exam(slug)
 
 
 def recount(exam_slug, content_changed=True):

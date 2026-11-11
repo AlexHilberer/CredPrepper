@@ -55,6 +55,8 @@ The root [`README.md`](../README.md) explains the whole project; each folder bel
 | [`backend/exams/questions/`](../backend/exams/questions/README.md) | Everything about a single question after it exists: listing and filtering questions of an exam, submitting and editing them, the maintainers' review (verify, problems, retire, delete),... |
 | [`backend/exams/questions/schema/`](../backend/exams/questions/schema/README.md) | The public question format: what you upload as JSON or ZIP, what a model is asked to produce when it converts a PDF question, and the single adapter that translates between it and the... |
 | [`backend/exams/store/`](../backend/exams/store/README.md) | The data layer. |
+| [`backend/exams/store/sql/`](../backend/exams/store/sql/README.md) | SQL Server implementations of the store modules that move to SQL. |
+| [`backend/exams/store/table/`](../backend/exams/store/table/README.md) | Table Storage implementations of those modules (the default backend). |
 | [`backend/exams/store/migrations/`](../backend/exams/store/migrations/README.md) | Django migrations of the SQL models (used with `STORE_BACKEND=sql`). |
 | [`backend/exams/tests/`](../backend/exams/tests/README.md) | The Django test suite of the backend. |
 | [`backend/mcp_server/`](../backend/mcp_server/README.md) | A server for the Model Context Protocol that lets an AI assistant (a chat app) practise certification questions with a person: list exams, show where they stand, read one question at a... |

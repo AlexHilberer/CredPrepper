@@ -13,7 +13,8 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | File | What it does |
 |------|--------------|
 | `attempts.py` | Exam-mode attempt history, one row per attempt, listed per user and exam, deleted per user. |
-| `catalog.py` | Providers and exams: list, get, save; soft-deleted ones are hidden unless asked for. |
+| `catalog.py` | Public catalog store (providers, exams: list, get, save, remove; soft-deleted ones hidden unless asked for); imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `models.py` | The SQL models (providers, exams, areas, users and the exams they maintain); re-exported by `exams/models.py`. |
 | `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage`. |
 | `concurrency.py` | `modify` and `modify_record`: read, change, write only if the ETag is unchanged, retry up to 5 times, then `UpdateConflict`. |
 | `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
@@ -31,7 +32,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `questions.py` | Question rows, light-column scans, batched reads and writes, number allocation, ETag-guarded saves. |
 | `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Attempt`, `User`) and `now_iso`. |
 | `tables.py` | Shared get, list and delete helpers over one partition, with one `BATCH_SIZE` (100, the transaction limit). |
-| `users.py` | The `users` table: list, find by username, concurrency-safe update. |
+| `users.py` | Public users store (list, find by username, concurrency-safe update); imports the SQL or the Table implementation by `STORE_BACKEND`. |
 
 ## How it works
 

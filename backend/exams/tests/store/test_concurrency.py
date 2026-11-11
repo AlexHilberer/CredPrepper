@@ -93,7 +93,7 @@ class UserWriteTests(StorageTestCase):
         client = table("users")
         with (
             rival_writes_after_read(client, rival, number=2),
-            patch("exams.store.users.table", return_value=client),
+            patch("exams.store.table.users.table", return_value=client),
             patch("exams.store.tables.table", return_value=client),
         ):
             response = self.client.patch(

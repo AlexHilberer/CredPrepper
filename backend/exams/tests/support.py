@@ -9,6 +9,7 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.accounts.identity import SESSION_KEY
 from exams.store import catalog, imports, lifecycle, questions
+from exams.store import sql as sql_store
 from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
@@ -51,6 +52,9 @@ class StorageTestCase(SimpleTestCase):
         self.addCleanup(overrides.disable)
         create_storage()
         self.addCleanup(delete_storage)
+        if settings.STORE_BACKEND == "sql":
+            sql_store.clear_all()
+            self.addCleanup(sql_store.clear_all)
 
     def import_fixtures(self, replace=False):
         if catalog.get_exam("demo-100") and not replace:
