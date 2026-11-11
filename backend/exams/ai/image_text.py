@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 
-from exams.ai import embeddings, llm
+from exams.ai import auth, embeddings, llm
 from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, strict
 from exams.store import files, lifecycle, questions
@@ -197,7 +197,7 @@ RAW_TEXT_KEYS = ("stem", "text", "explanation", "answer", "answerText", "answer_
 def model_is_ready():
     return bool(
         settings.FOUNDRY_ENDPOINT
-        and (settings.FOUNDRY_API_KEY or (settings.FOUNDRY_ENDPOINT == llm.FAKE and llm.FAKE_HANDLER is not None))
+        and (auth.is_configured() or (settings.FOUNDRY_ENDPOINT == llm.FAKE and llm.FAKE_HANDLER is not None))
     )
 
 

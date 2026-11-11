@@ -12,6 +12,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 
 | File | What it does |
 |------|--------------|
+| `auth.py` | Headers of the model calls: the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
 | `embeddings.py` | Stores and refreshes the two vectors per question, queues refreshes after a save, reports coverage, and `search` for the questions most like a draft. |
 | `foundry.py` | Stdlib client for the embeddings endpoint (batches of 64, retries on 429 and 5xx, a local fake embedder). |
 | `image_text.py` | Turns pictures that are only a table, code or text into Markdown, for existing exams (`run`, `revert_question`) and for the pictures of an uploaded file (`read_pictures`). |

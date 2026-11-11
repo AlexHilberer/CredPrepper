@@ -9,6 +9,8 @@ from urllib.parse import quote
 
 from django.conf import settings
 
+from exams.ai import auth
+
 logger = logging.getLogger(__name__)
 
 API_VERSION = "2024-10-21"
@@ -58,7 +60,7 @@ def post_batch(texts):
         url,
         data=json.dumps({"input": texts}).encode(),
         method="POST",
-        headers={"api-key": settings.FOUNDRY_API_KEY, "Content-Type": "application/json"},
+        headers=auth.headers(),
     )
     for attempt in range(1, ATTEMPTS + 1):
         try:

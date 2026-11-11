@@ -114,6 +114,8 @@ REST_FRAMEWORK = {
 
 FOUNDRY_ENDPOINT = os.environ.get("FOUNDRY_ENDPOINT", "")
 FOUNDRY_API_KEY = os.environ.get("FOUNDRY_API_KEY", "")
+FOUNDRY_AUTH = os.environ.get("FOUNDRY_AUTH", "key")  # "entra" signs the model calls with the running identity
+AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID", "")
 FOUNDRY_EMBEDDINGS_DEPLOYMENT = os.environ.get("FOUNDRY_EMBEDDINGS_DEPLOYMENT", "")
 FOUNDRY_PDF_DEPLOYMENT = os.environ.get("FOUNDRY_PDF_DEPLOYMENT", "pdf")
 FOUNDRY_ASSISTANT_DEPLOYMENT = os.environ.get("FOUNDRY_ASSISTANT_DEPLOYMENT", "assistant")
