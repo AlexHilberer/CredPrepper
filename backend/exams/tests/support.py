@@ -1,5 +1,6 @@
 from io import StringIO
 from pathlib import Path
+from unittest import skipIf
 from uuid import uuid4
 
 from django.conf import settings
@@ -26,6 +27,13 @@ from exams.store.clients import (
 from exams.store.records import Exam, Question, User
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def table_only(test):
+    """Skip a test that reads or writes Table Storage directly when the SQL store is selected."""
+    return skipIf(settings.STORE_BACKEND == "sql", "reads or writes Table Storage directly")(test)
+
+
 FIXTURES_LEGACY = Path(__file__).parent / "fixtures_legacy"
 
 

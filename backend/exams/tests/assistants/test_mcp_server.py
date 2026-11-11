@@ -362,10 +362,7 @@ class McpServerTests(StorageTestCase):
 
     def test_a_person_who_no_longer_exists_is_locked_out_at_once(self):
         _, tokens = self.connect()
-        user_store.table_delete = None
-        from exams.store.clients import table
-
-        table("users").delete_entity("u", self.ann.id)
+        user_store.delete_user(self.ann.id)
         result = self.call(tokens["access_token"], "list_exams").json()["result"]
         self.assertTrue(result["isError"])
         self.assertIn("no longer valid", result["content"][0]["text"])

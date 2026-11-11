@@ -13,6 +13,8 @@ Part of the `store` layer. The public module `exams/store/<name>.py` imports fro
 | File | What it does |
 |------|--------------|
 | `catalog.py` | Providers and exams as JSON documents in the `providers` and `exams` tables; listing reads the whole partition. |
+| `panels.py` | Case studies and scenarios as JSON documents in the `panels` table (light columns kind, title, ref). |
+| `questions.py` | Questions as JSON documents in the `questions` table with 14 light columns; ETag compare-and-swap, batched upserts, light-row scans. |
 | `users.py` | Users as JSON documents in the `users` table; `update_user` is an ETag compare-and-swap. |
 
 ## Gotchas

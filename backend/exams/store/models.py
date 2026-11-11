@@ -68,3 +68,54 @@ class UserMaintainedExam(models.Model):
     class Meta:
         app_label = "exams"
         constraints = [models.UniqueConstraint(fields=["user", "exam_slug"], name="user_maintained_unique")]
+
+
+class Panel(models.Model):
+    exam = models.CharField(max_length=120)
+    key = models.CharField(max_length=64)  # the panel id
+    kind = models.CharField(max_length=20)
+    ref = models.CharField(max_length=300, blank=True)
+    title = models.CharField(max_length=255, blank=True)
+    html = models.TextField(blank=True)
+    markdown = models.TextField(blank=True)
+    created_by = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        app_label = "exams"
+        constraints = [models.UniqueConstraint(fields=["exam", "key"], name="panel_unique")]
+
+
+class Question(models.Model):
+    exam = models.CharField(max_length=120)
+    number = models.IntegerField()
+    type = models.CharField(max_length=30)
+    status = models.CharField(max_length=12)
+    stem = models.TextField(blank=True)
+    explanation = models.TextField(blank=True)
+    answer_text = models.TextField(blank=True)
+    payload = models.JSONField(default=dict)
+    flags = models.JSONField(default=dict)
+    panel_id = models.CharField(max_length=64, blank=True)
+    panel_kind = models.CharField(max_length=20, blank=True)
+    area_id = models.IntegerField(default=0)
+    accepted = models.CharField(max_length=500, blank=True)
+    deleted_at = models.CharField(max_length=40, blank=True)
+    deleted_by = models.CharField(max_length=150, blank=True)
+    retired = models.BooleanField(default=False)
+    retired_by = models.CharField(max_length=150, blank=True)
+    retired_at = models.CharField(max_length=40, blank=True)
+    retired_reason = models.TextField(blank=True)
+    created_by = models.CharField(max_length=150, blank=True, db_index=True)
+    created_at = models.CharField(max_length=40, blank=True)
+    updated_by = models.CharField(max_length=150, blank=True)
+    updated_at = models.CharField(max_length=40, blank=True)
+    verified_by = models.CharField(max_length=150, blank=True)
+    verified_at = models.CharField(max_length=40, blank=True)
+    source_pages = models.JSONField(default=list)
+    source_file = models.CharField(max_length=255, blank=True)
+    version = models.IntegerField(default=1)  # compare-and-swap counter behind the API's If-Match
+
+    class Meta:
+        app_label = "exams"
+        constraints = [models.UniqueConstraint(fields=["exam", "number"], name="question_unique")]
+        indexes = [models.Index(fields=["exam", "status"]), models.Index(fields=["exam", "area_id"])]

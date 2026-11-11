@@ -7,7 +7,7 @@ from exams.store.clients import table
 from exams.store.documents import encode
 from exams.tests.questions.test_flags import GOOD
 from exams.tests.questions.test_submissions import PAYLOADS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, table_only
 
 
 class AreaIdTests(StorageTestCase):
@@ -173,6 +173,7 @@ class BadgeTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/auth/badges/").status_code, 403)
 
 
+@table_only
 class PanelSummaryTests(StorageTestCase):
     def setUp(self):
         super().setUp()

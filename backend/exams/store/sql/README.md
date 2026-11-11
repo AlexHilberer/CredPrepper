@@ -13,6 +13,8 @@ Part of the `store` layer. The public module `exams/store/<name>.py` imports fro
 | File | What it does |
 |------|--------------|
 | `catalog.py` | Providers, exams and areas (`ExamArea` rows) with ORM queries; `save_exam` replaces the areas in one transaction. |
+| `panels.py` | Panels as rows (`Panel` model) with `delete_panels` for the exam cascade. |
+| `questions.py` | Questions as typed rows (`Question` model, `payload` and `flags` as JSON text); the `version` integer is the compare-and-swap counter; scans return the same light-row dicts as the Table store. Shared helpers (`counts_of`, `row_key`, `uploaded_images`) come from the Table module. |
 | `users.py` | Users and the exams they maintain (`UserMaintainedExam`); `update_user` changes a user under a row lock. |
 
 ## Gotchas

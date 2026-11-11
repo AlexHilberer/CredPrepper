@@ -13,7 +13,7 @@ from exams.store import users as user_store
 from exams.store.clients import table
 from exams.store.concurrency import ATTEMPTS, modify
 from exams.store.records import Flag
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, table_only
 
 
 def rival_writes_after_read(client, rival, number=1):
@@ -86,6 +86,7 @@ class UserWriteTests(StorageTestCase):
         stored = user_store.get_user(stale.id)
         self.assertEqual((stored.role, stored.last_seen_at), ("admin", "2026-01-01T00:00:00+00:00"))
 
+    @table_only
     def test_a_preference_change_keeps_other_users_edits_made_during_the_request(self):
         user = self.make_user("person")
         self.login(user)
