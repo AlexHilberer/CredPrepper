@@ -41,6 +41,7 @@ class StorageTestCase(SimpleTestCase):
     """Every test gets its own tables and containers in the storage emulator, removed afterwards."""
 
     extra_settings = {}
+    databases = {"default"} if settings.STORE_BACKEND == "sql" else set()
 
     def setUp(self):
         overrides = override_settings(

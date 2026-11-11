@@ -38,8 +38,26 @@ TEMPLATES = [
     }
 ]
 
-# No relational database: data lives in Azure Table and Blob Storage (Azurite locally), users in a table, sessions in signed cookies.
+# Data lives in Azure Table and Blob Storage (Azurite locally); with STORE_BACKEND=sql the catalog, questions, users and
+# other relational data are in SQL Server instead (the rest stays on the storage account). Sessions are signed cookies.
+STORE_BACKEND = os.environ.get("STORE_BACKEND", "table")
+if STORE_BACKEND not in ("table", "sql"):
+    raise ImproperlyConfigured(f"STORE_BACKEND must be 'table' or 'sql', not {STORE_BACKEND!r}")
 DATABASES = {}
+if STORE_BACKEND == "sql":
+    DATABASES["default"] = {
+        "ENGINE": "mssql",
+        "NAME": os.environ.get("SQL_DATABASE", "certprepper"),
+        "HOST": os.environ.get("SQL_HOST", "sqlserver"),
+        "PORT": os.environ.get("SQL_PORT", "1433"),
+        "USER": os.environ.get("SQL_USER", ""),
+        "PASSWORD": os.environ.get("SQL_PASSWORD", ""),
+        "OPTIONS": {
+            "python_driver": "mssql_python",
+            "extra_params": os.environ.get("SQL_EXTRA_PARAMS", "TrustServerCertificate=yes"),
+        },
+    }
+MIGRATION_MODULES = {"exams": "exams.store.migrations"}
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
 STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")

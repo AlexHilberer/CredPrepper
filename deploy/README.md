@@ -30,6 +30,7 @@ flowchart LR
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
 | `importer.Dockerfile` | Backend plus the question banks in `/data`; runs `manage.py upload_packages /data --auto-approve --no-match`; also used for every manage command run by `deploy.sh` and by the backup job. |
+| `sqlserver.Dockerfile` | Local SQL Server 2022 with the full-text feature (the stock image lacks it) for `STORE_BACKEND=sql`; started with `docker compose --profile sql up -d sqlserver`. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration (described below). |
 
