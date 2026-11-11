@@ -1,32 +1,8 @@
-import json
+"""The exports store: the SQL or the Table implementation, chosen by STORE_BACKEND."""
 
-from exams.store.clients import queue, table
-from exams.store.documents import decode, encode
-from exams.store.records import ExportRecord
-from exams.store.tables import get_record
+from django.conf import settings
 
-EXPORTS = "exports"
-QUEUE = "export-requests"
-
-
-def get_export(exam_slug, key):
-    return get_record(EXPORTS, exam_slug, key, ExportRecord)
-
-
-def all_exports():
-    """Every export record, keyed by (exam, key), in one query."""
-    rows = table(EXPORTS).query_entities("PartitionKey ne ''")
-    records = [ExportRecord.from_dict(decode(row)) for row in rows]
-    return {(record.exam, record.key): record for record in records}
-
-
-def save_export(record):
-    table(EXPORTS).upsert_entity(encode(record.exam, record.key, record.to_dict()), mode="replace")
-
-
-def enqueue(message):
-    queue(QUEUE).send_message(json.dumps(message))
-
-
-def pdf_name(provider_slug, exam_slug, key):
-    return f"{provider_slug}/{exam_slug}/{key}.pdf"
+if settings.STORE_BACKEND == "sql":
+    from exams.store.sql.exports import *  # noqa: F403
+else:
+    from exams.store.table.exports import *  # noqa: F403

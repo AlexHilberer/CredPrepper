@@ -1,4 +1,4 @@
-from exams.store import attempts, embeddings, files, flags, panels, progress, questions
+from exams.store import attempts, embeddings, exports, files, flags, panels, progress, questions
 from exams.store.catalog import (
     get_exam,
     get_provider,
@@ -8,9 +8,7 @@ from exams.store.catalog import (
     save_exam,
     save_provider,
 )
-from exams.store.exports import EXPORTS
 from exams.store.records import now_iso
-from exams.store.tables import delete_partition
 from exams.store.users import list_users, update_user
 
 
@@ -76,10 +74,10 @@ def delete_exam(slug):
             files.delete("uploads", name)
     questions.delete_questions(slug)
     panels.delete_panels(slug)
-    delete_partition(EXPORTS, slug)
+    exports.delete_for_exam(slug)
     progress.delete_for_exam(slug)
-    delete_partition(attempts.ATTEMPTS, slug)
-    delete_partition(flags.FLAGS, slug)
+    attempts.delete_for_exam(slug)
+    flags.delete_for_exam(slug)
     embeddings.delete_partition(slug)
     for user in list_users():
         if slug in user.maintained_exams:

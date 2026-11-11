@@ -1,53 +1,8 @@
-from azure.core.exceptions import ResourceNotFoundError
+"""The attempts store: the SQL or the Table implementation, chosen by STORE_BACKEND."""
 
-from exams.store.clients import table
-from exams.store.documents import decode, encode
-from exams.store.records import Attempt
-from exams.store.tables import delete_rows
+from django.conf import settings
 
-ATTEMPTS = "attempts"
-
-
-def row_key(user_id, attempt_id):
-    return f"{user_id}|{attempt_id}"
-
-
-def save_attempt(attempt):
-    table(ATTEMPTS).upsert_entity(
-        encode(attempt.exam, row_key(attempt.user, attempt.id), attempt.to_dict()), mode="replace"
-    )
-
-
-def list_attempts(user_id, exam_slug):
-    """The user's attempts at an exam, newest first (rows are `<user>|<id>`; `}` sorts right after `|`)."""
-    rows = table(ATTEMPTS).query_entities(
-        "PartitionKey eq @exam and RowKey ge @low and RowKey lt @high",
-        parameters={"exam": exam_slug, "low": f"{user_id}|", "high": f"{user_id}}}"},
-    )
-    return sorted((Attempt.from_dict(decode(row)) for row in rows), key=lambda attempt: attempt.id, reverse=True)
-
-
-def delete_attempt(user_id, exam_slug, attempt_id):
-    try:
-        table(ATTEMPTS).delete_entity(exam_slug, row_key(user_id, attempt_id))
-    except ResourceNotFoundError:
-        pass
-
-
-def delete_attempts(user_id, exam_slug):
-    for attempt in list_attempts(user_id, exam_slug):
-        delete_attempt(user_id, exam_slug, attempt.id)
-
-
-def delete_for_user(user_id):
-    """Every attempt of one person at any exam (a range over the `<user>|` row-key prefix across the partitions)."""
-    rows = table(ATTEMPTS).query_entities(
-        "RowKey ge @low and RowKey lt @high",
-        parameters={"low": f"{user_id}|", "high": f"{user_id}}}"},
-        select=["PartitionKey", "RowKey"],
-    )
-    by_exam = {}
-    for row in rows:
-        by_exam.setdefault(row["PartitionKey"], []).append(row["RowKey"])
-    for exam_slug, keys in by_exam.items():
-        delete_rows(ATTEMPTS, exam_slug, keys)
+if settings.STORE_BACKEND == "sql":
+    from exams.store.sql.attempts import *  # noqa: F403
+else:
+    from exams.store.table.attempts import *  # noqa: F403

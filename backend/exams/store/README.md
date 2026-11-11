@@ -12,16 +12,16 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 
 | File | What it does |
 |------|--------------|
-| `attempts.py` | Exam-mode attempt history, one row per attempt, listed per user and exam, deleted per user. |
+| `attempts.py` | Public attempts store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
 | `catalog.py` | Public catalog store (providers, exams: list, get, save, remove; soft-deleted ones hidden unless asked for); imports the SQL or the Table implementation by `STORE_BACKEND`. |
-| `models.py` | The SQL models (providers, exams, areas, users and the exams they maintain, panels, questions); re-exported by `exams/models.py`. |
+| `models.py` | The SQL models (providers, exams, areas, users and the exams they maintain, panels, questions, flags, attempts, export records); re-exported by `exams/models.py`. |
 | `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage`. |
 | `concurrency.py` | `modify` and `modify_record`: read, change, write only if the ETag is unchanged, retry up to 5 times, then `UpdateConflict`. |
 | `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
 | `embeddings.py` | Packed float32 vectors per question (full text and stem) with text hash and model, for duplicate detection. |
-| `exports.py` | PDF export records (state per exam and variant key) and the `export-requests` queue message. |
+| `exports.py` | Public export-records store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
 | `files.py` | Blob helpers: put, get, ranges, streaming, staged blocks for big uploads, discarding unfinished uploads, delete by prefix. |
-| `flags.py` | Question flags (retired, wrong answer, other) with light columns for the review queue and "my flags". |
+| `flags.py` | Public flags store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
 | `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
 | `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the `import-requests` queue message, progress. |

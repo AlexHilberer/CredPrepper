@@ -12,6 +12,7 @@ The Django migrations of the SQL models in `exams/store/`, used only with `STORE
 
 | File | What it does |
 |------|--------------|
+| `0003_attempt_export_flag.py` | Creates the attempt, export and flag tables. |
 | `0002_panel_question.py` | Creates the panel and question tables. |
 | `0001_initial.py` | Creates the provider, exam, exam area, user and maintained-exam tables. |
 

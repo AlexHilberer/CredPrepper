@@ -119,3 +119,60 @@ class Question(models.Model):
         app_label = "exams"
         constraints = [models.UniqueConstraint(fields=["exam", "number"], name="question_unique")]
         indexes = [models.Index(fields=["exam", "status"]), models.Index(fields=["exam", "area_id"])]
+
+
+class Flag(models.Model):
+    exam = models.CharField(max_length=120)
+    number = models.IntegerField()
+    flag_id = models.CharField(max_length=64)
+    kind = models.CharField(max_length=30)
+    reason = models.TextField(blank=True)
+    user = models.CharField(max_length=100, db_index=True)
+    username = models.CharField(max_length=150, blank=True)
+    link = models.CharField(max_length=500, blank=True)
+    status = models.CharField(max_length=20, default="open")
+    created_at = models.CharField(max_length=40, blank=True)
+    resolved_by = models.CharField(max_length=150, blank=True)
+    resolved_at = models.CharField(max_length=40, blank=True)
+    note = models.TextField(blank=True)
+    retired_question = models.BooleanField(default=False)
+    seen_at = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        app_label = "exams"
+        constraints = [models.UniqueConstraint(fields=["exam", "number", "flag_id"], name="flag_unique")]
+        indexes = [models.Index(fields=["exam", "status"])]
+
+
+class Attempt(models.Model):
+    exam = models.CharField(max_length=120)
+    user = models.CharField(max_length=100)
+    attempt_id = models.CharField(max_length=64)
+    taken_at = models.CharField(max_length=40, blank=True)
+    points = models.IntegerField(default=0)
+    max_points = models.IntegerField(default=0)
+    questions = models.IntegerField(default=0)
+    time_limit = models.IntegerField(default=0)
+    time_used = models.IntegerField(default=0)
+    finished_by = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        app_label = "exams"
+        constraints = [models.UniqueConstraint(fields=["exam", "user", "attempt_id"], name="attempt_unique")]
+        indexes = [models.Index(fields=["user", "exam"])]
+
+
+class Export(models.Model):
+    exam = models.CharField(max_length=120)
+    key = models.CharField(max_length=64)
+    options = models.JSONField(default=dict)
+    status = models.CharField(max_length=20, default="queued")
+    source_version = models.CharField(max_length=40, blank=True)
+    requested_at = models.CharField(max_length=40, blank=True)
+    generated_at = models.CharField(max_length=40, blank=True)
+    size = models.BigIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        app_label = "exams"
+        constraints = [models.UniqueConstraint(fields=["exam", "key"], name="export_unique")]
