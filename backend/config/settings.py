@@ -112,14 +112,20 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
 
-FOUNDRY_ENDPOINT = os.environ.get("FOUNDRY_ENDPOINT", "")
+
+def model_env(name, default=""):
+    """MODEL_<name> wins: a Foundry hosted agent may not set FOUNDRY_* variables itself."""
+    return os.environ.get(f"MODEL_{name}", os.environ.get(f"FOUNDRY_{name}", default))
+
+
+FOUNDRY_ENDPOINT = model_env("ENDPOINT")
 FOUNDRY_API_KEY = os.environ.get("FOUNDRY_API_KEY", "")
-FOUNDRY_AUTH = os.environ.get("FOUNDRY_AUTH", "key")  # "entra" signs the model calls with the running identity
+FOUNDRY_AUTH = model_env("AUTH", "key")  # "entra" signs the model calls with the running identity
 AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID", "")
 IMPORT_AGENT_URL = os.environ.get("IMPORT_AGENT_URL", "")  # the queue trigger posts import messages here
-FOUNDRY_EMBEDDINGS_DEPLOYMENT = os.environ.get("FOUNDRY_EMBEDDINGS_DEPLOYMENT", "")
-FOUNDRY_PDF_DEPLOYMENT = os.environ.get("FOUNDRY_PDF_DEPLOYMENT", "pdf")
-FOUNDRY_ASSISTANT_DEPLOYMENT = os.environ.get("FOUNDRY_ASSISTANT_DEPLOYMENT", "assistant")
+FOUNDRY_EMBEDDINGS_DEPLOYMENT = model_env("EMBEDDINGS_DEPLOYMENT")
+FOUNDRY_PDF_DEPLOYMENT = model_env("PDF_DEPLOYMENT", "pdf")
+FOUNDRY_ASSISTANT_DEPLOYMENT = model_env("ASSISTANT_DEPLOYMENT", "assistant")
 FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(
     os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute"))
 )

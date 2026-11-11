@@ -118,6 +118,17 @@ frontend() {
 
 static() { api; frontend; }
 
+# Opens the SQL server to this machine's current public IP (it changes often), for manage commands such as upload_packages run locally.
+sql_open() {
+  local ip; ip="$(curl -fsS https://api.ipify.org)"
+  az sql server firewall-rule create --resource-group "$(output resource_group_name)" --server "$(output sql_server_name)" --name deployer-machine --start-ip-address "$ip" --end-ip-address "$ip" >/dev/null
+  echo "SQL server open to $ip; close it with: deploy/deploy.sh sql-close"
+}
+
+sql_close() {
+  az sql server firewall-rule delete --resource-group "$(output resource_group_name)" --server "$(output sql_server_name)" --name deployer-machine
+}
+
 # Builds the import agent image, creates or updates the hosted agent, gives its identity access and prints its Responses URL.
 agents() {
   local registry account project base token name=certprepper-import principal client storage foundry url status version n
@@ -214,6 +225,8 @@ case "${1:-}" in
   static) static ;;
   sql) sql_setup ;;
   agents) agents ;;
+  sql-open) sql_open ;;
+  sql-close) sql_close ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
@@ -224,5 +237,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|sql-open|sql-close|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac

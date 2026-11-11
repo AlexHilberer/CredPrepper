@@ -16,3 +16,11 @@ resource "azurerm_role_assignment" "deployer_agents" {
   role_definition_name = "Foundry Project Manager"
   principal_id         = data.azurerm_client_config.current.object_id
 }
+
+# `manage.py upload_packages` runs on the deployer's machine and queues the work, so it needs the storage data roles.
+resource "azurerm_role_assignment" "deployer_storage" {
+  for_each             = toset(["Storage Blob Data Contributor", "Storage Queue Data Contributor", "Storage Table Data Contributor"])
+  scope                = azurerm_storage_account.main.id
+  role_definition_name = each.value
+  principal_id         = data.azurerm_client_config.current.object_id
+}
