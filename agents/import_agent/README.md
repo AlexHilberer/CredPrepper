@@ -1,0 +1,25 @@
+# agents/import_agent
+
+The import pipeline as a Foundry hosted agent (Agent Framework workflow behind the Responses protocol).
+
+## Purpose
+
+Runs import jobs as a Foundry hosted agent instead of the extractor job.
+
+## Where it fits
+
+The extractor job's `process_imports` loop, moved into a hosted agent. A queue message of `import-requests` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the extractor job. The image is built from `deploy/agent.Dockerfile` (system libraries for SQL, the backend, the pinned hosting packages).
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `main.py` | `ImportRequest` (the message), one executor, `ResponsesHostServer` with resilient background mode (port 8088) |
+| `requirements.txt` | Pinned prerelease hosting packages |
+
+## Gotchas
+
+- The queue message is deleted once the agent accepts the request, so a response that fails later is not retried by the queue; only resilient recovery covers a crash.
+- The workflow name (`import-v1`) and executor id must stay stable, or in-flight checkpoints are orphaned.
+- Resilient recovery repeats work after the last checkpoint, so pipeline stages must stay idempotent (they upsert).
+- The packages are prerelease; pin exact versions and re-read the hosting docs before upgrading.

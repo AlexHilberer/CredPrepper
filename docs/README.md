@@ -102,6 +102,7 @@ The root [`README.md`](../README.md) explains the whole project; each folder bel
 
 | Folder | What it is |
 |---|---|
+| [`agents/import_agent/`](../agents/import_agent/README.md) | The import pipeline as a Foundry hosted agent: one Agent Framework executor behind the Responses protocol, running the same code as the extractor job. |
 | [`deploy/`](../deploy/README.md) | Everything needed to put CertPrepper on Azure and to run maintenance jobs against the deployed data: the `deploy.sh` command, the Dockerfiles of the images that run as Container Apps... |
 | [`deploy/terraform/`](../deploy/terraform/README.md) | The infrastructure of the Azure deployment as code: one resource group, `rg-certprepper` by default, with a Static Web App (frontend and sign-in), a Flex Consumption Function running the... |
 

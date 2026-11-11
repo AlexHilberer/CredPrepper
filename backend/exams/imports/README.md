@@ -14,6 +14,7 @@ Sub-packages: [jobs](jobs/README.md) (the job state machine, views, worker steps
 
 | File | What it does |
 |------|--------------|
+| `dispatch.py` | `send(content)`: posts one `import-requests` message to the import hosted agent (`IMPORT_AGENT_URL`) as a background response; used by the queue trigger in `function_app.py`. |
 | `urls.py` | The routes under `/api/imports/` (list, create, pieces, complete, start, exam, retry, commit, items, decision, bulk). |
 
 ## How it works

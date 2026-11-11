@@ -161,3 +161,15 @@ class ProcessImportsTests(StorageTestCase):
 
     def test_an_empty_queue_returns(self):
         self.run_once()
+
+
+class HandleContentTests(StorageTestCase):
+    def test_runs_the_job_named_in_the_text(self):
+        with mock.patch.object(processing, "process_document") as process:
+            process_imports.handle_content(json.dumps({"job": "j9", "action": "process"}))
+        process.assert_called_once_with("j9")
+
+    def test_drops_text_that_is_not_a_request(self):
+        with mock.patch.object(processing, "process_document") as process:
+            process_imports.handle_content("not json")
+        process.assert_not_called()

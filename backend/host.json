@@ -3,6 +3,11 @@
   "extensions": {
     "http": {
       "routePrefix": ""
+    },
+    "queues": {
+      "batchSize": 4,
+      "newBatchThreshold": 0,
+      "messageEncoding": "none"
     }
   }
 }

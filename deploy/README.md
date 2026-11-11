@@ -29,6 +29,7 @@ flowchart LR
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
+| `agent.Dockerfile` | The import hosted agent (`agents/import_agent/`): backend, SQL system libraries and the pinned Agent Framework hosting packages; listens on port 8088. |
 | `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `sqlserver.Dockerfile` | Local SQL Server 2022 with the full-text feature (the stock image lacks it) for `STORE_BACKEND=sql`; started with `docker compose --profile sql up -d sqlserver`. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |

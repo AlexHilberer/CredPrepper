@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from types import SimpleNamespace
 
 from django.core.management.base import BaseCommand
 
@@ -55,6 +56,11 @@ def handle_message(message):
             processing.fail(
                 job_id, f"Unexpected error: {error}"
             )  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See backend/exams/imports/README.md
+
+
+def handle_content(content):
+    """Do what a request text asks, as the extractor does for a queue message."""
+    handle_message(SimpleNamespace(content=content))
 
 
 class Command(BaseCommand):
