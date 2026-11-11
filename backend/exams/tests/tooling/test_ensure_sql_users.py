@@ -14,7 +14,7 @@ class EnsureSqlUsersTests(SimpleTestCase):
     def test_a_spec_becomes_a_create_user_and_one_grant_per_role(self):
         sql = statements(f"id-api-ab12:{GUID}:db_datareader,db_datawriter")
         self.assertIn(
-            f"CREATE USER [id-api-ab12] WITH SID = CONVERT(varbinary(16), CAST('{GUID}' AS uniqueidentifier)), TYPE = E",
+            "CREATE USER [id-api-ab12] WITH SID = 0x11111111222233334444555555555555, TYPE = E",
             sql[0],
         )
         self.assertEqual(

@@ -1,4 +1,5 @@
 import re
+import uuid
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
@@ -17,7 +18,7 @@ def statements(spec):
     names = [role for role in roles.split(",") if role]
     if not NAME.match(name) or not GUID.match(client_id) or not names or any(role not in ROLES for role in names):
         raise CommandError(f"Use name:client-id:role[,role] with roles from {ROLES}, not {spec!r}")
-    sid = f"CONVERT(varbinary(16), CAST('{client_id}' AS uniqueidentifier))"
+    sid = "0x" + uuid.UUID(client_id).bytes_le.hex()  # SQL Server's byte order for a uniqueidentifier
     create = (
         f"IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'{name}') "
         f"CREATE USER [{name}] WITH SID = {sid}, TYPE = E"
