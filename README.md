@@ -193,7 +193,7 @@ Loading a package is an admin action: existing exams are skipped unless `--repla
 az login
 deploy/deploy.sh up          # first deployment: registry, images, infrastructure, site
 deploy/deploy.sh static      # API and frontend only
-deploy/deploy.sh data        # import the question banks as a job
+manage.py upload_packages exam_questions --auto-approve --no-match   # load the packages (see deploy/README.md for the Azure settings)
 ```
 
 It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `.env`; `AUTO_APPROVE=1` skips confirmations. Every command and the gotchas are in [`deploy/README.md`](deploy/README.md). Terraform state is local and contains secrets; keep it out of version control.

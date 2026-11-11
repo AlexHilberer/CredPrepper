@@ -29,7 +29,7 @@ flowchart LR
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
-| `importer.Dockerfile` | Backend plus the question banks in `/data`; runs `manage.py upload_packages /data --auto-approve --no-match`; also used for every manage command run by `deploy.sh` and by the backup job. |
+| `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `sqlserver.Dockerfile` | Local SQL Server 2022 with the full-text feature (the stock image lacks it) for `STORE_BACKEND=sql`; started with `docker compose --profile sql up -d sqlserver`. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration (described below). |
@@ -51,7 +51,6 @@ flowchart LR
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
 | `sql` | Runs `ensure_sql_users` (database users of the api, extractor and MCP identities) and `migrate` in the importer job, whose identity is the SQL admin; part of `up`; a failed first try is repeated up to four times because the admin group takes minutes to apply. |
-| `data` | Builds the importer image with `exam_questions/` and runs it as the manual importer job (idempotent import into the live tables). |
 | `report` | Runs `report_exports`: PDF export states with grouped failure reasons. |
 | `embed [args]` | Runs `embed_questions` (backfill or `--check` coverage of the duplicate-detection vectors). |
 | `similar [args]` | Runs `similar_report` (nearest pairs, `--exam X`). |
@@ -59,7 +58,7 @@ flowchart LR
 | `archive` | Runs `archive_pdfs` (copies the PDFs of existing imports to the archive). |
 | `backup [args]`, `restore [args]` | Run `backup_data` or `restore_data` in the importer image. |
 | `redeploy` | `up`, then `restore_data`: rebuilds the stack and restores the data. |
-| `all` | `up`, then `data`, then prints the site URL. |
+| `all` | `up`, then prints the site URL. |
 | `destroy` | `terraform destroy`. |
 
 ### Order of `up`
@@ -105,6 +104,6 @@ None for the scripts. `deploy.sh api` and `deploy.sh frontend` check their own r
 - **A new subscription needs a new state.** The local Terraform state lists the resources of the subscription it was created in. Use a workspace for another one (`terraform -chdir=deploy/terraform workspace new <name>`, then `TF_WORKSPACE=<name> deploy/deploy.sh up`); the old state stays untouched. `az account set` chooses the subscription, because the script reads it from `az account show`.
 - **On a brand-new Static Web App the API check in `deploy.sh api` cannot pass.** It reads `/api/health/` through the site, and a site with no content answers 404 even though the Function is running. Run `deploy.sh frontend` instead (it deploys the app and then checks both); the `api` step's zip upload itself works.
 - **Model quotas are per subscription and model.** Check them with `az cognitiveservices usage list -l <region>` before an apply: the Terra (`pdf`) deployment is set to 1000K tokens a minute and the Luna (`assistant`) one to 250K, the limits of the subscription it was written for. A deployment asking for more than the quota fails the apply.
-- **After importing, translate the pictures, then embed.** `deploy.sh data` queues the packages as import jobs for the queue worker (pictures are read as text by the pipeline itself). `deploy.sh images --dry-run` shows what the Terra model would convert; `deploy.sh images` converts. Because one importer job reads 6 pictures at a time, a full run is faster as several jobs started with `az containerapp job start` over groups of exams (about 220 picture calls a minute with six jobs). `deploy.sh embed` then fills in what is missing. Importing many exams in parallel with the model service switched off is much faster than with it on, because the embeddings model rate-limits (429) quickly.
-- **The importer job only queues.** Since the bank load is the upload path, the importer job (`deploy.sh data`) returns as soon as it has queued one job per package; the work is done by the queue worker and shows as jobs in the app. A full load calls the model for pictures, the completeness check and the area stage, so budget about an hour for 130 exams with several workers and watch the Foundry quota.
+- **After importing, embed.** Pictures are read as text by the import pipeline itself; `deploy.sh images` is only for banks loaded without it. `deploy.sh images --dry-run` shows what the Terra model would convert; `deploy.sh images` converts. Because one importer job reads 6 pictures at a time, a full run is faster as several jobs started with `az containerapp job start` over groups of exams (about 220 picture calls a minute with six jobs). `deploy.sh embed` then fills in what is missing. Importing many exams in parallel with the model service switched off is much faster than with it on, because the embeddings model rate-limits (429) quickly.
+- **The bank is not in an image.** Packages are loaded from your own machine: set `STORE_BACKEND=sql`, `SQL_HOST`, `SQL_DATABASE`, `SQL_AUTH=password`-less Entra access (`SQL_EXTRA_PARAMS=Authentication=ActiveDirectoryDefault;Encrypt=yes`, your account is in the SQL admin group and needs a temporary firewall rule for your IP) and `STORAGE_ACCOUNT_NAME` (you need the blob, queue and table data roles on the account), then run `manage.py upload_packages exam_questions --auto-approve --no-match`. It queues one import job per package; the import workers do the work and show as jobs in the app. A full load calls the model for pictures, the completeness check and the area stage, so budget about an hour for 130 exams with several workers and watch the Foundry quota.
 - Set `scheduled_jobs = false` in `terraform.tfvars` for a temporary deployment, so no weekly rebuild or backup job is created.

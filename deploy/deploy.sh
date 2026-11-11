@@ -118,11 +118,11 @@ frontend() {
 
 static() { api; frontend; }
 
+# The maintenance image runs manage commands in Azure (migrate, ensure_sql_users, report); the question bank is not part of it.
 build_importer() {
-  test -d exam_questions || { echo "Copy exam_questions/ into the repository first" >&2; exit 2; }
   local context
   make_tmp; context="$TMP"
-  cp -a backend exam_questions "$context/"
+  cp -a backend "$context/"
   cp deploy/importer.Dockerfile "$context/Dockerfile"
   az acr build --registry "$(output registry_name)" --image certprepper-importer:import --file "$context/Dockerfile" "$context"
 }
@@ -144,11 +144,6 @@ run_import_job() {
   done
 }
 
-data() {
-  build_importer
-  run_import_job
-}
-
 # Runs a manage.py command in the importer image; an override needs the image and replaces the job's environment, so both are passed on.
 run_manage_command() {
   local group job image env
@@ -168,7 +163,6 @@ case "${1:-}" in
   api) api ;;
   frontend) frontend ;;
   static) static ;;
-  data) data ;;
   sql) sql_setup ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
@@ -178,7 +172,7 @@ case "${1:-}" in
   similar) build_importer; run_manage_command similar_report "${@:2}" ;;
   images) build_importer; run_manage_command convert_images "${@:2}" ;;
   archive) build_importer; run_manage_command archive_pdfs ;;
-  all) up && data && echo "Open $(output site_url) and sign in with Entra ID" ;;
+  all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|data|sql|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac
