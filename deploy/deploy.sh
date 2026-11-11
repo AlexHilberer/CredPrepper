@@ -158,13 +158,22 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
     sleep 15
   done
   test -n "$principal" || { echo "The agent identity did not appear" >&2; return 1; }
-  client="$(az ad sp show --id "$principal" --query appId -o tsv)"
+  client="$(agent_call GET "agents/$name" --query instance_identity.client_id -o tsv)"
   storage="$(az storage account show --name "$(output storage_account_name)" --query id -o tsv)"
   foundry="$(az cognitiveservices account show --resource-group "$(output resource_group_name)" --name "$account" --query id -o tsv)"
+  grant() {
+    # A new identity takes a moment to be known to role assignments.
+    local attempt
+    for attempt in 1 2 3 4 5 6; do
+      az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$1" --scope "$2" >/dev/null && return
+      sleep 30
+    done
+    return 1
+  }
   for role in "Storage Blob Data Contributor" "Storage Queue Data Contributor" "Storage Table Data Contributor"; do
-    az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$role" --scope "$storage" >/dev/null
+    grant "$role" "$storage"
   done
-  az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "Cognitive Services OpenAI User" --scope "$foundry" >/dev/null
+  grant "Cognitive Services OpenAI User" "$foundry"
   run_manage_command ensure_sql_users "id-import-agent:$client:db_datareader,db_datawriter"
   version="$(agent_call POST "agents/$name/versions" --body "$(agent_body "$client")" --query version -o tsv)"
   for n in {1..40}; do
