@@ -24,8 +24,14 @@ resource "azurerm_role_assignment" "extractor" {
   principal_id         = azurerm_user_assigned_identity.extractor.principal_id
 }
 
+moved {
+  from = azapi_resource.extractor
+  to   = azapi_resource.extractor[0]
+}
+
 # Reads one uploaded import per execution (PDF through the model, or JSON/ZIP) and stages the questions for review.
 resource "azapi_resource" "extractor" {
+  count                     = var.import_runner == "extractor" ? 1 : 0
   type                      = "Microsoft.App/jobs@2025-01-01"
   name                      = "job-certprepper-extract-${local.suffix}"
   parent_id                 = azurerm_resource_group.main.id

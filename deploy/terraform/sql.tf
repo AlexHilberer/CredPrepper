@@ -4,7 +4,7 @@ locals {
   sql_environment = local.sql_enabled ? {
     STORE_BACKEND = "sql"
     SQL_HOST      = one(azurerm_mssql_server.main[*].fully_qualified_domain_name)
-    SQL_DATABASE  = one(azurerm_mssql_database.main[*].name)
+    SQL_DATABASE  = one(azapi_resource.sql_database[*].name)
     SQL_AUTH      = "msi"
   } : { STORE_BACKEND = "table" }
 }
@@ -44,16 +44,30 @@ resource "azurerm_mssql_server" "main" {
   }
 }
 
-resource "azurerm_mssql_database" "main" {
-  count                       = local.sql_enabled ? 1 : 0
-  name                        = "certprepper"
-  server_id                   = azurerm_mssql_server.main[0].id
-  sku_name                    = "GP_S_Gen5_1"
-  min_capacity                = 0.5
-  max_size_gb                 = 32
-  auto_pause_delay_in_minutes = var.sql_auto_pause_minutes
-  storage_account_type        = "Local"
-  tags                        = local.tags
+# azapi, because azurerm cannot express the free offer (100,000 vCore seconds a month, auto-pause fixed at 15 minutes).
+resource "azapi_resource" "sql_database" {
+  count     = local.sql_enabled ? 1 : 0
+  type      = "Microsoft.Sql/servers/databases@2023-08-01"
+  name      = "certprepper"
+  parent_id = azurerm_mssql_server.main[0].id
+  location  = var.sql_location
+  tags      = local.tags
+
+  body = {
+    sku = { name = "GP_S_Gen5", tier = "GeneralPurpose", family = "Gen5", capacity = 1 }
+    properties = merge({
+      minCapacity                      = 0.5
+      maxSizeBytes                     = 34359738368
+      requestedBackupStorageRedundancy = "Local"
+      zoneRedundant                    = false
+      }, var.sql_free_tier ? {
+      useFreeLimit                = true
+      freeLimitExhaustionBehavior = var.sql_free_exhaustion
+      } : {
+      autoPauseDelay = var.sql_auto_pause_minutes
+    })
+  }
+
 }
 
 # Accepted limit of the no-VNet design (see docs/plans): every Azure service may reach the server, only Entra identities with a database user can sign in.

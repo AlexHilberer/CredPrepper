@@ -91,8 +91,24 @@ variable "sql_location" {
   default     = "swedencentral"
 }
 
+variable "sql_free_tier" {
+  description = "Use the Azure SQL free offer (100,000 vCore seconds and 32 GB a month, auto-pause after 15 minutes that cannot be changed, no SLA); good for testing"
+  type        = bool
+  default     = true
+}
+
+variable "sql_free_exhaustion" {
+  description = "With the free offer: AutoPause stops all charges but the database is unreachable until next month once the free seconds are used; BillOverUsage keeps it online at serverless prices (and cannot be switched back)"
+  type        = string
+  default     = "AutoPause"
+  validation {
+    condition     = contains(["AutoPause", "BillOverUsage"], var.sql_free_exhaustion)
+    error_message = "sql_free_exhaustion must be AutoPause or BillOverUsage."
+  }
+}
+
 variable "sql_auto_pause_minutes" {
-  description = "Minutes of inactivity before the serverless database pauses (-1 never pauses; a paused database needs about a minute to resume, longer than the site's 45 second request limit)"
+  description = "Minutes of inactivity before the paid serverless database pauses (ignored with sql_free_tier; -1 never pauses; a paused database needs about a minute to resume, longer than the site's 45 second request limit)"
   type        = number
   default     = -1
 }
@@ -101,4 +117,20 @@ variable "import_workers" {
   description = "Most import workers (extractor job executions) running at the same time; raise it for a large bank load"
   type        = number
   default     = 3
+}
+
+variable "import_runner" {
+  description = "Who runs import jobs: the extractor Container Apps job (extractor) or the import hosted agent (agent); the other one is switched off"
+  type        = string
+  default     = "extractor"
+  validation {
+    condition     = contains(["extractor", "agent"], var.import_runner)
+    error_message = "import_runner is extractor or agent."
+  }
+}
+
+variable "import_agent_url" {
+  description = "Responses endpoint of the import hosted agent (printed by deploy.sh agents); needed when import_runner is agent"
+  type        = string
+  default     = ""
 }
