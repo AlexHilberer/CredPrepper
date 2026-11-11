@@ -27,9 +27,9 @@ up() {
     $terraform apply -target=azurerm_container_registry.main $approve
   fi
   local registry; registry="$(output registry_name)"
-  az acr build --registry "$registry" --image "certprepper-exporter:$tag" --file deploy/exporter.Dockerfile .
-  az acr build --registry "$registry" --image "certprepper-extractor:$tag" --file deploy/extractor.Dockerfile .
-  az acr build --registry "$registry" --image "certprepper-mcp:$tag" --file deploy/mcp.Dockerfile .
+  build_image "$registry" exporter
+  build_image "$registry" extractor
+  build_image "$registry" mcp
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
@@ -50,6 +50,16 @@ sql_setup() {
     sleep 90
   done
   run_manage_command migrate
+}
+
+# Uploads only what the image needs: the repository root would also send the question banks (hundreds of MB) with every build.
+build_image() {
+  local registry="$1" name="$2" context
+  make_tmp; context="$TMP"
+  mkdir "$context/deploy"
+  cp -a backend exporter "$context/"
+  cp "deploy/$name.Dockerfile" "$context/deploy/"
+  az acr build --registry "$registry" --image "certprepper-$name:$tag" --file "deploy/$name.Dockerfile" "$context"
 }
 
 # A Basic registry has no retention policy, so keep only the three newest exporter tags.
