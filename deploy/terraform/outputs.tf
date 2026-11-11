@@ -95,3 +95,18 @@ output "foundry_account_name" {
 output "foundry_project_name" {
   value = azurerm_cognitive_account_project.main.name
 }
+
+# Environment of the import hosted agent (JSON), read by `deploy.sh agents`.
+output "agent_environment" {
+  value = jsonencode(merge({
+    DEBUG                         = "0"
+    DJANGO_SECRET_KEY             = "unused-the-agent-signs-nothing"
+    STORAGE_ACCOUNT_NAME          = azurerm_storage_account.main.name
+    FOUNDRY_AUTH                  = "entra"
+    FOUNDRY_ENDPOINT              = azurerm_cognitive_account.foundry.endpoint
+    FOUNDRY_EMBEDDINGS_DEPLOYMENT = azurerm_cognitive_deployment.embeddings.name
+    FOUNDRY_PDF_DEPLOYMENT        = azurerm_cognitive_deployment.pdf.name
+    FOUNDRY_ASSISTANT_DEPLOYMENT  = azurerm_cognitive_deployment.assistant.name
+    PYTHONNOUSERSITE              = "1"
+  }, local.sql_environment))
+}

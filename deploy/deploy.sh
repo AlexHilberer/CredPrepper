@@ -118,6 +118,55 @@ frontend() {
 
 static() { api; frontend; }
 
+# Builds the import agent image, creates or updates the hosted agent, gives its identity access and prints its Responses URL.
+agents() {
+  local registry account project base token name=certprepper-import principal client storage foundry url status version n
+  registry="$(output registry_name)"
+  account="$(output foundry_account_name)"; project="$(output foundry_project_name)"
+  base="https://$account.services.ai.azure.com/api/projects/$project"
+  make_tmp; local context="$TMP"
+  mkdir "$context/deploy"
+  cp -a backend agents "$context/"
+  cp deploy/agent.Dockerfile "$context/deploy/"
+  az acr build --registry "$registry" --image "certprepper-agent:$tag" --file deploy/agent.Dockerfile "$context"
+  agent_call() { az rest --resource https://ai.azure.com --url "$base/$2?api-version=v1" --method "$1" "${@:3}"; }
+  agent_body() {
+    CLIENT="${1:-}" IMAGE="$registry.azurecr.io/certprepper-agent:$tag" ENVIRONMENT="$(output agent_environment)" python3 -c '
+import json, os
+env = json.loads(os.environ["ENVIRONMENT"])
+if os.environ["CLIENT"]:
+    env["AZURE_CLIENT_ID"] = os.environ["CLIENT"]
+print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"image": os.environ["IMAGE"]}, "cpu": "1", "memory": "2Gi", "protocol_versions": [{"protocol": "responses", "version": "2.0.0"}], "environment_variables": env}}))'
+  }
+  if ! agent_call GET "agents/$name" >/dev/null 2>&1; then
+    agent_call POST agents --body "$(agent_body | python3 -c 'import json,sys; d=json.load(sys.stdin); d["name"]="'"$name"'"; print(json.dumps(d))')" >/dev/null
+  fi
+  for n in {1..20}; do
+    principal="$(agent_call GET "agents/$name" --query instance_identity.principal_id -o tsv 2>/dev/null || true)"
+    [ -n "$principal" ] && [ "$principal" != "None" ] && break
+    sleep 15
+  done
+  test -n "$principal" || { echo "The agent identity did not appear" >&2; return 1; }
+  client="$(az ad sp show --id "$principal" --query appId -o tsv)"
+  storage="$(az storage account show --name "$(output storage_account_name)" --query id -o tsv)"
+  foundry="$(az cognitiveservices account show --resource-group "$(output resource_group_name)" --name "$account" --query id -o tsv)"
+  for role in "Storage Blob Data Contributor" "Storage Queue Data Contributor" "Storage Table Data Contributor"; do
+    az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$role" --scope "$storage" >/dev/null
+  done
+  az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "Cognitive Services OpenAI User" --scope "$foundry" >/dev/null
+  run_manage_command ensure_sql_users "id-import-agent:$client:db_datareader,db_datawriter"
+  version="$(agent_call POST "agents/$name/versions" --body "$(agent_body "$client")" --query version -o tsv)"
+  for n in {1..40}; do
+    status="$(agent_call GET "agents/$name/versions/$version" --query status -o tsv 2>/dev/null || true)"
+    [ "$status" = "active" ] && break
+    [ "$status" = "failed" ] && { echo "The agent version failed" >&2; return 1; }
+    sleep 15
+  done
+  url="$base/agents/$name/endpoint/protocols/openai/responses?api-version=v1"
+  echo "Import agent $status. Set TF_VAR_import_runner=agent and TF_VAR_import_agent_url='$url' for the next apply."
+}
+
+
 # The maintenance image runs manage commands in Azure (migrate, ensure_sql_users, report); the question bank is not part of it.
 build_importer() {
   local context
@@ -164,6 +213,7 @@ case "${1:-}" in
   frontend) frontend ;;
   static) static ;;
   sql) sql_setup ;;
+  agents) agents ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
@@ -174,5 +224,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac

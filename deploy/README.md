@@ -52,6 +52,7 @@ flowchart LR
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
 | `sql` | Runs `ensure_sql_users` (database users of the api, extractor and MCP identities) and `migrate` in the importer job, whose identity is the SQL admin; part of `up`; a failed first try is repeated up to four times because the admin group takes minutes to apply. |
+| `agents` | Builds the import agent image, creates or updates the hosted agent `certprepper-import` through the Foundry REST API (api-version `v1`), grants its identity storage data roles and Cognitive Services OpenAI User, creates its SQL user, waits until the version is active and prints `TF_VAR_import_agent_url` for the switch to `import_runner=agent`. Needs Foundry Project Manager for the deployer (Terraform grants it; allow about 5 minutes). |
 | `report` | Runs `report_exports`: PDF export states with grouped failure reasons. |
 | `embed [args]` | Runs `embed_questions` (backfill or `--check` coverage of the duplicate-detection vectors). |
 | `similar [args]` | Runs `similar_report` (nearest pairs, `--exam X`). |
