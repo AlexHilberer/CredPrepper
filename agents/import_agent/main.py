@@ -12,6 +12,7 @@ from agent_framework_foundry_hosting import (
 )
 from azure.ai.agentserver.core.tasks import set_resilient_tasks_enabled
 from azure.ai.agentserver.responses import ResponsesServerOptions
+from opentelemetry import trace
 from pydantic import BaseModel
 
 sys.path.insert(0, os.environ.get("BACKEND_PATH", "/app/backend"))
@@ -39,7 +40,9 @@ class RunImport(Executor):
 
     @handler
     async def run(self, request: ImportRequest, ctx: WorkflowContext[None, str]) -> None:
-        await asyncio.to_thread(handle_content, request.model_dump_json(exclude_defaults=True))
+        with trace.get_tracer("certprepper.import").start_as_current_span(f"certprepper.{request.action}") as span:
+            span.set_attribute("certprepper.job", request.job or request.exam)
+            await asyncio.to_thread(handle_content, request.model_dump_json(exclude_defaults=True))
         await ctx.yield_output(f"{request.action} {request.job or request.exam} finished")
 
 

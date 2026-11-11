@@ -19,6 +19,7 @@ The extractor job's `process_imports` loop, moved into a hosted agent. A queue m
 
 ## Gotchas
 
+- Traces need the project's Application Insights connection (`agent.tf`) and a new agent version after it exists; the hosting package exports them itself, `main.py` only adds one span per request (`certprepper.<action>`). Prompt and answer capture stays off.
 - Foundry rejects `FOUNDRY_*` and `AGENT_*` environment variables on a hosted agent, so the model settings reach the backend as `MODEL_*` (see `backend/config/README.md`).
 - The queue message is deleted once the agent accepts the request, so a response that fails later is not retried by the queue; only resilient recovery covers a crash.
 - The workflow name (`import-v1`) and executor id must stay stable, or in-flight checkpoints are orphaned.

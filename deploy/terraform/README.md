@@ -36,7 +36,7 @@ flowchart TD
 | `keyvault.tf` | Key Vault, its roles and the secrets. |
 | `registry.tf` | Container registry and the jobs' pull role. |
 | `jobs.tf` | Container Apps environment, the jobs identity, the PDF worker, the weekly rebuild job (only when `scheduled_jobs` is true) and the importer job. |
-| `agent.tf` | Roles around the import hosted agent: AcrPull for the Foundry project identity, Foundry Agent Consumer for the API identity, Foundry Project Manager and the storage data roles for the deployer (`upload_packages` runs on the deployer's machine; the agent itself is created by `deploy.sh agents`). |
+| `agent.tf` | Roles around the import hosted agent: AcrPull for the Foundry project identity, Foundry Agent Consumer for the API identity, the Application Insights connection of the Foundry project (turns on Traces and Monitor, and injects the connection string into new agent versions), Monitoring Reader and Log Analytics Reader on Application Insights for the deployer, Foundry Project Manager and the storage data roles for the deployer (`upload_packages` runs on the deployer's machine; the agent itself is created by `deploy.sh agents`). |
 | `extractor.tf` | The import extractor job (absent when `import_runner` is `agent`) and its own identity. |
 | `mcp.tf` | The MCP server Container App, its identity and its sign-in callback. |
 | `backup.tf` | The weekly backup job (only when `scheduled_jobs` is true) and optional access to another storage account. |
