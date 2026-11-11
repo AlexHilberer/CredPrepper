@@ -40,8 +40,15 @@ up() {
 # Creates the database users of the managed identities and applies the migrations; the jobs identity is the SQL admin, so the importer job can do both.
 sql_setup() {
   [ "$(output sql_server_name)" != "" ] || return 0
-  # shellcheck disable=SC2046
-  run_manage_command ensure_sql_users $(output sql_users)
+  # The admin group membership and the server's admin take a few minutes to apply, so a failed first try is repeated.
+  local attempt
+  for attempt in 1 2 3 4; do
+    # shellcheck disable=SC2046
+    run_manage_command ensure_sql_users $(output sql_users) && break
+    [ "$attempt" -lt 4 ] || return 1
+    echo "SQL users not created yet (attempt $attempt), waiting 90 seconds" >&2
+    sleep 90
+  done
   run_manage_command migrate
 }
 

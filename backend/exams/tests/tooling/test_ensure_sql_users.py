@@ -7,11 +7,16 @@ from django.test import SimpleTestCase
 
 from exams.management.commands.ensure_sql_users import statements
 
+GUID = "11111111-2222-3333-4444-555555555555"
+
 
 class EnsureSqlUsersTests(SimpleTestCase):
     def test_a_spec_becomes_a_create_user_and_one_grant_per_role(self):
-        sql = statements("id-api-ab12:db_datareader,db_datawriter")
-        self.assertIn("CREATE USER [id-api-ab12] FROM EXTERNAL PROVIDER", sql[0])
+        sql = statements(f"id-api-ab12:{GUID}:db_datareader,db_datawriter")
+        self.assertIn(
+            f"CREATE USER [id-api-ab12] WITH SID = CONVERT(varbinary(16), CAST('{GUID}' AS uniqueidentifier)), TYPE = E",
+            sql[0],
+        )
         self.assertEqual(
             sql[1:],
             [
@@ -21,7 +26,13 @@ class EnsureSqlUsersTests(SimpleTestCase):
         )
 
     def test_unsafe_names_unknown_roles_and_missing_roles_are_refused(self):
-        for spec in ("a];DROP TABLE x;--:db_owner", "name:sysadmin", "name", "name:"):
+        for spec in (
+            f"a];DROP TABLE x;--:{GUID}:db_owner",
+            f"name:{GUID}:sysadmin",
+            "name",
+            "name::db_owner",
+            f"name:{GUID}:",
+        ):
             with self.assertRaises(CommandError):
                 statements(spec)
 
@@ -30,6 +41,6 @@ class EnsureSqlUsersTests(SimpleTestCase):
         with mock.patch("exams.management.commands.ensure_sql_users.connection") as connection:
             connection.cursor.return_value.__enter__.return_value = cursor
             out = StringIO()
-            call_command("ensure_sql_users", "one:db_datareader", "two:db_datawriter", stdout=out)
+            call_command("ensure_sql_users", f"one:{GUID}:db_datareader", f"two:{GUID}:db_datawriter", stdout=out)
         self.assertEqual(cursor.execute.call_count, 4)
         self.assertIn("2 database users", out.getvalue())
