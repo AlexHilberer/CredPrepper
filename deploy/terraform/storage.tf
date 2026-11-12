@@ -35,10 +35,16 @@ resource "azapi_resource" "export_requests" {
   body      = {}
 }
 
-resource "azapi_resource" "import_requests" {
+# One queue per kind of work, so a flood of one never waits behind another.
+locals {
+  import_queue_names = ["import-jobs", "import-commit", "import-embed"]
+}
+
+resource "azapi_resource" "import_queues" {
+  for_each  = toset(local.import_queue_names)
   type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
-  name      = "import-requests"
+  name      = each.value
   body      = {}
 }
 

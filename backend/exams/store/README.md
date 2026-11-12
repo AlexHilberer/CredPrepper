@@ -23,7 +23,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `flags.py` | Flags store; the Table implementation. |
 | `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
 | `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
-| `imports.py` | Import jobs and their candidate items, summaries for the review, the `import-requests` queue message, progress. |
+| `imports.py` | Import jobs and their candidate items, summaries for the review, the import queue messages (`queue_of(action)` picks the queue), progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`). |
 | `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
 | `panels.py` | Panels store (case studies and scenarios of an exam); the Table implementation. |
@@ -61,7 +61,7 @@ flowchart LR
     end
     subgraph Queues
         eq["export-requests"]
-        iq["import-requests"]
+        iq["import-jobs / import-commit / import-embed"]
     end
     exports -. state .-> eq
     imports -. work .-> iq
@@ -79,7 +79,7 @@ flowchart LR
 ## Interfaces
 
 - Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `attempts`, `flags`, `embeddings`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`.
-- Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `export-requests` and `import-requests`; import messages look like `{job, action, ...}` with action `process`, `delete`, `bulk`, `commit` or `embed`.
+- Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `export-requests` and one per kind of import work: `import-jobs` (`process`, `delete`, `bulk`), `import-commit` (`commit`) and `import-embed` (`embed`); import messages look like `{job, action, ...}`.
 - Settings: `STORAGE_CONNECTION_STRING`, `STORAGE_ACCOUNT_NAME`, `STORAGE_PREFIX` (read in `config/settings.py`), `[progress] max_responses_chars` in `system.toml`.
 - `clients.create_storage()` creates every table, container and queue if missing; the backend does it on start.
 

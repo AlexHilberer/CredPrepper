@@ -1,4 +1,4 @@
-"""Hands an import-requests queue message to the import hosted agent as a background response."""
+"""Hands an import queue message to the import hosted agent as a background response."""
 
 import json
 from functools import lru_cache

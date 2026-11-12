@@ -14,7 +14,7 @@ Sub-packages: [jobs](jobs/README.md) (the job state machine, views, worker steps
 
 | File | What it does |
 |------|--------------|
-| `dispatch.py` | `send(content)`: posts one `import-requests` message to the import hosted agent (`IMPORT_AGENT_URL`) as a background response; used by the queue trigger in `function_app.py`. |
+| `dispatch.py` | `send(content)`: posts one import queue message to the import hosted agent (`IMPORT_AGENT_URL`) as a background response; used by the queue triggers in `function_app.py`. |
 | `urls.py` | The routes under `/api/imports/` (list, create, pieces, complete, start, exam, retry, commit, items, decision, bulk). |
 
 ## How it works
@@ -30,7 +30,7 @@ flowchart TD
     A["POST /api/imports/ {filename, size}<br/>status uploading"] --> B["PUT .../pieces/n/ (4 MB blocks)"]
     B --> C["POST .../complete/ {pieces}<br/>commit blocks, detect kind<br/>status uploaded"]
     C --> D["POST .../start/ {exam or new_exam}<br/>status processing, stage Waiting for a worker"]
-    D -->|"queue import-requests<br/>{job, action: process}"| E["worker: processing.process_document"]
+    D -->|"queue import-jobs<br/>{job, action: process}"| E["worker: processing.process_document"]
     E -->|"json or zip"| F["read, validate, stage images,<br/>read pictures, match"]
     E -->|"pdf"| G["pdf.job.process_pdf"]
     G --> H["stage_candidates"]
@@ -54,7 +54,7 @@ flowchart TD
 4. **Review.** Each candidate has a category (`attention` when invalid, `duplicate` when its best match scores at least the similarity threshold, else `clean`) and a decision (`pending`, `accepted`, `discarded`, `added`). Candidates can be edited, decided one by one, or decided in bulk.
 5. **Commit.** `commit` queues the work (202). The worker re-validates every accepted candidate, copies its staged pictures to `uploads`, creates the panels and questions as Unverified, then recounts and refreshes embeddings once. The job is `done` when nothing is pending, else back in `review`.
 
-Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`, `failed`, `deleting` (never shown). Queue messages are JSON in the queue `import-requests`: `{job, action}` with action `process` (default), `commit`, `delete`, `bulk` (plus `operation`), and `{action: embed, exam, number}` for duplicate-search vectors.
+Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`, `failed`, `deleting` (never shown). Queue messages are JSON, in `import-jobs` (`process`, the default, `delete`, `bulk` plus `operation`), `import-commit` (`commit`) and `import-embed`: `{job, action}`, and `{action: embed, exam, number}` for duplicate-search vectors.
 
 ### Who may do what
 
@@ -79,7 +79,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - **Endpoints** (all under `/api/`, login required): `GET/POST imports/`, `GET/DELETE imports/<id>/`, `PUT imports/<id>/pieces/<n>/`, `POST imports/<id>/complete/`, `POST imports/<id>/start/`, `PATCH imports/<id>/exam/`, `POST imports/<id>/retry/`, `POST imports/<id>/commit/`, `GET imports/<id>/items/` (`filter` = all, attention, duplicate, clean, reveal, accepted, discarded, added; `type`, `q`, paging), `PATCH imports/<id>/items/<i>/`, `POST imports/<id>/items/<i>/decision/`, `POST imports/<id>/bulk/`. Staged pictures and page renders are served by the `media` package at `imports/<id>/images/<name>` and `imports/<id>/pages/<n>/`.
 - **Tables:** `imports` (partition `job`, one row per job) and `importitems` (partition = job id, row = zero-padded index); records in `store/imports.py`.
 - **Container `imports`:** `<job>/source`, `<job>/images/`, `<job>/pages/`, `<job>/windows/`, `<job>/answers/`, `<job>/wide/`, `archive/<job>/`.
-- **Queue:** `import-requests`.
+- **Queues:** `import-jobs`, `import-commit`, `import-embed`.
 - **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, plain JSON 200 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
 - **Tracing:** the stages (pictures, areas, completeness, panel rescue) run inside `certprepper.stage.*` spans, visible in the Foundry Traces tab when the import agent runs.
 - **Commands:** `upload_packages`, `process_imports --once|--forever`, `archive_pdfs`.

@@ -13,7 +13,7 @@ It sits between the browser (the React app in [`../frontend/`](../frontend/READM
 | File | What it does |
 |------|--------------|
 | `Dockerfile` | The development and job image: Python 3.12, poppler (to render PDF pages), the requirements; on start it creates the storage, the users and imports the question banks once, then runs the dev server. |
-| `function_app.py` | The Azure Functions entry point: wraps Django's WSGI application so the Function serves the API, and a queue trigger on `import-requests` that hands each message to the import agent (switched off through `AzureWebJobs.dispatch_import.Disabled` unless the agent runs the imports). |
+| `function_app.py` | The Azure Functions entry point: wraps Django's WSGI application so the Function serves the API, and three queue triggers (`import-jobs`, `import-commit`, `import-embed`) that hand each message to the import agent (each switched off through `AzureWebJobs.dispatch_import_<name>.Disabled` unless the agent runs the imports). |
 | `host.json` | Azure Functions host settings: version 2, an empty route prefix (the API answers at `/api/...`), the queue batch size (4 messages at a time) and the extension bundle, which a queue trigger needs (without it the host reports `queueTrigger` as not registered and the HTTP function alone keeps working). |
 | `manage.py` | Django's command line; every management command is described in [`exams/management/`](exams/management/README.md). |
 | `requirements.txt` | Runtime packages: Django, Django REST Framework, the Azure storage and identity libraries, msal, azure-functions, numpy, pillow. |

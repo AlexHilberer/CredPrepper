@@ -68,7 +68,8 @@ class StorageTestCase(SimpleTestCase):
             stdout=StringIO(),
         )
         user_store.delete_user(admin.id)
-        queue(imports.QUEUE).clear_messages()
+        for name in imports.QUEUES:
+            queue(name).clear_messages()
         # Workaround: an upload needs an area, a text answer and a user, so the legacy shape is restored after the load.
         for number in (1, 2, 3):
             self.change_question("demo-100", number, created_by="", verified_by="", created_at="", verified_at="")

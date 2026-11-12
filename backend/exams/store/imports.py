@@ -8,7 +8,10 @@ from exams.store.records import Record, now_iso
 from exams.store.tables import BATCH_SIZE, delete_partition, delete_row, get_record
 
 IMPORTS = "imports"
-QUEUE = "import-requests"
+JOBS_QUEUE = "import-jobs"
+COMMIT_QUEUE = "import-commit"
+EMBED_QUEUE = "import-embed"
+QUEUES = (COMMIT_QUEUE, JOBS_QUEUE, EMBED_QUEUE)  # the order a worker looks in
 ITEMS = "importitems"
 JOBS = "job"
 JOB_COLUMNS = ["user", "status", "exam", "created_at"]
@@ -201,8 +204,13 @@ def summary(job_id):
     }
 
 
+def queue_of(action):
+    """Each kind of work has its own queue, so a flood of one never waits behind another."""
+    return {"commit": COMMIT_QUEUE, "embed": EMBED_QUEUE}.get(action, JOBS_QUEUE)
+
+
 def enqueue(job_id, action="process", **extra):
-    queue(QUEUE).send_message(json.dumps({"job": job_id, "action": action, **extra}))
+    queue(queue_of(action)).send_message(json.dumps({"job": job_id, "action": action, **extra}))
 
 
 def set_progress(job_id, stage, done=0, total=0):

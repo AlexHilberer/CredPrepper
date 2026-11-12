@@ -44,7 +44,7 @@ class ProcessImportsTests(StorageTestCase):
         self.job()
         self.run_once()
         self.assertEqual(imports.get_job("j1").status, "review")
-        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+        self.assertEqual(list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)), [])
 
     def test_a_commit_message_adds_the_accepted_questions(self):
         self.add_question("dp-700", 1)
@@ -89,30 +89,30 @@ class ProcessImportsTests(StorageTestCase):
         original = processing.process_document
 
         def spy(job_id):
-            seen.append(queue("import-requests").get_queue_properties().approximate_message_count)
+            seen.append(queue(imports.JOBS_QUEUE).get_queue_properties().approximate_message_count)
             return original(job_id)
 
         self.job()
         with mock.patch.object(processing, "process_document", spy):
             self.run_once()
         self.assertEqual(seen, [1])
-        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(queue(imports.JOBS_QUEUE).get_queue_properties().approximate_message_count, 0)
 
     def test_the_message_is_removed_even_when_the_work_blows_up(self):
         self.job()
         with mock.patch.object(processing, "process_document", side_effect=RuntimeError("boom")):
             self.run_once()
-        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(queue(imports.JOBS_QUEUE).get_queue_properties().approximate_message_count, 0)
         self.assertEqual(imports.get_job("j1").status, "failed")
 
     def test_a_message_that_was_handed_out_before_is_dropped_not_worked_again(self):
         self.job()
-        first = list(queue("import-requests").receive_messages(max_messages=1, visibility_timeout=1))
+        first = list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=1, visibility_timeout=1))
         self.assertEqual(len(first), 1)
         time.sleep(1.3)
         self.run_once()
         self.assertEqual(imports.get_job("j1").status, "processing")
-        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(queue(imports.JOBS_QUEUE).get_queue_properties().approximate_message_count, 0)
 
     def test_one_run_takes_one_message(self):
         self.job("a"), self.job("b")
@@ -121,21 +121,21 @@ class ProcessImportsTests(StorageTestCase):
 
     def send_embeds(self, count):
         for number in range(1, count + 1):
-            queue("import-requests").send_message(json.dumps({"action": "embed", "exam": "dp-700", "number": number}))
+            queue(imports.EMBED_QUEUE).send_message(json.dumps({"action": "embed", "exam": "dp-700", "number": number}))
 
     def test_one_run_works_through_many_embed_messages_in_a_row(self):
         self.send_embeds(8)
         with mock.patch.object(embeddings, "refresh_queued") as refresh:
             self.run_once()
         self.assertEqual(refresh.call_count, 8)
-        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(queue(imports.EMBED_QUEUE).get_queue_properties().approximate_message_count, 0)
 
-    def test_embed_messages_do_not_hold_a_run_back_from_the_import_behind_them(self):
+    def test_an_import_is_taken_before_embed_messages_that_arrived_earlier(self):
         self.send_embeds(3)
         self.job("a"), self.job("b")
         with mock.patch.object(embeddings, "refresh_queued") as refresh:
             self.run_once()
-        self.assertEqual(refresh.call_count, 3)
+        self.assertEqual(refresh.call_count, 0)
         self.assertEqual(sorted(job.status for job in imports.list_jobs()), ["processing", "review"])
 
     def test_a_run_stops_after_the_limit_of_embed_messages(self):
@@ -146,18 +146,18 @@ class ProcessImportsTests(StorageTestCase):
         ):
             self.run_once()
         self.assertEqual(refresh.call_count, 2)
-        self.assertEqual(queue("import-requests").get_queue_properties().approximate_message_count, 3)
+        self.assertEqual(queue(imports.EMBED_QUEUE).get_queue_properties().approximate_message_count, 3)
 
     def test_a_failure_is_stored_on_the_job_and_the_queue_moves_on(self):
         self.job("bad", b"{broken")
         self.run_once()
         self.assertEqual(imports.get_job("bad").status, "failed")
-        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+        self.assertEqual(list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)), [])
 
     def test_a_malformed_message_is_dropped(self):
-        queue("import-requests").send_message("not json")
+        queue(imports.JOBS_QUEUE).send_message("not json")
         self.run_once()
-        self.assertEqual(list(queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)), [])
+        self.assertEqual(list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)), [])
 
     def test_an_empty_queue_returns(self):
         self.run_once()

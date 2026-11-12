@@ -63,21 +63,27 @@ def handle_content(content):
     handle_message(SimpleNamespace(content=content))
 
 
+def next_messages(clients):
+    """(queue, [message]) of the first queue that has one; commits come before new jobs, embeds last."""
+    for client in clients:
+        messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
+        if messages:
+            return client, messages
+    return clients[-1], []
+
+
 class Command(BaseCommand):
-    help = (
-        "Process uploaded import files from the import-requests queue (--once for a queue-triggered "
-        "job, --forever locally)"
-    )
+    help = "Process uploaded import files from the import queues (--once for a queue-triggered job, --forever locally)"
 
     def add_arguments(self, parser):
         parser.add_argument("--forever", action="store_true")
         parser.add_argument("--once", action="store_true")
 
     def handle(self, forever=False, once=False, **options):
-        client = queue(imports.QUEUE)
+        clients = [queue(name) for name in imports.QUEUES]
         embeds = 0
         while True:
-            messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
+            client, messages = next_messages(clients)
             for message in messages:
                 embeds = embeds + 1 if is_embed(message) else EMBEDS_PER_RUN
                 try:

@@ -192,7 +192,7 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual((response.status_code, response.json()["status"]), (202, "processing"))
         messages = [
             json.loads(message.content)
-            for message in queue("import-requests").receive_messages(max_messages=5, visibility_timeout=1)
+            for message in queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)
         ]
         self.assertEqual(messages, [{"job": job_id, "action": "process"}])
         self.assertEqual(post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)

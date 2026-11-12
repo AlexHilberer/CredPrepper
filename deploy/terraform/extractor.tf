@@ -7,14 +7,18 @@ resource "azurerm_user_assigned_identity" "extractor" {
 }
 
 locals {
-  extractor_roles = {
+  extractor_roles = merge({
     blobs  = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["imports"].id }
     adding = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["uploads"].id }
-    queue  = { role = "Storage Queue Data Contributor", scope = "${azurerm_storage_account.main.id}/queueServices/default/queues/${azapi_resource.import_requests.name}" }
     tables = { role = "Storage Table Data Contributor", scope = azurerm_storage_account.main.id }
     secret = { role = "Key Vault Secrets User", scope = azurerm_key_vault_secret.secrets["foundry-api-key"].resource_versionless_id }
     pull   = { role = "AcrPull", scope = azurerm_container_registry.main.id }
-  }
+    }, {
+    for name in local.import_queue_names : "queue-${name}" => {
+      role  = "Storage Queue Data Contributor"
+      scope = "${azurerm_storage_account.main.id}/queueServices/default/queues/${name}"
+    }
+  })
 }
 
 resource "azurerm_role_assignment" "extractor" {
@@ -58,13 +62,13 @@ resource "azapi_resource" "extractor" {
             minExecutions   = 0
             maxExecutions   = var.import_workers
             pollingInterval = 30
-            rules = [{
-              name     = "import-queue"
+            rules = [for name in local.import_queue_names : {
+              name     = name
               type     = "azure-queue"
               identity = azurerm_user_assigned_identity.extractor.id
               metadata = {
                 accountName = azurerm_storage_account.main.name
-                queueName   = azapi_resource.import_requests.name
+                queueName   = name
                 queueLength = "1"
               }
             }]

@@ -9,7 +9,23 @@ app = functions.WsgiFunctionApp(
 )
 
 
-@app.function_name("dispatch_import")
-@app.queue_trigger(arg_name="message", queue_name="import-requests", connection="AzureWebJobsStorage")
-def dispatch_import(message: functions.QueueMessage):
+def hand_over(message):
     dispatch.send(message.get_body().decode())
+
+
+@app.function_name("dispatch_import_jobs")
+@app.queue_trigger(arg_name="message", queue_name="import-jobs", connection="AzureWebJobsStorage")
+def dispatch_import_jobs(message: functions.QueueMessage):
+    hand_over(message)
+
+
+@app.function_name("dispatch_import_commit")
+@app.queue_trigger(arg_name="message", queue_name="import-commit", connection="AzureWebJobsStorage")
+def dispatch_import_commit(message: functions.QueueMessage):
+    hand_over(message)
+
+
+@app.function_name("dispatch_import_embed")
+@app.queue_trigger(arg_name="message", queue_name="import-embed", connection="AzureWebJobsStorage")
+def dispatch_import_embed(message: functions.QueueMessage):
+    hand_over(message)

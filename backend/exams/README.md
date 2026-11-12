@@ -41,7 +41,7 @@ The root URL file `config/urls.py` mounts this app's `urls.py` under `/api/`. Pa
 
 ## How it works
 
-A request reaches a view in one area, which reads or writes through `store/` (never through the Azure SDKs directly) and answers JSON. Slow work is not done in the request: the view puts a message on a queue (`import-requests`, `export-requests`) and a worker, either the compose service or a Container Apps job, does it. A Static Web App cuts a request at 45 seconds, so anything that can take longer is queued and polled.
+A request reaches a view in one area, which reads or writes through `store/` (never through the Azure SDKs directly) and answers JSON. Slow work is not done in the request: the view puts a message on a queue (`import-jobs`, `import-commit`, `import-embed`, `export-requests`) and a worker, either the compose service or a Container Apps job, does it. A Static Web App cuts a request at 45 seconds, so anything that can take longer is queued and polled.
 
 ## Tests
 

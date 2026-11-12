@@ -24,7 +24,7 @@ TABLES = [
     "mcptokens",
 ]
 CONTAINERS = ["media", "uploads", "exports", "imports", "backups"]
-QUEUES = ["export-requests", "import-requests"]
+QUEUES = ["export-requests", "import-jobs", "import-commit", "import-embed"]
 
 
 def account_url(service):

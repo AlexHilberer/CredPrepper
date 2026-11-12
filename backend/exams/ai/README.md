@@ -45,7 +45,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 
 - Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
 - `system.toml`: `[similarity]` (threshold 0.85, strong_threshold 0.93, min_query_chars, max_results, text_chars, embedding_batch) and `[llm]`.
-- Table `embeddings` (partition exam, row question number); queue message `{action: embed, exam, number}` on `import-requests`.
+- Table `embeddings` (partition exam, row question number); queue message `{action: embed, exam, number}` on `import-embed`.
 - Errors: `LlmError` (chat) and `EmbeddingUnavailable` (embeddings).
 
 ## Tests

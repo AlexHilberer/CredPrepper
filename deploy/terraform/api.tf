@@ -74,25 +74,27 @@ resource "azurerm_function_app_flex_consumption" "api" {
   }
 
   app_settings = {
-    DEBUG                                   = "0"
-    ALLOWED_HOSTS                           = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
-    AUTH_MODE                               = "swa"
-    MCP_PUBLIC_URL                          = local.mcp_url
-    ENTRA_ADMIN_EMAILS                      = join(",", var.entra_admin_emails)
-    STORAGE_ACCOUNT_NAME                    = azurerm_storage_account.main.name
-    AZURE_CLIENT_ID                         = azurerm_user_assigned_identity.api.client_id
-    AzureWebJobsStorage__accountName        = azurerm_storage_account.main.name
-    AzureWebJobsStorage__credential         = "managedidentity"
-    AzureWebJobsStorage__clientId           = azurerm_user_assigned_identity.api.client_id
-    DJANGO_SECRET_KEY                       = local.vault_reference["django-secret-key"]
-    EXPORT_SERVICE_TOKEN                    = local.vault_reference["export-service-token"]
-    FOUNDRY_ENDPOINT                        = azurerm_cognitive_account.foundry.endpoint
-    FOUNDRY_API_KEY                         = local.vault_reference["foundry-api-key"]
-    FOUNDRY_EMBEDDINGS_DEPLOYMENT           = azurerm_cognitive_deployment.embeddings.name
-    FOUNDRY_PDF_DEPLOYMENT                  = azurerm_cognitive_deployment.pdf.name
-    FOUNDRY_ASSISTANT_DEPLOYMENT            = azurerm_cognitive_deployment.assistant.name
-    IMPORT_AGENT_URL                        = var.import_agent_url
-    "AzureWebJobs.dispatch_import.Disabled" = var.import_runner == "agent" ? "false" : "true"
+    DEBUG                                          = "0"
+    ALLOWED_HOSTS                                  = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
+    AUTH_MODE                                      = "swa"
+    MCP_PUBLIC_URL                                 = local.mcp_url
+    ENTRA_ADMIN_EMAILS                             = join(",", var.entra_admin_emails)
+    STORAGE_ACCOUNT_NAME                           = azurerm_storage_account.main.name
+    AZURE_CLIENT_ID                                = azurerm_user_assigned_identity.api.client_id
+    AzureWebJobsStorage__accountName               = azurerm_storage_account.main.name
+    AzureWebJobsStorage__credential                = "managedidentity"
+    AzureWebJobsStorage__clientId                  = azurerm_user_assigned_identity.api.client_id
+    DJANGO_SECRET_KEY                              = local.vault_reference["django-secret-key"]
+    EXPORT_SERVICE_TOKEN                           = local.vault_reference["export-service-token"]
+    FOUNDRY_ENDPOINT                               = azurerm_cognitive_account.foundry.endpoint
+    FOUNDRY_API_KEY                                = local.vault_reference["foundry-api-key"]
+    FOUNDRY_EMBEDDINGS_DEPLOYMENT                  = azurerm_cognitive_deployment.embeddings.name
+    FOUNDRY_PDF_DEPLOYMENT                         = azurerm_cognitive_deployment.pdf.name
+    FOUNDRY_ASSISTANT_DEPLOYMENT                   = azurerm_cognitive_deployment.assistant.name
+    IMPORT_AGENT_URL                               = var.import_agent_url
+    "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_runner == "agent" ? "false" : "true"
+    "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_runner == "agent" ? "false" : "true"
+    "AzureWebJobs.dispatch_import_embed.Disabled"  = var.import_runner == "agent" ? "false" : "true"
   }
 
   depends_on = [azurerm_role_assignment.storage]
