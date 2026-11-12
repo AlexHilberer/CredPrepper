@@ -2,6 +2,7 @@ import json
 import tempfile
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 from django.core.management import call_command
 from django.test import override_settings
@@ -97,3 +98,30 @@ class UploadPackagesTests(StorageTestCase):
         catalog.save_provider(Provider(slug="acme", name="Acme", levels=["Core"]))
         self.run_command()
         self.assertEqual(catalog.get_provider("acme").levels, ["Core", "Expert"])
+
+
+class MaxParallelTests(StorageTestCase):
+    def test_a_new_job_waits_until_a_slot_is_free(self):
+        boss = self.make_user("boss", "admin")
+        root = tempfile.mkdtemp()
+        write_package(root, "acme", "ac-1")
+        write_package(root, "acme", "ac-2")
+        (Path(root) / "providers.json").write_text(json.dumps({"acme": {"name": "Acme", "levels": ["Core"]}}))
+
+        def finish_first_job(seconds):
+            first = next(job for job in imports.list_jobs(None) if job.status == "processing")
+            imports.update_job(first.id, lambda job: setattr(job, "status", "done"))
+
+        with mock.patch("exams.management.commands.upload_packages.time.sleep", side_effect=finish_first_job) as sleep:
+            call_command(
+                "upload_packages",
+                root,
+                "--auto-approve",
+                "--admin",
+                boss.username,
+                "--max-parallel",
+                "1",
+                stdout=StringIO(),
+            )
+        self.assertEqual(sleep.call_count, 1)
+        self.assertEqual(len(imports.list_jobs(None)), 2)

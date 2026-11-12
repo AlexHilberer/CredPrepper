@@ -1,5 +1,6 @@
 import io
 import json
+import time
 import zipfile
 from pathlib import Path
 from uuid import uuid4
@@ -10,6 +11,8 @@ from django.utils.text import slugify
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import catalog, files, imports, users
 from exams.store.records import Provider
+
+POLL_SECONDS = 15
 
 
 def packages_of(folder):
@@ -51,6 +54,9 @@ class Command(BaseCommand):
         parser.add_argument("--auto-approve", action="store_true")
         parser.add_argument("--replace", action="store_true", help="Reload exams that already exist")
         parser.add_argument("--no-match", action="store_true", help="Skip the duplicate check")
+        parser.add_argument(
+            "--max-parallel", type=int, default=0, help="Keep at most this many exams unfinished (0: no limit)"
+        )
         parser.add_argument("--inline", action="store_true", help="Process here instead of through the queue")
 
     def handle(
@@ -63,6 +69,7 @@ class Command(BaseCommand):
         replace=False,
         no_match=False,
         inline=False,
+        max_parallel=0,
         **options,
     ):
         if not Path(folder).is_dir():
@@ -96,6 +103,7 @@ class Command(BaseCommand):
                 continue
             if existing:
                 self.stdout.write(f"{slug}: replacing {existing.counts.get('questions', 0)} questions")
+            self.wait_for_slot(started, max_parallel)
             job = imports.create_job(
                 imports.ImportJob(
                     id=uuid4().hex[:16],
@@ -120,6 +128,17 @@ class Command(BaseCommand):
                 imports.enqueue(job.id)
             self.stdout.write(f"{slug}: job {job.id}")
         self.stdout.write(f"{len(started)} packages started")
+
+    def wait_for_slot(self, started, limit):
+        while limit and sum(self.is_busy(job_id) for _, job_id in started) >= limit:
+            time.sleep(POLL_SECONDS)
+
+    @staticmethod
+    def is_busy(job_id):
+        job = imports.get_job(job_id)
+        return bool(job) and (
+            job.status in ("processing", "committing") or (job.status == "review" and job.auto_approve)
+        )
 
     def run_inline(self, job_id, username):
         processing.process_document(job_id)
