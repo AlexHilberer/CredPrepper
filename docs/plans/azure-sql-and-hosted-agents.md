@@ -1,6 +1,22 @@
 # Plan: Azure SQL, hosted agents and identity-based access
 
-Status: **proposal, nothing implemented.** First written 2026-11-14 and revised: with the owner's decisions, against the Microsoft Learn documentation, and (2026-11-16) with the uniform upload path and area suggestion, refined the same day (every statement about an Azure service is checked; sources in section 15). No code changes come with it. Open points are marked **[decide]**; things only a test can settle are marked **[verify]**; proposed defaults the owner still has to confirm are marked **[confirm]**.
+Status: **partly implemented; the SQL parts were dropped (see the decision below), the import hosted agent is built and proven.** First written 2026-11-14 and revised: with the owner's decisions, against the Microsoft Learn documentation, and (2026-11-16) with the uniform upload path and area suggestion, refined the same day (every statement about an Azure service is checked; sources in section 15). No code changes come with it. Open points are marked **[decide]**; things only a test can settle are marked **[verify]**; proposed defaults the owner still has to confirm are marked **[confirm]**.
+
+## Decision 2026-11-16: Azure SQL tried, measured and dropped
+
+Phases 2 and 3 were built (hybrid store, SQL cut-over on `alh`, free-offer database in Sweden Central) and benchmarked against the Table store with the same data, from the same machine, medians in milliseconds.
+
+| Operation (30,130 questions, 132 exams) | Table | SQL |
+|---|---|---|
+| List exams / get one exam | 168 / 52 | 306 / 223 |
+| Question list of one exam (filtered) | 236 (243) | 154 (148) |
+| One question / 20 questions | 89 / 118 | 120 / 142 |
+| Every question into Python | 12,426 | 9,306 |
+| Admin stats scan | 12,437 | 10,860 |
+| Count inside the database | not possible | 60 to 130 |
+| Write 30,130 questions | 229 s | 424 s |
+
+Result: no gain for the user paths (lists 80 ms faster, lookups slower), a 100x gain only for aggregates that two admin pages use and that maintained counters can serve, and costs the owner did not want: the free tier pauses after 15 idle minutes, a firewall rule for the owner's machine, SQL users and permissions, and a status mismatch for the PDF worker (it writes Table records). **Decision:** the store stays on Table Storage and the SQL code, Terraform and scripts were removed. Phases 2 and 3 below are kept as the record of what was tried; the hosted-agent phases stand, and Phase 5 (import agent) was proven on `alh`.
 
 ## 0. What changed in this revision
 

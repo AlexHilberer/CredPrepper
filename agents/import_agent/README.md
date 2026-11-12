@@ -8,7 +8,7 @@ Runs import jobs as a Foundry hosted agent instead of the extractor job.
 
 ## Where it fits
 
-The extractor job's `process_imports` loop, moved into a hosted agent. A queue message of `import-requests` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the extractor job. The image is built from `deploy/agent.Dockerfile` (system libraries for SQL, the backend, the pinned hosting packages).
+The extractor job's `process_imports` loop, moved into a hosted agent. A queue message of `import-requests` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the extractor job. The image is built from `deploy/agent.Dockerfile` (poppler, the backend, the pinned hosting packages).
 
 ## Files
 
