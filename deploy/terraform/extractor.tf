@@ -94,7 +94,6 @@ resource "azapi_resource" "extractor" {
               { name = "FOUNDRY_PDF_DEPLOYMENT", value = azurerm_cognitive_deployment.pdf.name },
               { name = "FOUNDRY_ASSISTANT_DEPLOYMENT", value = azurerm_cognitive_deployment.assistant.name },
             ],
-            [for name, value in local.sql_environment : { name = name, value = value }],
           )
         }]
       }

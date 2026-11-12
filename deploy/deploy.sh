@@ -33,23 +33,7 @@ up() {
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   prune_images "$registry"
-  sql_setup
   static
-}
-
-# Creates the database users of the managed identities and applies the migrations; the jobs identity is the SQL admin, so the importer job can do both.
-sql_setup() {
-  [ "$(output sql_server_name)" != "" ] || return 0
-  # The admin group membership and the server's admin take a few minutes to apply, so a failed first try is repeated.
-  local attempt
-  for attempt in 1 2 3 4; do
-    # shellcheck disable=SC2046
-    run_manage_command ensure_sql_users $(output sql_users) && break
-    [ "$attempt" -lt 4 ] || return 1
-    echo "SQL users not created yet (attempt $attempt), waiting 90 seconds" >&2
-    sleep 90
-  done
-  run_manage_command migrate
 }
 
 # Uploads only what the image needs: the repository root would also send the question banks (hundreds of MB) with every build.
@@ -118,17 +102,6 @@ frontend() {
 
 static() { api; frontend; }
 
-# Opens the SQL server to this machine's current public IP (it changes often), for manage commands such as upload_packages run locally.
-sql_open() {
-  local ip; ip="$(curl -fsS https://api.ipify.org)"
-  az sql server firewall-rule create --resource-group "$(output resource_group_name)" --server "$(output sql_server_name)" --name deployer-machine --start-ip-address "$ip" --end-ip-address "$ip" >/dev/null
-  echo "SQL server open to $ip; close it with: deploy/deploy.sh sql-close"
-}
-
-sql_close() {
-  az sql server firewall-rule delete --resource-group "$(output resource_group_name)" --server "$(output sql_server_name)" --name deployer-machine
-}
-
 # Builds the import agent image, creates or updates the hosted agent, gives its identity access and prints its Responses URL.
 agents() {
   local registry account project base token name=certprepper-import principal client storage foundry url status version n
@@ -174,7 +147,6 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
     grant "$role" "$storage"
   done
   grant "Cognitive Services OpenAI User" "$foundry"
-  run_manage_command ensure_sql_users "id-import-agent:$client:db_datareader,db_datawriter"
   version="$(agent_call POST "agents/$name/versions" --body "$(agent_body "$client")" --query version -o tsv)"
   for n in {1..40}; do
     status="$(agent_call GET "agents/$name/versions/$version" --query status -o tsv 2>/dev/null || true)"
@@ -187,7 +159,7 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
 }
 
 
-# The maintenance image runs manage commands in Azure (migrate, ensure_sql_users, report); the question bank is not part of it.
+# The maintenance image runs manage commands in Azure (report, backup_data, restore_data); the question bank is not part of it.
 build_importer() {
   local context
   make_tmp; context="$TMP"
@@ -232,10 +204,7 @@ case "${1:-}" in
   api) api ;;
   frontend) frontend ;;
   static) static ;;
-  sql) sql_setup ;;
   agents) agents ;;
-  sql-open) sql_open ;;
-  sql-close) sql_close ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
@@ -246,5 +215,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|sql|sql-open|sql-close|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
 esac

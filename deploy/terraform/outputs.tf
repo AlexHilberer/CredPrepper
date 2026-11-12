@@ -71,23 +71,6 @@ output "mcp_url" {
   value = "${local.mcp_url}/mcp"
 }
 
-output "sql_server_name" {
-  value = try(one(azurerm_mssql_server.main[*].name), "")
-}
-
-output "sql_database_name" {
-  value = try(one(azapi_resource.sql_database[*].name), "")
-}
-
-# name:client id:roles specs for `manage.py ensure_sql_users`; the jobs identity is the SQL admin and needs no user.
-output "sql_users" {
-  value = local.sql_enabled ? join(" ", [
-    "${azurerm_user_assigned_identity.api.name}:${azurerm_user_assigned_identity.api.client_id}:db_datareader,db_datawriter",
-    "${azurerm_user_assigned_identity.extractor.name}:${azurerm_user_assigned_identity.extractor.client_id}:db_datareader,db_datawriter",
-    "${azurerm_user_assigned_identity.mcp.name}:${azurerm_user_assigned_identity.mcp.client_id}:db_datareader,db_datawriter",
-  ]) : ""
-}
-
 output "foundry_account_name" {
   value = azurerm_cognitive_account.foundry.name
 }
@@ -98,7 +81,7 @@ output "foundry_project_name" {
 
 # Environment of the import hosted agent (JSON), read by `deploy.sh agents`.
 output "agent_environment" {
-  value = jsonencode(merge({
+  value = jsonencode({
     DEBUG                       = "0"
     DJANGO_SECRET_KEY           = "unused-the-agent-signs-nothing"
     STORAGE_ACCOUNT_NAME        = azurerm_storage_account.main.name
@@ -108,5 +91,5 @@ output "agent_environment" {
     MODEL_PDF_DEPLOYMENT        = azurerm_cognitive_deployment.pdf.name
     MODEL_ASSISTANT_DEPLOYMENT  = azurerm_cognitive_deployment.assistant.name
     PYTHONNOUSERSITE            = "1"
-  }, local.sql_environment))
+  })
 }
