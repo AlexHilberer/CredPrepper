@@ -81,6 +81,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - **Container `imports`:** `<job>/source`, `<job>/images/`, `<job>/pages/`, `<job>/windows/`, `<job>/answers/`, `<job>/wide/`, `archive/<job>/`.
 - **Queue:** `import-requests`.
 - **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, plain JSON 200 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
+- **Tracing:** the stages (pictures, areas, completeness, panel rescue) run inside `certprepper.stage.*` spans, visible in the Foundry Traces tab when the import agent runs.
 - **Commands:** `upload_packages`, `process_imports --once|--forever`, `archive_pdfs`.
 
 ## Tests

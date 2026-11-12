@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth
+from exams.ai import auth, tracing
 
 logger = logging.getLogger(__name__)
 
@@ -156,17 +156,15 @@ def chat(
     if not settings.FOUNDRY_ENDPOINT:
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
     pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
-    answer = post(
-        deployment or settings.FOUNDRY_PDF_DEPLOYMENT,
-        request_body(system, parts, schema, effort, max_output, shots),
-        attempts,
-        timeout,
-    )
-    try:
-        choice = answer["choices"][0]
-        if choice.get("finish_reason") == "length":
-            raise LlmError("The answer was cut off; use fewer pages per window.")
-        usage = Usage(answer["usage"]["prompt_tokens"], answer["usage"]["completion_tokens"])
-        return json.loads(choice["message"]["content"]), usage
-    except (KeyError, IndexError, TypeError, ValueError) as error:
-        raise LlmError(f"The model returned an unreadable answer: {error!r}") from error
+    model = deployment or settings.FOUNDRY_PDF_DEPLOYMENT
+    with tracing.span(f"chat {model}", **{"gen_ai.operation.name": "chat", "gen_ai.request.model": model}) as current:
+        answer = post(model, request_body(system, parts, schema, effort, max_output, shots), attempts, timeout)
+        try:
+            choice = answer["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise LlmError("The answer was cut off; use fewer pages per window.")
+            usage = Usage(answer["usage"]["prompt_tokens"], answer["usage"]["completion_tokens"])
+            tracing.record_usage(current, usage)
+            return json.loads(choice["message"]["content"]), usage
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            raise LlmError(f"The model returned an unreadable answer: {error!r}") from error

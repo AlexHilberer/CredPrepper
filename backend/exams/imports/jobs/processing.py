@@ -9,6 +9,7 @@ from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
+from exams.ai import tracing
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
@@ -99,7 +100,8 @@ def stage_candidates(
     areas = exam_areas(job, meta, area_names, raw)
     if areas is None:
         return fail(job.id, f"The exam {job.exam} no longer exists.")
-    suggested = area_stage.fill_missing([area["name"] for area in areas], raw)
+    with tracing.span("certprepper.stage.areas", job=job.id):
+        suggested = area_stage.fill_missing([area["name"] for area in areas], raw)
     candidates = json_format.translate(raw, areas, panels, v2)
     for position, name in suggested.items():
         candidates[position].issues.append(area_stage.NOTE.format(name=name))
@@ -110,10 +112,13 @@ def stage_candidates(
     for index, message in (image_problems or {}).items():
         candidates[index].errors["images"] = message
         candidates[index].cleaned = None
-    for index, reason in completeness.check(candidates).items():
+    with tracing.span("certprepper.stage.completeness", job=job.id):
+        gaps = completeness.check(candidates)
+    for index, reason in gaps.items():
         candidates[index].check = reason
         candidates[index].issues.append(completeness.NOTE.format(reason=reason))
-    panel_rescue.rescue(job, candidates, panels)
+    with tracing.span("certprepper.stage.panel_rescue", job=job.id):
+        panel_rescue.rescue(job, candidates, panels)
     matches = None if job.no_match else find_matches(job, candidates)
     if not job.no_match:
         note_known_panels(job, candidates)
@@ -191,13 +196,14 @@ def process_document(job_id):
     from exams.ai import image_text
 
     imports.set_progress(job_id, "Reading the pictures")
-    notes, unread = image_text.read_pictures(
-        job_id,
-        raw,
-        on_progress=lambda done, total: (
-            done % 10 == 0 and imports.set_progress(job_id, "Reading the pictures", done, total)
-        ),
-    )
+    with tracing.span("certprepper.stage.pictures", job=job_id):
+        notes, unread = image_text.read_pictures(
+            job_id,
+            raw,
+            on_progress=lambda done, total: (
+                done % 10 == 0 and imports.set_progress(job_id, "Reading the pictures", done, total)
+            ),
+        )
     warnings = [f"{unread} pictures could not be checked for text and stay pictures."] if unread else []
     stage_candidates(
         job,
