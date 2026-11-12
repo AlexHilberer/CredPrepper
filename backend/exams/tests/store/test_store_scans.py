@@ -4,8 +4,7 @@ from exams.questions import flags
 from exams.store import catalog, lifecycle, mcp_vault, questions
 from exams.store import flags as flag_store
 from exams.store.records import Flag
-from exams.store.table import questions as table_questions
-from exams.tests.support import StorageTestCase, table_only
+from exams.tests.support import StorageTestCase
 
 
 class RecountTests(StorageTestCase):
@@ -83,9 +82,8 @@ class OpenFlagTests(StorageTestCase):
         )
         self.assertEqual([flag.number for flag in found], [2])
 
-    @table_only
     def test_only_the_flagged_questions_are_read_never_the_whole_exam(self):
-        with mock.patch.object(table_questions, "query_light", wraps=table_questions.query_light) as read:
+        with mock.patch.object(questions, "query_light", wraps=questions.query_light) as read:
             flags.live([self.flag(2), self.flag(6)], {"az-1": self.exam})
         self.assertEqual(read.call_count, 1)
         self.assertIn("RowKey eq", read.call_args.args[0])

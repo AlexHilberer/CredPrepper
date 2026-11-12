@@ -11,7 +11,7 @@ from exams.backup.target import backup_container
 from exams.store import clients, files, panels, questions
 from exams.store import embeddings as embedding_store
 from exams.store.records import Panel
-from exams.tests.support import StorageTestCase, table_only
+from exams.tests.support import StorageTestCase
 
 
 class LayoutTests(SimpleTestCase):
@@ -47,7 +47,6 @@ class LayoutTests(SimpleTestCase):
             self.assertFalse(layout.is_stamp(text))
 
 
-@table_only
 class BackupTests(StorageTestCase):
     def setUp(self):
         super().setUp()

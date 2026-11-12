@@ -1,6 +1,5 @@
 from io import StringIO
 from pathlib import Path
-from unittest import skipIf
 from uuid import uuid4
 
 from django.conf import settings
@@ -10,7 +9,6 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.accounts.identity import SESSION_KEY
 from exams.store import catalog, imports, lifecycle, questions
-from exams.store import sql as sql_store
 from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
@@ -29,11 +27,6 @@ from exams.store.records import Exam, Question, User
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def table_only(test):
-    """Skip a test that reads or writes Table Storage directly when the SQL store is selected."""
-    return skipIf(settings.STORE_BACKEND == "sql", "reads or writes Table Storage directly")(test)
-
-
 FIXTURES_LEGACY = Path(__file__).parent / "fixtures_legacy"
 
 
@@ -50,7 +43,6 @@ class StorageTestCase(SimpleTestCase):
     """Every test gets its own tables and containers in the storage emulator, removed afterwards."""
 
     extra_settings = {}
-    databases = {"default"} if settings.STORE_BACKEND == "sql" else set()
 
     def setUp(self):
         overrides = override_settings(
@@ -60,9 +52,6 @@ class StorageTestCase(SimpleTestCase):
         self.addCleanup(overrides.disable)
         create_storage()
         self.addCleanup(delete_storage)
-        if settings.STORE_BACKEND == "sql":
-            sql_store.clear_all()
-            self.addCleanup(sql_store.clear_all)
 
     def import_fixtures(self, replace=False):
         if catalog.get_exam("demo-100") and not replace:

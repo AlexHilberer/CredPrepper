@@ -12,27 +12,26 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 
 | File | What it does |
 |------|--------------|
-| `attempts.py` | Public attempts store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
-| `catalog.py` | Public catalog store (providers, exams: list, get, save, remove; soft-deleted ones hidden unless asked for); imports the SQL or the Table implementation by `STORE_BACKEND`. |
-| `models.py` | The SQL models (providers, exams, areas, users and the exams they maintain, panels, questions, flags, attempts, export records); re-exported by `exams/models.py`. |
+| `attempts.py` | Attempts store: the Table implementation. |
+| `catalog.py` | Catalog store (providers, exams: list, get, save, remove; soft-deleted ones hidden unless asked for); the Table implementation. |
 | `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage`. |
 | `concurrency.py` | `modify` and `modify_record`: read, change, write only if the ETag is unchanged, retry up to 5 times, then `UpdateConflict`. |
 | `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
 | `embeddings.py` | Packed float32 vectors per question (full text and stem) with text hash and model, for duplicate detection. |
-| `exports.py` | Public export-records store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `exports.py` | Export-records store; the Table implementation. |
 | `files.py` | Blob helpers: put, get, ranges, streaming, staged blocks for big uploads, discarding unfinished uploads, delete by prefix. |
-| `flags.py` | Public flags store; imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `flags.py` | Flags store; the Table implementation. |
 | `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
 | `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the `import-requests` queue message, progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`). |
 | `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
-| `panels.py` | Public panels store (case studies and scenarios of an exam); imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `panels.py` | Panels store (case studies and scenarios of an exam); the Table implementation. |
 | `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |
-| `questions.py` | Public questions store (create, save with version check, batch save, scan, fetch, delete, numbering); imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `questions.py` | Questions store (create, save with version check, batch save, scan, fetch, delete, numbering); the Table implementation. |
 | `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Attempt`, `User`) and `now_iso`. |
 | `tables.py` | Shared get, list and delete helpers over one partition, with one `BATCH_SIZE` (100, the transaction limit). |
-| `users.py` | Public users store (list, find by username, concurrency-safe update); imports the SQL or the Table implementation by `STORE_BACKEND`. |
+| `users.py` | Users store (list, find by username, concurrency-safe update); the Table implementation. |
 
 ## How it works
 
