@@ -1,0 +1,10 @@
+{
+  "acme": {
+    "name": "Acme",
+    "levels": [
+      "Fundamentals",
+      "Associate",
+      "Expert"
+    ]
+  }
+}
