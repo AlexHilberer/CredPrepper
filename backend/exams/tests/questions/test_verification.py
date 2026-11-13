@@ -69,6 +69,14 @@ class VerificationTests(StorageTestCase):
 
         return questions.get_question("dp-700", number)
 
+    def test_a_failed_check_is_kept_but_the_question_stays_pending(self):
+        question = self.add_question("dp-700", 1)
+        verification.save_result(
+            question, {"verdict": "failed", "explanation": "tool error"}, run_id="r", model="m", seconds=1
+        )
+        self.assertEqual(checks.get_check("dp-700", 1).verdict, "failed")
+        self.assertEqual(verification.pending("dp-700"), [1])
+
     def test_a_changed_question_is_pending_again(self):
         question = self.add_question("dp-700", 1, stem="old")
         verification.save_result(

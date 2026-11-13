@@ -9,7 +9,7 @@ from typing import Literal
 
 import django
 from agent_framework import Agent, Executor, MCPStreamableHTTPTool, Workflow, WorkflowBuilder, WorkflowContext, handler
-from agent_framework.openai import OpenAIChatCompletionClient
+from agent_framework.openai import OpenAIChatClient
 from agent_framework_foundry_hosting import (
     CheckpointStoreProvider,
     HostedResponseRequest,
@@ -34,7 +34,6 @@ from exams.store import catalog, questions  # noqa: E402
 WORKFLOW_NAME = "verify-v1"
 LEARN_URL = os.environ.get("LEARN_MCP_URL", "https://learn.microsoft.com/api/mcp")
 PARALLEL = int(os.environ.get("VERIFY_PARALLEL", "3"))
-API_VERSION = "2025-04-01-preview"
 INSTRUCTIONS = (Path(__file__).parent / "prompt.md").read_text(encoding="utf-8")
 log = logging.getLogger("verify-agent")
 
@@ -70,10 +69,14 @@ async def check_one(agent, exam, number, run_id, model):
         span.set_attribute("certprepper.number", number)
         try:
             result = await agent.run(verification.request_text(exam, question), options={"response_format": Verdict})
-            raw = result.value.model_dump() if result.value is not None else {"verdict": "inconclusive"}
+            raw = (
+                result.value.model_dump()
+                if result.value is not None
+                else {"verdict": "failed", "explanation": "No structured answer."}
+            )
         except Exception as error:  # noqa: BLE001 - one failing question must not stop the exam
             log.exception("Check of %s.%s failed", exam.slug, number)
-            raw = {"verdict": "inconclusive", "explanation": f"The check failed: {error}"[:500]}
+            raw = {"verdict": "failed", "explanation": f"The check failed: {error}"[:500]}
         span.set_attribute("certprepper.verdict", raw.get("verdict", ""))
     saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, time.monotonic() - started)
     return saved.verdict
@@ -84,11 +87,8 @@ async def check_exam(request):
     if exam is None:
         return {"missing exam": 1}
     model = settings.FOUNDRY_PDF_DEPLOYMENT
-    client = OpenAIChatCompletionClient(
-        model=model,
-        azure_endpoint=settings.FOUNDRY_ENDPOINT,
-        credential=DefaultAzureCredential(),
-        api_version=API_VERSION,
+    client = OpenAIChatClient(
+        model=model, azure_endpoint=settings.FOUNDRY_ENDPOINT, credential=DefaultAzureCredential()
     )
     learn = MCPStreamableHTTPTool(
         name="learn",

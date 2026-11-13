@@ -6,7 +6,14 @@ from exams.ai import embeddings
 from exams.store import checks, questions
 from exams.store.records import QuestionCheck, now_iso
 
-VERDICTS = ("ok", "outdated", "answer_differs", "ambiguous", "inconclusive")
+VERDICTS = (
+    "ok",
+    "outdated",
+    "answer_differs",
+    "ambiguous",
+    "inconclusive",
+    "failed",
+)  # failed: the agent could not run
 MAX_SOURCES = 6
 MAX_TEXT = 4000
 
@@ -39,7 +46,7 @@ def normalize(raw):
         if isinstance(item, dict) and item.get("url")
     ][:MAX_SOURCES]
     verdict = raw.get("verdict") if raw.get("verdict") in VERDICTS else "inconclusive"
-    if not sources and verdict != "ok":
+    if not sources and verdict not in ("ok", "failed"):
         verdict = "inconclusive"
     try:
         confidence = min(max(float(raw.get("confidence", 0)), 0.0), 1.0)
@@ -70,8 +77,8 @@ def save_result(question, raw, run_id, model, seconds):
 
 
 def pending(exam_slug, limit=0):
-    """Numbers of the live questions that have no current check, in order."""
-    done = {check.number: check.text_hash for check in checks.list_checks(exam_slug)}
+    """Numbers of the live questions that have no current check (a failed one does not count), in order."""
+    done = {check.number: check.text_hash for check in checks.list_checks(exam_slug) if check.verdict != "failed"}
     found = []
     rows = [row for row in questions.scan(exam_slug) if not row["retired"]]
     for start in range(0, len(rows), 40):
