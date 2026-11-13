@@ -92,6 +92,11 @@ class ImportStart(APIView):
         exam, new_exam = exam_details(data)
         require_areas(job, new_exam)
         mode, auto = data.get("mode", "add"), data.get("auto_approve") is True
+        only_new = data.get("only_new") is True
+        if only_new and mode != "add":
+            raise ValidationError(
+                {"only_new": "Only new questions can be added to an exam, not combined with replace."}
+            )
         if mode not in imports.MODES:
             raise ValidationError({"mode": "Choose add or replace."})
         if (auto or mode != "add") and not request.user.is_admin:
@@ -104,6 +109,7 @@ class ImportStart(APIView):
                 setattr(stored, "new_exam", new_exam),
                 setattr(stored, "mode", mode),
                 setattr(stored, "auto_approve", auto),
+                setattr(stored, "only_new", only_new),
                 setattr(stored, "committer", request.user.username if auto else ""),
                 setattr(stored, "status", "processing"),
                 setattr(stored, "stage", WAITING),

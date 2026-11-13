@@ -53,6 +53,9 @@ class Command(BaseCommand):
         parser.add_argument("--admin", help="Username of the admin the jobs belong to (default: the first admin)")
         parser.add_argument("--auto-approve", action="store_true")
         parser.add_argument("--replace", action="store_true", help="Reload exams that already exist")
+        parser.add_argument(
+            "--only-new", action="store_true", help="Add only the questions an existing exam does not have"
+        )
         parser.add_argument("--no-match", action="store_true", help="Skip the duplicate check")
         parser.add_argument(
             "--max-parallel", type=int, default=0, help="Keep at most this many exams unfinished (0: no limit)"
@@ -68,12 +71,15 @@ class Command(BaseCommand):
         auto_approve=False,
         replace=False,
         no_match=False,
+        only_new=False,
         inline=False,
         max_parallel=0,
         **options,
     ):
         if not Path(folder).is_dir():
             raise CommandError(f"Folder not found: {folder}")
+        if only_new and no_match:
+            raise CommandError("--only-new needs the duplicate check; leave out --no-match.")
         admin_user = (
             users.find_user(admin)
             if admin
@@ -95,13 +101,13 @@ class Command(BaseCommand):
             if existing and existing.deleted_at:
                 self.stdout.write(f"{slug}: deleted, skipped (an admin can restore it)")
                 continue
-            if existing and not replace:
-                self.stdout.write(f"{slug}: exists, skipped (use --replace)")
+            if existing and not (replace or only_new):
+                self.stdout.write(f"{slug}: exists, skipped (use --replace, or --only-new to add what is missing)")
                 continue
             if any(job.filename == f"{slug}.zip" and job.status != "done" for job in imports.list_jobs(None)):
                 self.stdout.write(f"{slug}: already queued, skipped")
                 continue
-            if existing:
+            if existing and not only_new:
                 self.stdout.write(f"{slug}: replacing {existing.counts.get('questions', 0)} questions")
             self.wait_for_slot(started, max_parallel)
             job = imports.create_job(
@@ -114,10 +120,11 @@ class Command(BaseCommand):
                     stage=processing.WAITING,
                     exam=slug if existing else "",
                     new_exam={} if existing else {"provider": provider_slug},
-                    mode="replace" if existing else "add",
+                    mode="replace" if existing and not only_new else "add",
                     auto_approve=auto_approve,
                     committer=admin_user.username if auto_approve else "",
                     no_match=no_match,
+                    only_new=only_new,
                 )
             )
             files.put("imports", processing.source_name(job.id), zip_of(package), "application/zip")

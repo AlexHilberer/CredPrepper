@@ -43,6 +43,9 @@ class ImportJob(Record):
     committer: str = ""  # username of the person whose commit the worker carries out
     mode: str = "add"  # "replace" (admins only) deletes every question of the exam before loading the file
     no_match: bool = False  # skip duplicate detection (a bank load into an empty store)
+    only_new: bool = (
+        False  # questions the exam already has (found by the duplicate check) are skipped, the rest are added
+    )
     cleared: bool = False  # a replace commit has emptied the exam, so a resumed commit must not do it again
     auto_approve: bool = False  # admins only: every valid candidate is accepted and committed without review
     done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts

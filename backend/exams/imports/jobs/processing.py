@@ -125,7 +125,7 @@ def stage_candidates(
     twins = {} if job.no_match else find_twins(job, candidates)
     imports.save_items(
         [
-            item_of(job.id, candidate, matches[position] if matches else [], twins.get(position))
+            item_of(job.id, candidate, matches[position] if matches else [], twins.get(position), job.only_new)
             for position, candidate in enumerate(candidates)
         ]
     )
@@ -279,13 +279,19 @@ def shrunk(data):
     return {"type": data.get("type"), "stem": str(data.get("stem"))[:2000], "area_id": data.get("area_id")}
 
 
-def item_of(job_id, candidate, matches, twin=None):
-    """`twin` is (position, score) of an earlier candidate of the same file that this one repeats."""
+def item_of(job_id, candidate, matches, twin=None, only_new=False):
+    """`twin` is (position, score) of an earlier candidate of the same file that this one repeats; with `only_new`
+    a duplicate of a question the exam has (or of an earlier one of the file) is skipped.
+    """
     data = {**shrunk(candidate.data), "area_id": candidate.data.get("area_id") or 0}
     top = max([match["score"] for match in matches] + ([twin[1]] if twin else []), default=0.0)
     issues = candidate.issues + (
         [f"Repeats question #{twin[0] + 1} of this file ({round(twin[1] * 100)}%)."] if twin else []
     )
+    category = category_of(candidate.errors, top)
+    skipped = only_new and category == "duplicate" and not candidate.check
+    if skipped:
+        issues = issues + [f"Already in the exam ({round(top * 100)}%): skipped."]
     return imports.ImportItem(
         job=job_id,
         index=candidate.index,
@@ -298,9 +304,9 @@ def item_of(job_id, candidate, matches, twin=None):
         pages=candidate.pages,
         errors=candidate.errors,
         check=candidate.check,
-        decision="discarded" if candidate.check else "pending",
+        decision="discarded" if candidate.check or skipped else "pending",
         issues=issues,
         twin_score=twin[1] if twin else 0.0,
         matches=matches,
-        category=category_of(candidate.errors, top),
+        category=category,
     )

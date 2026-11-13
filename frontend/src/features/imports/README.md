@@ -25,7 +25,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `ImportJob.jsx` | One import: header with status, steps, warnings, polling every 3 s while running, retry for failed jobs, delete. |
 | `ImportSteps.jsx` | The step bar: Upload, Details, Processing, Review. |
 | `ImportDetails.jsx` | Step 2: exam (existing or new) and, for a PDF, the areas of a new exam; admins also get the options Approve every question automatically and Replace the questions of this exam, each confirmed in a dialog before the start request; starts processing. |
-| `startOptions.js` | Pure logic for the admin-only start options (auto-approve, replace): request fields and the confirmation text. |
+| `startOptions.js` | Pure logic for the start options: the admin-only ones (auto-approve, replace) with their confirmation text, and "add only new questions" (anyone, existing exam, not with replace): request fields. |
 | `ExamChoice.jsx` | Existing or new exam fields (`ExamFields`) and the areas list (`AreasField`). |
 | `examChoice.js` | Pure logic for those fields: form state from a job, readiness, request body, whether a change repoints the import. |
 | `AreaList.jsx` | Editable list of area names with reorder and remove. |

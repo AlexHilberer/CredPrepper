@@ -71,6 +71,17 @@ export default function ImportDetails({ job, onStarted }) {
           <AreasField value={choice} onChange={setChoice} isRequired={isPdf} />
         </SectionCard>
       )}
+      {choice.mode === 'existing' && (
+        <label className="import-option">
+          <input
+            type="checkbox"
+            checked={options.onlyNew && !options.replace}
+            disabled={options.replace}
+            onChange={event => setOptions({ ...options, onlyNew: event.target.checked })}
+          />
+          Add only the questions the exam does not have yet (skip the ones it already has)
+        </label>
+      )}
       {user.is_admin && (
         <fieldset className="import-admin-options">
           <legend>Admin options</legend>
@@ -86,7 +97,7 @@ export default function ImportDetails({ job, onStarted }) {
             <input
               type="checkbox"
               checked={options.replace}
-              onChange={event => setOptions({ ...options, replace: event.target.checked })}
+              onChange={event => setOptions({ ...options, replace: event.target.checked, onlyNew: false })}
             />
             Replace the questions of this exam
           </label>

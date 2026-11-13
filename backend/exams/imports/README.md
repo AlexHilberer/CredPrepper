@@ -82,6 +82,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - **Queues:** `import-jobs`, `import-commit`, `import-embed`.
 - **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, plain JSON 200 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
 - **Bank loads are not submissions.** An auto-approved commit makes the questions Verified with `loaded_by` set to the admin and leaves `created_by`, `verified_by` and `verified_at` empty, like the old bank, so the stats count them as imported and the activity feed and the stats scans never see 30,000 rows of one person's work.
+- **Only new questions.** A job with `only_new` (start call, or `upload_packages --only-new`) runs the duplicate check and discards the candidates that duplicate a question of the exam or an earlier one of the file, with the note "Already in the exam"; everything else is reviewed or auto-approved as usual. It cannot be combined with replace or `--no-match`.
 - **Tracing:** the stages (pictures, areas, completeness, panel rescue) run inside `certprepper.stage.*` spans, visible in the Foundry Traces tab when the import agent runs.
 - **Commands:** `upload_packages`, `process_imports --once|--forever`, `archive_pdfs`.
 

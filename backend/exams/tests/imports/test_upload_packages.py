@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import override_settings
 
 from exams.store import catalog, imports, questions
@@ -96,6 +96,33 @@ class UploadPackagesTests(StorageTestCase):
         catalog.save_provider(Provider(slug="acme", name="Acme", levels=["Core"]))
         self.run_command()
         self.assertEqual(catalog.get_provider("acme").levels, ["Core", "Expert"])
+
+
+class OnlyNewOptionTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.boss = self.make_user("boss", "admin")
+        self.root = tempfile.mkdtemp()
+        write_package(self.root, "acme", "ac-1")
+        (Path(self.root) / "providers.json").write_text(json.dumps({"acme": {"name": "Acme", "levels": ["Core"]}}))
+        call_command("upload_packages", self.root, "--inline", "--auto-approve", "--admin", "boss", stdout=StringIO())
+
+    def run_command(self, *args):
+        out = StringIO()
+        call_command("upload_packages", self.root, "--admin", "boss", *args, stdout=out)
+        return out.getvalue()
+
+    def test_an_existing_exam_is_skipped_without_the_option(self):
+        self.assertIn("exists, skipped", self.run_command())
+
+    def test_with_the_option_an_existing_exam_gets_a_job_that_only_adds_new_questions(self):
+        self.assertIn("job", self.run_command("--only-new"))
+        job = next(job for job in imports.list_jobs(None) if job.status == "processing")
+        self.assertEqual((job.exam, job.mode, job.only_new), ("ac-1", "add", True))
+
+    def test_the_option_needs_the_duplicate_check(self):
+        with self.assertRaises(CommandError):
+            self.run_command("--only-new", "--no-match")
 
 
 class MaxParallelTests(StorageTestCase):
