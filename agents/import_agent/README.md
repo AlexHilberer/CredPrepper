@@ -4,11 +4,11 @@ The import pipeline as a Foundry hosted agent (Agent Framework workflow behind t
 
 ## Purpose
 
-Runs import jobs as a Foundry hosted agent instead of the extractor job.
+Runs import jobs as a Foundry hosted agent.
 
 ## Where it fits
 
-The extractor job's `process_imports` loop, moved into a hosted agent. A queue message of `import-jobs`, `import-commit` or `import-embed` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the extractor job. The image is built from `deploy/agent.Dockerfile` (poppler, the backend, the pinned hosting packages).
+The `process_imports` worker loop (the local stack still runs it as its import worker) running as a hosted agent. A queue message of `import-jobs`, `import-commit` or `import-embed` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the local import worker. The image is built from `deploy/agent.Dockerfile` (poppler, the backend, the pinned hosting packages).
 
 ## Files
 

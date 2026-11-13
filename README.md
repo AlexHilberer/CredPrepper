@@ -221,8 +221,8 @@ The code was regrouped into the areas described above in one restructuring. The 
 - Several question banks follow older outlines than the official pages, so area names can differ from the weighting in an exam description.
 - Some exams are flagged retired in the data although the provider lists them as active or retiring later; check the flags in Admin → Catalog.
 - Imports in Azure were deployed but not yet exercised with a real upload there.
-- The extractor and MCP identities can write every table; scoping them by role condition was not tried.
-- A ZIP whose pictures add up to well over 1 GB would exhaust the extractor's memory.
+- The MCP identity can write every table; scoping it by role condition was not tried.
+- A ZIP whose pictures add up to well over 1 GB would exhaust the memory of the import agent's sandbox.
 - The MCP server is untested with a real client (the author's plan blocks MCP connectors); the voice page was not tried on a phone.
 - The backup job exits successfully but its content was never read back.
 - The new Terra and Luna deployments were not exercised against AI Foundry; the request options (`reasoning_effort` of `low` or `medium`, strict JSON schemas, pictures) are assumed to be accepted.

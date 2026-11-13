@@ -59,7 +59,7 @@ def handle_message(message):
 
 
 def handle_content(content):
-    """Do what a request text asks, as the extractor does for a queue message."""
+    """Do what a request text asks, as the import worker does for a queue message."""
     handle_message(SimpleNamespace(content=content))
 
 

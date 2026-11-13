@@ -75,24 +75,8 @@ variable "entra_tenant_id" {
   default     = ""
 }
 
-variable "import_workers" {
-  description = "Most import workers (extractor job executions) running at the same time; raise it for a large bank load"
-  type        = number
-  default     = 3
-}
-
-variable "import_runner" {
-  description = "Who runs import jobs: the extractor Container Apps job (extractor) or the import hosted agent (agent); the other one is switched off"
-  type        = string
-  default     = "extractor"
-  validation {
-    condition     = contains(["extractor", "agent"], var.import_runner)
-    error_message = "import_runner is extractor or agent."
-  }
-}
-
 variable "import_agent_url" {
-  description = "Responses endpoint of the import hosted agent (printed by deploy.sh agents); needed when import_runner is agent"
+  description = "Responses endpoint of the import hosted agent (printed by deploy.sh agents); empty switches the import dispatchers off"
   type        = string
   default     = ""
 }

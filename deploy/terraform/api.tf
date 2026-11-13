@@ -94,9 +94,9 @@ resource "azurerm_function_app_flex_consumption" "api" {
     VERIFY_AGENT_URL                               = var.verify_agent_url
     "AzureWebJobs.dispatch_verify.Disabled"        = var.verify_agent_url == "" ? "true" : "false"
     IMPORT_AGENT_URL                               = var.import_agent_url
-    "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_runner == "agent" ? "false" : "true"
-    "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_runner == "agent" ? "false" : "true"
-    "AzureWebJobs.dispatch_import_embed.Disabled"  = var.import_runner == "agent" ? "false" : "true"
+    "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_import_embed.Disabled"  = var.import_agent_url == "" ? "true" : "false"
   }
 
   depends_on = [azurerm_role_assignment.storage]

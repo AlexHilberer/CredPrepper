@@ -6,7 +6,7 @@ Everything needed to put CertPrepper on Azure and to run maintenance jobs agains
 
 ## Where it fits
 
-The Azure layout: a Static Web App serves the frontend and signs people in with Entra ID, and links to a Flex Consumption Function that runs the Django API. Data lives in one storage account that accepts only Entra identities (tables for data, blobs for images, uploads, PDFs and backups, queues for work). Container Apps jobs do background work: PDFs (exporter image), import reading (extractor image), imports and maintenance commands (importer image), weekly PDF rebuild and weekly backup. An MCP server runs as a Container App. All of it is in one resource group.
+The Azure layout: a Static Web App serves the frontend and signs people in with Entra ID, and links to a Flex Consumption Function that runs the Django API. Data lives in one storage account that accepts only Entra identities (tables for data, blobs for images, uploads, PDFs and backups, queues for work). Container Apps jobs do background work (imports and question checks run as Foundry hosted agents instead): PDFs (exporter image), maintenance commands (importer image), weekly PDF rebuild and weekly backup. An MCP server runs as a Container App. All of it is in one resource group.
 
 ```mermaid
 flowchart LR
@@ -15,11 +15,11 @@ flowchart LR
   func --> st[(Storage account)]
   func -->|queue| st
   st -->|queue trigger| pdf[PDF job: exporter image]
-  st -->|queue trigger| ext[Extract job: extractor image]
+  st -->|queue trigger via Function| agent[Import and verify agents: Foundry]
   imp[Importer job: importer image] --> st
   mcp[MCP app] --> st
   func --> ai[AI Foundry]
-  ext --> ai
+  agent --> ai
 ```
 
 ## Files
@@ -28,7 +28,6 @@ flowchart LR
 |------|--------------|
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
-| `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
 | `agent.Dockerfile` | The model-driven hosted agents (`agents/import_agent/`, `agents/verify_agent/`, chosen by the build argument `AGENT`): backend, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
 | `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
@@ -68,7 +67,7 @@ flowchart TD
   a[terraform init] --> b{registry exists?}
   b -->|no| c[terraform apply -target registry]
   b -->|yes| d
-  c --> d[az acr build: exporter, extractor, mcp]
+  c --> d[az acr build: exporter, mcp]
   d --> e[build importer image with exam_questions]
   e --> f[terraform apply with IMAGE_TAG]
   f --> g[prune old image tags]
@@ -79,7 +78,7 @@ flowchart TD
 ### Details
 
 - The manage commands go through `run_manage_command`: it reads the importer job's image and environment, then starts the job with `--command sh --args run_manage.sh` and the command in `MANAGE_ARGS`. Container Apps rejects arguments that start with a dash, so `--check` could not be passed as an argument; `backend/run_manage.sh` runs `python manage.py $MANAGE_ARGS`. The script waits up to two hours and exits non-zero when the execution fails.
-- The importer image is tagged `import` and is rebuilt by each command that uses it; the exporter, extractor and MCP images use the build tag. `prune_images` keeps the three newest tags of each.
+- The importer image is tagged `import` and is rebuilt by each command that uses it; the exporter and MCP images use the build tag. `prune_images` keeps the three newest tags of each.
 - `scripts/entra_redirect.sh add|remove <client-id> <uri>` appends or removes a single redirect URI on the shared app registration without touching the others (it reads the list, never replaces it), and turns on ID token issuance, which the Static Web App's hybrid flow needs. Terraform calls it for the Static Web App and MCP callbacks.
 
 ## Interfaces

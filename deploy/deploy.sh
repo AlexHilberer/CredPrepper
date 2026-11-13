@@ -28,7 +28,6 @@ up() {
   fi
   local registry; registry="$(output registry_name)"
   build_image "$registry" exporter
-  build_image "$registry" extractor
   build_image "$registry" mcp
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
@@ -58,7 +57,6 @@ prune_images() {
   old="$(az acr repository show-tags --name "$1" --repository certprepper-exporter --orderby time_desc --query '[3:]' -o tsv)"
   for tag_name in $old; do
     az acr repository delete --name "$1" --image "certprepper-exporter:$tag_name" --yes
-    az acr repository delete --name "$1" --image "certprepper-extractor:$tag_name" --yes || true
     az acr repository delete --name "$1" --image "certprepper-mcp:$tag_name" --yes || true
   done
 }
@@ -167,7 +165,7 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
     sleep 15
   done
   url="$base/agents/$name/endpoint/protocols/openai/responses?api-version=v1"
-  echo "Agent $name $status. Set TF_VAR_${kind}_agent_url='$url' (and for import TF_VAR_import_runner=agent) for the next apply."
+  echo "Agent $name $status. Set TF_VAR_${kind}_agent_url='$url' for the next apply."
 }
 
 agents() {

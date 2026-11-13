@@ -59,7 +59,7 @@ flowchart TD
 - Entry point: `job.process_pdf(job)` (job already claimed), from `jobs/processing.process_document`.
 - Blobs in container `imports`: `<job>/pages/pNNNN.jpg|txt`, `<job>/windows/<first>-<last>.json`, `<job>/answers/<topic hash>-<number>.json`, `<job>/images/<sha1>.jpg`, `<job>/wide/<image>.json`, `archive/<job>/...`.
 - Settings (`[pdf]` in `backend/config/system.toml`): `window_pages`, `window_overlap`, `answer_lookahead_pages`, `answer_lookbehind_pages`, `answer_lookahead_step`, `answer_lookup_max_pages`, `max_pages`, `render_width`, `tool_timeout_seconds`, `workers`, `max_page_aspect`, `max_page_area`, `topic_limit`, `areas_batch`, `areas_snippet_chars`, `scenario_*`. Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
-- Needs the poppler tools (`pdfinfo`, `pdftotext`, `pdftoppm`) and Pillow; the extractor image and the dev backend image have them, the Function image does not.
+- Needs the poppler tools (`pdfinfo`, `pdftotext`, `pdftoppm`) and Pillow; the agent image and the dev backend image have them, the Function image does not.
 
 ## Tests
 
