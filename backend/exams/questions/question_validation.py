@@ -201,6 +201,12 @@ def validate_panel(panels, data, errors):
     }
 
 
+def is_prose_template(payload):
+    """A question that is one sentence with the answers inside it has no text apart from its template."""
+    template = payload.get("template")
+    return payload.get("templateMode") == "prose" and isinstance(template, str) and bool(template.strip())
+
+
 def validate_submission(exam, panels, data):
     if not isinstance(data, dict):
         raise ValidationError({"non_field_errors": "Send a JSON object."})
@@ -222,7 +228,7 @@ def validate_submission(exam, panels, data):
     cleaned = {
         "type": question_type,
         "area": area,
-        "stem": errors.text(data.get("stem"), "stem", limit=MAX_LONG_TEXT),
+        "stem": errors.text(data.get("stem"), "stem", required=not is_prose_template(payload), limit=MAX_LONG_TEXT),
         "explanation": errors.text(data.get("explanation") or "", "explanation", required=False, limit=MAX_LONG_TEXT),
         "answer_text": errors.text(
             data.get("answer_text") or "", "answer_text", required=question_type == "answer_reveal", limit=MAX_LONG_TEXT
