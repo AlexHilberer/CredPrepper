@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import FlagReview from './FlagReview.jsx';
 import AreasTab from './AreasTab.jsx';
+import ChecksTab from './ChecksTab.jsx';
 import QuestionBrowser from './QuestionBrowser.jsx';
 import PanelsManager from './PanelsManager.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
@@ -74,6 +75,14 @@ const KINDS = [
     empty: '',
   },
   {
+    id: 'checks',
+    label: 'Checks',
+    intro:
+      'Check the questions of an exam you maintain against its provider documentation; ' +
+      'the ones that look outdated, wrong or ambiguous are listed here.',
+    empty: '',
+  },
+  {
     id: 'retired',
     label: 'Retired',
     intro: 'Questions that are retired: inactive for users, but not deleted. Reactivate one if it is valid again.',
@@ -90,7 +99,7 @@ export default function ExamMaintenance() {
     kind === 'problems' && STATES.some(([id]) => id === searchParams.get('state')) ? searchParams.get('state') : 'open';
   const page = parsePage(searchParams.get('page'));
   const isCases = kind === 'cases';
-  const hasOwnList = isCases || kind === 'questions' || kind === 'areas';
+  const hasOwnList = isCases || ['questions', 'areas', 'checks'].includes(kind);
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
   // the cases and questions tabs load their own data, so the counts of the other tabs come from the cheap flags request
@@ -175,7 +184,7 @@ export default function ExamMaintenance() {
   });
   const tabLabel = item =>
     item.label +
-    (review.data && !['cases', 'questions', 'areas'].includes(item.id)
+    (review.data && !['cases', 'questions', 'areas', 'checks'].includes(item.id)
       ? ` (${review.data.kinds[item.id] - (item.id === kind ? hidden.size : 0)})`
       : '');
 
@@ -222,6 +231,7 @@ export default function ExamMaintenance() {
             }}
           />
         )}
+        {kind === 'checks' && <ChecksTab exam={exam} onExamChange={next => show({ exam: next })} />}
         {kind === 'flags' && (
           <FlagReview exam={exam} onExamChange={next => show({ exam: next })} onChanged={review.reload} />
         )}

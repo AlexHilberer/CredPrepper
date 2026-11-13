@@ -48,6 +48,8 @@ describe('invalidates', () => {
   it('keeps it for reads and for writes that change nothing it holds', () => {
     expect(invalidates('/api/exams/az-900/', 'GET')).toBe(false);
     expect(invalidates('/api/exams/az-900/progress/', 'PUT')).toBe(false);
+    expect(invalidates('/api/exams/az-900/checks/', 'POST')).toBe(false);
+    expect(invalidates('/api/questions/az-900.1/check/', 'POST')).toBe(false);
     for (const path of [
       '/api/imports/',
       '/api/imports/ab12/start/',

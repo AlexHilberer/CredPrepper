@@ -83,6 +83,11 @@ export const api = {
       headers: seen(version),
     }),
   verifyQuestion: (id, version) => request(`/api/questions/${id}/verify/`, { method: 'POST', headers: seen(version) }),
+  questionCheck: id => request(`/api/questions/${id}/check/`),
+  checkQuestion: id => request(`/api/questions/${id}/check/`, { method: 'POST' }),
+  examChecks: examSlug => request(`/api/exams/${examSlug}/checks/`),
+  checkExam: (examSlug, limit) =>
+    request(`/api/exams/${examSlug}/checks/`, { method: 'POST', body: limit ? { limit } : {} }),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
   review: ({ kind, exam, problem, state, page }) =>

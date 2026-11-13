@@ -8,8 +8,8 @@ const HARMLESS_WRITES = new RegExp(
   '^/api/(' +
     [
       'auth/(?!login|logout)',
-      'exams/[^/]+/(progress|attempts|exam|exports|questions/similar)/',
-      'questions/[^/]+/flags/',
+      'exams/[^/]+/(progress|attempts|exam|exports|checks|questions/similar)/',
+      'questions/[^/]+/(flags|check)/',
       'imports/([^/]+/(start|bulk|items)/|$)',
       'flags/(seen/|[^/]+/[^/]+/$)',
       'users/',

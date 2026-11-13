@@ -182,3 +182,29 @@ describe('isSessionExpired', () => {
     expect(isSessionExpired(500, 'Authentication credentials were not provided.')).toBe(false);
   });
 });
+
+describe('question checks', () => {
+  it('reads and queues checks of a question and an exam', async () => {
+    const fetch = vi.fn(async () => reply(202, { queued: 1 }));
+    vi.stubGlobal('fetch', fetch);
+    await api.checkQuestion('az-900.7');
+    await api.checkExam('az-900', 5);
+    await api.checkExam('az-900');
+    const [question, exam, all] = fetch.mock.calls;
+    expect(question[0]).toBe('/api/questions/az-900.7/check/');
+    expect(question[1].method).toBe('POST');
+    expect(JSON.parse(exam[1].body)).toEqual({ limit: 5 });
+    expect(JSON.parse(all[1].body)).toEqual({});
+  });
+
+  it('reads the check of a question and the checks of an exam with GET', async () => {
+    const fetch = vi.fn(async () => reply(200, { checkable: false }));
+    vi.stubGlobal('fetch', fetch);
+    await api.questionCheck('az-900.7');
+    await api.examChecks('az-900');
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([
+      '/api/questions/az-900.7/check/',
+      '/api/exams/az-900/checks/',
+    ]);
+  });
+});

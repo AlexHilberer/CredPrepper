@@ -19,8 +19,13 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 
 | File | What it does |
 |------|--------------|
-| `ExamMaintenance.jsx` | The page: tabs (To verify, Problems, Flags, Cases & scenarios, Questions, Areas, Retired) kept in the URL (`kind`, `exam`, `problem`, `state`, `page`), the list of the open kind with Verify and edit actions, exam filter. |
+| `ExamMaintenance.jsx` | The page: tabs (To verify, Problems, Flags, Cases & scenarios, Questions, Areas, Checks, Retired) kept in the URL (`kind`, `exam`, `problem`, `state`, `page`), the list of the open kind with Verify and edit actions, exam filter. |
 | `QuestionBrowser.jsx` | The Questions tab: exam picker, search by number or words, every question of the exam including retired ones, verify and delete. |
+| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, "Check unchecked questions" (limit, confirm), progress while a run polls, and the findings list. |
+| `QuestionCheck.jsx` | The Check action of one question in the Questions tab, with its verdict; hidden when the provider has no source. |
+| `CheckResult.jsx` | A verdict chip with a collapsible explanation, proposed answer and sources; shows a stale hint. |
+| `usePollWhile.js` | Calls a function every interval while a flag is on. |
+| `checks.js` | Verdict labels and chip classes, summary rows, finding sorting, limit parsing, safe source links, and the polling stop rules. |
 | `ExamPicker.jsx` | A search box that narrows a select of exams. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
 | `MyFlags.jsx` | A person's own flags with the maintainer's answer, withdraw, and marking answers as seen. |
@@ -40,13 +45,15 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 - Retired questions are inactive for users but not deleted; the Retire and Reactivate buttons live here (through `QuestionCard`'s flag actions), and the Retired tab lists them.
 - Problems are of two kinds: a question without an area (`no_area`) and a reveal-only question whose answer is not written out (`reveal_only`); a maintainer can accept one as fine.
 
+- Checks are made asynchronously by an agent. After queuing, the exam tab asks `GET /api/exams/<slug>/checks/` every 10 s and shows done of queued; it stops when nothing is pending, all queued are checked, or the numbers did not change for 6 answers (a minute). A single question polls every 5 s for up to 2 minutes until a newer `checked_at` shows. Leaving the tab stops polling. Source links from the model are shown only when they are http or https.
+
 ## Interfaces
 
-Calls `GET /api/review/`, `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET /api/exams/<slug>/questions/?q=`.
+Calls `GET /api/review/`, `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET /api/exams/<slug>/questions/?q=`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`.
 
 ## Tests
 
-`problemNotices.test.js` sits next to its file. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (maintenance verify, delete and decisions with delayed and failing requests), `maintenance` (Questions tab search), `admin` (Cases & scenarios list and preview dialog scrolling), `mobile`.
+`problemNotices.test.js` and `checks.test.js` sit next to their files. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (maintenance verify, delete and decisions with delayed and failing requests), `maintenance` (Questions tab search), `admin` (Cases & scenarios list and preview dialog scrolling), `mobile`.
 
 ## Gotchas
 

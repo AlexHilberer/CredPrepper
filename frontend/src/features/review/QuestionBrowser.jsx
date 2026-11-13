@@ -10,6 +10,7 @@ import { parsePage } from '../../shared/lib/pagination.js';
 import ExamPicker from './ExamPicker.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
+import QuestionCheck from './QuestionCheck.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import QuestionWithSource from '../../domain/question/QuestionWithSource.jsx';
 import Status from '../../shared/ui/Status.jsx';
@@ -121,6 +122,7 @@ export default function QuestionBrowser({ exam, onExamChange, onChanged }) {
                 </button>
               </div>
             )}
+            <QuestionCheck questionId={question.id} />
             <QuestionWithSource question={question}>
               <QuestionCard
                 question={question}
