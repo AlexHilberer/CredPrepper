@@ -87,7 +87,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     DJANGO_SECRET_KEY                              = local.vault_reference["django-secret-key"]
     EXPORT_SERVICE_TOKEN                           = local.vault_reference["export-service-token"]
     FOUNDRY_ENDPOINT                               = azurerm_cognitive_account.foundry.endpoint
-    FOUNDRY_API_KEY                                = local.vault_reference["foundry-api-key"]
+    FOUNDRY_AUTH                                   = "entra"
     FOUNDRY_EMBEDDINGS_DEPLOYMENT                  = azurerm_cognitive_deployment.embeddings.name
     FOUNDRY_PDF_DEPLOYMENT                         = azurerm_cognitive_deployment.pdf.name
     FOUNDRY_ASSISTANT_DEPLOYMENT                   = azurerm_cognitive_deployment.assistant.name

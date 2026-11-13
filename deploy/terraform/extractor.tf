@@ -11,7 +11,6 @@ locals {
     blobs  = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["imports"].id }
     adding = { role = "Storage Blob Data Contributor", scope = azurerm_storage_container.containers["uploads"].id }
     tables = { role = "Storage Table Data Contributor", scope = azurerm_storage_account.main.id }
-    secret = { role = "Key Vault Secrets User", scope = azurerm_key_vault_secret.secrets["foundry-api-key"].resource_versionless_id }
     pull   = { role = "AcrPull", scope = azurerm_container_registry.main.id }
     }, {
     for name in local.import_queue_names : "queue-${name}" => {
@@ -75,9 +74,6 @@ resource "azapi_resource" "extractor" {
           }
         }
         registries = [{ server = azurerm_container_registry.main.login_server, identity = azurerm_user_assigned_identity.extractor.id }]
-        secrets = [
-          { name = "foundry-api-key", identity = azurerm_user_assigned_identity.extractor.id, keyVaultUrl = azurerm_key_vault_secret.secrets["foundry-api-key"].versionless_id },
-        ]
       }
       template = {
         containers = [{
@@ -92,7 +88,7 @@ resource "azapi_resource" "extractor" {
             ],
             [
               { name = "DJANGO_SECRET_KEY", value = "unused-the-extractor-signs-nothing" },
-              { name = "FOUNDRY_API_KEY", secretRef = "foundry-api-key" },
+              { name = "FOUNDRY_AUTH", value = "entra" },
               { name = "FOUNDRY_ENDPOINT", value = azurerm_cognitive_account.foundry.endpoint },
               { name = "FOUNDRY_EMBEDDINGS_DEPLOYMENT", value = azurerm_cognitive_deployment.embeddings.name },
               { name = "FOUNDRY_PDF_DEPLOYMENT", value = azurerm_cognitive_deployment.pdf.name },

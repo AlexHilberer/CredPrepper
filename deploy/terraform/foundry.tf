@@ -7,7 +7,7 @@ resource "azurerm_cognitive_account" "foundry" {
   sku_name                      = "S0"
   custom_subdomain_name         = "ais-certprepper-${local.suffix}"
   project_management_enabled    = true
-  local_auth_enabled            = true # calls use an API key kept in Key Vault (no role assignments needed)
+  local_auth_enabled            = false # every caller signs in with its Entra identity
   public_network_access_enabled = true
   tags                          = local.tags
 
@@ -82,4 +82,16 @@ resource "azurerm_cognitive_deployment" "assistant" {
   }
 
   depends_on = [azurerm_cognitive_deployment.pdf]
+}
+
+# Callers reach the models with their identity (the Foundry account has local keys switched off).
+resource "azurerm_role_assignment" "model_users" {
+  for_each = {
+    api       = azurerm_user_assigned_identity.api.principal_id
+    jobs      = azurerm_user_assigned_identity.jobs.principal_id
+    extractor = azurerm_user_assigned_identity.extractor.principal_id
+  }
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = each.value
 }

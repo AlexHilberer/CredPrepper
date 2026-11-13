@@ -31,7 +31,6 @@ locals {
   secrets = {
     "django-secret-key"    = random_password.django_secret_key.result
     "export-service-token" = random_password.export_service_token.result
-    "foundry-api-key"      = azurerm_cognitive_account.foundry.primary_access_key
     "entra-client-secret"  = var.entra_client_secret
   }
 }

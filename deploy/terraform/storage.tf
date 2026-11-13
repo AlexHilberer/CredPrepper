@@ -8,7 +8,17 @@ resource "azurerm_storage_account" "main" {
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = false # only Entra identities with a data role can use the account
   default_to_oauth_authentication = true
-  tags                            = local.tags
+
+  blob_properties {
+    versioning_enabled = true
+    delete_retention_policy {
+      days = 14
+    }
+    container_delete_retention_policy {
+      days = 14
+    }
+  }
+  tags = local.tags
 
 }
 
@@ -53,6 +63,19 @@ resource "azurerm_storage_management_policy" "imports" {
   storage_account_id = azurerm_storage_account.main.id
 
   rule {
+    name    = "delete-old-versions"
+    enabled = true
+    filters {
+      blob_types = ["blockBlob"]
+    }
+    actions {
+      version {
+        delete_after_days_since_creation = 30
+      }
+    }
+  }
+
+  rule {
     name    = "delete-old-imports"
     enabled = true
     filters {
@@ -70,7 +93,7 @@ resource "azurerm_storage_management_policy" "imports" {
 locals {
   # Who may do what with the data: the API reads and writes everything and queues exports; the PDF jobs store results.
   storage_roles = {
-    api_blobs   = { role = "Storage Blob Data Owner", principal = azurerm_user_assigned_identity.api.principal_id }
+    api_blobs   = { role = "Storage Blob Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
     api_queue   = { role = "Storage Queue Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
     api_tables  = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.api.principal_id }
     jobs_tables = { role = "Storage Table Data Contributor", principal = azurerm_user_assigned_identity.jobs.principal_id }
