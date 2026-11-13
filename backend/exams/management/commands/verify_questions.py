@@ -3,7 +3,7 @@ import json
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.questions import verification
-from exams.store import catalog
+from exams.store import catalog, questions
 from exams.store.clients import queue
 
 QUEUE = "verify-requests"
@@ -15,11 +15,18 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("exam", help="Exam slug")
         parser.add_argument("--limit", type=int, default=0, help="At most this many questions (a pilot)")
+        parser.add_argument(
+            "--number", type=int, action="append", help="Check this question again (repeat for several)"
+        )
 
-    def handle(self, exam, limit=0, **options):
+    def handle(self, exam, limit=0, number=None, **options):
         if not catalog.get_exam(exam):
             raise CommandError(f"No exam {exam!r}.")
-        numbers = verification.pending(exam, limit)
+        if number:
+            missing = [n for n in number if questions.get_question(exam, n) is None]
+            if missing:
+                raise CommandError(f"No question {missing} in {exam}.")
+        numbers = sorted(set(number)) if number else verification.pending(exam, limit)
         if not numbers:
             self.stdout.write(f"{exam}: nothing to check")
             return
