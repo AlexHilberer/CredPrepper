@@ -8,7 +8,17 @@ from pathlib import Path
 from typing import Literal
 
 import django
-from agent_framework import Agent, Executor, MCPStreamableHTTPTool, Workflow, WorkflowBuilder, WorkflowContext, handler
+from agent_framework import (
+    Agent,
+    Content,
+    Executor,
+    MCPStreamableHTTPTool,
+    Message,
+    Workflow,
+    WorkflowBuilder,
+    WorkflowContext,
+    handler,
+)
 from agent_framework.openai import OpenAIChatClient
 from agent_framework_foundry_hosting import (
     CheckpointStoreProvider,
@@ -68,7 +78,10 @@ async def check_one(agent, exam, number, run_id, model):
         span.set_attribute("certprepper.exam", exam.slug)
         span.set_attribute("certprepper.number", number)
         try:
-            result = await agent.run(verification.request_text(exam, question), options={"response_format": Verdict})
+            shots = await asyncio.to_thread(verification.pictures, question)
+            contents = [Content.from_text(verification.request_text(exam, question))]
+            contents += [Content.from_data(data, media) for data, media in shots]
+            result = await agent.run([Message("user", contents)], options={"response_format": Verdict})
             raw = (
                 result.value.model_dump()
                 if result.value is not None

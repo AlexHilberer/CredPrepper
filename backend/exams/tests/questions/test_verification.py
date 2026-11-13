@@ -84,3 +84,38 @@ class VerificationTests(StorageTestCase):
         )
         self.change_question("dp-700", 1, stem="a different question")
         self.assertEqual(verification.pending("dp-700"), [1])
+
+
+class PictureTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("dp-700", areas=["Ingest"])
+
+    def put(self, name, data=b"png-bytes"):
+        from exams.store import files
+
+        files.put("uploads", name, data, "image/png")
+
+    def test_the_pictures_of_a_question_are_read_in_order_with_their_type(self):
+        self.put("questions/a.png", b"AAA")
+        self.put("questions/b.jpg", b"BBB")
+        question = self.add_question(
+            "dp-700", 1, stem="See ![one](/api/uploads/questions/a.png) and ![two](/api/uploads/questions/b.jpg)"
+        )
+        self.assertEqual(verification.pictures(question), [(b"AAA", "image/png"), (b"BBB", "image/jpeg")])
+
+    def test_a_missing_picture_is_skipped_and_a_question_without_pictures_has_none(self):
+        question = self.add_question("dp-700", 1, stem="![gone](/api/uploads/questions/none.png)")
+        self.assertEqual(verification.pictures(question), [])
+
+    def test_at_most_a_few_pictures_are_returned(self):
+        stem = " ".join(f"![p](/api/uploads/questions/p{n}.png)" for n in range(9))
+        for n in range(9):
+            self.put(f"questions/p{n}.png")
+        question = self.add_question("dp-700", 1, stem=stem)
+        self.assertEqual(len(verification.pictures(question)), verification.MAX_PICTURES)
+
+    def test_a_huge_picture_is_left_out(self):
+        self.put("questions/big.png", b"x" * (verification.MAX_PICTURE_BYTES + 1))
+        question = self.add_question("dp-700", 1, stem="![big](/api/uploads/questions/big.png)")
+        self.assertEqual(verification.pictures(question), [])

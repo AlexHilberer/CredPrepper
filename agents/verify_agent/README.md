@@ -22,4 +22,4 @@ Checks exam questions against current Microsoft Learn documentation and stores a
 - Structured output together with tool calls on the Terra model is the least certain part; a question whose answer cannot be parsed is stored as `inconclusive` with the reason.
 - The Learn MCP server is public and rate-limited without published numbers; a failing tool call ends in `inconclusive`, not in a failed run. `?maxTokenBudget=` is not documented and not used.
 - The workflow name (`verify-v1`) and executor id must stay stable, or in-flight checkpoints are orphaned.
-- Questions that need an exhibit the model cannot see are judged `inconclusive` on purpose.
+- The question's exhibit pictures (at most four, each under 4 MB) go to the model with the text; a question whose picture is missing or too big is still judged on its text and is often `inconclusive`.

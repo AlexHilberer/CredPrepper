@@ -2,8 +2,9 @@
 
 import json
 
-from exams.ai import embeddings
-from exams.store import checks, questions
+from exams.ai import embeddings, image_text
+from exams.core.images import CONTENT_TYPES
+from exams.store import checks, files, questions
 from exams.store.clients import queue
 from exams.store.records import QuestionCheck, now_iso
 
@@ -19,6 +20,8 @@ VERDICTS = (
 )  # failed: the agent could not run
 MAX_SOURCES = 6
 MAX_TEXT = 4000
+MAX_PICTURES = 4
+MAX_PICTURE_BYTES = 4_000_000
 
 
 def request_text(exam, question):
@@ -37,6 +40,22 @@ def request_text(exam, question):
         },
         ensure_ascii=False,
     )
+
+
+def pictures(question):
+    """[(bytes, media type)] of the question's pictures in order, so the model sees its exhibits; a missing
+    or huge picture is left out and there are at most a few.
+    """
+    found = []
+    for link in image_text.links_of(question):
+        container, name = image_text.location(link)
+        data = files.get(container, name)
+        media = CONTENT_TYPES.get(name.rsplit(".", 1)[-1].lower())
+        if data and media and len(data) <= MAX_PICTURE_BYTES:
+            found.append((data, media))
+        if len(found) == MAX_PICTURES:
+            break
+    return found
 
 
 def normalize(raw):
