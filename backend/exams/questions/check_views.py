@@ -1,4 +1,4 @@
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -19,13 +19,18 @@ def exam_for(slug, permissions):
     return exam
 
 
+def require_admin(request):
+    if not request.user.is_admin:
+        raise PermissionDenied("Only admins can run checks, they cost model time.")
+
+
 def require_checkable(exam):
     if not verification.checkable(exam):
         raise ValidationError({"exam": "No documentation source is set up for this provider yet."})
 
 
 class QuestionCheck(APIView):
-    """The stored check of one question (GET), or a request for a new one (POST)."""
+    """The stored check of one question (GET, maintainers), or a request for a new one (POST, admins)."""
 
     def get(self, request, pk):
         question, exam = load_question(pk)
@@ -39,15 +44,15 @@ class QuestionCheck(APIView):
         )
 
     def post(self, request, pk):
+        require_admin(request)
         question, exam = load_question(pk)
-        require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can run checks.")
         require_checkable(exam)
         verification.enqueue(exam.slug, [question.number])
         return Response({"queued": 1}, status=202)
 
 
 class ExamChecks(APIView):
-    """What the checks of an exam found (GET), or a request to check its unchecked questions (POST)."""
+    """What the checks of an exam found (GET, maintainers), or a request to check its unchecked questions (POST, admins)."""
 
     def get(self, request, slug):
         exam = exam_for(slug, Permissions(request.user))
@@ -70,6 +75,7 @@ class ExamChecks(APIView):
         )
 
     def post(self, request, slug):
+        require_admin(request)
         exam = exam_for(slug, Permissions(request.user))
         require_checkable(exam)
         limit = body(request).get("limit")

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import { useAuth } from '../../shared/session/auth.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import CheckResult from './CheckResult.jsx';
 import usePollWhile from './usePollWhile.js';
@@ -9,6 +10,7 @@ import { isNewCheck, MAX_QUESTION_POLLS, QUESTION_POLL_MS } from './checks.js';
 
 /** The Check action of one question and, once there is one, its verdict; nothing for a provider without a source. */
 export default function QuestionCheck({ questionId }) {
+  const { user } = useAuth();
   const loaded = useFetch(() => api.questionCheck(questionId), [questionId]);
   const [live, setLive] = useState(null);
   const [wait, setWait] = useState(null);
@@ -33,18 +35,20 @@ export default function QuestionCheck({ questionId }) {
   if (!current?.checkable) return null;
   return (
     <div className="question-check">
-      <div className="review-bar">
-        <button
-          type="button"
-          className="button"
-          onClick={queue.run}
-          disabled={queue.isBusy || wait !== null}
-          aria-busy={wait !== null}
-        >
-          <Icon name="refresh" />
-          {wait !== null ? 'Checking…' : current.check ? 'Check again' : 'Check'}
-        </button>
-      </div>
+      {user.is_admin && (
+        <div className="review-bar">
+          <button
+            type="button"
+            className="button"
+            onClick={queue.run}
+            disabled={queue.isBusy || wait !== null}
+            aria-busy={wait !== null}
+          >
+            <Icon name="refresh" />
+            {wait !== null ? 'Checking…' : current.check ? 'Check again' : 'Check'}
+          </button>
+        </div>
+      )}
       {current.check && <CheckResult check={current.check} isStale={current.check.stale} />}
     </div>
   );

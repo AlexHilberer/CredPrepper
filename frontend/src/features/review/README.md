@@ -21,8 +21,8 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 |------|--------------|
 | `ExamMaintenance.jsx` | The page: tabs (To verify, Problems, Flags, Cases & scenarios, Questions, Areas, Checks, Retired) kept in the URL (`kind`, `exam`, `problem`, `state`, `page`), the list of the open kind with Verify and edit actions, exam filter. |
 | `QuestionBrowser.jsx` | The Questions tab: exam picker, search by number or words, every question of the exam including retired ones, verify and delete. |
-| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, "Check unchecked questions" (limit, confirm), progress while a run polls, and the findings list. |
-| `QuestionCheck.jsx` | The Check action of one question in the Questions tab, with its verdict; hidden when the provider has no source. |
+| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, "Check unchecked questions" (admins only: limit, confirm), progress while a run polls, and the findings list. |
+| `QuestionCheck.jsx` | The Check action of one question in the Questions tab (admins only) and its verdict (maintainers see it); nothing when the provider has no source. |
 | `CheckResult.jsx` | A verdict chip with a collapsible explanation, proposed answer and sources; shows a stale hint. |
 | `usePollWhile.js` | Calls a function every interval while a flag is on. |
 | `checks.js` | Verdict labels and chip classes, summary rows, finding sorting, limit parsing, safe source links, and the polling stop rules. |

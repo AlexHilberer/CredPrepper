@@ -96,28 +96,30 @@ export default function ChecksTab({ exam, onExamChange }) {
                   ))}
                 </ul>
               )}
-              <div className="toolbar">
-                <label className="field">
-                  How many
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={limitText}
-                    onChange={event => setLimitText(event.target.value)}
-                    aria-invalid={limit === null}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="button button-primary"
-                  onClick={() => setIsAsking(true)}
-                  disabled={limit === null || data.pending === 0 || start.isBusy || run?.status === 'running'}
-                >
-                  <Icon name="verify" />
-                  Check unchecked questions
-                </button>
-              </div>
+              {user.is_admin && (
+                <div className="toolbar">
+                  <label className="field">
+                    How many
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={limitText}
+                      onChange={event => setLimitText(event.target.value)}
+                      aria-invalid={limit === null}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    onClick={() => setIsAsking(true)}
+                    disabled={limit === null || data.pending === 0 || start.isBusy || run?.status === 'running'}
+                  >
+                    <Icon name="verify" />
+                    Check unchecked questions
+                  </button>
+                </div>
+              )}
               {run?.status === 'running' && (
                 <p className="hint" role="status">
                   Checking: {done} of {run.queued} done…

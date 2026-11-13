@@ -35,16 +35,22 @@ class CheckViewTests(StorageTestCase):
             seconds=1,
         )
 
-    def test_a_maintainer_queues_the_check_of_one_question(self):
-        self.as_user(self.keeper)
+    def test_an_admin_queues_the_check_of_one_question(self):
+        self.as_user(self.boss)
         response = self.client.post("/api/questions/dp-700.2/check/")
         self.assertEqual((response.status_code, response.json()["queued"]), (202, 1))
         self.assertEqual(self.messages(), [{"exam": "dp-700", "numbers": [2]}])
 
-    def test_a_reader_cannot_queue_a_check(self):
-        self.as_user(self.reader)
-        self.assertEqual(self.client.post("/api/questions/dp-700.2/check/").status_code, 403)
+    def test_only_admins_can_queue_a_check_but_maintainers_can_read_one(self):
+        for user in (self.reader, self.keeper):
+            self.as_user(user)
+            self.assertEqual(self.client.post("/api/questions/dp-700.2/check/").status_code, 403)
+            self.assertEqual(
+                self.client.post("/api/exams/dp-700/checks/", {}, content_type="application/json").status_code, 403
+            )
         self.assertEqual(self.messages(), [])
+        self.as_user(self.keeper)
+        self.assertEqual(self.client.get("/api/exams/dp-700/checks/").status_code, 200)
 
     def test_an_exam_without_a_source_cannot_be_checked(self):
         self.as_user(self.boss)
@@ -71,7 +77,7 @@ class CheckViewTests(StorageTestCase):
 
     def test_the_exam_scan_queues_the_pending_questions_up_to_the_limit(self):
         self.store_check(1)
-        self.as_user(self.keeper)
+        self.as_user(self.boss)
         response = self.client.post("/api/exams/dp-700/checks/", {"limit": 1}, content_type="application/json")
         self.assertEqual((response.status_code, response.json()["queued"]), (202, 1))
         self.assertEqual(self.messages(), [{"exam": "dp-700", "numbers": [2]}])
@@ -85,13 +91,13 @@ class CheckViewTests(StorageTestCase):
         self.assertEqual([item["number"] for item in data["findings"]], [2])
 
     def test_a_limit_that_is_not_a_whole_number_is_refused(self):
-        self.as_user(self.keeper)
+        self.as_user(self.boss)
         response = self.client.post("/api/exams/dp-700/checks/", {"limit": "many"}, content_type="application/json")
         self.assertEqual(response.status_code, 400)
 
     def test_the_exam_scan_with_nothing_pending_queues_nothing(self):
         for number in range(1, 4):
             self.store_check(number)
-        self.as_user(self.keeper)
+        self.as_user(self.boss)
         response = self.client.post("/api/exams/dp-700/checks/", {}, content_type="application/json")
         self.assertEqual((response.status_code, response.json()["queued"]), (200, 0))
