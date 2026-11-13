@@ -15,8 +15,7 @@ The real banks live in `exam_questions/` (git-ignored) and are loaded with `mana
 | File | Purpose |
 |---|---|
 | `providers.json` | Name and level list of each provider folder (`acme`) |
-| `acme/acme-101/exam.json` | The exam block, areas, case studies and one question of each type (choice, dropdown, matching, ordering, statements, reveal) |
-| `acme/acme-101/images/` | Placeholder pictures that the questions link as `images/<name>` |
+| `acme/` | The provider folder; `acme/acme-101/exam.json` holds the exam block, areas, case studies and one question of each type (choice, dropdown, matching, ordering, statements, reveal), and `acme/acme-101/images/` the placeholder pictures that the questions link as `images/<name>` |
 
 ## Gotchas
 
