@@ -1,4 +1,5 @@
 import azure.functions as functions
+from django.conf import settings
 
 from config.wsgi import application
 from exams.imports import dispatch
@@ -29,3 +30,9 @@ def dispatch_import_commit(message: functions.QueueMessage):
 @app.queue_trigger(arg_name="message", queue_name="import-embed", connection="AzureWebJobsStorage")
 def dispatch_import_embed(message: functions.QueueMessage):
     hand_over(message)
+
+
+@app.function_name("dispatch_verify")
+@app.queue_trigger(arg_name="message", queue_name="verify-requests", connection="AzureWebJobsStorage")
+def dispatch_verify(message: functions.QueueMessage):
+    dispatch.send(message.get_body().decode(), settings.VERIFY_AGENT_URL)

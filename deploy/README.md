@@ -29,7 +29,7 @@ flowchart LR
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `extractor.Dockerfile` | Import reading image: backend plus poppler; runs `manage.py process_imports --once`. |
-| `agent.Dockerfile` | The import hosted agent (`agents/import_agent/`): backend, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
+| `agent.Dockerfile` | The model-driven hosted agents (`agents/import_agent/`, `agents/verify_agent/`, chosen by the build argument `AGENT`): backend, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
 | `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration (described below). |
@@ -50,7 +50,7 @@ flowchart LR
 | `api` | Zips `backend/` (without tests and bytecode) with a build id in `exams/build_info.py`, deploys it to the Function with a remote build, and waits until `/api/health/` reports that build id. |
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
-| `agents` | Builds the import agent image, creates or updates the hosted agent `certprepper-import` through the Foundry REST API (api-version `v1`), grants its identity the storage data roles and Cognitive Services OpenAI User, waits until the version is active and prints the `TF_VAR_import_runner=agent` and `TF_VAR_import_agent_url` values for the next apply. Needs Foundry Project Manager for the deployer (Terraform grants it; allow about 5 minutes). |
+| `agents [import|verify]` | Builds the agent image (both without an argument), creates or updates the hosted agent (`certprepper-import`, `certprepper-verify`) through the Foundry REST API (api-version `v1`), grants its identity the storage data roles and Cognitive Services OpenAI User, waits until the version is active and prints the `TF_VAR_<kind>_agent_url` value (and for import `TF_VAR_import_runner=agent`) for the next apply. Needs Foundry Project Manager for the deployer (Terraform grants it; allow about 5 minutes). |
 | `report` | Runs `report_exports`: PDF export states with grouped failure reasons. |
 | `embed [args]` | Runs `embed_questions` (backfill or `--check` coverage of the duplicate-detection vectors). |
 | `similar [args]` | Runs `similar_report` (nearest pairs, `--exam X`). |

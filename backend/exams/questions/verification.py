@@ -1,0 +1,82 @@
+"""Prepares what the verifier agent is asked and stores what it answers (a pilot: nothing about the question changes)."""
+
+import json
+
+from exams.ai import embeddings
+from exams.store import checks, questions
+from exams.store.records import QuestionCheck, now_iso
+
+VERDICTS = ("ok", "outdated", "answer_differs", "ambiguous", "inconclusive")
+MAX_SOURCES = 6
+MAX_TEXT = 4000
+
+
+def request_text(exam, question):
+    """The JSON text the agent receives for one question."""
+    return json.dumps(
+        {
+            "exam": exam.code,
+            "title": exam.title,
+            "provider": exam.provider,
+            "number": question.number,
+            "type": question.type,
+            "stem": question.stem,
+            "payload": question.payload,
+            "stored_answer": question.answer_text,
+            "stored_explanation": question.explanation,
+        },
+        ensure_ascii=False,
+    )
+
+
+def normalize(raw):
+    """A verdict the agent returned, made safe to store: a known verdict (it needs a source to say more than
+    inconclusive), at most a few sources and a confidence between 0 and 1.
+    """
+    sources = [
+        {key: str(item.get(key, ""))[:MAX_TEXT] for key in ("url", "title", "quote")}
+        for item in (raw.get("sources") or [])
+        if isinstance(item, dict) and item.get("url")
+    ][:MAX_SOURCES]
+    verdict = raw.get("verdict") if raw.get("verdict") in VERDICTS else "inconclusive"
+    if not sources and verdict != "ok":
+        verdict = "inconclusive"
+    try:
+        confidence = min(max(float(raw.get("confidence", 0)), 0.0), 1.0)
+    except (TypeError, ValueError):
+        confidence = 0.0
+    return {
+        "verdict": verdict,
+        "proposed_answer": str(raw.get("proposed_answer") or "")[:MAX_TEXT],
+        "explanation": str(raw.get("explanation") or "")[:MAX_TEXT],
+        "sources": sources,
+        "confidence": confidence,
+    }
+
+
+def save_result(question, raw, run_id, model, seconds):
+    record = QuestionCheck(
+        exam=question.exam,
+        number=question.number,
+        model=model,
+        run_id=run_id,
+        seconds=round(float(seconds), 2),
+        text_hash=embeddings.digest_of(question),
+        checked_at=now_iso(),
+        **normalize(raw),
+    )
+    checks.save_check(record)
+    return record
+
+
+def pending(exam_slug, limit=0):
+    """Numbers of the live questions that have no current check, in order."""
+    done = {check.number: check.text_hash for check in checks.list_checks(exam_slug)}
+    found = []
+    rows = [row for row in questions.scan(exam_slug) if not row["retired"]]
+    for start in range(0, len(rows), 40):
+        for question in questions.fetch((exam_slug, row["number"]) for row in rows[start : start + 40]).values():
+            if done.get(question.number) != embeddings.digest_of(question):
+                found.append(question.number)
+    found.sort()
+    return found[:limit] if limit else found

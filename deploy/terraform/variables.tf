@@ -96,3 +96,9 @@ variable "import_agent_url" {
   type        = string
   default     = ""
 }
+
+variable "verify_agent_url" {
+  description = "Responses endpoint of the question verifier hosted agent (printed by deploy.sh agents verify); empty switches the dispatcher off"
+  type        = string
+  default     = ""
+}

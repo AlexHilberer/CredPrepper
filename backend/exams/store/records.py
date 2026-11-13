@@ -164,6 +164,24 @@ class ExportRecord(Record):
 
 
 @dataclass
+class QuestionCheck(Record):
+    """What the verifier agent concluded about one question; a pilot stores it without changing the question."""
+
+    exam: str
+    number: int
+    verdict: str  # ok, outdated, answer_differs, ambiguous or inconclusive
+    proposed_answer: str = ""
+    explanation: str = ""
+    sources: list = field(default_factory=list)  # [{url, title, quote}]
+    confidence: float = 0.0
+    model: str = ""
+    run_id: str = ""
+    text_hash: str = ""  # of the question when it was checked; a change makes the check stale
+    seconds: float = 0.0
+    checked_at: str = field(default_factory=now_iso)
+
+
+@dataclass
 class Progress(Record):
     user: str
     exam: str

@@ -26,6 +26,17 @@ class DispatchTests(SimpleTestCase):
         self.assertEqual(request.get_header("Authorization"), "Bearer tok")
         self.assertEqual(body, {"input": '{"job": "j1", "action": "process"}', "store": True, "background": True})
 
+    def test_a_given_url_is_used_instead_of_the_import_one(self):
+        token = mock.Mock(token="tok")
+        with (
+            override_settings(IMPORT_AGENT_URL="https://import.example/responses"),
+            mock.patch.object(dispatch, "credential", return_value=mock.Mock(get_token=lambda scope: token)),
+            mock.patch.object(dispatch, "urlopen") as urlopen,
+        ):
+            urlopen.return_value.__enter__.return_value.status = 200
+            dispatch.send("{}", "https://verify.example/responses")
+        self.assertEqual(urlopen.call_args.args[0].full_url, "https://verify.example/responses")
+
     def test_a_refusal_raises_so_the_message_is_retried(self):
         with (
             mock.patch.object(

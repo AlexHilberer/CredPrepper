@@ -19,6 +19,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
 | `embeddings.py` | Packed float32 vectors per question (full text and stem) with text hash and model, for duplicate detection. |
 | `exports.py` | Export-records store; the Table implementation. |
+| `checks.py` | Verifier-check store (`qchecks`: one document per question with the verdict, sources and the question hash it was made for). |
 | `files.py` | Blob helpers: put, get, ranges, streaming, staged blocks for big uploads, discarding unfinished uploads, delete by prefix. |
 | `flags.py` | Flags store; the Table implementation. |
 | `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
@@ -78,8 +79,8 @@ flowchart LR
 
 ## Interfaces
 
-- Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `attempts`, `flags`, `embeddings`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`.
-- Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `export-requests` and one per kind of import work: `import-jobs` (`process`, `delete`, `bulk`), `import-commit` (`commit`) and `import-embed` (`embed`); import messages look like `{job, action, ...}`.
+- Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `attempts`, `flags`, `embeddings`, `qchecks`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`.
+- Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `verify-requests` (the verifier agent), `export-requests` and one per kind of import work: `import-jobs` (`process`, `delete`, `bulk`), `import-commit` (`commit`) and `import-embed` (`embed`); import messages look like `{job, action, ...}`.
 - Settings: `STORAGE_CONNECTION_STRING`, `STORAGE_ACCOUNT_NAME`, `STORAGE_PREFIX` (read in `config/settings.py`), `[progress] max_responses_chars` in `system.toml`.
 - `clients.create_storage()` creates every table, container and queue if missing; the backend does it on start.
 

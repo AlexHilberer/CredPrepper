@@ -58,6 +58,13 @@ resource "azapi_resource" "import_queues" {
   body      = {}
 }
 
+resource "azapi_resource" "verify_requests" {
+  type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
+  parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
+  name      = "verify-requests"
+  body      = {}
+}
+
 # Uploaded dumps and their page renders are only working files.
 resource "azurerm_storage_management_policy" "imports" {
   storage_account_id = azurerm_storage_account.main.id

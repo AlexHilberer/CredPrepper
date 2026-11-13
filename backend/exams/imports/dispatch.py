@@ -1,4 +1,4 @@
-"""Hands an import queue message to the import hosted agent as a background response."""
+"""Hands a queue message to a hosted agent (import or verify) as a background response."""
 
 import json
 from functools import lru_cache
@@ -17,16 +17,19 @@ def credential():
     return DefaultAzureCredential(managed_identity_client_id=settings.AZURE_CLIENT_ID or None)
 
 
-def send(content):
-    """Post one message; any failure raises, so the queue trigger retries and then poisons the message."""
-    if not settings.IMPORT_AGENT_URL:
-        raise RuntimeError("IMPORT_AGENT_URL is not set")
+def send(content, url=None):
+    """Post one message (to the import agent unless `url` names another); any failure raises, so the queue
+    trigger retries and then poisons the message.
+    """
+    url = url or settings.IMPORT_AGENT_URL
+    if not url:
+        raise RuntimeError("The agent URL is not set")
     request = Request(
-        settings.IMPORT_AGENT_URL,
+        url,
         data=json.dumps({"input": content, "store": True, "background": True}).encode(),
         headers={"Authorization": f"Bearer {credential().get_token(SCOPE).token}", "Content-Type": "application/json"},
         method="POST",
     )
     with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
         if response.status >= 300:
-            raise RuntimeError(f"The import agent answered {response.status}")
+            raise RuntimeError(f"The agent answered {response.status}")

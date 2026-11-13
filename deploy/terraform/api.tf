@@ -91,6 +91,8 @@ resource "azurerm_function_app_flex_consumption" "api" {
     FOUNDRY_EMBEDDINGS_DEPLOYMENT                  = azurerm_cognitive_deployment.embeddings.name
     FOUNDRY_PDF_DEPLOYMENT                         = azurerm_cognitive_deployment.pdf.name
     FOUNDRY_ASSISTANT_DEPLOYMENT                   = azurerm_cognitive_deployment.assistant.name
+    VERIFY_AGENT_URL                               = var.verify_agent_url
+    "AzureWebJobs.dispatch_verify.Disabled"        = var.verify_agent_url == "" ? "true" : "false"
     IMPORT_AGENT_URL                               = var.import_agent_url
     "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_runner == "agent" ? "false" : "true"
     "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_runner == "agent" ? "false" : "true"

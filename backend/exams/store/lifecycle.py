@@ -1,4 +1,4 @@
-from exams.store import attempts, embeddings, exports, files, flags, panels, progress, questions
+from exams.store import attempts, checks, embeddings, exports, files, flags, panels, progress, questions
 from exams.store.catalog import (
     get_exam,
     get_provider,
@@ -79,6 +79,7 @@ def delete_exam(slug):
     attempts.delete_for_exam(slug)
     flags.delete_for_exam(slug)
     embeddings.delete_partition(slug)
+    checks.delete_for_exam(slug)
     for user in list_users():
         if slug in user.maintained_exams:
             update_user(

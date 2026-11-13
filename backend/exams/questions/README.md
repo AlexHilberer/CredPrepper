@@ -18,6 +18,7 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 | `serializers.py` | `question_data` and `panel_data`: the JSON shape of a question, with person names and source pages only for those allowed to see them. |
 | `question_validation.py` | Per-type validators for submitted questions; errors keyed by field path, length and count caps. |
 | `submissions.py` | Saves a validated submission as Unverified (numbering with retry, new panel written first and removed again on failure), updates, verifies. |
+| `verification.py` | What the verifier agent is asked and what is stored: `request_text`, `normalize` (a known verdict, a source for anything but ok, at most a few sources), `save_result` and `pending` (questions without a current check). A pilot: nothing about the question changes. |
 | `review_views.py` | `GET /api/review/`: the maintainers' queues (unverified, problems, flags count, retired). |
 | `problems.py` | The two problem kinds (`no_area`, `reveal_only`), accepted problems, and the filter helpers behind the Problems queue. |
 | `flags.py` | Flag rules: kinds, text and link limits, one open flag per user, kind and question; accepting or denying settles all open flags of the same kind. |

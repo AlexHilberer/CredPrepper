@@ -109,9 +109,14 @@ frontend() {
 
 static() { api; frontend; }
 
-# Builds the import agent image, creates or updates the hosted agent, gives its identity access and prints its Responses URL.
-agents() {
-  local registry account project base token name=certprepper-import principal client storage foundry url status version n
+# Builds an agent image (import or verify), creates or updates its hosted agent, gives its identity access and prints its Responses URL.
+deploy_agent() {
+  local kind="$1" agent_dir name image registry account project base principal client storage foundry url status version n
+  case "$kind" in
+    import) agent_dir=import_agent; name=certprepper-import; image=certprepper-agent ;;
+    verify) agent_dir=verify_agent; name=certprepper-verify; image=certprepper-verify-agent ;;
+    *) echo "Unknown agent $kind (import or verify)" >&2; return 2 ;;
+  esac
   registry="$(output registry_name)"
   account="$(output foundry_account_name)"; project="$(output foundry_project_name)"
   base="https://$account.services.ai.azure.com/api/projects/$project"
@@ -119,10 +124,10 @@ agents() {
   mkdir "$context/deploy"
   cp -a backend agents "$context/"
   cp deploy/agent.Dockerfile "$context/deploy/"
-  az acr build --registry "$registry" --image "certprepper-agent:$tag" --file deploy/agent.Dockerfile "$context"
+  az acr build --registry "$registry" --image "$image:$tag" --build-arg "AGENT=$agent_dir" --file deploy/agent.Dockerfile "$context"
   agent_call() { az rest --resource https://ai.azure.com --url "$base/$2?api-version=v1" --method "$1" "${@:3}"; }
   agent_body() {
-    CLIENT="${1:-}" IMAGE="$registry.azurecr.io/certprepper-agent:$tag" ENVIRONMENT="$(output agent_environment)" python3 -c '
+    CLIENT="${1:-}" IMAGE="$registry.azurecr.io/$image:$tag" ENVIRONMENT="$(output agent_environment)" python3 -c '
 import json, os
 env = json.loads(os.environ["ENVIRONMENT"])
 if os.environ["CLIENT"]:
@@ -162,7 +167,14 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
     sleep 15
   done
   url="$base/agents/$name/endpoint/protocols/openai/responses?api-version=v1"
-  echo "Import agent $status. Set TF_VAR_import_runner=agent and TF_VAR_import_agent_url='$url' for the next apply."
+  echo "Agent $name $status. Set TF_VAR_${kind}_agent_url='$url' (and for import TF_VAR_import_runner=agent) for the next apply."
+}
+
+agents() {
+  case "${1:-all}" in
+    all) deploy_agent import; deploy_agent verify ;;
+    *) deploy_agent "$1" ;;
+  esac
 }
 
 
@@ -211,7 +223,7 @@ case "${1:-}" in
   api) api ;;
   frontend) frontend ;;
   static) static ;;
-  agents) agents ;;
+  agents) agents "${@:2}" ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;

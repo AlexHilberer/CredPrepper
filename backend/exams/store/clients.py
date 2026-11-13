@@ -16,6 +16,7 @@ TABLES = [
     "attempts",
     "flags",
     "embeddings",
+    "qchecks",
     "imports",
     "importitems",
     "mcpclients",
@@ -24,7 +25,7 @@ TABLES = [
     "mcptokens",
 ]
 CONTAINERS = ["media", "uploads", "exports", "imports", "backups"]
-QUEUES = ["export-requests", "import-jobs", "import-commit", "import-embed"]
+QUEUES = ["export-requests", "import-jobs", "import-commit", "import-embed", "verify-requests"]
 
 
 def account_url(service):

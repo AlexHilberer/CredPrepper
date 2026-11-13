@@ -29,7 +29,7 @@ flowchart TD
 | `versions.tf` | Terraform version, providers (azurerm, azapi, random) and the azurerm provider settings. |
 | `variables.tf` | Input variables with defaults and descriptions. |
 | `outputs.tf` | Values `deploy.sh` reads (names, URLs, deployment token) and prints. |
-| `storage.tf` | Storage account (blob versioning and 14-day soft delete), tables, containers, queues, the retention and old-version rules and the data roles. |
+| `storage.tf` | Storage account (blob versioning and 14-day soft delete), tables, containers, queues, the `verify-requests` queue, the retention and old-version rules and the data roles. |
 | `api.tf` | Static Web App, Function plan and app, the API identity, the link between them. |
 | `entra.tf` | Adds the Static Web App's sign-in callback to the Entra app registration. |
 | `keyvault.tf` | Key Vault, its roles and the secrets. |
@@ -62,7 +62,7 @@ Names get a five-character random suffix (`main.tf`), which is why resource name
 
 ## Interfaces
 
-Variables: `location`, `resource_group_name`, `entra_client_id`, `entra_client_secret` (sensitive), `entra_tenant_id`, `entra_admin_emails`, `image_tag`, `function_max_instances`, `import_runner` (`extractor` default or `agent`: the other one is switched off), `import_agent_url`, outputs `foundry_account_name` and `foundry_project_name` (for `deploy.sh agents`), `import_workers` (most extractor executions at once), `function_always_ready` (default 0; each always-ready HTTP instance is billed for its 2 GB around the clock with no free grant, the baseline rate is below the on-demand $0.000026 per GB-s), `extra_tags`, `backup_storage_account_id`, `backup_schedule`, `scheduled_jobs` (false removes the weekly rebuild and backup jobs, for a temporary deployment; the `weekly_job_name` and `backup_job_name` outputs are then empty). Outputs (read by `deploy.sh`): `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `foundry_endpoint`, `foundry_deployments`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
+Variables: `location`, `resource_group_name`, `entra_client_id`, `entra_client_secret` (sensitive), `entra_tenant_id`, `entra_admin_emails`, `image_tag`, `function_max_instances`, `import_runner` (`extractor` default or `agent`: the other one is switched off), `import_agent_url`, `verify_agent_url` (empty switches the verifier dispatcher off), outputs `foundry_account_name` and `foundry_project_name` (for `deploy.sh agents`), `import_workers` (most extractor executions at once), `function_always_ready` (default 0; each always-ready HTTP instance is billed for its 2 GB around the clock with no free grant, the baseline rate is below the on-demand $0.000026 per GB-s), `extra_tags`, `backup_storage_account_id`, `backup_schedule`, `scheduled_jobs` (false removes the weekly rebuild and backup jobs, for a temporary deployment; the `weekly_job_name` and `backup_job_name` outputs are then empty). Outputs (read by `deploy.sh`): `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `foundry_endpoint`, `foundry_deployments`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
 
 ## Tests
 
