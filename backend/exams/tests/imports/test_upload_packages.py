@@ -63,9 +63,7 @@ class UploadPackagesTests(StorageTestCase):
         rows = questions.scan("ac-1", retired="show")
         self.assertEqual(sorted(row["number"] for row in rows), [1, 2])
         question = questions.get_question("ac-1", 1)
-        self.assertEqual(
-            (question.status, question.verified_by, question.panel_kind), ("Verified", "boss", "case_study")
-        )
+        self.assertEqual((question.status, question.loaded_by, question.panel_kind), ("Verified", "boss", "case_study"))
 
     def test_an_existing_exam_is_skipped_unless_replace_is_given(self):
         self.run_command()

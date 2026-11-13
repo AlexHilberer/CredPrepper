@@ -116,6 +116,9 @@ class Question(Record):
     updated_at: str = ""
     verified_by: str = ""
     verified_at: str = ""
+    loaded_by: str = (
+        ""  # who ran the auto-approved bank load that made the question; it counts as imported, not as a submission
+    )
     source_pages: list = field(
         default_factory=list
     )  # [{page, url}]: PDF pages the question was read from, until a reviewer has checked it

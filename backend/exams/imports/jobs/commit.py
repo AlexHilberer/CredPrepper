@@ -98,7 +98,12 @@ def already_created(exam_slug, item, cleaned, username):
     """
     for number in range(item.number, item.number + NUMBER_ATTEMPTS):
         found = questions.get_question(exam_slug, number)
-        if found and found.created_by == username and found.type == cleaned["type"] and found.stem == cleaned["stem"]:
+        if (
+            found
+            and username in (found.created_by, found.loaded_by)
+            and found.type == cleaned["type"]
+            and found.stem == cleaned["stem"]
+        ):
             return found
     return None
 
@@ -177,10 +182,12 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
             panel = made_panels[key]
 
         def build(number, cleaned=cleaned, panel=panel, item=item):
-            question = Question(exam=exam.slug, number=number, type=cleaned["type"], created_by=user.username)
+            question = Question(exam=exam.slug, number=number, type=cleaned["type"])
             apply_content(question, cleaned, panel)
             if job.auto_approve:
-                question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
+                question.status, question.loaded_by = STATUS_VERIFIED, user.username
+            else:
+                question.created_by = user.username
             if item.pages:
                 question.source_pages, question.source_file = (
                     source_pages.links_for(exam.slug, number, item.pages),

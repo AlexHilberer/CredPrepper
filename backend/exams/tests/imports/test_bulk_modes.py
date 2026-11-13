@@ -65,12 +65,24 @@ class BulkModeTests(StorageTestCase):
         decisions = [row["decision"] for row in sorted(imports.scan_items("job1"), key=lambda row: row["index"])]
         self.assertEqual((decisions[0], set(decisions[1:])), ("discarded", {"accepted"}))
 
-    def test_auto_approved_questions_are_verified_by_the_admin(self):
+    def test_a_bank_load_is_not_counted_as_a_persons_submission_or_review(self):
         imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))
         auto_approve.run("job1", "boss")
         commit.run_commit("job1")
         question = questions.get_question("dp-700", 4)
-        self.assertEqual((question.status, question.verified_by, question.created_by), ("Verified", "boss", "boss"))
+        self.assertEqual(
+            (question.status, question.created_by, question.verified_by, question.verified_at, question.loaded_by),
+            ("Verified", "", "", "", "boss"),
+        )
+        self.assertEqual(questions.scan(created_by_set=True), [])
+        self.assertEqual(questions.scan(verified_at_set=True), [])
+
+    def test_auto_approved_questions_are_verified_and_keep_their_case_study(self):
+        imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))
+        auto_approve.run("job1", "boss")
+        commit.run_commit("job1")
+        question = questions.get_question("dp-700", 4)
+        self.assertEqual((question.status, question.loaded_by, question.created_by), ("Verified", "boss", ""))
         self.assertEqual(imports.get_job("job1").status, "done")
 
     def test_only_admins_can_start_with_auto_approve_or_replace(self):
