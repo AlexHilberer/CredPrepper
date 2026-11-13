@@ -4,8 +4,11 @@ import json
 
 from exams.ai import embeddings
 from exams.store import checks, questions
+from exams.store.clients import queue
 from exams.store.records import QuestionCheck, now_iso
 
+QUEUE = "verify-requests"
+SOURCES = {"microsoft": "Microsoft Learn"}  # provider slug -> the documentation source its exams are checked against
 VERDICTS = (
     "ok",
     "outdated",
@@ -87,3 +90,27 @@ def pending(exam_slug, limit=0):
                 found.append(question.number)
     found.sort()
     return found[:limit] if limit else found
+
+
+def checkable(exam):
+    return exam.provider in SOURCES
+
+
+def enqueue(exam_slug, numbers):
+    queue(QUEUE).send_message(json.dumps({"exam": exam_slug, "numbers": list(numbers)}))
+
+
+def check_data(check, question=None):
+    """A stored check for the API; with the question, `stale` says it changed since it was checked."""
+    data = {
+        "verdict": check.verdict,
+        "proposed_answer": check.proposed_answer,
+        "explanation": check.explanation,
+        "sources": check.sources,
+        "confidence": check.confidence,
+        "checked_at": check.checked_at,
+        "model": check.model,
+    }
+    if question is not None:
+        data["stale"] = check.text_hash != embeddings.digest_of(question)
+    return data

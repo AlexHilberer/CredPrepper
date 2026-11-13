@@ -1,6 +1,14 @@
 from django.urls import path
 
-from exams.questions import flag_views, panel_views, question_views, review_views, similar_views, trash_views
+from exams.questions import (
+    check_views,
+    flag_views,
+    panel_views,
+    question_views,
+    review_views,
+    similar_views,
+    trash_views,
+)
 
 urlpatterns = [
     path("auth/badges/", flag_views.BadgesView.as_view()),
@@ -12,6 +20,8 @@ urlpatterns = [
     path("questions/<str:pk>/verify/", question_views.QuestionVerify.as_view()),
     path("questions/<str:pk>/accept/", question_views.QuestionAccept.as_view()),
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
+    path("questions/<str:pk>/check/", check_views.QuestionCheck.as_view()),
+    path("exams/<slug:slug>/checks/", check_views.ExamChecks.as_view()),
     path("questions/<str:pk>/flags/", flag_views.QuestionFlags.as_view()),
     path("flags/mine/", flag_views.MyFlags.as_view()),
     path("flags/seen/", flag_views.FlagsSeen.as_view()),

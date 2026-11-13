@@ -1,12 +1,7 @@
-import json
-
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.questions import verification
 from exams.store import catalog, questions
-from exams.store.clients import queue
-
-QUEUE = "verify-requests"
 
 
 class Command(BaseCommand):
@@ -30,5 +25,5 @@ class Command(BaseCommand):
         if not numbers:
             self.stdout.write(f"{exam}: nothing to check")
             return
-        queue(QUEUE).send_message(json.dumps({"exam": exam, "numbers": numbers}))
+        verification.enqueue(exam, numbers)
         self.stdout.write(f"{exam}: queued {len(numbers)} questions")
