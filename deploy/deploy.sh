@@ -32,8 +32,14 @@ up() {
   build_image "$registry" mcp
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
+  drop_stray_webjobs_setting
   prune_images "$registry"
   static
+}
+
+# Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deploy/README.md
+drop_stray_webjobs_setting() {
+  az functionapp config appsettings delete --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --setting-names AzureWebJobsStorage >/dev/null
 }
 
 # Uploads only what the image needs: the repository root would also send the question banks (hundreds of MB) with every build.
@@ -65,6 +71,7 @@ api() {
   cp -r backend "$work/backend"
   echo "BUILD_ID = \"$build_id\"" > "$work/backend/exams/build_info.py"
   (cd "$work/backend" && zip -qr "$work/api.zip" . -x '*.pyc' '*/__pycache__/*' 'exams/tests/*')
+  drop_stray_webjobs_setting
   # An upload sometimes never goes live; uploading the same package again fixes it, so the live build id decides.
   for attempt in 1 2 3; do
     # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed.
@@ -200,7 +207,7 @@ run_manage_command() {
 case "${1:-}" in
   plan) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; $terraform init -input=false >/dev/null && TF_VAR_image_tag="$tag" $terraform plan ;;
   up) up ;;
-  apply) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; TF_VAR_image_tag="$tag" $terraform apply $approve ;;
+  apply) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; TF_VAR_image_tag="$tag" $terraform apply $approve && drop_stray_webjobs_setting ;;
   api) api ;;
   frontend) frontend ;;
   static) static ;;
