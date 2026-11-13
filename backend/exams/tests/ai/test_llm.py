@@ -59,7 +59,11 @@ class ChatTests(SimpleTestCase):
 
     def test_a_throttled_or_failing_call_is_retried_with_the_servers_wait(self):
         outcomes = [http_error(429, "7"), http_error(503), response(answer('{"ok": false}'))]
-        with mock.patch("urllib.request.urlopen", side_effect=outcomes), mock.patch("time.sleep") as sleep:
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=outcomes),
+            mock.patch("time.sleep") as sleep,
+            mock.patch("exams.ai.backoff.random.uniform", return_value=0),
+        ):
             parsed, _ = self.chat()
         self.assertEqual(parsed, {"ok": False})
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [7, 4])
@@ -126,7 +130,11 @@ class PacerTests(SimpleTestCase):
         pacer = llm.Pacer(1000)
         pacer.acquire(800)
         clock = iter([100.0, 100.0, 100.0, 161.0, 161.0])
-        with mock.patch("time.monotonic", side_effect=lambda: next(clock)), mock.patch("time.sleep") as sleep:
+        with (
+            mock.patch("time.monotonic", side_effect=lambda: next(clock)),
+            mock.patch("time.sleep") as sleep,
+            mock.patch("exams.ai.backoff.random.uniform", return_value=0),
+        ):
             pacer.events[0] = (100.0, 800)
             pacer.acquire(500)
         self.assertTrue(sleep.called)

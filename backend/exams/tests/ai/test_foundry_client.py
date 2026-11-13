@@ -34,6 +34,7 @@ class FoundryClientTests(SimpleTestCase):
         with (
             mock.patch("urllib.request.urlopen", side_effect=list(outcomes)) as opened,
             mock.patch("time.sleep") as slept,
+            mock.patch("exams.ai.backoff.random.uniform", return_value=0),
         ):
             try:
                 result = embed_texts(texts)

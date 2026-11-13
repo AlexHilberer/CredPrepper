@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth
+from exams.ai import auth, backoff
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ def post_batch(texts):
                 raise EmbeddingUnavailable(f"Foundry did not return JSON: {error}") from error
         if attempt == ATTEMPTS:
             raise EmbeddingUnavailable(f"Foundry did not answer after {ATTEMPTS} attempts: {failure}") from failure
-        time.sleep(wait_time(failure, attempt))
+        time.sleep(backoff.with_jitter(wait_time(failure, attempt), MAX_WAIT))
 
 
 def vectors_of(answer, expected):

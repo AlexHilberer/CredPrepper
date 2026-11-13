@@ -13,6 +13,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 | File | What it does |
 |------|--------------|
 | `auth.py` | Headers of the model calls: the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
+| `backoff.py` | `with_jitter(wait, cap)`: adds up to half the wait at random to a retry wait (never shortens it), so parallel callers throttled together do not retry together; used by `llm.py` and `foundry.py`. |
 | `tracing.py` | `span(name, **attributes)` and `record_usage`: OpenTelemetry spans that do nothing where the package is not installed (only the import agent image has it); `llm.chat` uses it for the model call with token counts. |
 | `embeddings.py` | Stores and refreshes the two vectors per question, queues refreshes after a save, reports coverage, and `search` for the questions most like a draft. |
 | `foundry.py` | Stdlib client for the embeddings endpoint (batches of 64, retries on 429 and 5xx, a local fake embedder). |

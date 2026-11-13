@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth, tracing
+from exams.ai import auth, backoff, tracing
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +142,7 @@ def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
             failure = error
         if attempt == attempts:
             raise LlmError(f"The model did not answer after {attempts} attempts: {failure}") from failure
-        time.sleep(min(wait_time(failure, attempt), timeout))
+        time.sleep(min(backoff.with_jitter(wait_time(failure, attempt), MAX_WAIT), timeout))
 
 
 def chat(
