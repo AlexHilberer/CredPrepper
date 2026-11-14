@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import override_settings
 
 from exams.ai import embeddings
@@ -56,6 +58,19 @@ class OnlyNewTests(StorageTestCase):
         auto_approve.run("auto", "boss")
         commit.run_commit("auto")
         self.assertEqual(len(questions.scan("dp-700", retired="show")), 2 + 14)
+
+    def test_when_the_duplicate_check_cannot_run_nothing_is_added(self):
+        with mock.patch("exams.imports.jobs.processing.find_matches", return_value=None):
+            self.run_job("blind", only_new=True)
+        job = imports.get_job("blind")
+        self.assertEqual(job.status, "failed")
+        self.assertIn("duplicate check", job.error)
+        self.assertEqual(imports.scan_items("blind"), [])
+
+    def test_without_the_option_a_failed_duplicate_check_still_lets_the_job_through(self):
+        with mock.patch("exams.imports.jobs.processing.find_matches", return_value=None):
+            self.run_job("plain-blind")
+        self.assertEqual(imports.get_job("plain-blind").status, "review")
 
     def start(self, body, user="boss"):
         imports.create_job(imports.ImportJob(id="up1", user=user, kind="zip", status="uploaded"))

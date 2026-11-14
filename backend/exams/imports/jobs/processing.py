@@ -120,6 +120,8 @@ def stage_candidates(
     with tracing.span("certprepper.stage.panel_rescue", job=job.id):
         panel_rescue.rescue(job, candidates, panels)
     matches = None if job.no_match else find_matches(job, candidates)
+    if job.only_new and matches is None:  # without the check every question would count as new
+        return fail(job.id, "The duplicate check was not available, so nothing was added; start the import again.")
     if not job.no_match:
         note_known_panels(job, candidates)
     twins = {} if job.no_match else find_twins(job, candidates)
