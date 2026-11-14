@@ -282,27 +282,27 @@ No VNet, private endpoints or perimeter. Security rests on identity.
 | test | Automatic tests and **model evaluation of picture extraction** | Fixture bank and golden set | Every merge to `main`, and nightly |
 | prod | The real thing | Full bank | What passed in test, after approval |
 
-`rg-certprepper-dev`, `-test`, `-prod` in one subscription, stage suffix on every resource. Consequences: **model quota is per subscription, region, model and deployment type**, so the stages share Terra (1000K tokens a minute) and Luna (250K) and each deployment also gets a proportional requests-per-minute limit; give prod the largest share and let dev use the fake model or a very small share. Roles at resource-group scope; budgets per resource group; dev and test smaller (SQL auto-pause allowed, `scheduled_jobs = false`).
+`rg-certprepper-dev`, `-test`, `-prod` in one subscription, stage suffix on every resource. Consequences: **model quota is per subscription, region, model and deployment type**, so the stages share Terra (1000K tokens a minute) and Luna (250K) and each deployment also gets a proportional requests-per-minute limit; give prod the largest share and let dev use the fake model or a very small share. Roles at resource-group scope; budgets per resource group; dev and test smaller (`scheduled_jobs = false`). **Update 2026-11-16: the store is Table Storage, there is no SQL anywhere in this section's design.**
 
 ### 9.2 Azure DevOps setup
 
 - **Service connections:** Azure Resource Manager with **workload identity federation backed by a user-assigned managed identity per stage** (generally available); never "grant access to all pipelines"; roles at the stage's resource group. Terraform creates role assignments, so the identity needs a role that can do that at that scope; the sign-in redirect script in `entra.tf` needs permission on the app registration or becomes an explicit step **[verify]**.
 - **Approvals and checks on the prod service connection** (not on the environment, where pipeline code could bypass them); a required template; branch policies on `main`.
 - **Terraform remote state:** a storage account outside the workload, one key per stage, Entra access with **`use_azuread_auth = true`** (without it the backend may ask for a storage key, and shared keys are off), the pipeline identity given Blob data access to it; locking is automatic; `plan` published and the same plan applied after approval; scheduled drift check.
-- **Agents: Managed DevOps Pools** (P4; a VM scale set is the fallback). Both count as self-hosted: one self-hosted parallel job is free, more are bought, **no time limit**. Managed DevOps Pools run on Microsoft-managed machines and scale in steps of one. Docker on the agent is needed for service containers (SQL Server, Azurite); agents in Container Apps jobs cannot run Docker, so they would only suit deployment steps. Microsoft-hosted agents would cap a job at 60 minutes on the free tier (360 when paid).
+- **Agents: Managed DevOps Pools** (P4; a VM scale set is the fallback). Both count as self-hosted: one self-hosted parallel job is free, more are bought, **no time limit**. Managed DevOps Pools run on Microsoft-managed machines and scale in steps of one. Docker on the agent is needed for service containers (Azurite); agents in Container Apps jobs cannot run Docker, so they would only suit deployment steps. Microsoft-hosted agents would cap a job at 60 minutes on the free tier (360 when paid).
 
 ### 9.3 Pipelines
 
 - **Early small pipeline (P1):** pull-request checks (format, lint, tests by area against service containers, frontend and exporter tests, README check, `terraform fmt` and `validate`) and automatic deploy to dev and test.
 - **Build once:** images and the API zip built in parallel, tagged with the commit, promoted unchanged.
-- **Deploy graph:** (1) core resources (resource group, registry); (2) **in parallel** image builds and the long infrastructure apply; (3) **in parallel** migration, API deploy, frontend upload, agent versions; (4) smoke test, then (dev and test) data load and picture translation sharded over exams.
+- **Deploy graph:** (1) core resources (resource group, registry); (2) **in parallel** image builds and the long infrastructure apply; (3) **in parallel** API deploy, frontend upload, agent versions (import and verify; no migrations any more); (4) smoke test, then (dev and test) data load and picture translation sharded over exams.
 - **Static Web Apps lesson:** a linked `/api` answers only after an app is deployed, so the pipeline deploys the frontend before checking API health on a new site.
 - Terraform split into layers (foundation, platform, apps); Foundry's one-change-at-a-time rule inside its layer.
-- **Rollback:** previous artifact and pinned agent versions; expand-and-contract migrations; SQL point-in-time restore for prod.
+- **Rollback:** previous artifact and pinned agent versions (agent versions are immutable, a new version is a new deploy); data restore from the backup job and blob versioning, since Table Storage has no point-in-time restore.
 
 ### 9.4 Test stage content
 
-Unit tests; integration tests against the deployed test stage (real SQL and Storage, a small PDF and ZIP import with real models, one export through the agent, the question check on a small set, permissions per role); smoke tests after every deployment; the `uicheck` browser scripts headless.
+Unit tests; integration tests against the deployed test stage (real Storage, a small PDF and ZIP import with real models, one export through the agent, the question check on a small set, permissions per role); smoke tests after every deployment; the `uicheck` browser scripts headless.
 
 ### 9.5 Model evaluation
 
@@ -312,6 +312,10 @@ Golden set **in the repository** under `evaluation/golden/`, owned through `CODE
 - Picture metrics: convertible-or-keep accuracy; table cell accuracy and exact match; text and code similarity; calibration of confidence 0.9 and above.
 - Gate against a stored baseline; a model or prompt change fails until the baseline is consciously updated.
 - Runs on merges touching prompts, models or pipeline code, and nightly; long runs start as an agent or container job that the pipeline polls.
+
+### 9.7 State of the preparation (2026-11-16)
+
+Phase 9 has not been started on Azure DevOps (this repository is not hosted there). `deploy/pipelines/` holds an untested pull-request check pipeline and a README with what a pipeline needs and the workarounds it must keep (the stray `AzureWebJobsStorage` setting, `-refresh=false` as the fallback for Static Web App read errors, one Foundry change at a time, role propagation, agents needing Foundry Project Manager). Open for the later step: organization and project, service connection with workload identity, remote Terraform state, agent pool, approvals, the stage layout, and the evaluation gate with its golden set.
 
 ### 9.6 Escape hatch
 
@@ -380,7 +384,7 @@ Today's import upserts by number and protects verified and retired questions. Fo
 | 6 Question check | Verifier with Learn MCP; inside the PDF import; **area suggestion moves into the verifier call with the Learn tool for Microsoft exams (6.8)**; marker, filter, bulk actions, history; **pilot on one or two exams, then decide the bulk run** | Golden-set bar met; pilot numbers reviewed **Pilot built and run 2026-11-16 (read-only):** hosted agent `certprepper-verify` (Terra `pdf` through the Responses API, Azure refuses tools on this reasoning model through Chat Completions; Microsoft Learn MCP with `microsoft_docs_search` and `microsoft_docs_fetch`; structured `Verdict`), queue `verify-requests`, `manage.py verify_questions` and `verify_report`, verdicts in the `qchecks` table with cited sources, failed checks stay pending. Pilot on 110 az-104 questions (8.7 s each, 3 at a time): 63 ok, 31 inconclusive (12 with an exhibit picture the model cannot see), 13 ambiguous, 2 outdated (both genuine: Basic Load Balancer and Basic public IPs retired 2025-09-30), 1 answer_differs (debatable); sources real and quotes fitting; no clear wrong answer found. **Decision (owner, 2026-11-16): it stays on demand, started by admins in the UI (single question and whole exam, built; maintainers read the results); no automatic triggers and no bulk run.** Pictures now go to the model with the text (a re-check of an exhibit question went from inconclusive to a real verdict). Time for all 15,895 Microsoft questions is about 13 hours at 3 at once and about 2 hours at the import's 18 at once, limited by the Terra quota, not measured in tokens. Earlier reading: pictures as model input, a check button per question and per exam in the admin UI, then narrow automatic triggers (new import, edited question). Nothing writes to the questions yet; the golden set, token cost, marker, filter, bulk actions and the bulk run wait for the owner's decision after a larger pilot. |
 | 7 PDF export agent | Pre-built and custom builds on the agent; Container Apps export job removed; the multi-dropdown export layout (12.5) is already fixed | Image fits the sandbox; PDFs served from Blob; multi-dropdown questions show every correct choice **Dropped by decision (owner, 2026-11-16):** the export is deterministic LaTeX with no model, so it stays a Container Apps job; only work with model decisions becomes an agent. |
 | 8 Clean-up | Remove leftover old jobs and settings; update READMEs and deploy guide | README checker and layer tests green |
-| 9 Full CI/CD (last) | Prod approvals, evaluation gate, full parallel graph, drift checks, rollback rehearsal | A merge flows dev to test to prod with the gate; rollback rehearsed once |
+| 9 Full CI/CD (last) | Prod approvals, evaluation gate, full parallel graph, drift checks, rollback rehearsal | A merge flows dev to test to prod with the gate; rollback rehearsed once **Prepared 2026-11-16 (not started, by decision): `deploy/pipelines/` with an untested pull-request pipeline and the list of what is missing (section 9.7); no SQL in the design any more.** |
 
 Interactive agents are no longer a phase (P3). Each phase updates the READMEs of the folders it touches and can stop without losing earlier gains.
 

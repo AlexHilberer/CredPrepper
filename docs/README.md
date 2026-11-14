@@ -99,9 +99,9 @@ The root [`README.md`](../README.md) explains the whole project; each folder bel
 
 | Folder | What it is |
 |---|---|
-| [`exam_package_example/`](../exam_package_example/README.md) | A made-up exam package in the upload layout (`providers.json`, `<provider>/<exam>/exam.json`, `images/`) with every question type, to copy when adding an exam. |
 | [`agents/import_agent/`](../agents/import_agent/README.md) | The import pipeline as a Foundry hosted agent: one Agent Framework executor behind the Responses protocol, running the same code as the extractor job. |
 | [`agents/verify_agent/`](../agents/verify_agent/README.md) | The question verifier as a Foundry hosted agent: a model with the Microsoft Learn tool that stores a verdict with sources per question (a pilot; it does not change questions). |
 | [`deploy/`](../deploy/README.md) | Everything needed to put CertPrepper on Azure and to run maintenance jobs against the deployed data: the `deploy.sh` command, the Dockerfiles of the images that run as Container Apps... |
 | [`deploy/terraform/`](../deploy/terraform/README.md) | The infrastructure of the Azure deployment as code: one resource group, `rg-certprepper` by default, with a Static Web App (frontend and sign-in), a Flex Consumption Function running the... |
+| [`deploy/pipelines/`](../deploy/pipelines/README.md) | Preparation for the Azure DevOps pipelines: an untested pull-request check pipeline and what a pipeline must know about this deployment (not wired to a project). |
 
