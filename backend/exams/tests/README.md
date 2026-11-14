@@ -23,7 +23,7 @@ Tooling on top of every layer, like `management/` and `backup/`: tests may impor
 | `catalog/` | Providers, exams, areas, exam info, data consistency. |
 | `core/` | Input parsing and boilerplate removal. |
 | `exports/` | The PDF export variants, keys, states and endpoints. |
-| `imports/` | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the worker, the old bank importer. |
+| `imports/` | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the package upload command. |
 | `media/` | Uploads, crop records and file streaming. |
 | `practice/` | Exam composition, progress and attempts. |
 | `questions/` | Question endpoints, validation, flags, problems, trash, panels, question edits, the public format. |

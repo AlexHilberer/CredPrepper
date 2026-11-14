@@ -53,7 +53,7 @@ flowchart TB
     SWA -->|"identity header"| FN["Function: Django + DRF, API only"]
     FN --> ST[("Azure Storage<br/>tables, blobs, queues")]
     FN --> AI["AI Foundry<br/>embeddings and two chat models"]
-    FN -->|"queue messages"| JOBS["Container Apps jobs<br/>import worker, PDF worker, weekly rebuild, importer, backup"]
+    FN -->|"queue messages"| JOBS["Container Apps jobs<br/>PDF worker, weekly rebuild, maintenance importer, backup"]
     JOBS --> ST
     JOBS --> AI
     MCP["MCP server<br/>assistants such as Claude"] --> ST

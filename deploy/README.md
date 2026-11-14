@@ -68,7 +68,7 @@ flowchart TD
   b -->|no| c[terraform apply -target registry]
   b -->|yes| d
   c --> d[az acr build: exporter, mcp]
-  d --> e[build importer image with exam_questions]
+  d --> e[build maintenance importer image]
   e --> f[terraform apply with IMAGE_TAG]
   f --> g[prune old image tags]
   g --> h[api: zip deploy and wait for build id]
