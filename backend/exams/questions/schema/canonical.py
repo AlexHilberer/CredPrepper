@@ -5,7 +5,7 @@ import re
 from exams.questions.schema.convert import is_ordering
 from exams.store.records import full_payload
 
-PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 
 
 def numbered(template, ids):

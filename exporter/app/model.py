@@ -11,7 +11,7 @@ TYPE_LABELS = {
     "answer_reveal": "Custom",
 }
 PANEL_LABELS = {"case_study": "Case study", "scenario": "Scenario"}
-PLACEHOLDER = re.compile(r"(\{\{[^}]+\}\})")
+PLACEHOLDER = re.compile(r"(\{\{[^{}]+\}\})")
 PANEL_TITLE_PREFIX = re.compile(r"^\s*(case study|scenario)\s*:\s*", re.I)
 # Tags and filled blanks are single-line TikZ nodes; longer texts are listed instead so they can wrap.
 MAX_INLINE_CHARACTERS = 40
@@ -65,7 +65,7 @@ def render_template(template, mode, numbers, answers=None, blank="blankgap", fil
     """Template text with numbered blanks; answers maps id -> answer text for the solution version."""
     pieces = []
     for part in PLACEHOLDER.split(template):
-        match = re.fullmatch(r"\{\{([^}]+)\}\}", part)
+        match = re.fullmatch(r"\{\{([^{}]+)\}\}", part)
         if match and match.group(1) in numbers:
             identifier = match.group(1)
             if answers is None:

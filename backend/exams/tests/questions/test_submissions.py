@@ -151,6 +151,10 @@ class SubmissionTests(StorageTestCase):
         payload = {**PAYLOADS["dropdown"], "template": "run: ${{ github.ref }} az {{verb}} --name {{name}}"}
         self.assertEqual(self.post(self.submission("dropdown", payload=payload)).status_code, 201)
 
+    def test_a_blank_inside_literal_braces_counts_as_a_blank(self):
+        payload = {**PAYLOADS["dropdown"], "template": "ref: ${{ {{verb}} }} {{verb}} {{name}}"}
+        self.assertIn("payload.template", self.errors(self.submission("dropdown", payload=payload)))
+
     def test_a_defined_placeholder_may_appear_only_once(self):
         payload = {**PAYLOADS["dropdown"], "template": "az {{verb}} {{verb}} --name {{name}}"}
         self.assertIn("payload.template", self.errors(self.submission("dropdown", payload=payload)))

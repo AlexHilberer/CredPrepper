@@ -6,7 +6,7 @@ from exams.core.inputs import is_whole
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
-PLACEHOLDER = re.compile(r"\{\{([^}]+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 MAX_LONG_TEXT = 20_000
 MAX_SHORT_TEXT = 2_000
 MAX_OPTION_TEXT = 500
