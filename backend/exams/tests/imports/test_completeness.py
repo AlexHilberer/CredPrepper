@@ -108,3 +108,23 @@ class CompletenessTests(StorageTestCase):
             200,
         )
         self.assertEqual(imports.get_job("j1").status, "review")
+
+
+class DescribeTests(StorageTestCase):
+    def test_a_linked_picture_is_marked_as_present_in_what_the_checker_reads(self):
+        from exams.imports.jobs import completeness
+
+        text = completeness.describe(
+            {
+                "stem": "See the exhibit.\n\n![LB1 exhibit](/api/imports/j1/images/a.png)",
+                "payload": {"choices": [{"label": "A", "text": "![](/api/uploads/questions/b.png)"}], "answers": ["A"]},
+            }
+        )
+        self.assertNotIn("/api/", text)
+        self.assertIn("[PICTURE: LB1 exhibit]", text)
+        self.assertIn("[PICTURE]", text)
+
+    def test_text_without_pictures_is_left_alone(self):
+        from exams.imports.jobs import completeness
+
+        self.assertIn("Which service?", completeness.describe({"stem": "Which service?", "payload": {}}))

@@ -38,7 +38,7 @@ flowchart TD
 | `agent.tf` | Roles around the import hosted agent: AcrPull for the Foundry project identity, Foundry Agent Consumer for the API identity, the Application Insights connection of the Foundry project (turns on Traces and Monitor, and injects the connection string into new agent versions), Monitoring Reader and Log Analytics Reader on Application Insights for the deployer, Foundry Project Manager and the storage data roles for the deployer (`upload_packages` runs on the deployer's machine; the agent itself is created by `deploy.sh agents`). |
 | `mcp.tf` | The MCP server Container App, its identity and its sign-in callback. |
 | `backup.tf` | The weekly backup job (only when `scheduled_jobs` is true) and optional access to another storage account. |
-| `foundry.tf` | AI Foundry account (local keys off), project, three model deployments and the OpenAI User role of the API and jobs identities. |
+| `foundry.tf` | AI Foundry account (local keys off), project, three model deployments and the OpenAI User role of the API and jobs identities and of the deployer (for local scripts). |
 | `monitoring.tf` | Log Analytics workspace and Application Insights. |
 
 ## How it works

@@ -84,11 +84,12 @@ resource "azurerm_cognitive_deployment" "assistant" {
   depends_on = [azurerm_cognitive_deployment.pdf]
 }
 
-# Callers reach the models with their identity (the Foundry account has local keys switched off).
+# Callers reach the models with their identity (the Foundry account has local keys switched off); the deployer's own scripts too.
 resource "azurerm_role_assignment" "model_users" {
   for_each = {
-    api  = azurerm_user_assigned_identity.api.principal_id
-    jobs = azurerm_user_assigned_identity.jobs.principal_id
+    api      = azurerm_user_assigned_identity.api.principal_id
+    jobs     = azurerm_user_assigned_identity.jobs.principal_id
+    deployer = data.azurerm_client_config.current.object_id
   }
   scope                = azurerm_cognitive_account.foundry.id
   role_definition_name = "Cognitive Services OpenAI User"

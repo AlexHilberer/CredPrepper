@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 
 from config.system_config import setting
 from exams.ai import llm
@@ -12,6 +13,7 @@ BATCH = setting("imports", "completeness_batch")
 SNIPPET = setting("imports", "completeness_snippet_chars")
 SYSTEM = prompt("completeness_system")
 NOTE = "Missing information: {reason}"
+PICTURE = re.compile(r"!\[([^\]]*)\]\([^)\s]+\)")
 
 
 def schema():
@@ -33,9 +35,14 @@ def schema():
     }
 
 
+def mark_pictures(text):
+    """A picture link becomes `[PICTURE: alt]`: the checker cannot see the picture, but must know it exists."""
+    return PICTURE.sub(lambda found: f"[PICTURE: {found.group(1)}]" if found.group(1) else "[PICTURE]", text)
+
+
 def describe(data):
     """The text of a question as the checker sees it: stem, payload (choices with their correct marks,
-    blanks, statements) and answer text.
+    blanks, statements) and answer text, with every picture marked as present.
     """
     panel = data.get("new_panel") or {}
     parts = [str(data.get("stem") or ""), json.dumps(data.get("payload") or {}, ensure_ascii=False)]
@@ -45,7 +52,7 @@ def describe(data):
         )
     if data.get("answer_text"):
         parts.append(f"Answer text: {data['answer_text']}")
-    return "\n".join(parts)[:SNIPPET]
+    return mark_pictures("\n".join(parts))[:SNIPPET]
 
 
 def check(candidates):
