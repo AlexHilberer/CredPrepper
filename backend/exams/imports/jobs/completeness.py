@@ -45,14 +45,14 @@ def describe(data):
     blanks, statements) and answer text, with every picture marked as present.
     """
     panel = data.get("new_panel") or {}
-    parts = [str(data.get("stem") or ""), json.dumps(data.get("payload") or {}, ensure_ascii=False)]
+    parts = [str(data.get("stem") or "")[:SNIPPET], json.dumps(data.get("payload") or {}, ensure_ascii=False)]
     if panel.get("markdown") or panel.get("html"):
         parts.append(
             f"Case study or scenario shown with the question: {(panel.get('markdown') or panel['html'])[:800]}"
         )
     if data.get("answer_text"):
         parts.append(f"Answer text: {data['answer_text']}")
-    return mark_pictures("\n".join(parts))[:SNIPPET]
+    return mark_pictures("\n".join(parts))
 
 
 def check(candidates):

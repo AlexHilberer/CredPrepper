@@ -124,6 +124,18 @@ class DescribeTests(StorageTestCase):
         self.assertIn("[PICTURE: LB1 exhibit]", text)
         self.assertIn("[PICTURE]", text)
 
+    def test_a_long_stem_never_cuts_off_the_choices(self):
+        from exams.imports.jobs import completeness
+
+        text = completeness.describe(
+            {
+                "stem": "Case study. " * 600 + "Which service?",
+                "payload": {"choices": [{"label": "A", "text": "Blob"}, {"label": "B", "text": "Queue"}], "answers": ["B"]},
+            }
+        )
+        self.assertIn("Which service?", text)
+        self.assertIn('"Queue"', text)
+
     def test_text_without_pictures_is_left_alone(self):
         from exams.imports.jobs import completeness
 
