@@ -72,7 +72,7 @@ One or more lists, each a `blank` with `options` and the `correct` one (options 
               { "label": "Subnets per network", "options": ["1", "2", "3"], "correct": "3" } ] }
 ```
 
-When the lists sit inside a sentence or code, add a `template` with `{{id}}` placeholders (each blank has an `id`, each placeholder is used once) and a `layout` of `code` or `prose`; `rows` is the default and has no template:
+When the lists sit inside a sentence or code, add a `template` with `{{id}}` placeholders (each blank has an `id`, each placeholder is used once; other double braces such as `${{ github.ref }}` stay literal text) and a `layout` of `code` or `prose`; `rows` is the default and has no template:
 
 ```json
 { "type": "dropdown", "layout": "code", "area": "Ingest and transform data", "text": "Complete the query.",

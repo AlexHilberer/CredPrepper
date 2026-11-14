@@ -79,9 +79,9 @@ def template_placeholders(errors, payload, ids):
     mode = payload.get("templateMode")
     if mode not in TEMPLATE_MODES:
         errors.add("payload.templateMode", "Choose code or prose.")
-    found = PLACEHOLDER.findall(template)
-    if len(found) != len(set(found)) or not set(found) <= set(ids):
-        errors.add("payload.template", "Every {{placeholder}} must match a defined id and appear once.")
+    found = [name for name in PLACEHOLDER.findall(template) if name in ids]  # other {{...}} is literal code text
+    if len(found) != len(set(found)):
+        errors.add("payload.template", "Every defined {{placeholder}} must appear only once.")
     return template, mode, set(found)
 
 

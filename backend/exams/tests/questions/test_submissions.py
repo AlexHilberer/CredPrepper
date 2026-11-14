@@ -137,7 +137,7 @@ class SubmissionTests(StorageTestCase):
     def test_dropdown_rules(self):
         bad_blank = {"id": "verb", "label": "", "options": ["create", "create"], "answer": "update"}
         errors = self.errors(self.submission("dropdown", payload={**PAYLOADS["dropdown"], "blanks": [bad_blank]}))
-        self.assertEqual(set(errors), {"payload.blanks.0.options", "payload.blanks.0.answer", "payload.template"})
+        self.assertEqual(set(errors), {"payload.blanks.0.options", "payload.blanks.0.answer"})
         bad_id = {
             "blanks": [{"id": "has space", "label": "", "options": ["x", "y"], "answer": "x"}],
             "template": "",
@@ -146,6 +146,14 @@ class SubmissionTests(StorageTestCase):
         self.assertIn("payload.blanks.0.id", self.errors(self.submission("dropdown", payload=bad_id)))
         bad_mode = {**PAYLOADS["dropdown"], "templateMode": "html"}
         self.assertIn("payload.templateMode", self.errors(self.submission("dropdown", payload=bad_mode)))
+
+    def test_unknown_double_braces_stay_literal_code(self):
+        payload = {**PAYLOADS["dropdown"], "template": "run: ${{ github.ref }} az {{verb}} --name {{name}}"}
+        self.assertEqual(self.post(self.submission("dropdown", payload=payload)).status_code, 201)
+
+    def test_a_defined_placeholder_may_appear_only_once(self):
+        payload = {**PAYLOADS["dropdown"], "template": "az {{verb}} {{verb}} --name {{name}}"}
+        self.assertIn("payload.template", self.errors(self.submission("dropdown", payload=payload)))
 
     def test_drag_drop_rules(self):
         slots = [
