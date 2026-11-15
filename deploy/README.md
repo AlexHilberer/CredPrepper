@@ -37,7 +37,7 @@ flowchart LR
 
 ### Prerequisites
 
-`az login` (an account with rights on the subscription), Terraform 1.6 or newer, Node (the frontend build and the Static Web Apps CLI), `zip` and `curl`. `.env` (copied from `.env.example`) must define `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET`; `deploy.sh` exits with a message if one is missing. `ARM_SUBSCRIPTION_ID` defaults to the current `az` subscription. Images are built in the registry with `az acr build`, so local Docker is not needed for deployment. `AUTO_APPROVE=1` skips Terraform confirmations. `IMAGE_TAG` sets the image tag; without it a timestamp is used. `up`, `data` and every manage command also need `exam_questions/` in the repository, because the importer image contains it. Copy `terraform/terraform.tfvars.example` to `terraform/terraform.tfvars` first.
+`az login` (an account with rights on the subscription), Terraform 1.6 or newer, Node (the frontend build and the Static Web Apps CLI), `zip` and `curl`. `.env` (copied from `.env.example`) must define `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET`; `deploy.sh` exits with a message if one is missing. `ARM_SUBSCRIPTION_ID` defaults to the current `az` subscription. Images are built in the registry with `az acr build`, so local Docker is not needed for deployment. `AUTO_APPROVE=1` skips Terraform confirmations. `IMAGE_TAG` sets the image tag; without it a timestamp is used. Copy `terraform/terraform.tfvars.example` to `terraform/terraform.tfvars` first.
 
 ### Subcommands
 

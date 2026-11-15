@@ -128,6 +128,12 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .data-table td { vertical-align: middle; }
 
+@media (max-width: 640px) {
+  .data-table { position: relative; display: block; max-width: 100%; overflow-x: auto; }
+  .activity-filters .filter-button { flex: 0 0 auto; }
+  .data-table th, .data-table td { white-space: nowrap; }
+}
+
 .catalog-title { color: var(--color-text); }
 
 .catalog-provider .switch { font-size: 0.85rem; white-space: nowrap; }
