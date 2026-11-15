@@ -1,4 +1,5 @@
 from exams.core.images import upload_url
+from exams.core.tally import count_by
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED
 
 NO_CONTEXT = "none"
@@ -33,11 +34,8 @@ def exam_with_provider(exam, provider_name):
     return {**exam_summary(exam), "provider": exam.provider, "provider_name": provider_name}
 
 
-def count_by(rows, key):
-    counts = {}
-    for row in rows:
-        counts[row[key]] = counts.get(row[key], 0) + 1
-    return counts
+def area_list(exam, area_counts):
+    return [{"id": area["id"], "name": area["name"], "count": area_counts.get(area["id"], 0)} for area in exam.areas]
 
 
 def exam_filter_list(exams, counts, with_areas=True):
@@ -60,7 +58,7 @@ def exam_filter_list(exams, counts, with_areas=True):
 def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verified_only):
     scoped = [row for row in rows if not verified_only or row["status"] == STATUS_VERIFIED]
     area_counts = count_by(scoped, "area_id")
-    areas = [{"id": area["id"], "name": area["name"], "count": area_counts.get(area["id"], 0)} for area in exam.areas]
+    areas = area_list(exam, area_counts)
     if area_counts.get(0):
         areas.append({"id": NO_AREA, "name": "", "count": area_counts[0]})
     kind_counts = count_by(scoped, "panel_kind")

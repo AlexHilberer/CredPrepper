@@ -8,8 +8,9 @@ from config.system_config import setting
 from exams.ai.foundry import EmbeddingUnavailable, embed_texts, is_enabled, model_name
 from exams.ai.similarity_text import has_answers, similarity_text, stem_text, text_hash
 from exams.store import embeddings as store
-from exams.store import imports, questions
+from exams.store import imports, questions, tables
 from exams.store.clients import queue
+from exams.store.tables import number_key
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ def refresh_question(question):
             try:
                 refresh_batch([(question, text, stem_text(question.stem), digest)])
             except Exception:
-                store.delete_row(question.exam, question.number)
+                tables.delete_row(store.EMBEDDINGS, question.exam, number_key(question.number))
                 raise
     except Exception as error:
         logger.warning("Embedding of %s.%s failed: %r", question.exam, question.number, error)
@@ -144,7 +145,7 @@ def refresh_exam(exam_slug, batch_size=BATCH):
 
 
 def remove_question(exam_slug, number):
-    store.delete_row(exam_slug, number)
+    tables.delete_row(store.EMBEDDINGS, exam_slug, number_key(number))
 
 
 def dot(first, second):

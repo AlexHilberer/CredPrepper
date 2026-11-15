@@ -4,8 +4,6 @@ data unless told to overwrite.
 
 import gzip
 import json
-import os
-import tempfile
 
 from exams.backup import layout
 from exams.store import clients
@@ -35,8 +33,6 @@ def is_empty():
 
 def restore_table(source, stamp, name):
     """Upserts every row of one table in transactions per partition; returns the row count."""
-    handle, path = tempfile.mkstemp(suffix=".jsonl.gz")
-    os.close(handle)
     table, rows, batch, size, partition = clients.table(name), 0, [], 0, None
 
     def flush():
@@ -45,7 +41,7 @@ def restore_table(source, stamp, name):
             table.submit_transaction(batch)
         batch, size = [], 0
 
-    try:
+    with layout.scratch_file(".jsonl.gz") as path:
         with open(path, "wb") as out:
             source.download_blob(f"{stamp}/tables/{name}.jsonl.gz").readinto(out)
         with gzip.open(path, "rt", encoding="utf-8") as lines:
@@ -58,8 +54,6 @@ def restore_table(source, stamp, name):
                 size += len(line)
                 rows += 1
             flush()
-    finally:
-        os.unlink(path)
     return rows
 
 
@@ -69,15 +63,15 @@ def restore_images(source, container_name, listed, say):
     """
     target = clients.container(container_name)
     held = {blob.name: blob.size for blob in target.list_blobs()}
-    copied = 0
-    for image in listed:
-        if held.get(image["name"]) != image["size"]:
-            target.upload_blob(
-                image["name"], source.download_blob(f"blobs/{container_name}/{image['name']}").chunks(), overwrite=True
-            )
-            copied += 1
-    say(f"  {container_name}: {len(listed)} files, {copied} copied")
-    return copied
+    return layout.sync_blobs(
+        listed,
+        held,
+        lambda name: target.upload_blob(
+            name, source.download_blob(f"blobs/{container_name}/{name}").chunks(), overwrite=True
+        ),
+        say,
+        container_name,
+    )
 
 
 def restore(source, backup="latest", overwrite=False, say=print):

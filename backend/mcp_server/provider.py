@@ -143,26 +143,17 @@ class Provider:
             "created_at": time.time(),
             "last_used": time.time(),
         }
-        await run_in_threadpool(
-            vault.put,
-            vault.TOKENS,
-            vault.digest(access),
-            {**shared, "kind": "access"},
-            ACCESS_SECONDS,
-            user=user_id,
-            kind="access",
-            client=client_id,
-        )
-        await run_in_threadpool(
-            vault.put,
-            vault.TOKENS,
-            vault.digest(refresh),
-            {**shared, "kind": "refresh"},
-            REFRESH_SECONDS,
-            user=user_id,
-            kind="refresh",
-            client=client_id,
-        )
+        for kind, token, seconds in (("access", access, ACCESS_SECONDS), ("refresh", refresh, REFRESH_SECONDS)):
+            await run_in_threadpool(
+                vault.put,
+                vault.TOKENS,
+                vault.digest(token),
+                {**shared, "kind": kind},
+                seconds,
+                user=user_id,
+                kind=kind,
+                client=client_id,
+            )
         return OAuthToken(
             access_token=access,
             token_type="Bearer",

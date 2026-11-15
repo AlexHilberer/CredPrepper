@@ -19,10 +19,6 @@ class RetiredQuestionTests(StorageTestCase):
             content_type="application/json",
         )
 
-    def as_user(self, user):
-        self.client.cookies.clear()
-        self.login(user)
-
     def numbers(self, query=""):
         return [
             q["number"]

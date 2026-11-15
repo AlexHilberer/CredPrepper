@@ -9,6 +9,7 @@ from posixpath import normpath
 from rest_framework.exceptions import ValidationError
 
 from exams.imports.formats.archive import checked_image
+from exams.imports.walk import walk_strings
 
 MAX_STRING = 120_000
 IMAGE_LINK = re.compile(r"(!\[[^\]]{0,300}\]\()([^)\s]{1,2000})((?:\s+\"[^\"]{0,300}\")?\))")
@@ -46,8 +47,9 @@ def resolve(link, files):
 
 def rewrite(value, files, base_url, found):
     """Copy of `value` with image links replaced and the staged images put into `found`."""
-    if isinstance(value, str):
-        if len(value) > MAX_STRING:
+
+    def replace_in(text):
+        if len(text) > MAX_STRING:
             raise ImageProblem(f"A text is longer than {MAX_STRING} characters.")
 
         def replace(match):
@@ -56,12 +58,9 @@ def rewrite(value, files, base_url, found):
             found[name] = data
             return f"{match.group(1)}{base_url}{name}{match.group(3)}"
 
-        return IMAGE_LINK.sub(replace, value)
-    if isinstance(value, list):
-        return [rewrite(item, files, base_url, found) for item in value]
-    if isinstance(value, dict):
-        return {key: rewrite(item, files, base_url, found) for key, item in value.items()}
-    return value
+        return IMAGE_LINK.sub(replace, text)
+
+    return walk_strings(value, replace_in)
 
 
 class Sink:

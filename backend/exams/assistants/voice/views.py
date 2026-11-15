@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 
 from exams.accounts.permissions import IsAppAdmin
 from exams.ai.llm import LlmError
+from exams.assistants.history import is_chat_turn
 from exams.assistants.mcp_data import service
 from exams.assistants.voice import turn as voice
 from exams.core.inputs import body
@@ -17,10 +18,7 @@ def clean_history(history):
     """The last turns of the conversation as the page keeps them; anything else is a 400."""
     if history is None:
         return []
-    valid = isinstance(history, list) and all(
-        isinstance(item, dict) and item.get("role") in ("user", "assistant") and isinstance(item.get("content"), str)
-        for item in history
-    )
+    valid = isinstance(history, list) and all(is_chat_turn(item) for item in history)
     if not valid:
         raise ValidationError({"history": "Send a list of {role: user or assistant, content}."})
     return [{"role": item["role"], "content": item["content"][:MAX_HISTORY_CHARS]} for item in history[-MAX_HISTORY:]]

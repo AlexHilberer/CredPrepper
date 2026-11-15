@@ -10,18 +10,6 @@ resource "azurerm_key_vault" "main" {
   tags                       = local.tags
 }
 
-resource "azurerm_role_assignment" "deployer_secrets" {
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Secrets Officer"
-  principal_id         = data.azurerm_client_config.current.object_id
-}
-
-resource "azurerm_role_assignment" "jobs_secrets" {
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_user_assigned_identity.jobs.principal_id
-}
-
 resource "random_password" "export_service_token" {
   length  = 48
   special = false
@@ -40,5 +28,5 @@ resource "azurerm_key_vault_secret" "secrets" {
   name         = each.key
   value        = local.secrets[each.key]
   key_vault_id = azurerm_key_vault.main.id
-  depends_on   = [azurerm_role_assignment.deployer_secrets]
+  depends_on   = [azurerm_role_assignment.grants]
 }

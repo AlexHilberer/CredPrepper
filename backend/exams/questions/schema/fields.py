@@ -2,6 +2,8 @@
 (backend/exams/questions/schema/README.md).
 """
 
+import re
+
 FORMAT = "certprepper-questions/v2"
 INTERNAL_TYPE = {
     "choice": "multiple_choice",
@@ -14,16 +16,9 @@ INTERNAL_TYPE = {
 TYPES = tuple(INTERNAL_TYPE)
 LAYOUTS = ("rows", "code", "prose")
 DEFAULT_COLUMNS = ["Yes", "No"]
+PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 
 COMMON = {"type", "text", "area", "case_study", "explanation", "source_url", "source_number", "retired", "notes"}
-SPECIFIC = {
-    "choice": {"choices"},
-    "dropdown": {"blanks", "layout", "template"},
-    "matching": {"items", "targets", "reuse", "layout", "template"},
-    "ordering": {"steps", "distractors"},
-    "statements": {"columns", "statements"},
-    "reveal": {"answer"},
-}
 REQUIRED = {
     "choice": ("choices",),
     "dropdown": ("blanks",),
@@ -32,3 +27,7 @@ REQUIRED = {
     "statements": ("statements",),
     "reveal": ("answer",),
 }
+
+
+def choice_labels(count):
+    return [chr(ord("A") + index) for index in range(count)]

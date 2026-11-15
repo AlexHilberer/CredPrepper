@@ -9,8 +9,7 @@ from exams.imports.jobs import processing
 from exams.store import files, imports
 from exams.store import panels as panel_store
 from exams.store.records import Panel
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 PANELS = [
     {"id": "network", "kind": "case_study", "title": "Contoso network", "text": "Server1 has the address 10.0.0.4."},

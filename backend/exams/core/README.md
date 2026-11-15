@@ -18,6 +18,8 @@ The lowest layer of `backend/exams/`. It imports only Django, Django REST framew
 | `images.py` | What counts as an image: PNG, JPEG, GIF, WebP, at most 5 MB, detected by magic bytes (SVG is refused); `upload_url` builds the link a stored upload is served at. |
 | `inputs.py` | `body` (the request data must be a JSON object), `is_whole` (a real JSON integer, not a bool), `parse_int` (ASCII digits only, at most 18 digits). Odd input stays a 400. |
 | `pagination.py` | `paginate(request, items)`: the page envelope `count/next/previous/results` over an in-memory list; `page_size` is capped. |
+| `tally.py` | `count_by(rows, key)` and `has_duplicates(names)` (case-insensitive). |
+| `clock.py` | `utc_now()`, the timezone-aware current time. |
 | `text.py` | `plain_text(markdown)`: Markdown and HTML to text that can be read aloud, plus the list of pictures it refers to. |
 | `data/` | `exam_practice_boilerplate.txt`: the known sentences that exam-practice material puts in front of scenario and series questions ("This question is part of a series..."), one paragraph per line. Read once when `boilerplate.py` is imported. |
 

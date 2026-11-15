@@ -35,40 +35,28 @@ def account_url(service):
 _clients = {}
 
 
-def cached_client(kind, from_connection_string, from_account):
+def cached_client(kind, service_class):
     """One client per service and account for the whole process, so connections and credentials are reused."""
     key = (kind, settings.STORAGE_CONNECTION_STRING, settings.STORAGE_ACCOUNT_NAME)
     if key not in _clients:
         _clients[key] = (
-            from_connection_string(settings.STORAGE_CONNECTION_STRING)
+            service_class.from_connection_string(settings.STORAGE_CONNECTION_STRING)
             if settings.STORAGE_CONNECTION_STRING
-            else from_account()
+            else service_class(account_url(kind), credential=DefaultAzureCredential())
         )
     return _clients[key]
 
 
 def table_service():
-    return cached_client(
-        "table",
-        TableServiceClient.from_connection_string,
-        lambda: TableServiceClient(account_url("table"), credential=DefaultAzureCredential()),
-    )
+    return cached_client("table", TableServiceClient)
 
 
 def blob_service():
-    return cached_client(
-        "blob",
-        BlobServiceClient.from_connection_string,
-        lambda: BlobServiceClient(account_url("blob"), credential=DefaultAzureCredential()),
-    )
+    return cached_client("blob", BlobServiceClient)
 
 
 def queue_service():
-    return cached_client(
-        "queue",
-        QueueServiceClient.from_connection_string,
-        lambda: QueueServiceClient(account_url("queue"), credential=DefaultAzureCredential()),
-    )
+    return cached_client("queue", QueueServiceClient)
 
 
 def table_name(name):
@@ -94,13 +82,12 @@ def container(name):
 def create_storage():
     for name in TABLES:
         table_service().create_table_if_not_exists(table_name(name))
-    for name in CONTAINERS:
-        try:
-            blob_service().create_container(container_name(name))
-        except ResourceExistsError:
-            pass
-    for name in QUEUES:
-        try:
-            queue_service().create_queue(container_name(name))
-        except ResourceExistsError:
-            pass
+    for service, create, names in (
+        (blob_service(), "create_container", CONTAINERS),
+        (queue_service(), "create_queue", QUEUES),
+    ):
+        for name in names:
+            try:
+                getattr(service, create)(container_name(name))
+            except ResourceExistsError:
+                pass

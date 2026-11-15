@@ -11,8 +11,7 @@ from exams.imports.jobs import processing
 from exams.management.commands import process_imports
 from exams.store import files, imports
 from exams.store.clients import queue
-from exams.tests.imports.test_bulk_api import EXAMPLE
-from exams.tests.support import StorageTestCase
+from exams.tests.support import EXAMPLE, StorageTestCase
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")

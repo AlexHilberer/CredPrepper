@@ -5,20 +5,13 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions
 from exams.core.pagination import paginate
 from exams.questions import browse, verification
-from exams.questions.lookups import panels_for
-from exams.questions.problems import PROBLEM_LABELS, STATES, problems_of
+from exams.questions.lookups import cards_of, exam_ref, maintained_by_slug
+from exams.questions.params import choice
+from exams.questions.problems import problem_filter, problems_of
 from exams.questions.question_views import area_filter, type_filter
-from exams.questions.serializers import question_data
 from exams.store import questions
 
 MIN_SEARCH = 3
-
-
-def choice(request, name, allowed, default):
-    value = request.query_params.get(name, default)
-    if value not in allowed:
-        raise ValidationError({name: f"Choose one of {list(allowed)}."})
-    return value
 
 
 class BrowseQuestions(APIView):
@@ -29,18 +22,14 @@ class BrowseQuestions(APIView):
 
     def get(self, request):
         permissions = Permissions(request.user)
-        permissions.require_any_maintained("Only maintainers can browse questions.")
-        exams = {exam.slug: exam for exam in permissions.maintained_exams()}
+        exams = maintained_by_slug(permissions, "Only maintainers can browse questions.")
         slug = request.query_params.get("exam", "")
         if slug:
             if slug not in exams:
                 raise PermissionDenied("Only maintainers of this exam can browse its questions.")
             exams = {slug: exams[slug]}
         preset = choice(request, "preset", browse.PRESETS, "unverified")
-        problem = request.query_params.get("problem", "")
-        if problem and problem not in PROBLEM_LABELS:
-            raise ValidationError({"problem": f"Choose one of {list(PROBLEM_LABELS)}."})
-        state = choice(request, "state", STATES, "open")
+        problem, state = problem_filter(request)
         verdicts = request.query_params.getlist("verdict")
         unknown = [verdict for verdict in verdicts if verdict not in verification.VERDICTS]
         if unknown:
@@ -61,10 +50,7 @@ class BrowseQuestions(APIView):
         if preset == "unchecked":
             rows = browse.with_stale(rows, stored)
         rows = browse.search(request, rows)
-        if preset == "unverified":
-            rows.sort(key=lambda row: (row["created_at"], row["exam"], row["number"]))
-        else:
-            rows.sort(key=lambda row: (exams[row["exam"]].code, row["number"]))
+        rows = browse.sorted_rows(rows, preset, exams)
         envelope, page_rows = paginate(request, rows)
         return Response(
             {
@@ -77,27 +63,17 @@ class BrowseQuestions(APIView):
 
     @staticmethod
     def cards(page_rows, exams, stored, permissions):
-        full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
-        panels = panels_for(full.values())
-        results = []
-        for row in page_rows:
-            question = full.get((row["exam"], row["number"]))
-            if question is None:
-                continue
-            exam = exams[row["exam"]]
+        def build(row, question, data):
             check = stored.get(row["exam"], {}).get(row["number"])
-            results.append(
-                {
-                    "id": question.id,
-                    "exam_slug": exam.slug,
-                    "exam_code": exam.code,
-                    "provider_slug": exam.provider,
-                    "question": question_data(question, exam, panels.get(exam.slug, {}), permissions),
-                    "check": verification.check_data(check, question) if check else None,
-                    "problems": problems_of(row),
-                }
-            )
-        return results
+            return {
+                "id": question.id,
+                **exam_ref(exams[row["exam"]]),
+                "question": data,
+                "check": verification.check_data(check, question) if check else None,
+                "problems": problems_of(row),
+            }
+
+        return cards_of(page_rows, exams, permissions, build)
 
     @staticmethod
     def counts(exams, stored, filters):

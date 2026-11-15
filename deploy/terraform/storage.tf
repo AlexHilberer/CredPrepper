@@ -38,31 +38,38 @@ resource "azurerm_storage_container" "containers" {
   container_access_type = "private"
 }
 
-resource "azapi_resource" "export_requests" {
-  type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
-  parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
-  name      = "export-requests"
-  body      = {}
-}
-
 # One queue per kind of work, so a flood of one never waits behind another.
-locals {
-  import_queue_names = ["import-jobs", "import-commit", "import-embed"]
-}
-
-resource "azapi_resource" "import_queues" {
-  for_each  = toset(local.import_queue_names)
+resource "azapi_resource" "queues" {
+  for_each  = toset(["export-requests", "verify-requests", "import-jobs", "import-commit", "import-embed"])
   type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
-  name      = each.value
+  name      = each.key
   body      = {}
 }
 
-resource "azapi_resource" "verify_requests" {
-  type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
-  parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
-  name      = "verify-requests"
-  body      = {}
+moved {
+  from = azapi_resource.export_requests
+  to   = azapi_resource.queues["export-requests"]
+}
+
+moved {
+  from = azapi_resource.verify_requests
+  to   = azapi_resource.queues["verify-requests"]
+}
+
+moved {
+  from = azapi_resource.import_queues["import-jobs"]
+  to   = azapi_resource.queues["import-jobs"]
+}
+
+moved {
+  from = azapi_resource.import_queues["import-commit"]
+  to   = azapi_resource.queues["import-commit"]
+}
+
+moved {
+  from = azapi_resource.import_queues["import-embed"]
+  to   = azapi_resource.queues["import-embed"]
 }
 
 # Uploaded dumps and their page renders are only working files.

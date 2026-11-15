@@ -13,7 +13,7 @@ Layer `media`, near the top of the stack, above `assistants`. It imports from `c
 | File | What it does |
 |------|--------------|
 | `urls.py` | Routes of the upload, the crop source lookup and every streamed file. |
-| `uploads.py` | `POST /api/uploads/` (an image to the `uploads` container, with an optional crop record) and `GET /api/crop-source/`. |
+| `uploads.py` | `POST /api/uploads/` (an image to the `uploads` container, with an optional crop record) and `GET /api/crop-source/`; `readable_job(user, job_id)` is the one check that an import job belongs to the user or the user is an admin (shared with `blobs.py`). |
 | `blobs.py` | The streaming views (`media`, `uploads`, import images and pages, exports) and the path safety check. |
 
 ## How it works

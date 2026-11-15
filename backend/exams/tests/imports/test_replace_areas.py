@@ -5,8 +5,7 @@ from django.test import override_settings
 from exams.imports.jobs import commit, processing
 from exams.imports.jobs.areas import merged_areas
 from exams.store import catalog, files, imports, questions
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 NEW_AREA = "Secure applications"
 

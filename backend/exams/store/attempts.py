@@ -1,9 +1,7 @@
-from azure.core.exceptions import ResourceNotFoundError
-
 from exams.store.clients import table
-from exams.store.documents import decode, encode
+from exams.store.documents import decode
 from exams.store.records import Attempt
-from exams.store.tables import delete_partition, delete_rows
+from exams.store.tables import delete_partition, delete_row, delete_rows, save_record
 
 ATTEMPTS = "attempts"
 
@@ -13,9 +11,7 @@ def row_key(user_id, attempt_id):
 
 
 def save_attempt(attempt):
-    table(ATTEMPTS).upsert_entity(
-        encode(attempt.exam, row_key(attempt.user, attempt.id), attempt.to_dict()), mode="replace"
-    )
+    save_record(ATTEMPTS, attempt.exam, row_key(attempt.user, attempt.id), attempt)
 
 
 def list_attempts(user_id, exam_slug):
@@ -28,10 +24,7 @@ def list_attempts(user_id, exam_slug):
 
 
 def delete_attempt(user_id, exam_slug, attempt_id):
-    try:
-        table(ATTEMPTS).delete_entity(exam_slug, row_key(user_id, attempt_id))
-    except ResourceNotFoundError:
-        pass
+    delete_row(ATTEMPTS, exam_slug, row_key(user_id, attempt_id))
 
 
 def delete_attempts(user_id, exam_slug):

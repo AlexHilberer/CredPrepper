@@ -4,7 +4,7 @@ import hashlib
 import random
 import re
 
-from exams.questions.schema.fields import DEFAULT_COLUMNS, INTERNAL_TYPE
+from exams.questions.schema.fields import DEFAULT_COLUMNS, INTERNAL_TYPE, choice_labels
 from exams.store.records import full_payload
 
 STEP_LABEL = re.compile(r"^(step\s*)?\d+[:.]?$", re.I)
@@ -40,7 +40,7 @@ def to_internal(question):
     answer_text = ""
     if kind == "choice":
         choices = question.get("choices") or []
-        labels = [chr(ord("A") + index) for index in range(len(choices))]
+        labels = choice_labels(len(choices))
         payload = {
             "choices": [{"label": label, "text": choice.get("text")} for label, choice in zip(labels, choices)],
             "answers": [label for label, choice in zip(labels, choices) if choice.get("correct")],
@@ -119,6 +119,10 @@ def is_ordering(payload):
     )
 
 
+def ordered_slots(payload):
+    return sorted(payload["slots"], key=lambda slot: slot.get("index", 0))
+
+
 def from_internal(type_, stem, explanation, answer_text, payload):
     """The v2 question for an internal question's content (only the fields that carry something)."""
     payload = full_payload(payload or {})
@@ -145,7 +149,7 @@ def from_internal(type_, stem, explanation, answer_text, payload):
         ]
     elif type_ == "drag_drop" and is_ordering(payload):
         question["type"] = "ordering"
-        ordered = sorted(payload["slots"], key=lambda slot: slot.get("index", 0))
+        ordered = ordered_slots(payload)
         steps = [slot["answer"] for slot in ordered]
         spare = list(payload["items"])
         for step in steps:
@@ -168,7 +172,7 @@ def from_internal(type_, stem, explanation, answer_text, payload):
                 **({"label": slot["label"]} if slot.get("label") else {}),
                 "correct": slot["answer"],
             }
-            for slot in sorted(payload["slots"], key=lambda slot: slot.get("index", 0))
+            for slot in ordered_slots(payload)
         ]
     elif type_ == "statements":
         question["type"] = "statements"

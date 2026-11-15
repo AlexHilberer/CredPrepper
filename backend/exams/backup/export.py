@@ -5,7 +5,6 @@ backups), and a manifest.
 import gzip
 import json
 import os
-import tempfile
 
 from config.system_config import setting
 from exams.backup import layout
@@ -18,10 +17,8 @@ def upload_json(target, name, data):
 
 def write_table(target, stamp, name):
     """Uploads one table as `<stamp>/tables/<name>.jsonl.gz`; returns its row count and compressed size."""
-    handle, path = tempfile.mkstemp(suffix=".jsonl.gz")
-    os.close(handle)
     rows = 0
-    try:
+    with layout.scratch_file(".jsonl.gz") as path:
         with gzip.open(path, "wt", encoding="utf-8") as out:
             for entity in clients.table(name).query_entities("PartitionKey ne ''"):
                 out.write(layout.entity_line(entity) + "\n")
@@ -29,8 +26,6 @@ def write_table(target, stamp, name):
         size = os.path.getsize(path)
         with open(path, "rb") as source:
             target.upload_blob(f"{stamp}/tables/{name}.jsonl.gz", source, overwrite=True)
-    finally:
-        os.unlink(path)
     return {"rows": rows, "bytes": size}
 
 
@@ -39,14 +34,16 @@ def copy_images(target, container_name, say):
     returns [{name, size}] of all of them.
     """
     prefix = f"blobs/{container_name}/"
-    held = {blob.name: blob.size for blob in target.list_blobs(name_starts_with=prefix)}
-    source, listed, copied = clients.container(container_name), [], 0
-    for blob in source.list_blobs():
-        listed.append({"name": blob.name, "size": blob.size})
-        if held.get(prefix + blob.name) != blob.size:
-            target.upload_blob(prefix + blob.name, source.download_blob(blob.name).chunks(), overwrite=True)
-            copied += 1
-    say(f"  {container_name}: {len(listed)} files, {copied} copied")
+    held = {blob.name.removeprefix(prefix): blob.size for blob in target.list_blobs(name_starts_with=prefix)}
+    source = clients.container(container_name)
+    listed = [{"name": blob.name, "size": blob.size} for blob in source.list_blobs()]
+    layout.sync_blobs(
+        listed,
+        held,
+        lambda name: target.upload_blob(prefix + name, source.download_blob(name).chunks(), overwrite=True),
+        say,
+        container_name,
+    )
     return listed
 
 

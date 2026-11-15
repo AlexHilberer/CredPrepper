@@ -34,15 +34,8 @@ def read_window(job_id, first, last):
     if stored is not None:
         return json.loads(stored)["items"], llm.Usage()
     parts = window_parts(job_id, first, last)
-    failure = None
-    for _ in range(ATTEMPTS):
-        try:
-            answer, usage = llm.chat(
-                SYSTEM, parts, WINDOW_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="low"
-            )
-        except llm.LlmError as error:
-            failure = error
-            continue
-        files.put("imports", window_blob(job_id, first, last), json.dumps(answer).encode(), "application/json")
-        return answer["items"], usage
-    raise failure
+    answer, usage = llm.chat_retry(
+        SYSTEM, parts, WINDOW_SCHEMA, tries=ATTEMPTS, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="low"
+    )
+    files.put("imports", window_blob(job_id, first, last), json.dumps(answer).encode(), "application/json")
+    return answer["items"], usage

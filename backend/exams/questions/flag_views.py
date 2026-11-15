@@ -6,8 +6,7 @@ from exams.accounts.permissions import Permissions, require_maintainer
 from exams.catalog.serializers import count_by, exam_filter_list
 from exams.core.inputs import body
 from exams.questions import flags
-from exams.questions.lookups import load_question, panels_for, panels_of
-from exams.questions.serializers import question_data
+from exams.questions.lookups import cards_of, exam_ref, load_question, maintained_by_slug, question_view
 from exams.store import catalog, questions
 from exams.store import flags as flag_store
 from exams.store.records import now_iso
@@ -28,6 +27,11 @@ def flag_data(flag, show_user=False):
         "resolved_at": flag.resolved_at or None,
     }
     return {**data, "username": flag.username} if show_user else data
+
+
+def is_unseen(flag):
+    """Answered by a maintainer and not yet looked at by the person who raised it."""
+    return flag.status != flag_store.STATUS_OPEN and not flag.seen_at
 
 
 def load_flag(exam_slug, public):
@@ -62,10 +66,8 @@ class MyFlags(APIView):
             results.append(
                 {
                     **flag_data(flag),
-                    "seen": bool(flag.seen_at) or flag.status == flag_store.STATUS_OPEN,
-                    "exam_code": exam.code,
-                    "exam_slug": exam.slug,
-                    "provider_slug": exam.provider,
+                    "seen": not is_unseen(flag),
+                    **exam_ref(exam),
                     "stem": question.stem[:400],
                     "question_retired": question.retired,
                 }
@@ -75,7 +77,7 @@ class MyFlags(APIView):
 
 def summary_of(mine):
     return {
-        "unseen": sum(flag.status != flag_store.STATUS_OPEN and not flag.seen_at for flag in mine),
+        "unseen": sum(is_unseen(flag) for flag in mine),
         "open": sum(flag.status == flag_store.STATUS_OPEN for flag in mine),
     }
 
@@ -83,7 +85,7 @@ def summary_of(mine):
 class FlagsSeen(APIView):
     def post(self, request):
         for flag in flag_store.list_for_user(request.user.id):
-            if flag.status != flag_store.STATUS_OPEN and not flag.seen_at:
+            if is_unseen(flag):
                 flag_store.update_flag(flag, lambda stored: setattr(stored, "seen_at", stored.seen_at or now_iso()))
         return Response(status=204)
 
@@ -107,7 +109,7 @@ class FlagResolve(APIView):
         return Response(
             {
                 "flag": flag_data(resolved, show_user=True),
-                "question": question_data(question, exam, panels_of(exam_slug, [question]), Permissions(request.user)),
+                "question": question_view(question, exam, Permissions(request.user)),
             }
         )
 
@@ -117,8 +119,7 @@ class ReviewFlags(APIView):
 
     def get(self, request):
         permissions = Permissions(request.user)
-        permissions.require_any_maintained("Only maintainers can review flags.")
-        exams = {exam.slug: exam for exam in permissions.maintained_exams()}
+        exams = maintained_by_slug(permissions, "Only maintainers can review flags.")
         wanted = request.query_params.get("exam")
         groups = flags.open_groups(
             {
@@ -127,24 +128,23 @@ class ReviewFlags(APIView):
                 if not wanted or slug == wanted
             }
         )
-        full = questions.fetch((slug, number) for slug, number, _ in groups)
-        panels, results = panels_for(full.values()), []
-        for (slug, number, kind), items in groups.items():
-            question = full.get((slug, number))
-            if question is None or question.deleted_at:
-                continue
-            exam = exams[slug]
-            results.append(
-                {
-                    "question": question_data(question, exam, panels.get(slug, {}), permissions),
-                    "exam_slug": slug,
-                    "exam_code": exam.code,
-                    "provider_slug": exam.provider,
-                    "kind": kind,
-                    "flag_id": flag_store.public_id(items[0]),
-                    "flags": [flag_data(item, show_user=True) for item in items],
-                }
-            )
+        rows = [
+            {"exam": slug, "number": number, "kind": kind, "items": items}
+            for (slug, number, kind), items in groups.items()
+        ]
+
+        def build(row, question, data):
+            if question.deleted_at:
+                return None
+            return {
+                "question": data,
+                **exam_ref(exams[row["exam"]]),
+                "kind": row["kind"],
+                "flag_id": flag_store.public_id(row["items"][0]),
+                "flags": [flag_data(item, show_user=True) for item in row["items"]],
+            }
+
+        results = cards_of(rows, exams, permissions, build)
         counts = count_by(({"exam": result["exam_slug"]} for result in results), "exam")
         return Response(
             {"count": len(results), "results": results, "exams": exam_filter_list(exams, counts, with_areas=False)}
@@ -156,12 +156,8 @@ class BadgesView(APIView):
 
     def get(self, request):
         permissions = Permissions(request.user)
-        maintained = {exam.slug: exam for exam in permissions.maintained_exams()}
-        unseen = [
-            flag
-            for flag in flag_store.list_for_user(request.user.id)
-            if flag.status != flag_store.STATUS_OPEN and not flag.seen_at
-        ]
+        maintained = maintained_by_slug(permissions)
+        unseen = [flag for flag in flag_store.list_for_user(request.user.id) if is_unseen(flag)]
         exams = {exam.slug: exam for exam in catalog.list_exams()} if unseen else {}
         return Response(
             {"flag_review_count": len(flags.open_groups(maintained)), "unseen_flags": len(flags.live(unseen, exams))}

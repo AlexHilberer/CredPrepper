@@ -1,3 +1,5 @@
+import re
+
 SPECIAL_CHARACTERS = {
     "\\": r"\textbackslash{}",
     "&": r"\&",
@@ -22,6 +24,17 @@ WORD_BREAK_AFTER = "/.:=_-"
 MIN_BREAK_LENGTH = 20
 
 
+def tilde_indent(line):
+    """Turn leading spaces into non-breaking ones, which LaTeX would otherwise drop."""
+    return re.sub(r"^ +", lambda spaces: "~" * len(spaces.group()), line)
+
+
+def escape_with_breaks(text, break_after):
+    return "".join(
+        latex_escape(character) + ("\\allowbreak{}" if character in break_after else "") for character in text
+    )
+
+
 def breakable_escape(text):
     """Escape single-line text (whitespace collapsed) and let long words such as resource paths wrap."""
     words = []
@@ -29,12 +42,7 @@ def breakable_escape(text):
         if len(word) < MIN_BREAK_LENGTH:
             words.append(latex_escape(word))
         else:
-            words.append(
-                "".join(
-                    latex_escape(character) + ("\\allowbreak{}" if character in WORD_BREAK_AFTER else "")
-                    for character in word
-                )
-            )
+            words.append(escape_with_breaks(word, WORD_BREAK_AFTER))
     return " ".join(words)
 
 
@@ -42,10 +50,5 @@ def code_block(text):
     """Monospaced code as ordinary LaTeX (not verbatim), so a question body can be typeset twice."""
     lines = []
     for line in text.split("\n"):
-        indent = len(line) - len(line.lstrip(" "))
-        escaped = "".join(
-            latex_escape(character) + ("\\allowbreak{}" if character in BREAK_AFTER else "")
-            for character in line.lstrip(" ")
-        )
-        lines.append("~" * indent + escaped if line.strip() else "\\mbox{}")
+        lines.append(tilde_indent(escape_with_breaks(line, BREAK_AFTER)) if line.strip() else "\\mbox{}")
     return "\\begin{codetext}\n" + "\\par\n".join(lines) + "\n\\end{codetext}"

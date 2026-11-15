@@ -12,7 +12,7 @@ Tooling on top of every layer, like `management/` and `backup/`: tests may impor
 
 | File | What it does |
 |------|--------------|
-| `support.py` | `StorageTestCase` (a base class giving every test its own prefixed tables, containers and queues, removed afterwards), helpers to make users, exams and questions, log in, import the fixture bank, and `FIXTURES`. |
+| `support.py` | `StorageTestCase` (a base class giving every test its own prefixed tables, containers and queues, removed afterwards), helpers to make users (`make_staff`: maintainer, reader, admin), exams and questions, log in (`as_user` switches user), import the fixture bank (`start_import` queues a zip job), and `FIXTURES`; also the shared import samples (`example_zip(prefix, document)`, `make_zip`, `EXAMPLE`, `AREAS`, `PNG`, `JPEG`) and the request/error helpers `json_post`, `json_patch`, `http_error`. |
 | `pdf_samples.py` | `make_pdf`: builds tiny valid PDFs (text pages and blank pages that poppler reads as scans) for the PDF import tests. |
 | `fixtures/` | The fixture bank as an upload package: `providers.json` and `microsoft/demo-100/exam.json` (v2); `import_fixtures()` loads it with `upload_packages --inline --auto-approve` as a temporary admin. |
 | `accounts/` | Sign-in modes (local, Entra, Static Web Apps), permissions, preferences, `ensure_users`. |

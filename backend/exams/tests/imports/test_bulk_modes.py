@@ -2,8 +2,7 @@ from django.test import override_settings
 
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import files, imports, questions
-from exams.tests.imports.test_bulk_commit import AREAS, example_zip
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, example_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")

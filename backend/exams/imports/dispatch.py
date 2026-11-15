@@ -1,20 +1,14 @@
 """Hands a queue message to a hosted agent (import or verify) as a background response."""
 
 import json
-from functools import lru_cache
 from urllib.request import Request, urlopen
 
 from django.conf import settings
 
+from exams.ai.auth import credential
+
 SCOPE = "https://ai.azure.com/.default"
 TIMEOUT_SECONDS = 60
-
-
-@lru_cache(maxsize=1)
-def credential():
-    from azure.identity import DefaultAzureCredential
-
-    return DefaultAzureCredential(managed_identity_client_id=settings.AZURE_CLIENT_ID or None)
 
 
 def send(content, url=None):

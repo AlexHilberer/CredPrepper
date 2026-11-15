@@ -12,11 +12,11 @@ A sub-package of `questions` (layer `questions`). It imports only `exams.store.r
 
 | File | What it does |
 |------|--------------|
-| `fields.py` | The format name, the six types, which fields each type allows and requires, and the map to internal types. |
-| `check.py` | `check_question`: shape check of one question (field types, unknown field names, required fields); returns `{path: message}`. |
+| `fields.py` | The format name, the six types, which fields each type requires, the choice labels, and the map to internal types. |
+| `check.py` | `SPEC` (the fields of each type in the order the model sees them; the strict defaults and the model's JSON shapes are derived from it) and `check_question`: shape check of one question (field types, unknown field names, required fields); returns `{path: message}`. |
 | `convert.py` | `to_internal` and `from_internal`: v2 question to internal content and back; also `is_ordering`, which tells an ordering from a matching drag and drop. |
 | `paths.py` | `v2_path`: turns the path of an error found by the editor's validators (`payload.blanks.2.answer`) into the path the user wrote (`blanks[2].correct`). |
-| `canonical.py` | `canonical`: a question reduced to what matters (ids, labels and pool order ignored), to prove a conversion lost nothing. |
+| `canonical.py` | `canonical`: built from `from_internal`'s output; a question reduced to what matters (ids, labels and pool order ignored), to prove a conversion lost nothing. |
 | `strict.py` | `to_strict` and `compact`: the form with every field present (what a strict model schema needs) and the public form with empty fields left out. |
 
 ## The format

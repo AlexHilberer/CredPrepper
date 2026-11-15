@@ -5,15 +5,13 @@ import json
 import logging
 import threading
 import time
-import urllib.error
-import urllib.request
 from collections import deque
 from dataclasses import dataclass
 from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth, backoff, tracing
+from exams.ai import auth, retry, tracing
 
 logger = logging.getLogger(__name__)
 
@@ -93,14 +91,6 @@ def estimate_tokens(system, parts, shots=()):
     )
 
 
-def wait_time(error, attempt):
-    try:
-        wait = float(error.headers.get("Retry-After")) if isinstance(error, urllib.error.HTTPError) else 2**attempt
-    except (TypeError, ValueError):
-        wait = 2**attempt
-    return min(max(wait, 1), MAX_WAIT)
-
-
 def request_body(system, parts, schema, effort, max_output, shots=()):
     messages = [{"role": "developer", "content": system}]
     for shot_parts, shot_answer in shots:
@@ -122,27 +112,40 @@ def request_body(system, parts, schema, effort, max_output, shots=()):
 
 def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
     url = f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/{quote(deployment)}/chat/completions?api-version={API_VERSION}"
-    request = urllib.request.Request(
+    raw = retry.post_json(
         url,
-        data=json.dumps(body).encode(),
-        method="POST",
-        headers=auth.headers(),
+        body,
+        auth.headers(),
+        attempts,
+        timeout,
+        LlmError,
+        lambda attempt: 2**attempt,
+        min(MAX_WAIT, timeout),
+        min_wait=1,
+        subject="The model",
+        detail=lambda error: f": {error.read().decode(errors='replace')[:300]}",
     )
-    for attempt in range(1, attempts + 1):
+    try:
+        return json.loads(raw)
+    except ValueError as error:
+        raise LlmError(f"The model returned an unreadable answer: {error!r}") from error
+
+
+def chat_retry(system, parts, schema, tries=2, **options):
+    """Like `chat`, but asks again after a failure and raises the last LlmError once `tries` calls failed."""
+    failure = None
+    for _ in range(tries):
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                return json.loads(response.read())
-        except urllib.error.HTTPError as error:
-            if error.code != 429 and error.code < 500:
-                raise LlmError(
-                    f"The model rejected the request (HTTP {error.code}): {error.read().decode(errors='replace')[:300]}"
-                ) from error
+            return chat(system, parts, schema, **options)
+        except LlmError as error:
             failure = error
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            failure = error
-        if attempt == attempts:
-            raise LlmError(f"The model did not answer after {attempts} attempts: {failure}") from failure
-        time.sleep(min(backoff.with_jitter(wait_time(failure, attempt), MAX_WAIT), timeout))
+    raise failure
+
+
+def chat_listing(system, items, schema, header="", **options):
+    """Like `chat` for a batch: the model sees `header` and the items as "[position] text" paragraphs."""
+    listing = header + "\n\n".join(f"[{position}] {text}" for position, text in enumerate(items))
+    return chat(system, [text_part(listing)], schema, **options)
 
 
 def chat(

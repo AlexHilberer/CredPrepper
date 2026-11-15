@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
 from config.system_config import setting
+from exams.imports.jobs import state
 from exams.store import imports
 
 
@@ -47,7 +48,7 @@ def start_deleting(job):
     try:
         imports.enqueue(job.id, "delete")
     except Exception:
-        imports.update_job(job.id, lambda stored: setattr(stored, "status", previous[-1]))
+        state.set_fields(job.id, status=previous[-1])
         raise
 
 

@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.accounts.permissions import IsAppAdmin, Permissions
+from exams.accounts.permissions import IsAppAdmin
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body
 from exams.exports import variants as exports
@@ -12,15 +12,7 @@ from exams.store import exports as export_store
 
 
 def status_of(exam, key, record):
-    state = exports.state_of(exam, record)
-    has_file = bool(record and record.generated_at)
-    return {
-        "key": key,
-        "state": state,
-        "generated_at": record.generated_at if has_file else None,
-        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
-        "error": record.error if record else "",
-    }
+    return {**exports.file_fields(exam, key, record), "error": record.error if record else ""}
 
 
 class ExamExports(APIView):
@@ -39,23 +31,19 @@ class ExamExports(APIView):
     def post(self, request, slug):
         """Admins build or rebuild any of the exam's PDFs by key; everyone else may only ask for an unverified one."""
         exam = load_exam(slug)
-        is_admin = Permissions(request.user).is_admin
-        key = request.data.get("key") if isinstance(request.data, dict) else None
+        is_admin = request.user.is_admin
+        key = body(request).get("key")
         allowed = [*exports.variants_for(exam, True), *(exports.variants_for(exam) if is_admin else [])]
-        variant = next(
-            (variant for variant in allowed if exports.key_of(exports.normalize(variant["options"])) == key), None
-        )
+        variant = next((variant for variant in allowed if exports.variant_key(variant) == key), None)
         if variant is None:
             if (
                 not is_admin
                 and isinstance(key, str)
-                and any(
-                    exports.key_of(exports.normalize(item["options"])) == key for item in exports.variants_for(exam)
-                )
+                and any(exports.variant_key(item) == key for item in exports.variants_for(exam))
             ):
                 raise PermissionDenied("Only admins can build the ready-made PDFs.")
             raise ValidationError({"key": "Not one of this exam's PDFs."})
-        exports.request_export(exam, exports.normalize(variant["options"]), force=is_admin)
+        exports.request_export(exam, exports.normalized(variant), force=is_admin)
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
 
 
@@ -64,8 +52,7 @@ class ExamExportRefresh(APIView):
 
     def post(self, request, slug):
         exam = load_exam(slug)
-        for variant in exports.variants_for(exam):
-            exports.request_export(exam, exports.normalize(variant["options"]), force=True)
+        exports.queue_exports(exam)
         return Response(
             {"variants": [exports.variant_status(exam, variant) for variant in exports.variants_for(exam)]}, status=202
         )
@@ -110,10 +97,5 @@ class AdminExportsRefresh(APIView):
         for exam in catalog.list_exams():
             if data.get("exam") not in (None, exam.slug):
                 continue
-            for variant in exports.variants_for(exam):
-                options = exports.normalize(variant["options"])
-                state = exports.state_of(exam, records.get((exam.slug, exports.key_of(options))))
-                if mode == "all" or state in ("missing", "outdated", "failed"):
-                    exports.request_export(exam, options, force=True)
-                    queued += 1
+            queued += exports.queue_exports(exam, records, only_stale=mode == "outdated")
         return Response({"queued": queued}, status=202)

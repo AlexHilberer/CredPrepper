@@ -1,11 +1,10 @@
-import io
 import json
-import urllib.error
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
 
 from exams.ai import llm
+from exams.tests.support import http_error
 
 SCHEMA = {
     "type": "object",
@@ -28,12 +27,6 @@ def response(body):
     handle = mock.MagicMock()
     handle.__enter__.return_value.read.return_value = body
     return handle
-
-
-def http_error(code, retry_after=None):
-    return urllib.error.HTTPError(
-        "https://x", code, "err", {"Retry-After": retry_after} if retry_after else {}, io.BytesIO(b"bad")
-    )
 
 
 @override_settings(

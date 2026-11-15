@@ -2,7 +2,7 @@ import random
 from collections import defaultdict
 
 from config.system_config import setting
-from exams.store.records import STATUS_VERIFIED
+from exams.questions.lookups import verified_rows
 
 PASS_PERCENT = setting("exam_mode", "pass_percent")
 DEFAULT_COUNT = setting("exam_mode", "default_count")
@@ -62,7 +62,7 @@ def spread_over_areas(rows, slots, weights, rng):
 
 def build_exam(rows, count, weights=None, rng=random):
     """Question numbers of one exam and its group sizes: one case study first, a random middle, one scenario last."""
-    candidates = [row for row in rows if row["status"] == STATUS_VERIFIED]
+    candidates = verified_rows(rows)
     count = min(count, len(candidates))
     case_groups = by_panel(candidates, "case_study")
     case = []

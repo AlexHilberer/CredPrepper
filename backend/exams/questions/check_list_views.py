@@ -6,14 +6,15 @@ from exams.accounts.permissions import Permissions, require_admin
 from exams.core.inputs import body
 from exams.questions import verification
 from exams.questions.browse import MAX_SELECTED
+from exams.questions.lookups import maintained_by_slug
 from exams.store import checks, questions
 from exams.store.records import now_iso
 
 
 def checkable_exams(permissions):
     """The exams the user maintains whose provider has a documentation source, by slug."""
-    permissions.require_any_maintained("Only maintainers can see checks.")
-    return {exam.slug: exam for exam in permissions.maintained_exams() if verification.checkable(exam)}
+    exams = maintained_by_slug(permissions, "Only maintainers can see checks.")
+    return {slug: exam for slug, exam in exams.items() if verification.checkable(exam)}
 
 
 def split_ids(ids, exams):

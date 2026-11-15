@@ -1,19 +1,28 @@
 """The strict form of a v2 question for the model: every field of its type is present."""
 
+from exams.questions.schema.check import SPEC
+
 COMMON = {"explanation": ""}
-DEFAULTS = {
-    "choice": {"choices": []},
-    "dropdown": {"layout": "rows", "template": "", "blanks": []},
-    "matching": {"reuse": False, "layout": "rows", "template": "", "items": [], "targets": []},
-    "ordering": {"steps": [], "distractors": []},
-    "statements": {"columns": [], "statements": []},
-    "reveal": {"answer": ""},
-}
+
+
+def default_of(spec):
+    if spec == "str":
+        return ""
+    if spec == "bool":
+        return False
+    return spec[1][0] if spec[0] == "enum" else []
+
+
+def item_fields(spec):
+    return spec[1] if isinstance(spec, tuple) and spec[0] == "objs" else None
+
+
+DEFAULTS = {kind: {name: default_of(spec) for name, spec in fields.items()} for kind, fields in SPEC.items()}
 ITEM_DEFAULTS = {
-    "choices": {"text": "", "correct": False},
-    "blanks": {"id": "", "label": "", "options": [], "correct": ""},
-    "targets": {"id": "", "label": "", "correct": ""},
-    "statements": {"text": "", "correct": ""},
+    name: {key: default_of(inner) for key, inner in item_fields(spec).items()}
+    for fields in SPEC.values()
+    for name, spec in fields.items()
+    if item_fields(spec)
 }
 # fields that may be left out of the public form when they hold nothing
 OPTIONAL = {"explanation", "layout", "template", "reuse", "distractors", "columns", "id", "label", "correct"}

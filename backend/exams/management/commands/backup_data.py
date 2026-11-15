@@ -2,21 +2,14 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from exams.backup import export
-from exams.backup.target import DEFAULT_CONTAINER, backup_container
+from exams.backup.target import DEFAULT_CONTAINER, add_location_arguments, backup_container
 
 
 class Command(BaseCommand):
     help = "Write a backup of all data (tables and images) to a storage container, in this account or another one"
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--target-account",
-            default="",
-            help=(
-                "storage account to write to (managed identity); default BACKUP_STORAGE_ACCOUNT_NAME, else this account"
-            ),
-        )
-        parser.add_argument("--container", default=DEFAULT_CONTAINER)
+        add_location_arguments(parser, "target", "to write to")
         parser.add_argument("--keep", type=int, default=None, help="backups to keep (default from system.toml)")
         parser.add_argument(
             "--include-exports", action="store_true", help="also back up the built PDFs (they can be rebuilt)"

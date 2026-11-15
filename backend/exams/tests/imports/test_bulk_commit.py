@@ -1,32 +1,10 @@
-import io
-import zipfile
-from pathlib import Path
 
 from django.test import override_settings
 
-from exams.imports.formats import json_format
 from exams.imports.jobs import commit, processing
 from exams.store import files, imports, panels, questions
 from exams.store.records import Panel
-from exams.tests.support import StorageTestCase
-
-EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-AREAS = [
-    "Implement and manage an analytics solution",
-    "Ingest and transform data",
-    "Monitor and optimize an analytics solution",
-]
-
-
-def example_zip():
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as handle:
-        handle.writestr("example.json", EXAMPLE.read_text())
-        for name in ("q3-policy.png", "q4-policy.png", "q6-alert.png", "q10-exhibit.jpg", "q10-answer.jpg"):
-            handle.writestr(f"images/{name}", (PNG if name.endswith(".png") else JPEG) + name.encode())
-    return buffer.getvalue()
+from exams.tests.support import AREAS, JPEG, StorageTestCase, example_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -37,12 +15,7 @@ class CommitTests(StorageTestCase):
         for number in (1, 2, 3):
             self.add_question("dp-700", number)
         self.ann, self.boss = self.make_user("ann"), self.make_user("boss", "admin")
-        imports.create_job(
-            imports.ImportJob(
-                id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
-            )
-        )
-        files.put("imports", processing.source_name("job1"), example_zip(), "application/zip")
+        self.start_import(example_zip(), "dp-700")
         processing.process_document("job1")
 
     def accept(self, *indexes):

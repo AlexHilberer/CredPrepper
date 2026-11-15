@@ -4,6 +4,7 @@ from azure.core.exceptions import HttpResponseError, ResourceNotFoundError
 from azure.storage.blob import BlobBlock, ContentSettings
 
 from exams.store.clients import container
+from exams.store.tables import number_key
 
 
 def put(container_key, name, data, content_type):
@@ -13,7 +14,7 @@ def put(container_key, name, data, content_type):
 
 
 def block_id(index):
-    return base64.b64encode(f"{index:06d}".encode()).decode()
+    return base64.b64encode(number_key(index).encode()).decode()
 
 
 def stage_block(container_key, name, index, data):

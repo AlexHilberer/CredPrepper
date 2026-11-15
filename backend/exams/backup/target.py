@@ -10,6 +10,16 @@ from exams.store import clients
 DEFAULT_CONTAINER = "backups"
 
 
+def add_location_arguments(parser, role, verb):
+    """The `--<role>-account` and `--container` options of the backup and restore commands."""
+    parser.add_argument(
+        f"--{role}-account",
+        default="",
+        help=f"storage account {verb} (managed identity); default BACKUP_STORAGE_ACCOUNT_NAME, else this account",
+    )
+    parser.add_argument("--container", default=DEFAULT_CONTAINER)
+
+
 def backup_container(account="", connection="", name=DEFAULT_CONTAINER):
     """The container client; `account` (managed identity) or `connection` (a connection string) name
     another storage account, else this one.

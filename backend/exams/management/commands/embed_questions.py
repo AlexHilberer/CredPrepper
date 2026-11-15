@@ -1,7 +1,14 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.ai import embeddings
-from exams.store import catalog
+from exams.management.slugs import exam_slugs
+
+
+def coverage_line(counts):
+    return (
+        f"{counts['questions']} questions, {counts['current']} with a current vector, "
+        f"{counts['missing']} missing, {counts['stale']} stale"
+    )
 
 
 class Command(BaseCommand):
@@ -19,17 +26,12 @@ class Command(BaseCommand):
             raise CommandError(
                 "Embeddings are off: set FOUNDRY_ENDPOINT (and the key and deployment), or FOUNDRY_ENDPOINT=fake."
             )
-        slugs = [exam] if exam else [item.slug for item in catalog.list_exams()]
-        if exam and catalog.get_exam(exam) is None:
-            raise CommandError(f"No exam {exam!r}.")
+        slugs = exam_slugs(exam)
         totals = {"questions": 0, "current": 0, "missing": 0, "stale": 0, "embedded": 0, "failed": 0}
         for slug in slugs:
             counts, _ = embeddings.coverage(slug)
             if check:
-                self.stdout.write(
-                    f"{slug}: {counts['questions']} questions, {counts['current']} with a current vector, "
-                    f"{counts['missing']} missing, {counts['stale']} stale"
-                )
+                self.stdout.write(f"{slug}: {coverage_line(counts)}")
             else:
                 counts = {**counts, **embeddings.refresh_exam(slug, batch)}
                 self.stdout.write(
@@ -39,10 +41,7 @@ class Command(BaseCommand):
             for name in totals:
                 totals[name] += counts.get(name, 0)
         if check:
-            self.stdout.write(
-                f"Total: {totals['questions']} questions, {totals['current']} with a current vector, "
-                f"{totals['missing']} missing, {totals['stale']} stale"
-            )
+            self.stdout.write(f"Total: {coverage_line(totals)}")
             if totals["missing"] or totals["stale"]:
                 raise CommandError("Some questions have no current vector.")
         else:

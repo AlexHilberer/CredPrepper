@@ -11,13 +11,14 @@ from rest_framework.exceptions import ValidationError
 
 from exams.accounts.permissions import Permissions
 from exams.ai import embeddings
-from exams.core import boilerplate
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.core.images import CONTENT_TYPES
-from exams.imports.jobs import processing
+from exams.imports.jobs import state
 from exams.imports.jobs.areas import merged_areas
 from exams.imports.jobs.processing import claim, image_prefix
 from exams.imports.matching import panel_match
+from exams.imports.matching.panel_text import panel_text, panel_words
+from exams.imports.walk import walk_strings
 from exams.questions import source_pages
 from exams.questions.question_validation import validate_submission
 from exams.questions.submissions import apply_content
@@ -41,15 +42,12 @@ def staged_links(data, job_id):
 
 
 def replace_links(value, mapping):
-    if isinstance(value, str):
+    def replace(text):
         for old, new in mapping.items():
-            value = value.replace(old, new)
-        return value
-    if isinstance(value, list):
-        return [replace_links(item, mapping) for item in value]
-    if isinstance(value, dict):
-        return {key: replace_links(item, mapping) for key, item in value.items()}
-    return value
+            text = text.replace(old, new)
+        return text
+
+    return walk_strings(value, replace)
 
 
 def publish_images(job_id, accepted):
@@ -145,7 +143,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
         same = (
-            panel_match.find(known, processing.panel_text(data.get("new_panel")))
+            panel_match.find(known, panel_text(data.get("new_panel")))
             if data.get("new_panel") and not data.get("panel_id")
             else None
         )
@@ -174,12 +172,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
                 )
                 panel_store.save_panel(made_panels[key])
                 existing_panels.append(made_panels[key])
-                known.append(
-                    (
-                        made_panels[key],
-                        boilerplate.words(boilerplate.plain(made_panels[key].markdown or made_panels[key].html)),
-                    )
-                )
+                known.append((made_panels[key], panel_words(made_panels[key])))
             panel = made_panels[key]
 
         def build(number, cleaned=cleaned, panel=panel, item=item):
@@ -206,18 +199,11 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
         question = already_created(exam.slug, item, cleaned, user.username) if item.number else None
         if question is None:
             target = planned.get(item.index, next_number)
-            imports.update_item(job.id, item.index, lambda stored, number=target: setattr(stored, "number", number))
+            state.set_item_fields(job.id, item.index, number=target)
             question = reserve_and_create(exam.slug, build, target)
         source_pages.copy_pages(job.id, question)
         next_number = max(next_number, question.number + 1)
-        imports.update_item(
-            job.id,
-            item.index,
-            lambda stored, number=question.number: (
-                setattr(stored, "decision", "added"),
-                setattr(stored, "number", number),
-            ),
-        )
+        state.set_item_fields(job.id, item.index, decision="added", number=question.number)
         created.append((item.index, question.number))
     return created
 
@@ -237,15 +223,7 @@ def run_commit(job_id):
     except Exception:
         logger.exception("Adding the questions of import %s failed", job_id)
         message = "Adding the questions failed; try again."
-        imports.update_job(
-            job_id,
-            lambda stored: (
-                setattr(stored, "status", "review"),
-                setattr(stored, "error", message),
-                setattr(stored, "done", 0),
-                setattr(stored, "total", 0),
-            ),
-        )
+        state.set_fields(job_id, status="review", error=message, done=0, total=0)
 
 
 def commit(job_id, user):
@@ -257,17 +235,17 @@ def commit(job_id, user):
     rows = imports.scan_items(job_id)
     if job.mode == "replace" and not job.cleared and any(row["decision"] == "accepted" for row in rows):
         clear_exam(exam.slug)
-        imports.update_job(job_id, lambda stored: setattr(stored, "cleared", True))
+        state.set_fields(job_id, cleared=True)
     if job.mode == "replace" and job.replace_areas:
-        exam.areas = merged_areas(exam.areas, job.replace_areas)  # the file's areas, now that the old questions are gone
+        exam.areas = merged_areas(
+            exam.areas, job.replace_areas
+        )  # the file's areas, now that the old questions are gone
         catalog.save_exam(exam)
     created = add_accepted(
         job,
         exam,
         user,
-        lambda done, total: (
-            done % 10 == 0 and imports.set_progress(job_id, f"Adding questions {done} of {total}", done, total)
-        ),
+        state.progress_every(job_id, "Adding questions {done} of {total}"),
     )
     imports.set_progress(job_id, "Updating the duplicate search")
     if created:
@@ -276,13 +254,14 @@ def commit(job_id, user):
     counts = imports.summary(job_id)
     imports.update_job(
         job_id,
-        lambda stored: (
-            setattr(stored, "counts", counts),
-            setattr(stored, "error", ""),
-            setattr(stored, "done", 0),
-            setattr(stored, "total", 0),
-            setattr(stored, "status", "review" if counts["pending"] else "done"),
-            setattr(stored, "auto_approve", stored.auto_approve and not counts["pending"]),  # the rest is a manual review
+        lambda stored: state.assign(
+            stored,
+            counts=counts,
+            error="",
+            done=0,
+            total=0,
+            status="review" if counts["pending"] else "done",
+            auto_approve=stored.auto_approve and not counts["pending"],  # the rest is a manual review
         ),
     )
     return [number for _, number in created]

@@ -1,17 +1,15 @@
 import re
 import subprocess
 
-import httpx
 import pytest
 from app.builder import NoQuestions, build_pdf
 from app.fetch import BackendError
 
-from .conftest import FakeBackend, question
+from .conftest import SCENARIO, FakeBackend, mock_client, question
 
 
 def build(backend, provider="microsoft", **options):
-    client = httpx.Client(base_url="http://backend", transport=httpx.MockTransport(backend))
-    return build_pdf(client, provider, "demo-100", options)[0]
+    return build_pdf(mock_client(backend), provider, "demo-100", options)[0]
 
 
 def pdf_pages(pdf, tmp_path):
@@ -22,10 +20,14 @@ def pdf_pages(pdf, tmp_path):
     ).stdout.split("\f")
 
 
+def pdf_text(pdf, tmp_path):
+    return "\n".join(pdf_pages(pdf, tmp_path))
+
+
 def test_exports_every_question_type_with_solutions(backend, tmp_path):
     pdf = build(backend, solutions=True, unverified=True)
     assert pdf.startswith(b"%PDF")
-    text = "\n".join(pdf_pages(pdf, tmp_path))
+    text = pdf_text(pdf, tmp_path)
     for expected in [
         "DEMO-100",
         "Demo & Friends",
@@ -42,7 +44,7 @@ def test_exports_every_question_type_with_solutions(backend, tmp_path):
 
 
 def test_without_solutions_no_answers_are_printed(backend, tmp_path):
-    text = "\n".join(pdf_pages(build(backend, solutions=False, unverified=True), tmp_path))
+    text = pdf_text(build(backend, solutions=False, unverified=True), tmp_path)
     assert not re.search(r"^\s*Solution\s*$", text, re.M)
     assert "Explanation for" not in text and "Policy A" not in text and "not included" in text
 
@@ -121,18 +123,12 @@ def test_a_question_taller_than_a_page_still_compiles_and_spans_pages(tmp_path):
 
 def with_scenario():
     questions = FakeBackend().questions
-    questions[1]["panel"] = {
-        "id": 8,
-        "kind": "scenario",
-        "title": "Scenario: Fabrikam",
-        "html": "<p>Fabrikam sells bikes.</p>",
-        "markdown": "",
-    }
+    questions[1]["panel"] = SCENARIO
     return FakeBackend(questions=questions)
 
 
 def test_by_default_case_studies_go_to_the_appendix_and_scenarios_stay_with_questions(tmp_path):
-    text = "\n".join(pdf_pages(build(with_scenario(), unverified=True), tmp_path))
+    text = pdf_text(build(with_scenario(), unverified=True), tmp_path)
     assert "Appendix: case studies" in text and "Appendix: case studies & scenarios" not in text
     assert re.search(r"Case study\s+A\.1\s+Contoso\s+\(page \d+\)", text)
     assert (
@@ -144,19 +140,12 @@ def test_by_default_case_studies_go_to_the_appendix_and_scenarios_stay_with_ques
 
 def with_shared_scenario():
     questions = FakeBackend().questions
-    scenario = {
-        "id": 8,
-        "kind": "scenario",
-        "title": "Scenario: Fabrikam",
-        "html": "<p>Fabrikam sells bikes.</p>",
-        "markdown": "",
-    }
-    questions[1]["panel"] = questions[2]["panel"] = scenario
+    questions[1]["panel"] = questions[2]["panel"] = SCENARIO
     return FakeBackend(questions=questions)
 
 
 def flat_text(pdf, tmp_path):
-    return re.sub(r"\s+", " ", "\n".join(pdf_pages(pdf, tmp_path)))
+    return re.sub(r"\s+", " ", pdf_text(pdf, tmp_path))
 
 
 def test_with_each_question_the_scenario_is_printed_again_before_every_question_that_uses_it(tmp_path):
@@ -211,9 +200,8 @@ def test_with_each_question_the_case_study_is_repeated_too(tmp_path):
     ],
 )
 def test_every_placement_combination_compiles(tmp_path, case_studies, scenarios, heading):
-    text = "\n".join(
-        pdf_pages(build(with_scenario(), unverified=True, case_studies=case_studies, scenarios=scenarios), tmp_path)
-    )
+    pdf = build(with_scenario(), unverified=True, case_studies=case_studies, scenarios=scenarios)
+    text = pdf_text(pdf, tmp_path)
     assert (heading in text) if heading else ("Appendix" not in text)
 
 
@@ -228,7 +216,7 @@ def test_drag_and_drop_uses_lettered_items_and_a_target_table(tmp_path):
             "slots": [{"id": "all", "label": "All products", "answer": "Inter-class", "group": "", "index": 0}],
         },
     )
-    text = "\n".join(pdf_pages(build(FakeBackend(questions=drag + [rows]), solutions=True), tmp_path))
+    text = pdf_text(build(FakeBackend(questions=drag + [rows]), solutions=True), tmp_path)
     assert text.count("Items") >= 2 and text.count("Target") >= 4 and text.count("Correct item") == 2
     assert re.search(r"All products\s+C\s+Inter-class", text)
     assert re.search(r"B\s+Short", text)
@@ -244,9 +232,7 @@ def test_line_breaks_inside_items_and_answers_still_compile(tmp_path):
             "slots": [{"id": "a", "label": "Target", "answer": "First line\n\nsecond line", "group": "", "index": 0}],
         },
     )
-    assert "First line second line" in "\n".join(
-        pdf_pages(build(FakeBackend(questions=[multiline]), solutions=True), tmp_path)
-    )
+    assert "First line second line" in pdf_text(build(FakeBackend(questions=[multiline]), solutions=True), tmp_path)
 
 
 def test_every_dropdown_field_shows_its_correct_choice(tmp_path):
@@ -258,11 +244,16 @@ def test_every_dropdown_field_shows_its_correct_choice(tmp_path):
             "blanks": [
                 {"id": "a", "label": "Set up price one.", "options": ["Alpha one", "Beta one"], "answer": "Beta one"},
                 {"id": "b", "label": "Set up price two.", "options": ["Alpha two", "Beta two"], "answer": "Alpha two"},
-                {"id": "c", "label": "Set up price three.", "options": ["Alpha three", "Beta three"], "answer": "Beta three"},
+                {
+                    "id": "c",
+                    "label": "Set up price three.",
+                    "options": ["Alpha three", "Beta three"],
+                    "answer": "Beta three",
+                },
             ],
         },
     )
-    text = "\n".join(pdf_pages(build(FakeBackend(questions=[dropdown]), solutions=True), tmp_path))
+    text = pdf_text(build(FakeBackend(questions=[dropdown]), solutions=True), tmp_path)
     solution = text.split("Solution", 1)[1]
     assert all(answer in solution for answer in ("Beta one", "Alpha two", "Beta three"))
 
@@ -284,5 +275,5 @@ def test_dropdown_options_are_always_boxes_even_when_long(tmp_path):
             ],
         },
     )
-    text = "\n".join(pdf_pages(build(FakeBackend(questions=[mixed])), tmp_path))
+    text = pdf_text(build(FakeBackend(questions=[mixed])), tmp_path)
     assert "•" not in text and "Enable Spotlighting." in text

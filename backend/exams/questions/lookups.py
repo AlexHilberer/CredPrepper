@@ -1,17 +1,20 @@
 from rest_framework.exceptions import NotFound
+from rest_framework.response import Response
 
+from exams.accounts.permissions import Permissions, require_maintainer
 from exams.core.inputs import parse_int
 from exams.questions.problems import problems_of
 from exams.questions.serializers import question_data
 from exams.store import catalog, questions
 from exams.store import panels as panel_store
+from exams.store.records import STATUS_VERIFIED
 
 
-def parse_id(question_id):
+def parse_id(question_id, message="Question not found."):
     exam_slug, _, text = question_id.rpartition(".")
     number = parse_int(text)
     if not exam_slug or number is None:
-        raise NotFound("Question not found.")
+        raise NotFound(message)
     return exam_slug, number
 
 
@@ -42,20 +45,84 @@ def panels_of(exam_slug, listed):
     return panels_for(listed).get(exam_slug, {})
 
 
+def question_view(question, exam, permissions):
+    return question_data(question, exam, panels_of(exam.slug, [question]), permissions)
+
+
+def question_response(question, exam, permissions, status=200, extra=None):
+    return Response({**question_view(question, exam, permissions), **(extra or {})}, status=status)
+
+
+def maintained_question(request, question_id, message):
+    """(question, exam, permissions) of a question whose exam the user maintains."""
+    question, exam = load_question(question_id, request)
+    permissions = Permissions(request.user)
+    require_maintainer(permissions, exam.slug, message)
+    return question, exam, permissions
+
+
+def maintained_by_slug(permissions, message=None):
+    """{slug: exam} of the exams the user maintains; with a message, a user who maintains none is refused."""
+    if message:
+        permissions.require_any_maintained(message)
+    return {exam.slug: exam for exam in permissions.maintained_exams()}
+
+
+def exam_ref(exam):
+    return {"exam_slug": exam.slug, "exam_code": exam.code, "provider_slug": exam.provider}
+
+
+def exam_questions(exam, numbers, permissions):
+    """{number: question data} for the numbers of this exam that exist."""
+    full = questions.fetch((exam.slug, number) for number in numbers)
+    panels = panels_of(exam.slug, full.values())
+    return {
+        number: question_data(full[(exam.slug, number)], exam, panels, permissions)
+        for number in numbers
+        if (exam.slug, number) in full
+    }
+
+
+def fetch_rows(slug, rows):
+    """(row, question) for the rows of one exam whose document exists, reading a few documents at a time."""
+    for start in range(0, len(rows), questions.FETCH_SIZE):
+        chunk = rows[start : start + questions.FETCH_SIZE]
+        found = questions.fetch((slug, row["number"]) for row in chunk)
+        for row in chunk:
+            if (question := found.get((slug, row["number"]))) is not None:
+                yield row, question
+
+
+def group_by_exam(rows):
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["exam"], []).append(row)
+    return groups
+
+
+def verified_rows(rows):
+    return [row for row in rows if row["status"] == STATUS_VERIFIED]
+
+
+def cards_of(rows, exams, permissions, build):
+    """`build(row, question, data)` for each light row whose question exists (`data` is its API form); it
+    may return None to leave the row out.
+    """
+    full = questions.fetch((row["exam"], row["number"]) for row in rows)
+    panels = panels_for(full.values())
+    cards = (
+        build(row, question, question_data(question, exams[row["exam"]], panels.get(row["exam"], {}), permissions))
+        for row in rows
+        if (question := full.get((row["exam"], row["number"]))) is not None
+    )
+    return [card for card in cards if card is not None]
+
+
 def question_cards(page_rows, exams, permissions):
     """The full questions behind one page of light rows, with their exam and open problems."""
-    full = questions.fetch((row["exam"], row["number"]) for row in page_rows)
-    panels = panels_for(full.values())
-    return [
-        {
-            **question_data(
-                full[(row["exam"], row["number"])], exams[row["exam"]], panels.get(row["exam"], {}), permissions
-            ),
-            "exam_slug": row["exam"],
-            "exam_code": exams[row["exam"]].code,
-            "provider_slug": exams[row["exam"]].provider,
-            "problems": problems_of(row),
-        }
-        for row in page_rows
-        if (row["exam"], row["number"]) in full
-    ]
+    return cards_of(
+        page_rows,
+        exams,
+        permissions,
+        lambda row, question, data: {**data, **exam_ref(exams[row["exam"]]), "problems": problems_of(row)},
+    )

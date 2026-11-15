@@ -2,7 +2,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.ai import image_text, llm
-from exams.store import catalog, lifecycle, questions
+from exams.management.slugs import exam_slugs
+from exams.store import lifecycle, questions
 
 
 class Command(BaseCommand):
@@ -20,9 +21,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, exam=None, limit=None, dry_run=False, revert=False, **options):
-        if exam and catalog.get_exam(exam) is None:
-            raise CommandError(f"No exam {exam!r}.")
-        slugs = [exam] if exam else [item.slug for item in catalog.list_exams()]
+        slugs = exam_slugs(exam)
         if revert:
             return self.revert(slugs)
         if not self.has_model():

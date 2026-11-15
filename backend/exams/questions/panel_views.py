@@ -13,11 +13,9 @@ from exams.accounts.permissions import Permissions, require_maintainer
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body
 from exams.core.text import plain_text
-from exams.questions.question_validation import MAX_LONG_TEXT
+from exams.questions.question_validation import Errors, panel_kind, panel_text, panel_title
 from exams.store import lifecycle, panels, questions
-from exams.store.records import PANEL_KINDS
 
-MAX_PANEL_CHARS = MAX_LONG_TEXT * 5
 PANEL_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")  # Table Storage refuses some characters in a row key
 
 
@@ -91,16 +89,12 @@ class ExamPanelDetail(APIView):
         if panel is None:
             raise NotFound("Case study or scenario not found.")
         data = body(request)
-        title, text, kind = data.get("title"), data.get("text"), data.get("kind", panel.kind)
-        errors = {}
-        if not isinstance(title, str) or not title.strip() or len(title) > 255:
-            errors["title"] = "Give it a title of up to 255 characters."
-        if not isinstance(text, str) or not text.strip() or len(text) > MAX_PANEL_CHARS:
-            errors["text"] = f"Write the text, up to {MAX_PANEL_CHARS:,} characters."
-        if kind not in PANEL_KINDS:
-            errors["kind"] = "Choose case study or scenario."
-        if errors:
-            raise ValidationError(errors)
+        errors = Errors()
+        title = panel_title(errors, data.get("title"), "title")
+        text = panel_text(errors, data.get("text"), "text")
+        kind = panel_kind(errors, data.get("kind", panel.kind), "kind")
+        if errors.messages:
+            raise ValidationError(errors.messages)
         old_kind = panel.kind
         panel.title, panel.kind, panel.markdown, panel.html = title.strip(), kind, text, ""
         panels.save_panel(panel)

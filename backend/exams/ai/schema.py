@@ -1,6 +1,8 @@
 """Helpers for the strict JSON schemas the model must answer in."""
 
 STR = {"type": "string"}
+INT = {"type": "integer"}
+BOOL = {"type": "boolean"}
 
 
 def array_of(item):

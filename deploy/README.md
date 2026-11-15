@@ -27,8 +27,10 @@ flowchart LR
 | File | What it does |
 |------|--------------|
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
+| `lib.sh` | Helpers `deploy.sh` sources: `acr_build` (copies the named folders and a Dockerfile to a temporary context and runs `az acr build`), `poll tries seconds command...` (retry loop; status 1 from the command means retry, any other status stops), `page_has url pattern`, and the temporary-folder cleanup. |
+| `tests/` | `test_lib.sh`: runs the `lib.sh` helpers against stub `az`, `curl` and `sleep` commands that record their arguments. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
-| `agent.Dockerfile` | The model-driven hosted agents (`agents/import_agent/`, `agents/verify_agent/`, chosen by the build argument `AGENT`): backend, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
+| `agent.Dockerfile` | The model-driven hosted agents (`agents/import_agent/`, `agents/verify_agent/`, chosen by the build argument `AGENT`): backend, `agents/common`, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
 | `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration (described below). |
@@ -87,7 +89,7 @@ Environment read by `deploy.sh`: `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `
 
 ## Tests
 
-None for the scripts. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
+`bash deploy/tests/test_lib.sh` checks the `lib.sh` helpers with stub `az`, `curl` and `sleep` (nothing touches Azure); `deploy.sh` itself has no test. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
 
 ## Gotchas
 

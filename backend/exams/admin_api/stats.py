@@ -6,6 +6,8 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.accounts.permissions import IsAppAdmin
+from exams.core.clock import utc_now
+from exams.core.tally import count_by
 from exams.store import catalog, questions
 from exams.store import users as user_store
 from exams.store.records import ROLES, STATUS_UNVERIFIED, STATUS_VERIFIED
@@ -29,10 +31,7 @@ def weekly_counts(rows, column, start):
 
 
 def leaders(rows, column, names):
-    counts = {}
-    for row in rows:
-        counts[row[column]] = counts.get(row[column], 0) + 1
-    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:LEADER_COUNT]
+    ranked = sorted(count_by(rows, column).items(), key=lambda item: (-item[1], item[0]))[:LEADER_COUNT]
     return [{"username": username, "name": names.get(username, username), "count": count} for username, count in ranked]
 
 
@@ -41,12 +40,12 @@ class StatsView(APIView):
 
     def get(self, request):
         users, providers, exams = user_store.list_users(), catalog.list_providers(), catalog.list_exams()
-        names = {user.username: user.shown_name for user in users}
+        names = user_store.shown_names(users)
         live = {exam.slug for exam in exams}
         submitted = [row for row in questions.scan(created_by_set=True) if row["exam"] in live]
         verified = [row for row in questions.scan(verified_at_set=True) if row["exam"] in live]
         total = sum(exam.counts["questions"] for exam in exams)
-        today = datetime.now(timezone.utc).date()
+        today = utc_now().date()
         this_week = today - timedelta(days=today.weekday())
         weeks = [this_week - timedelta(weeks=offset) for offset in reversed(range(WEEKS_OF_ACTIVITY))]
         submitted_weeks, verified_weeks = (

@@ -15,10 +15,7 @@ terraform="terraform -chdir=deploy/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
 output() { $terraform output -raw "$1"; }
-
-tmp_dirs=()
-trap 'rm -rf "${tmp_dirs[@]}"' EXIT
-make_tmp() { TMP="$(mktemp -d)"; tmp_dirs+=("$TMP"); }
+source deploy/lib.sh
 
 up() {
   $terraform init -input=false >/dev/null
@@ -27,8 +24,8 @@ up() {
     $terraform apply -target=azurerm_container_registry.main $approve
   fi
   local registry; registry="$(output registry_name)"
-  build_image "$registry" exporter
-  build_image "$registry" mcp
+  acr_build "certprepper-exporter:$tag" exporter.Dockerfile backend exporter
+  acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend exporter
   build_importer
   TF_VAR_image_tag="$tag" $terraform apply $approve
   drop_stray_webjobs_setting
@@ -39,16 +36,6 @@ up() {
 # Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deploy/README.md
 drop_stray_webjobs_setting() {
   az functionapp config appsettings delete --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --setting-names AzureWebJobsStorage >/dev/null
-}
-
-# Uploads only what the image needs: the repository root would also send the question banks (hundreds of MB) with every build.
-build_image() {
-  local registry="$1" name="$2" context
-  make_tmp; context="$TMP"
-  mkdir "$context/deploy"
-  cp -a backend exporter "$context/"
-  cp "deploy/$name.Dockerfile" "$context/deploy/"
-  az acr build --registry "$registry" --image "certprepper-$name:$tag" --file "deploy/$name.Dockerfile" "$context"
 }
 
 # A Basic registry has no retention policy, so keep only the three newest exporter tags.
@@ -62,7 +49,7 @@ prune_images() {
 }
 
 api() {
-  local work build_id site attempt poll
+  local work build_id site attempt
   make_tmp; work="$TMP"
   build_id="$(date +%Y%m%d%H%M%S)"
   site="$(output site_url)"
@@ -75,13 +62,10 @@ api() {
     # The CLI's own follow-up health check needs a host key and can fail even though the package was deployed.
     az functionapp deployment source config-zip --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --src "$work/api.zip" --build-remote true \
       || echo "The CLI could not confirm the deployment itself; checking the live build next." >&2
-    for poll in {1..24}; do
-      if curl -fsS "$site/api/health/" | grep -q "\"build\":\"$build_id\""; then
-        echo "The Function is running build $build_id."
-        return
-      fi
-      sleep 15
-    done
+    if poll 24 15 page_has "$site/api/health/" "\"build\":\"$build_id\""; then
+      echo "The Function is running build $build_id."
+      return
+    fi
     echo "Build $build_id is not live after attempt $attempt." >&2
   done
   echo "The Function did not switch to build $build_id." >&2
@@ -94,13 +78,11 @@ frontend() {
   sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production
   local url; url="$(output site_url)"
-  for attempt in {1..30}; do
-    if curl -fsS "$url/" | grep -q '<title>CertPrepper</title>' && curl -fsS "$url/api/health/" | grep -q '"status":"ok"'; then
-      echo "Static Web App and Function API are ready: $url"
-      return
-    fi
-    sleep 15
-  done
+  site_ready() { page_has "$url/" '<title>CertPrepper</title>' && page_has "$url/api/health/" '"status":"ok"'; }
+  if poll 30 15 site_ready; then
+    echo "Static Web App and Function API are ready: $url"
+    return
+  fi
   echo "Static Web App or Function API did not become ready: $url" >&2
   return 1
 }
@@ -109,7 +91,7 @@ static() { api; frontend; }
 
 # Builds an agent image (import or verify), creates or updates its hosted agent, gives its identity access and prints its Responses URL.
 deploy_agent() {
-  local kind="$1" agent_dir name image registry account project base principal client storage foundry url status version n
+  local kind="$1" agent_dir name image registry account project base principal client storage foundry url status version
   case "$kind" in
     import) agent_dir=import_agent; name=certprepper-import; image=certprepper-agent ;;
     verify) agent_dir=verify_agent; name=certprepper-verify; image=certprepper-verify-agent ;;
@@ -118,11 +100,7 @@ deploy_agent() {
   registry="$(output registry_name)"
   account="$(output foundry_account_name)"; project="$(output foundry_project_name)"
   base="https://$account.services.ai.azure.com/api/projects/$project"
-  make_tmp; local context="$TMP"
-  mkdir "$context/deploy"
-  cp -a backend agents "$context/"
-  cp deploy/agent.Dockerfile "$context/deploy/"
-  az acr build --registry "$registry" --image "$image:$tag" --build-arg "AGENT=$agent_dir" --file deploy/agent.Dockerfile "$context"
+  acr_build "$image:$tag" agent.Dockerfile backend agents -- --build-arg "AGENT=$agent_dir"
   agent_call() { az rest --resource https://ai.azure.com --url "$base/$2?api-version=v1" --method "$1" "${@:3}"; }
   agent_body() {
     CLIENT="${1:-}" IMAGE="$registry.azurecr.io/$image:$tag" ENVIRONMENT="$(output agent_environment)" python3 -c '
@@ -135,35 +113,27 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
   if ! agent_call GET "agents/$name" >/dev/null 2>&1; then
     agent_call POST agents --body "$(agent_body | python3 -c 'import json,sys; d=json.load(sys.stdin); d["name"]="'"$name"'"; print(json.dumps(d))')" >/dev/null
   fi
-  for n in {1..20}; do
+  agent_principal() {
     principal="$(agent_call GET "agents/$name" --query instance_identity.principal_id -o tsv 2>/dev/null || true)"
-    [ -n "$principal" ] && [ "$principal" != "None" ] && break
-    sleep 15
-  done
-  test -n "$principal" || { echo "The agent identity did not appear" >&2; return 1; }
+    [ -n "$principal" ] && [ "$principal" != "None" ]
+  }
+  poll 20 15 agent_principal || { echo "The agent identity did not appear" >&2; return 1; }
   client="$(agent_call GET "agents/$name" --query instance_identity.client_id -o tsv)"
   storage="$(az storage account show --name "$(output storage_account_name)" --query id -o tsv)"
   foundry="$(az cognitiveservices account show --resource-group "$(output resource_group_name)" --name "$account" --query id -o tsv)"
-  grant() {
-    # A new identity takes a moment to be known to role assignments.
-    local attempt
-    for attempt in 1 2 3 4 5 6; do
-      az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$1" --scope "$2" >/dev/null && return
-      sleep 30
-    done
-    return 1
-  }
+  # A new identity takes a moment to be known to role assignments.
+  grant() { poll 6 30 az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal --role "$1" --scope "$2" >/dev/null; }
   for role in "Storage Blob Data Contributor" "Storage Queue Data Contributor" "Storage Table Data Contributor"; do
     grant "$role" "$storage"
   done
   grant "Cognitive Services OpenAI User" "$foundry"
   version="$(agent_call POST "agents/$name/versions" --body "$(agent_body "$client")" --query version -o tsv)"
-  for n in {1..40}; do
+  version_active() {
     status="$(agent_call GET "agents/$name/versions/$version" --query status -o tsv 2>/dev/null || true)"
-    [ "$status" = "active" ] && break
-    [ "$status" = "failed" ] && { echo "The agent version failed" >&2; return 1; }
-    sleep 15
-  done
+    [ "$status" = "failed" ] && { echo "The agent version failed" >&2; return 2; }
+    [ "$status" = "active" ]
+  }
+  poll 40 15 version_active || { [ $? -eq 1 ] || return 1; }
   url="$base/agents/$name/endpoint/protocols/openai/responses?api-version=v1"
   echo "Agent $name $status. Set TF_VAR_${kind}_agent_url='$url' for the next apply."
 }
@@ -177,29 +147,23 @@ agents() {
 
 
 # The maintenance image runs manage commands in Azure (report, backup_data, restore_data); the question bank is not part of it.
-build_importer() {
-  local context
-  make_tmp; context="$TMP"
-  cp -a backend "$context/"
-  cp deploy/importer.Dockerfile "$context/Dockerfile"
-  az acr build --registry "$(output registry_name)" --image certprepper-importer:import --file "$context/Dockerfile" "$context"
-}
+build_importer() { acr_build certprepper-importer:import importer.Dockerfile backend; }
 
 run_import_job() {
-  local group job execution state waited=0
+  local group job execution state
   group="$(output resource_group_name)"
   job="$(output importer_job_name)"
   execution="$(az containerapp job start --resource-group "$group" --name "$job" "$@" --query name -o tsv)"
   test -n "$execution" || { echo "The import job did not return an execution name" >&2; exit 1; }
-  while :; do
+  job_finished() {
     state="$(az containerapp job execution show --resource-group "$group" --name "$job" --job-execution-name "$execution" --query properties.status -o tsv)"
     case "$state" in
-      Succeeded) echo "Job completed: $execution"; break ;;
-      Failed|Stopped|Degraded) echo "Job $state: $execution" >&2; exit 1 ;;
-      *) sleep 15; waited=$((waited + 15)) ;;
+      Succeeded) echo "Job completed: $execution" ;;
+      Failed|Stopped|Degraded) echo "Job $state: $execution" >&2; return 2 ;;
+      *) return 1 ;;
     esac
-    if [ "$waited" -ge 7200 ]; then echo "Job $execution did not finish within two hours" >&2; exit 1; fi
-  done
+  }
+  poll 480 15 job_finished || { [ $? -ne 1 ] || echo "Job $execution did not finish within two hours" >&2; exit 1; }
 }
 
 # Runs a manage.py command in the importer image; an override needs the image and replaces the job's environment, so both are passed on.
@@ -232,5 +196,5 @@ case "${1:-}" in
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|redeploy|images|archive|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|redeploy|all|destroy" >&2; exit 2 ;;
 esac

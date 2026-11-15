@@ -14,7 +14,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 |------|--------------|
 | `attempts.py` | Attempts store: the Table implementation. |
 | `catalog.py` | Catalog store (providers, exams: list, get, save, remove; soft-deleted ones hidden unless asked for); the Table implementation. |
-| `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage`. |
+| `clients.py` | One cached table, blob and queue client per process (connection string or managed identity), the lists of tables, containers and queues, `create_storage` (one `cached_client(kind, service_class)` builds the three service clients). |
 | `concurrency.py` | `modify` and `modify_record`: read, change, write only if the ETag is unchanged, retry up to 5 times, then `UpdateConflict`. |
 | `documents.py` | `encode` and `decode`: a JSON document spread over string properties `d00`, `d01`, ... of one table entity. |
 | `embeddings.py` | Packed float32 vectors per question (full text and stem) with text hash and model, for duplicate detection. |
@@ -22,7 +22,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `checks.py` | Verifier-check store (`qchecks`: one document per question with the verdict, sources and the question hash it was made for). |
 | `files.py` | Blob helpers: put, get, ranges, streaming, staged blocks for big uploads, discarding unfinished uploads, delete by prefix. |
 | `flags.py` | Flags store; the Table implementation. |
-| `images.py` | `store_image` (random name into `uploads`) and the small JSON record that remembers what a cropped picture was cut from. |
+| `images.py` | `store_image` (random name into `uploads`), `is_crop_record(name)` and the small JSON record that remembers what a cropped picture was cut from. |
 | `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the import queue messages (`queue_of(action)` picks the queue), progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`). |
@@ -31,7 +31,7 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |
 | `questions.py` | Questions store (create, save with version check, batch save, scan, fetch, delete, numbering); the Table implementation. |
 | `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Attempt`, `User`) and `now_iso`. |
-| `tables.py` | Shared get, list and delete helpers over one partition, with one `BATCH_SIZE` (100, the transaction limit). |
+| `tables.py` | Shared helpers over one partition: `get_record`, `list_records`, `save_record`, `delete_row`, `delete_rows`, `delete_partition`, `upsert_batched` (100 rows / 3 MB per transaction), `query_by_rows` (OR-queries of `FETCH_SIZE` 40 keys) and `number_key` (the zero-padded row key `000042`). Also the shared `BATCH_SIZE`, `BATCH_BYTES`, `FETCH_SIZE`. |
 | `users.py` | Users store (list, find by username, concurrency-safe update); the Table implementation. |
 
 ## How it works
@@ -72,7 +72,7 @@ flowchart LR
 - **Light columns.** Next to the document an entity can carry a few plain columns so that lists, counts and filters scan without downloading documents. Questions carry `number, status, type, area_id, panel_id, panel_kind, accepted, retired, deleted_at, deleted_by, created_by, created_at, verified_by, verified_at`; panels `kind, title, ref`; flags `user, status, kind, number, created_at`; import jobs `user, status, exam, created_at`; import items `category, decision, top_score, type`. `questions.scan(exam, retired="hide"|"show"|"only")` returns only those columns, ordered by number, and hides deleted rows unless `include_deleted=True`; the keywords `status`, `created_by_set`, `verified_at_set`, `deleted_only` and `area_unset_or_type` narrow it, so callers never write a filter string.
 - **Keys.** Question rows are `<number:06d>` inside the exam's partition, so one exam is one partition (about 600 light rows at most). Attempts use rows `<user>|<id>` and are listed with a key range (`}` sorts right after `|`). Flags use `<number:06d>|<id>`. Single-partition tables use a constant partition (`p`, `e`, `u`, `job`).
 - **Concurrency.** `concurrency.modify` reads the entity, applies the change and writes with `If-Not-Modified` on the ETag, retrying up to 5 times; a missing row is started by `create()`. Users, flags, progress and import jobs go through `modify_record`. Questions are different: `get_question` and `fetch` put the row's ETag on `question.version`, and `save_question` writes only if it still matches, otherwise `QuestionChanged` (a 409). A question without a version is upserted, which the importer relies on.
-- **Batching.** Transactions hold at most 100 operations and 4 MB, so `save_questions` and `delete_rows` cut batches by count (`BATCH_SIZE`) and by about 3 MB. Batched reads (`fetch`, `get_panels`) group 40 keys per query because the filter length is limited, and query parameters must be separated from parentheses by spaces.
+- **Batching.** Transactions hold at most 100 operations and 4 MB, so `tables.upsert_batched` (behind `save_questions` and `save_items`) and `delete_rows` cut batches by count (`BATCH_SIZE`) and by about 3 MB (`backup/restore.py` keeps its own copy of `BATCH_BYTES`). Batched reads (`tables.query_by_rows`, `questions.fetch`) group `FETCH_SIZE` (40) keys per query because the filter length is limited, and query parameters must be separated from parentheses by spaces.
 - **Delete.** Deleting is soft: `deleted_at` on questions, exams and providers. A provider's exams get the provider's timestamp, so a restore brings back exactly those. `lifecycle.delete_exam` and `delete_provider` purge for good: questions, panels, exports (rows and PDFs), progress, attempts, flags, embeddings, media and uploaded images, and the exam from every maintainer's list. `lifecycle.recount` refreshes `Exam.counts` and sets `Exam.version`; a stored PDF is outdated when its `source_version` no longer matches that version.
 - **Clients.** `cached_client` keeps one client per service and account for the process; creating one per call opened a connection each time and exhausted local ports in parallel test runs. With `STORAGE_CONNECTION_STRING` it uses that, otherwise `DefaultAzureCredential` against `STORAGE_ACCOUNT_NAME`. Table names get `STORAGE_PREFIX` in front (tests give each case its own prefix); container and queue names are lower-cased with `_` turned into `-`.
 - **Big blobs.** `stage_block` and `commit_blocks` build a blob from numbered pieces; `discard_upload` also removes staged but uncommitted pieces of an interrupted upload.

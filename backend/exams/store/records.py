@@ -1,5 +1,6 @@
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime, timezone
+
+from exams.core.clock import utc_now
 
 STATUS_VERIFIED = "Verified"
 STATUS_UNVERIFIED = "Unverified"
@@ -9,7 +10,7 @@ QUESTION_TYPES = ["multiple_choice", "dropdown", "drag_drop", "statements", "ans
 
 
 def now_iso():
-    return datetime.now(timezone.utc).isoformat()
+    return utc_now().isoformat()
 
 
 class Record:

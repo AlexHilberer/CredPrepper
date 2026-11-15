@@ -1,4 +1,3 @@
-import io
 import json
 import urllib.error
 from unittest import mock
@@ -6,6 +5,7 @@ from unittest import mock
 from django.test import SimpleTestCase, override_settings
 
 from exams.ai.foundry import EmbeddingUnavailable, embed_texts
+from exams.tests.support import http_error
 
 
 def answer(count, offset=0, shuffle=False):
@@ -17,11 +17,6 @@ def response(payload):
     handle = mock.MagicMock()
     handle.__enter__.return_value.read.return_value = payload
     return handle
-
-
-def http_error(code, retry_after=None):
-    headers = {"Retry-After": retry_after} if retry_after else {}
-    return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(b""))
 
 
 @override_settings(

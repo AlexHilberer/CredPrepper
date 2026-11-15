@@ -5,8 +5,7 @@ into editor submissions.
 from rest_framework.exceptions import ValidationError
 
 from exams.imports.formats import json_v2
-from exams.imports.jobs.candidate import AreasOnly, Candidate
-from exams.questions.question_validation import validate_submission
+from exams.imports.jobs.candidate import Candidate, find_area, read_areas, read_panels, validated
 from exams.questions.schema import FORMAT as FORMAT_V2
 from exams.store.records import QUESTION_TYPES
 
@@ -67,16 +66,8 @@ def read_document(document):
     if is_v2(document):
         panels, areas = json_v2.read_v2(document)
         return meta, panels, areas, raw
-    panels = {}
-    for panel in document.get("panels") or []:
-        if isinstance(panel, dict) and isinstance(panel.get("id"), str):
-            panels[panel["id"]] = {
-                "kind": panel.get("kind"),
-                "title": panel.get("title"),
-                "markdown": panel.get("markdown"),
-            }
-    areas = [name for name in document.get("areas") or [] if isinstance(name, str) and name.strip()]
-    return meta, panels, areas, raw
+    panels = read_panels(document.get("panels"), kind="kind", title="title", markdown="markdown")
+    return meta, panels, read_areas(document), raw
 
 
 def with_ids(payload):
@@ -108,7 +99,7 @@ def submission_of(raw, areas, panels):
     )
     name = raw.get("area") or raw.get("topic") or ""
     area_name = name.strip() if isinstance(name, str) else ""
-    area = next((candidate for candidate in areas if candidate["name"].casefold() == area_name.casefold()), None)
+    area = find_area(areas, area_name)
     panel_key = raw.get("panel")
     data = {
         "type": raw.get("type"),
@@ -156,10 +147,8 @@ def translate(raw_questions, areas, panels, v2=False):
             problems["area_id"] = (
                 f"Unknown area {area_name!r}; use one of the exam's areas." if area_name else "Set the area."
             )
-        try:
-            candidate.cleaned = validate_submission(AreasOnly(areas), [], data)
-        except ValidationError as error:
-            problems = {**error.detail, **problems} if isinstance(error.detail, dict) else problems
+        candidate.cleaned, found = validated(data, areas)
+        problems = {**found, **problems}
         candidate.errors = {path: str(message) for path, message in problems.items()}
         if candidate.errors:
             candidate.cleaned = None

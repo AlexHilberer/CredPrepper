@@ -10,6 +10,7 @@ from exams.ai.foundry import is_enabled
 from exams.ai.similarity_text import similarity_text, stem_text
 from exams.core import boilerplate
 from exams.imports.matching import scenario
+from exams.imports.matching.panel_text import panel_text, panel_words
 from exams.store import embeddings as store
 from exams.store import panels as panel_store
 from exams.store import questions
@@ -179,16 +180,10 @@ def queries_of(exam_slug, drafts, stems):
     """[(draft index, stem to compare, allowed question numbers or None)]; a draft in a panel is also
     compared with the questions of the same panel.
     """
-    texts = [
-        (draft.get("new_panel") or {}).get("markdown") or (draft.get("new_panel") or {}).get("html") or ""
-        for draft in drafts
-    ]
+    texts = [panel_text(draft.get("new_panel")) for draft in drafts]
     if not any(texts):
         return [(index, stem, None) for index, stem in enumerate(stems)]
-    known = [
-        (panel.id, boilerplate.words(boilerplate.plain(panel.markdown or panel.html)))
-        for panel in panel_store.list_panels(exam_slug)
-    ]
+    known = [(panel.id, panel_words(panel)) for panel in panel_store.list_panels(exam_slug)]
     by_panel = {}
     for row in questions.scan(exam_slug, retired="show"):
         by_panel.setdefault(row["panel_id"] or "", set()).add(row["number"])
@@ -260,7 +255,9 @@ def tail_checked(exam_slug, drafts, results):
     for index, matches in enumerate(results):
         own = tail_of((drafts[index] or {}).get("stem") or "")
         if own:
-            pairs += [(index, match["number"], own) for match in matches if match["score"] >= settings.SIMILARITY_THRESHOLD]
+            pairs += [
+                (index, match["number"], own) for match in matches if match["score"] >= settings.SIMILARITY_THRESHOLD
+            ]
     stored = questions.fetch([(exam_slug, number) for _, number, _ in pairs])
     checks = [
         (index, number, own, tail_of(stored[(exam_slug, number)].stem))
@@ -272,7 +269,7 @@ def tail_checked(exam_slug, drafts, results):
         return results
     vectors = embeddings.unit_vectors([text for check in checks for text in check[2:]])
     for position, (index, number, _, _) in enumerate(checks):
-        similarity = sum(a * b for a, b in zip(vectors[2 * position], vectors[2 * position + 1]))
+        similarity = embeddings.dot(vectors[2 * position], vectors[2 * position + 1])
         for match in results[index]:
             if match["number"] == number:
                 match["score"] = round(min(match["score"], similarity), 4)

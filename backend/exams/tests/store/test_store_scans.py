@@ -83,10 +83,10 @@ class OpenFlagTests(StorageTestCase):
         self.assertEqual([flag.number for flag in found], [2])
 
     def test_only_the_flagged_questions_are_read_never_the_whole_exam(self):
-        with mock.patch.object(questions, "query_light", wraps=questions.query_light) as read:
+        with mock.patch.object(questions, "query_by_rows", wraps=questions.query_by_rows) as read:
             flags.live([self.flag(2), self.flag(6)], {"az-1": self.exam})
         self.assertEqual(read.call_count, 1)
-        self.assertIn("RowKey eq", read.call_args.args[0])
+        self.assertEqual(read.call_args.args[2], ["000002", "000006"])
 
 
 class ScanFilterTests(StorageTestCase):

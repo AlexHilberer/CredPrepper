@@ -14,6 +14,7 @@ Part of the `imports` layer. It imports `core` (`boilerplate`), `store` (questio
 |------|--------------|
 | `duplicates.py` | `closest` (the 3 nearest existing questions per candidate), `within_file` (candidates repeating an earlier one of the same upload), the answer-text overlap signal. |
 | `panel_match.py` | Finds the case study or scenario an exam already has for text that is worded slightly differently. |
+| `panel_text.py` | `panel_text` (markdown, else html, of a panel record or dict), `panel_words` and `words_of`: the text and word set panels are compared by. |
 | `preview.py` | A candidate as the question card shows it (answers visible), or its raw draft while invalid; `clean` runs the editor's validation. |
 | `scenario.py` | Removes exam-practice boilerplate and case study background from stems before they are compared. |
 

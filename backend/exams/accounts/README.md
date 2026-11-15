@@ -21,7 +21,7 @@ Third layer of `backend/exams/`, beside `ai`. It may import `core` and `store` o
 | `preferences.py` | The allowed preferences and their defaults, and validation of changes. |
 | `swa.py` | Reads the Static Web Apps identity header and turns it into a user. |
 | `urls.py` | The routes of this area (`auth/...` and `users/...`). |
-| `user_admin.py` | Admin endpoints to list users, change a role or maintained exams, and delete a user. |
+| `user_admin.py` | Admin endpoints to list users, change a role or maintained exams, and delete a user (`load_user` gives the user or a 404). |
 | `user_cleanup.py` | What deleting a user removes, and when it is refused. |
 
 ## How it works

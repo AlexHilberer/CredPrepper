@@ -82,7 +82,7 @@ class ProfileView(APIView):
 
 class PreferencesView(APIView):
     def patch(self, request):
-        changes = validate_preferences(request.data)
+        changes = validate_preferences(request)
         user = user_store.update_user(
             request.user.id, lambda stored: setattr(stored, "preferences", {**stored.preferences, **changes})
         )

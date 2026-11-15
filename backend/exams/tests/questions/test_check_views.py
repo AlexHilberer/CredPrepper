@@ -13,13 +13,7 @@ class CheckViewTests(StorageTestCase):
         for number in range(1, 4):
             self.add_question("dp-700", number)
         self.add_question("ac-1", 1)
-        self.keeper = self.make_user("keeper", "maintainer", maintained=["dp-700"])
-        self.reader = self.make_user("reader")
-        self.boss = self.make_user("boss", "admin")
-
-    def as_user(self, user):
-        self.client.cookies.clear()
-        self.login(user)
+        self.keeper, self.reader, self.boss = self.make_staff("dp-700")
 
     def messages(self):
         return [json.loads(m.content) for m in queue("verify-requests").receive_messages(max_messages=10)]

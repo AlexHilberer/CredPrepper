@@ -1,11 +1,7 @@
-"""A question reduced to what matters (ids, labels and pool order ignored), to check that a conversion lost nothing."""
+"""A question reduced to what matters (ids and pool order ignored), to check that a conversion lost nothing."""
 
-import re
-
-from exams.questions.schema.convert import is_ordering
-from exams.store.records import full_payload
-
-PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
+from exams.questions.schema.convert import from_internal
+from exams.questions.schema.fields import DEFAULT_COLUMNS, PLACEHOLDER
 
 
 def numbered(template, ids):
@@ -15,44 +11,46 @@ def numbered(template, ids):
 
 
 def canonical(type_, stem, explanation, answer_text, payload):
-    payload = full_payload(payload or {})
-    head = (stem.strip(), (explanation or "").strip())
-    if type_ == "multiple_choice":
+    question = from_internal(type_, stem, explanation, answer_text, payload)
+    kind = question["type"]
+    head = (question["text"].strip(), question.get("explanation", "").strip())
+    layout, template = question.get("layout", ""), question.get("template", "")
+    if kind == "choice":
+        choices = question["choices"]
         return (
             "choice",
             *head,
-            tuple(choice["text"] for choice in payload["choices"]),
-            tuple(sorted(choice["text"] for choice in payload["choices"] if choice["label"] in payload["answers"])),
+            tuple(choice["text"] for choice in choices),
+            tuple(sorted(choice["text"] for choice in choices if choice.get("correct"))),
         )
-    if type_ == "dropdown":
-        ids = [blank["id"] for blank in payload["blanks"]]
-        template = payload["template"] if payload["template"].strip() else ""
+    if kind == "dropdown":
+        blanks = question["blanks"]
         return (
             "dropdown",
             *head,
-            tuple((blank.get("label") or "", tuple(blank["options"]), blank["answer"]) for blank in payload["blanks"]),
-            numbered(template, ids),
-            payload["templateMode"] if template else "",
+            tuple((blank.get("label", ""), tuple(blank["options"]), blank["correct"]) for blank in blanks),
+            numbered(template, [blank.get("id") for blank in blanks]),
+            layout,
         )
-    if type_ == "drag_drop":
-        slots = sorted(payload["slots"], key=lambda slot: slot.get("index", 0))
-        if is_ordering(payload):
-            return ("ordering", *head, tuple(slot["answer"] for slot in slots), tuple(sorted(payload["items"])))
-        template = payload["template"] if payload["template"].strip() else ""
+    if kind == "ordering":
+        steps = question["steps"]
+        return ("ordering", *head, tuple(steps), tuple(sorted([*steps, *question.get("distractors", [])])))
+    if kind == "matching":
+        targets = question["targets"]
         return (
             "matching",
             *head,
-            tuple(sorted(payload["items"])),
-            tuple((slot.get("label") or "", slot["answer"]) for slot in slots),
-            bool(payload["reuse"]),
-            numbered(template, [slot["id"] for slot in slots]),
-            payload["templateMode"] if template else "",
+            tuple(sorted(question["items"])),
+            tuple((target.get("label", ""), target["correct"]) for target in targets),
+            bool(question.get("reuse")),
+            numbered(template, [target.get("id") for target in targets]),
+            layout,
         )
-    if type_ == "statements":
+    if kind == "statements":
         return (
             "statements",
             *head,
-            tuple(payload["columns"] or ["Yes", "No"]),
-            tuple((item["text"], item["answer"]) for item in payload["statements"]),
+            tuple(question.get("columns", DEFAULT_COLUMNS)),
+            tuple((item["text"], item["correct"]) for item in question["statements"]),
         )
-    return ("reveal", *head, (answer_text or "").strip())
+    return ("reveal", *head, question["answer"].strip())

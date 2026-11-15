@@ -4,42 +4,34 @@ from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, array_of, strict
 from exams.questions.question_validation import VALIDATORS, Errors
 from exams.questions.schema import check_question, to_internal, v2_path
+from exams.questions.schema.check import SPEC
 from exams.questions.schema.strict import compact
 
-LAYOUT = {"type": "string", "enum": ["rows", "code", "prose"]}
+# the model's name for the check spec's field kinds
+SCALARS = {"str": STR, "bool": {"type": "boolean"}, "strs": array_of(STR)}
 
 
-def question_shape(kind, extra):
+def json_schema_of(spec):
+    if isinstance(spec, str):
+        return SCALARS[spec]
+    if spec[0] == "enum":
+        return {"type": "string", "enum": list(spec[1])}
+    return array_of(strict({name: json_schema_of(inner) for name, inner in spec[1].items()}))
+
+
+def question_shape(kind, fields):
     """The strict shape of one question type: every field present (empty when it does not apply), `type` fixed."""
-    return strict({"type": {"type": "string", "enum": [kind]}, "text": STR, "explanation": STR, **extra})
+    return strict(
+        {
+            "type": {"type": "string", "enum": [kind]},
+            "text": STR,
+            "explanation": STR,
+            **{name: json_schema_of(spec) for name, spec in fields.items()},
+        }
+    )
 
 
-QUESTION_SHAPES = {
-    "choice": question_shape("choice", {"choices": array_of(strict({"text": STR, "correct": {"type": "boolean"}}))}),
-    "dropdown": question_shape(
-        "dropdown",
-        {
-            "layout": LAYOUT,
-            "template": STR,
-            "blanks": array_of(strict({"id": STR, "label": STR, "options": array_of(STR), "correct": STR})),
-        },
-    ),
-    "matching": question_shape(
-        "matching",
-        {
-            "reuse": {"type": "boolean"},
-            "layout": LAYOUT,
-            "template": STR,
-            "items": array_of(STR),
-            "targets": array_of(strict({"id": STR, "label": STR, "correct": STR})),
-        },
-    ),
-    "ordering": question_shape("ordering", {"steps": array_of(STR), "distractors": array_of(STR)}),
-    "statements": question_shape(
-        "statements", {"columns": array_of(STR), "statements": array_of(strict({"text": STR, "correct": STR}))}
-    ),
-    "reveal": question_shape("reveal", {"answer": STR}),
-}
+QUESTION_SHAPES = {kind: question_shape(kind, fields) for kind, fields in SPEC.items()}
 
 
 CONVERT_SCHEMA = strict(

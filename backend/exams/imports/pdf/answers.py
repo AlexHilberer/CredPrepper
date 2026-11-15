@@ -11,7 +11,7 @@ from config.system_config import setting
 from exams.ai import llm
 from exams.imports.pdf.extract import window_parts
 from exams.imports.pdf.schemas import ANSWER_SCHEMA, ANSWER_SYSTEM
-from exams.imports.pdf.stitch import ANSWER_FIELDS, has_answer, pages_of
+from exams.imports.pdf.stitch import fill_answers, has_answer, pages_of
 from exams.store import files
 
 LOOKAHEAD = setting("pdf", "answer_lookahead_pages")
@@ -54,15 +54,14 @@ def ask(job_id, question, first, last):
             f"Find the answer printed for question number {question['number']}. The question begins:\n{question['stem'][:300]}"
         )
     ]
-    failure = None
-    for _ in range(ATTEMPTS):
-        try:
-            return llm.chat(
-                ANSWER_SYSTEM, parts, ANSWER_SCHEMA, deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT, effort="low"
-            )
-        except llm.LlmError as error:
-            failure = error
-    raise failure
+    return llm.chat_retry(
+        ANSWER_SYSTEM,
+        parts,
+        ANSWER_SCHEMA,
+        tries=ATTEMPTS,
+        deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
+        effort="low",
+    )
 
 
 def look_up(job_id, question, page_count):
@@ -99,13 +98,8 @@ def apply_answer(question, result, page_count):
     if not answered:
         question["issues"] = question["issues"] + ["No answer was found in the PDF."]
         return
-    for field in ANSWER_FIELDS:
-        question[field] = question[field] or result[field]
-    question["community_share"] = (
-        question["community_share"] if question["community_share"] is not None else result["community_share"]
-    )
     found_on = [page for page in result["pages"] if 1 <= page <= page_count]
-    question["pages"] = sorted(pages_of(question) | set(found_on))
+    fill_answers(question, {**result, "pages": found_on, "figures": []})
     if found_on:
         question["issues"] = question["issues"] + [
             f"The answer was read from page {', '.join(map(str, sorted(found_on)))}, after the question."

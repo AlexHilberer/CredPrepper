@@ -11,6 +11,7 @@ from django.conf import settings
 
 from exams.ai import llm
 from exams.ai.prompt_text import prompt
+from exams.ai.repair import previous, repair_request
 from exams.core.boilerplate import strip_boilerplate
 from exams.core.images import CONTENT_TYPES
 from exams.imports.jobs.processing import image_prefix
@@ -220,11 +221,9 @@ def ask(system, parts, shots=(), repairs=0):
 
 
 def feedback(result, problems):
-    return f"Your previous answer:\n{json.dumps(result['question'], ensure_ascii=False)}\n" + (
-        f"It fails these checks: {json.dumps(problems)}\nFix exactly these problems and keep everything else."
-        if problems
-        else "It is reveal-only; try to express it as one of the other types."
-    )
+    if problems:
+        return repair_request(result["question"], problems)
+    return previous(result["question"]) + "It is reveal-only; try to express it as one of the other types."
 
 
 def is_reveal(result):

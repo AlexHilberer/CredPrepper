@@ -3,7 +3,6 @@ import os
 import time
 from uuid import uuid4
 
-import httpx
 import pytest
 from app import worker
 from app.storage import CHUNK_CHARS, RecordMissing, Storage
@@ -11,7 +10,7 @@ from azure.data.tables import TableServiceClient
 from azure.storage.blob import BlobServiceClient
 from azure.storage.queue import QueueServiceClient
 
-from .conftest import FakeBackend
+from .conftest import FakeBackend, mock_client
 
 CONNECTION = os.environ["STORAGE_CONNECTION_STRING"]
 REQUEST = {"exam": "demo-100", "provider": "microsoft", "key": "k1", "options": {"solutions": True, "unverified": True}}
@@ -53,27 +52,23 @@ def record_of(storage):
     return json.loads("".join(entity[name] for name in sorted(entity) if name.startswith("d") and name[1:].isdigit()))
 
 
-def client(backend):
-    return httpx.Client(base_url="http://backend", transport=httpx.MockTransport(backend))
-
-
 def test_a_request_is_built_stored_and_recorded(storage):
     seed_record(storage)
     storage.queue.send_message(json.dumps(REQUEST))
-    assert worker.run_once(storage, client(FakeBackend())) is True
+    assert worker.run_once(storage, mock_client(FakeBackend())) is True
     record = record_of(storage)
     assert (record["status"], record["source_version"], record["size"] > 1000) == ("ready", "v1", True)
     assert storage.container.download_blob("microsoft/demo-100/k1.pdf").readall().startswith(b"%PDF")
-    assert worker.run_once(storage, client(FakeBackend())) is False
+    assert worker.run_once(storage, mock_client(FakeBackend())) is False
 
 
 def test_a_failed_request_is_recorded_and_removed_from_the_queue(storage):
     seed_record(storage)
     storage.queue.send_message(json.dumps(REQUEST))
-    worker.run_once(storage, client(FakeBackend(questions=[])))
+    worker.run_once(storage, mock_client(FakeBackend(questions=[])))
     record = record_of(storage)
     assert (record["status"], record["error"]) == ("failed", "No questions match these filters.")
-    assert worker.run_once(storage, client(FakeBackend())) is False
+    assert worker.run_once(storage, mock_client(FakeBackend())) is False
 
 
 def test_a_long_failure_reason_is_kept_up_to_two_thousand_characters(storage, monkeypatch):
@@ -85,7 +80,7 @@ def test_a_long_failure_reason_is_kept_up_to_two_thousand_characters(storage, mo
     monkeypatch.setattr(worker, "build_pdf", fail)
     seed_record(storage)
     storage.queue.send_message(json.dumps(REQUEST))
-    worker.run_once(storage, client(FakeBackend()))
+    worker.run_once(storage, mock_client(FakeBackend()))
     record = record_of(storage)
     assert (record["status"], len(record["error"])) == ("failed", 2000)
 
@@ -102,22 +97,22 @@ def test_a_request_that_keeps_killing_the_worker_is_dropped_after_three_attempts
     for _ in range(worker.MAX_ATTEMPTS):
         list(storage.queue.receive_messages(max_messages=1, visibility_timeout=1))
         time.sleep(1.2)
-    assert worker.run_once(storage, client(FakeBackend())) is True
+    assert worker.run_once(storage, mock_client(FakeBackend())) is True
     assert record_of(storage)["status"] == "failed" and "Gave up" in record_of(storage)["error"]
-    assert worker.run_once(storage, client(FakeBackend())) is False
+    assert worker.run_once(storage, mock_client(FakeBackend())) is False
 
 
 @pytest.mark.parametrize("content", ["not json", "[1]", json.dumps({"exam": "demo-100"})])
 def test_a_malformed_message_is_dropped_and_the_worker_continues(storage, content):
     storage.queue.send_message(content)
-    assert worker.run_once(storage, client(FakeBackend())) is True
-    assert worker.run_once(storage, client(FakeBackend())) is False
+    assert worker.run_once(storage, mock_client(FakeBackend())) is True
+    assert worker.run_once(storage, mock_client(FakeBackend())) is False
 
 
 def test_a_request_without_a_record_is_dropped(storage):
     storage.queue.send_message(json.dumps(REQUEST))
-    assert worker.run_once(storage, client(FakeBackend())) is True
-    assert worker.run_once(storage, client(FakeBackend())) is False
+    assert worker.run_once(storage, mock_client(FakeBackend())) is True
+    assert worker.run_once(storage, mock_client(FakeBackend())) is False
 
 
 def test_updating_a_missing_record_names_it(storage):

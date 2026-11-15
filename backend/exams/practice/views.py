@@ -11,15 +11,14 @@ from exams.accounts.permissions import Permissions
 from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import NO_AREA
 from exams.core.inputs import body, is_whole
-from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE
+from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
 from exams.practice import exam_mode
 from exams.practice.service import is_tracking
-from exams.questions.lookups import panels_of
-from exams.questions.serializers import question_data
+from exams.questions.lookups import exam_questions, verified_rows
 from exams.store import attempts as attempt_store
 from exams.store import progress as progress_store
 from exams.store import questions
-from exams.store.records import STATUS_VERIFIED, Attempt
+from exams.store.records import Attempt
 
 FINISHED_BY = ["submitted", "time_up"]
 MAX_WEIGHT = setting("exam_mode", "max_weight")
@@ -64,13 +63,13 @@ class ProgressAnswersView(APIView):
 class ProgressView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        try:
-            size = min(max(int(request.query_params.get("size", DEFAULT_SIZE)), 1), MAX_SIZE)
-        except ValueError as error:
-            raise ValidationError({"size": "Send a whole number."}) from error
+        size = number_param(request, "size", DEFAULT_SIZE)
+        if size is None:
+            raise ValidationError({"size": "Send a whole number."})
+        size = min(max(size, 1), MAX_SIZE)
         rows = questions.scan(slug)
         if request.query_params.get("verified_only") == "1":
-            rows = [row for row in rows if row["status"] == STATUS_VERIFIED]
+            rows = verified_rows(rows)
         numbers = [row["number"] for row in rows]
         saved = progress_store.get_progress(request.user.id, slug)
         results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
@@ -133,16 +132,15 @@ class ExamStartView(APIView):
         exam = load_exam(slug)
         data = body(request)
         rows = questions.scan(slug)
-        available = sum(row["status"] == STATUS_VERIFIED for row in rows)
+        available = len(verified_rows(rows))
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
         if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
         numbers, groups = exam_mode.build_exam(rows, count, parse_weights(data.get("weights"), exam))
-        full = questions.fetch((slug, number) for number in numbers)
-        panels, permissions = panels_of(slug, full.values()), Permissions(request.user)
+        found = exam_questions(exam, numbers, Permissions(request.user))
         return Response(
             {
-                "questions": [question_data(full[(slug, number)], exam, panels, permissions) for number in numbers],
+                "questions": [found[number] for number in numbers],
                 "groups": groups,
                 "pass_percent": exam_mode.PASS_PERCENT,
             }

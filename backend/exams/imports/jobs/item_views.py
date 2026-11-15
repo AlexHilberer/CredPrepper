@@ -6,11 +6,11 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions
 from exams.core.inputs import body, parse_int
 from exams.core.pagination import paginate
-from exams.imports.jobs import bulk
+from exams.imports.jobs import bulk, state
 from exams.imports.jobs.access import job_data, load_job
 from exams.imports.jobs.processing import category_of
 from exams.imports.matching import duplicates
-from exams.imports.matching.preview import clean, preview_of
+from exams.imports.matching.preview import areas_of, clean, preview_of
 from exams.questions.serializers import question_data
 from exams.store import catalog, imports, questions
 from exams.store import panels as panel_store
@@ -133,11 +133,7 @@ class ImportItemDetail(APIView):
         exam = exam_of(job)
         data = dict(body(request))
         cleaned = clean(job, exam, data)
-        areas = (
-            exam.areas
-            if exam
-            else [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
-        )
+        areas = areas_of(job, exam)
         matches = (duplicates.closest(job.exam, [data]) or [[]])[0] if job.exam else []
 
         def apply(stored):
@@ -166,10 +162,10 @@ class ImportItemDecision(APIView):
             raise ValidationError({"decision": "This question was already added."})
         if decision == "accepted" and item.errors:
             raise ValidationError({"decision": "Fix the problems of this question before adding it."})
-        imports.update_item(job.id, item.index, lambda stored: setattr(stored, "decision", decision))
+        state.set_item_fields(job.id, item.index, decision=decision)
         if decision != "discarded":
             imports.update_job(
-                job.id, lambda stored: setattr(stored, "status", "review") if stored.status == "done" else None
+                job.id, lambda stored: state.assign(stored, status="review") if stored.status == "done" else None
             )
         return Response({"index": item.index, "decision": decision})
 

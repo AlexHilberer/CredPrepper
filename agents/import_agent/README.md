@@ -14,7 +14,7 @@ The `process_imports` worker loop (the local stack still runs it as its import w
 
 | File | Purpose |
 |---|---|
-| `main.py` | `ImportRequest` (the message), one executor, `ResponsesHostServer` with resilient background mode (port 8088) |
+| `main.py` | `ImportRequest` (the message) and `run_import`, which `common.host.serve` hosts behind the Responses protocol (see [`agents/common`](../common/README.md)) |
 | `requirements.txt` | Pinned prerelease hosting packages |
 
 ## Gotchas

@@ -13,7 +13,7 @@ Layer `exports`, beside `practice`, `imports` and `admin_api`, above `questions`
 | File | What it does |
 |------|--------------|
 | `urls.py` | Routes of the per-exam PDF list and refresh and of the admin overview and refresh. |
-| `variants.py` | Option defaults and validation (`normalize`), the cache key (`key_of`), the state of a PDF (`state_of`), queueing a build (`request_export`), the variants an exam offers (`variants_for`), file labels and `variant_status`. |
+| `variants.py` | Option defaults and validation (`normalize`), the cache key (`key_of`), the state of a PDF (`state_of`), queueing a build (`request_export`), the variants an exam offers (`variants_for`), `normalized` / `variant_key` of a variant, `file_fields` (key, state, file time and link), `queue_exports` (force-build every variant of an exam, or only the stale ones), file labels and `variant_status`. |
 | `views.py` | The four endpoints over `variants.py`. |
 
 ## How it works

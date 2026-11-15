@@ -14,13 +14,7 @@ class BrowseTests(StorageTestCase):
         self.add_exam("dp-700", areas=["Ingest", "Store"])
         self.add_exam("dp-800", areas=["Ingest"])
         self.add_exam("ac-1", provider="acme", areas=["Ingest"])
-        self.keeper = self.make_user("keeper", "maintainer", maintained=["dp-700"])
-        self.reader = self.make_user("reader")
-        self.boss = self.make_user("boss", "admin")
-
-    def as_user(self, user):
-        self.client.cookies.clear()
-        self.login(user)
+        self.keeper, self.reader, self.boss = self.make_staff("dp-700")
 
     def question(self, exam, number, **fields):
         return self.add_question(exam, number, area_id=1, type="multiple_choice", status=STATUS_VERIFIED, **fields)

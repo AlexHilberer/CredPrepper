@@ -7,6 +7,8 @@ import re
 from config.system_config import setting
 from exams.ai import llm
 from exams.ai.prompt_text import prompt
+from exams.ai.schema import BOOL, INT, STR, array_of, strict
+from exams.imports.matching.panel_text import panel_text
 
 logger = logging.getLogger(__name__)
 BATCH = setting("imports", "completeness_batch")
@@ -17,22 +19,7 @@ PICTURE = re.compile(r"!\[([^\]]*)\]\([^)\s]+\)")
 
 
 def schema():
-    item = {
-        "type": "object",
-        "properties": {
-            "index": {"type": "integer"},
-            "complete": {"type": "boolean"},
-            "reason": {"type": "string"},
-        },
-        "required": ["index", "complete", "reason"],
-        "additionalProperties": False,
-    }
-    return {
-        "type": "object",
-        "properties": {"checks": {"type": "array", "items": item}},
-        "required": ["checks"],
-        "additionalProperties": False,
-    }
+    return strict({"checks": array_of(strict({"index": INT, "complete": BOOL, "reason": STR}))})
 
 
 def mark_pictures(text):
@@ -45,11 +32,12 @@ def describe(data):
     blanks, statements) and answer text, with every picture marked as present.
     """
     panel = data.get("new_panel") or {}
-    parts = [mark_pictures(str(data.get("stem") or ""))[:SNIPPET], json.dumps(data.get("payload") or {}, ensure_ascii=False)]
-    if panel.get("markdown") or panel.get("html"):
-        parts.append(
-            f"Case study or scenario shown with the question: {(panel.get('markdown') or panel['html'])[:800]}"
-        )
+    parts = [
+        mark_pictures(str(data.get("stem") or ""))[:SNIPPET],
+        json.dumps(data.get("payload") or {}, ensure_ascii=False),
+    ]
+    if panel_text(panel):
+        parts.append(f"Case study or scenario shown with the question: {panel_text(panel)[:800]}")
     if data.get("answer_text"):
         parts.append(f"Answer text: {data['answer_text']}")
     return mark_pictures("\n".join(parts))
@@ -63,9 +51,10 @@ def check(candidates):
     flagged = {}
     for start in range(0, len(valid), BATCH):
         group = valid[start : start + BATCH]
-        listing = "\n\n".join(f"[{position}] {describe(candidate.data)}" for position, candidate in enumerate(group))
         try:
-            answer, _ = llm.chat(SYSTEM, [llm.text_part(listing)], schema(), effort="low", max_output=4000)
+            answer, _ = llm.chat_listing(
+                SYSTEM, [describe(candidate.data) for candidate in group], schema(), effort="low", max_output=4000
+            )
         except llm.LlmError as error:
             logger.warning("Completeness check failed: %r", error)
             continue

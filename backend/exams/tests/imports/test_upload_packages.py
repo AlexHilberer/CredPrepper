@@ -9,8 +9,7 @@ from django.test import override_settings
 
 from exams.store import catalog, imports, questions
 from exams.store.records import Provider
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 
 def write_package(root, provider, slug, count=2):

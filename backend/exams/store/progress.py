@@ -1,25 +1,21 @@
 import json
 
-from azure.core.exceptions import ResourceNotFoundError
-
 from config.system_config import setting
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
-from exams.store.documents import decode, encode
+from exams.store.documents import decode
 from exams.store.records import Progress, now_iso
+from exams.store.tables import delete_row, get_record, list_records, save_record
 
 PROGRESS = "progress"
 
 
 def get_progress(user_id, exam_slug):
-    try:
-        return Progress.from_dict(decode(table(PROGRESS).get_entity(user_id, exam_slug)))
-    except ResourceNotFoundError:
-        return Progress(user=user_id, exam=exam_slug)
+    return get_record(PROGRESS, user_id, exam_slug, Progress) or Progress(user=user_id, exam=exam_slug)
 
 
 def save_progress(progress):
-    table(PROGRESS).upsert_entity(encode(progress.user, progress.exam, progress.to_dict()), mode="replace")
+    save_record(PROGRESS, progress.user, progress.exam, progress)
 
 
 MAX_RESPONSES_CHARS = setting("progress", "max_responses_chars")
@@ -45,17 +41,11 @@ def record_result(user_id, exam_slug, number, correct, total, response=None, for
 
 def list_progress(user_id):
     """One person's progress in every exam they started."""
-    return [
-        Progress.from_dict(decode(row))
-        for row in table(PROGRESS).query_entities("PartitionKey eq @user", parameters={"user": user_id})
-    ]
+    return list_records(PROGRESS, user_id, Progress)
 
 
 def delete_progress(user_id, exam_slug):
-    try:
-        table(PROGRESS).delete_entity(user_id, exam_slug)
-    except ResourceNotFoundError:
-        pass
+    delete_row(PROGRESS, user_id, exam_slug)
 
 
 def delete_for_exam(exam_slug):

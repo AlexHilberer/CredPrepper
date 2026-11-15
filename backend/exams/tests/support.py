@@ -1,3 +1,7 @@
+import io
+import json
+import urllib.error
+import zipfile
 from io import StringIO
 from pathlib import Path
 from uuid import uuid4
@@ -8,7 +12,9 @@ from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 
 from exams.accounts.identity import SESSION_KEY
-from exams.store import catalog, imports, lifecycle, questions
+from exams.imports.formats import json_format
+from exams.imports.jobs import processing
+from exams.store import catalog, files, imports, lifecycle, questions
 from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
@@ -28,6 +34,51 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 FIXTURES_LEGACY = Path(__file__).parent / "fixtures_legacy"
+
+EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
+AREAS = [
+    "Implement and manage an analytics solution",
+    "Ingest and transform data",
+    "Monitor and optimize an analytics solution",
+]
+EXAMPLE_IMAGES = [
+    "images/q3-policy.png",
+    "images/q4-policy.png",
+    "images/q6-alert.png",
+    "images/q10-exhibit.jpg",
+    "images/q10-answer.jpg",
+]
+
+
+def make_zip(files):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as handle:
+        for name, content in files.items():
+            handle.writestr(name, content)
+    return buffer.getvalue()
+
+
+def example_zip(prefix="", document=None):
+    files = {f"{prefix}example.json": document or EXAMPLE.read_text()}
+    files.update(
+        {f"{prefix}{name}": (PNG if name.endswith(".png") else JPEG) + name.encode() for name in EXAMPLE_IMAGES}
+    )
+    return make_zip(files)
+
+
+def json_post(client, url, data=None):
+    return client.post(url, json.dumps({} if data is None else data), content_type="application/json")
+
+
+def json_patch(client, url, data):
+    return client.patch(url, json.dumps(data), content_type="application/json")
+
+
+def http_error(code, retry_after=None):
+    headers = {"Retry-After": retry_after} if retry_after else {}
+    return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(b"bad"))
 
 
 def delete_storage():
@@ -87,6 +138,26 @@ class StorageTestCase(SimpleTestCase):
         session[SESSION_KEY] = user.id
         session.save()
         self.client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
+
+    def as_user(self, user):
+        self.client.cookies.clear()
+        self.login(user)
+
+    def make_staff(self, exam, keeper="keeper", reader="reader", boss="boss"):
+        """The maintainer of one exam, a plain reader and an admin."""
+        return (
+            self.make_user(keeper, "maintainer", maintained=[exam]),
+            self.make_user(reader),
+            self.make_user(boss, "admin"),
+        )
+
+    def start_import(self, data, exam="", job="job1", user="ann", kind="zip"):
+        """Creates a waiting import job with its uploaded source; the caller processes it."""
+        imports.create_job(
+            imports.ImportJob(id=job, user=user, kind=kind, exam=exam, status="processing", stage=processing.WAITING)
+        )
+        if data is not None:
+            files.put("imports", processing.source_name(job), data, "application/zip")
 
     def logout(self):
         self.client.cookies.clear()

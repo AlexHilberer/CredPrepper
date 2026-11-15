@@ -2,6 +2,7 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from exams.core.images import validated_image_extension
+from exams.core.tally import has_duplicates
 from exams.store import catalog
 from exams.store.images import store_image
 from exams.store.records import Exam, Provider
@@ -69,7 +70,7 @@ class ExamCreateSerializer(serializers.Serializer):
 
     def validate_areas(self, areas):
         names = [name.strip() for name in areas]
-        if len({name.lower() for name in names}) != len(names):
+        if has_duplicates(names):
             raise serializers.ValidationError("Area names must be distinct.")
         return names
 
@@ -117,6 +118,6 @@ class ProviderLevelsSerializer(serializers.Serializer):
             if not name or len(name) > 40:
                 raise serializers.ValidationError("Every level needs a name of at most 40 characters.")
             names.append(name)
-        if len({name.lower() for name in names}) != len(names):
+        if has_duplicates(names):
             raise serializers.ValidationError("Level names must be distinct.")
         return [{"name": name, "was": str(entry.get("was") or name)} for name, entry in zip(names, entries)]

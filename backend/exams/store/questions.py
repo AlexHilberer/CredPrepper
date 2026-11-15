@@ -8,12 +8,10 @@ from exams.core.errors import QuestionChanged
 from exams.store.clients import table
 from exams.store.documents import decode, encode
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
-from exams.store.tables import BATCH_SIZE, delete_rows
+from exams.store.tables import FETCH_SIZE, delete_row, delete_rows, number_key, query_by_rows, upsert_batched
 
 QUESTIONS = "questions"
 UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
-BATCH_BYTES = 3_000_000
-FETCH_SIZE = 40
 LIGHT_COLUMNS = [
     "number",
     "status",
@@ -36,13 +34,9 @@ class QuestionNumberTaken(Exception):
     pass
 
 
-def row_key(number):
-    return f"{number:06d}"
-
-
 def entity_of(question):
     columns = {name: getattr(question, name) for name in LIGHT_COLUMNS}
-    return encode(question.exam, row_key(question.number), question.to_dict(), columns)
+    return encode(question.exam, number_key(question.number), question.to_dict(), columns)
 
 
 def create_question(question):
@@ -72,24 +66,11 @@ def save_question(question):
 
 def save_questions(questions):
     """Upsert many questions of one exam, in transactions of at most 100 rows and about 3 MB."""
-    batch, size = [], 0
-    for question in questions:
-        entity = entity_of(question)
-        entity_size = sum(len(value) for value in entity.values() if isinstance(value, str))
-        if batch and (len(batch) == BATCH_SIZE or size + entity_size > BATCH_BYTES):
-            table(QUESTIONS).submit_transaction(batch)
-            batch, size = [], 0
-        batch.append(("upsert", entity, {"mode": "replace"}))
-        size += entity_size
-    if batch:
-        table(QUESTIONS).submit_transaction(batch)
+    upsert_batched(QUESTIONS, (entity_of(question) for question in questions))
 
 
 def delete_question(exam_slug, number):
-    try:
-        table(QUESTIONS).delete_entity(exam_slug, row_key(number))
-    except ResourceNotFoundError:
-        pass
+    delete_row(QUESTIONS, exam_slug, number_key(number))
 
 
 def delete_questions(exam_slug, numbers=None):
@@ -107,15 +88,19 @@ def delete_questions(exam_slug, numbers=None):
 RETIRED_MODES = ("hide", "show", "only")
 
 
-def query_light(where, parameters, include_deleted, retired):
-    rows = table(QUESTIONS).query_entities(
-        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *LIGHT_COLUMNS]
-    )
+def light_of(rows, include_deleted, retired):
     found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
     shown = (row for row in found if include_deleted or not row["deleted_at"])
     if not include_deleted and retired != "show":
         shown = (row for row in shown if bool(row["retired"]) == (retired == "only"))
     return sorted(shown, key=lambda row: (row["exam"], row["number"]))
+
+
+def query_light(where, parameters, include_deleted, retired):
+    rows = table(QUESTIONS).query_entities(
+        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *LIGHT_COLUMNS]
+    )
+    return light_of(rows, include_deleted, retired)
 
 
 def scan(
@@ -161,7 +146,7 @@ def fetch(refs):
         parameters = {}
         terms = []
         for index, (exam, number) in enumerate(group):
-            parameters[f"e{index}"], parameters[f"r{index}"] = exam, row_key(number)
+            parameters[f"e{index}"], parameters[f"r{index}"] = exam, number_key(number)
             terms.append(f"( PartitionKey eq @e{index} and RowKey eq @r{index} )")
         for entity in table(QUESTIONS).query_entities(" or ".join(terms), parameters=parameters):
             question = Question.from_dict(decode(entity))
@@ -172,22 +157,13 @@ def fetch(refs):
 
 def light_rows(exam_slug, numbers):
     """Light rows (deleted ones too) of just these questions of an exam, read without the documents."""
-    numbers, found = sorted(set(numbers)), []
-    for start in range(0, len(numbers), FETCH_SIZE):
-        group = numbers[start : start + FETCH_SIZE]
-        terms = " or ".join(f"RowKey eq @n{index}" for index in range(len(group)))
-        found += query_light(
-            f"PartitionKey eq @exam and ( {terms} )",
-            {"exam": exam_slug, **{f"n{index}": row_key(number) for index, number in enumerate(group)}},
-            True,
-            "show",
-        )
-    return found
+    keys = [number_key(number) for number in sorted(set(numbers))]
+    return light_of(query_by_rows(QUESTIONS, exam_slug, keys, select=["PartitionKey", *LIGHT_COLUMNS]), True, "show")
 
 
 def get_question(exam_slug, number):
     try:
-        entity = table(QUESTIONS).get_entity(exam_slug, row_key(number))
+        entity = table(QUESTIONS).get_entity(exam_slug, number_key(number))
     except ResourceNotFoundError:
         return None
     question = Question.from_dict(decode(entity))

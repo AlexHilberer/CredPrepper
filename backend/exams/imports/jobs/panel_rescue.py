@@ -6,8 +6,10 @@ from types import SimpleNamespace
 from config.system_config import setting
 from exams.ai import llm
 from exams.ai.prompt_text import prompt
+from exams.ai.schema import STR, strict
 from exams.core import boilerplate
 from exams.imports.jobs import completeness
+from exams.imports.matching.panel_text import panel_text, panel_words
 from exams.store import panels as panel_store
 
 logger = logging.getLogger(__name__)
@@ -18,15 +20,7 @@ NOTE = "Placed with the {kind} “{title}” so that it can be answered."
 
 
 def schema(count):
-    return {
-        "type": "object",
-        "properties": {
-            "choice": {"type": "integer", "enum": list(range(-1, count))},
-            "reason": {"type": "string"},
-        },
-        "required": ["choice", "reason"],
-        "additionalProperties": False,
-    }
+    return strict({"choice": {"type": "integer", "enum": list(range(-1, count))}, "reason": STR})
 
 
 def pool(job, file_panels):
@@ -45,12 +39,8 @@ def nearest(candidate, entries):
     if len(entries) <= MAX_OFFERED:
         return entries
     asked = boilerplate.words(boilerplate.plain(completeness.describe(candidate.data)))
-    score = lambda entry: len(asked & boilerplate.words(boilerplate.plain(panel_text(entry[0]))))
+    score = lambda entry: len(asked & panel_words(entry[0]))
     return sorted(entries, key=score, reverse=True)[:MAX_OFFERED]
-
-
-def panel_text(panel):
-    return panel.get("markdown") or panel.get("html") or ""
 
 
 def listing(candidate, entries):

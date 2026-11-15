@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions, require_admin, require_maintainer
 from exams.core.inputs import body, is_whole
 from exams.questions import verification
-from exams.questions.lookups import load_question
+from exams.questions.lookups import load_question, maintained_question
 from exams.store import catalog, checks
 
 FINDINGS = ("outdated", "answer_differs", "ambiguous")
@@ -28,8 +28,7 @@ class QuestionCheck(APIView):
     """The stored check of one question (GET, maintainers), or a request for a new one (POST, admins)."""
 
     def get(self, request, pk):
-        question, exam = load_question(pk)
-        require_maintainer(Permissions(request.user), exam.slug, "Only maintainers of this exam can see checks.")
+        question, exam, _ = maintained_question(request, pk, "Only maintainers of this exam can see checks.")
         stored = checks.get_check(exam.slug, question.number)
         return Response(
             {

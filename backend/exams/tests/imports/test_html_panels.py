@@ -4,8 +4,7 @@ from django.test import override_settings
 
 from exams.imports.jobs import commit, processing
 from exams.store import files, imports, panels, questions
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 HTML = "<p>Overview</p><table><tr><td>Server1</td></tr></table>"
 

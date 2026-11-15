@@ -100,6 +100,7 @@ The root [`README.md`](../README.md) explains the whole project; each folder bel
 
 | Folder | What it is |
 |---|---|
+| [`agents/common/`](../agents/common/README.md) | The code both hosted agents share: the Django start-up and the one-step Responses workflow scaffold. |
 | [`agents/import_agent/`](../agents/import_agent/README.md) | The import pipeline as a Foundry hosted agent: one Agent Framework executor behind the Responses protocol, running the same code as the extractor job. |
 | [`agents/verify_agent/`](../agents/verify_agent/README.md) | The question verifier as a Foundry hosted agent: a model with the Microsoft Learn tool that stores a verdict with sources per question (a pilot; it does not change questions). |
 | [`deploy/`](../deploy/README.md) | Everything needed to put CertPrepper on Azure and to run maintenance jobs against the deployed data: the `deploy.sh` command, the Dockerfiles of the images that run as Container Apps... |

@@ -13,9 +13,10 @@ from exams.ai import tracing
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
-from exams.imports.jobs import area_stage, completeness, panel_rescue
+from exams.imports.jobs import area_stage, completeness, panel_rescue, state
 from exams.imports.jobs.areas import merged_areas
 from exams.imports.matching import duplicates, panel_match
+from exams.imports.matching.panel_text import panel_text
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
 
@@ -38,7 +39,7 @@ def image_prefix(job_id):
 
 
 def fail(job_id, message):
-    imports.update_job(job_id, lambda job: (setattr(job, "status", "failed"), setattr(job, "error", message)))
+    state.set_fields(job_id, status="failed", error=message)
 
 
 def message_of(error):
@@ -71,12 +72,6 @@ def exam_areas(job, meta, area_names, raw):
         }
     )
     return [{"id": position, "name": name} for position, name in enumerate(names, 1)]
-
-
-def panel_text(panel):
-    """The text a proposed case study or scenario is compared by: its markdown, else its html."""
-    panel = panel or {}
-    return panel.get("markdown") or panel.get("html") or ""
 
 
 def claim(job_id, status="processing", started="Reading the file"):
@@ -131,7 +126,12 @@ def stage_candidates(
     imports.save_items(
         [
             item_of(
-                job.id, candidate, matches[position] if matches else [], twins.get(position), job.only_new, job.auto_approve
+                job.id,
+                candidate,
+                matches[position] if matches else [],
+                twins.get(position),
+                job.only_new,
+                job.auto_approve,
             )
             for position, candidate in enumerate(candidates)
         ]
@@ -209,9 +209,7 @@ def process_document(job_id):
         notes, unread = image_text.read_pictures(
             job_id,
             raw,
-            on_progress=lambda done, total: (
-                done % 10 == 0 and imports.set_progress(job_id, "Reading the pictures", done, total)
-            ),
+            on_progress=state.progress_every(job_id, "Reading the pictures"),
         )
     warnings = [f"{unread} pictures could not be checked for text and stay pictures."] if unread else []
     stage_candidates(
@@ -264,7 +262,7 @@ def find_matches(job, candidates):
     if not job.exam:
         return None
     valid = [candidate for candidate in candidates if not candidate.errors]
-    exam_panels = [panel.markdown or panel.html for panel in panel_store.list_panels(job.exam)]
+    exam_panels = [panel_text(panel) for panel in panel_store.list_panels(job.exam)]
     own_panels = [panel_text(candidate.data.get("new_panel")) for candidate in candidates]
     try:
         found = duplicates.closest(

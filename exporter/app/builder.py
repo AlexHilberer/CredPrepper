@@ -19,6 +19,7 @@ DEFAULT_OPTIONS = {
     "case_studies": "appendix",
     "scenarios": "inline",
 }
+SETTING_NAMES = ("solutions", "explanations", "unverified", "area", "context", "type", "order")
 
 
 class NoQuestions(Exception):
@@ -57,13 +58,7 @@ def build_pdf(client, provider_slug, exam_slug, options):
         "explanations": options.get("solutions", False) and options.get("explanations", True),
     }
     settings = {
-        "solutions": options["solutions"],
-        "explanations": options["explanations"],
-        "unverified": options["unverified"],
-        "area": options["area"],
-        "context": options["context"],
-        "type": options["type"],
-        "order": options["order"],
+        **{name: options[name] for name in SETTING_NAMES},
         "placements": {"case_study": options["case_studies"], "scenario": options["scenarios"]},
         "seed": seed_of(options),
     }

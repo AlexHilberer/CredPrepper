@@ -2,6 +2,14 @@
 # `deploy.sh backup` and `deploy.sh restore` run the same commands by hand (see backend/exams/backup/README.md).
 locals {
   backup_account = var.backup_storage_account_id == "" ? "" : element(split("/", var.backup_storage_account_id), length(split("/", var.backup_storage_account_id)) - 1)
+
+  # Shared by the importer and backup jobs, which run the importer image.
+  manage_env = [
+    { name = "STORAGE_ACCOUNT_NAME", value = azurerm_storage_account.main.name },
+    { name = "AZURE_CLIENT_ID", value = azurerm_user_assigned_identity.jobs.client_id },
+    { name = "DJANGO_SECRET_KEY", secret_name = "django-secret-key" },
+  ]
+  backup_env = local.backup_account == "" ? [] : [{ name = "BACKUP_STORAGE_ACCOUNT_NAME", value = local.backup_account }]
 }
 
 # The jobs identity may write to the other account (the account of this deployment is covered by its storage roles).
@@ -52,27 +60,16 @@ resource "azurerm_container_app_job" "backup" {
       cpu     = 0.5
       memory  = "1Gi"
 
-      env {
-        name  = "STORAGE_ACCOUNT_NAME"
-        value = azurerm_storage_account.main.name
-      }
-      env {
-        name  = "AZURE_CLIENT_ID"
-        value = azurerm_user_assigned_identity.jobs.client_id
-      }
-      env {
-        name        = "DJANGO_SECRET_KEY"
-        secret_name = "django-secret-key"
-      }
       dynamic "env" {
-        for_each = local.backup_account == "" ? [] : [local.backup_account]
+        for_each = concat(local.manage_env, local.backup_env)
         content {
-          name  = "BACKUP_STORAGE_ACCOUNT_NAME"
-          value = env.value
+          name        = env.value.name
+          value       = try(env.value.value, null)
+          secret_name = try(env.value.secret_name, null)
         }
       }
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_role_assignment.backup_remote]
+  depends_on = [azurerm_role_assignment.grants, azurerm_role_assignment.storage, azurerm_role_assignment.backup_remote]
 }

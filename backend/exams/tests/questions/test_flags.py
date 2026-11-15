@@ -1,6 +1,6 @@
 from exams.store import flags as flag_store
 from exams.store import lifecycle, questions
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, json_post
 
 GOOD = {
     "kind": "wrong_answer",
@@ -19,20 +19,13 @@ class FlagTests(StorageTestCase):
         self.second = self.make_user("second")
         self.admin = self.make_user("boss", "admin")
 
-    def as_user(self, user):
-        self.client.cookies.clear()
-        self.login(user)
-
-    def post(self, path, body):
-        return self.client.post(path, body, content_type="application/json")
-
     def flag(self, user=None, number=2, **changes):
         self.as_user(user or self.reader)
-        return self.post(f"/api/questions/demo-100.{number}/flags/", {**GOOD, **changes})
+        return json_post(self.client, f"/api/questions/demo-100.{number}/flags/", {**GOOD, **changes})
 
     def resolve(self, flag_id, user=None, **body):
         self.as_user(user or self.keeper)
-        return self.post(f"/api/flags/demo-100/{flag_id}/resolve/", body)
+        return json_post(self.client, f"/api/flags/demo-100/{flag_id}/resolve/", body)
 
     def test_a_user_flags_a_question_and_sees_it_open_in_my_flags(self):
         response = self.flag()
@@ -76,7 +69,7 @@ class FlagTests(StorageTestCase):
 
     def test_a_retired_question_cannot_be_flagged_again(self):
         self.as_user(self.keeper)
-        self.post("/api/questions/demo-100.2/retire/", {"retired": True})
+        json_post(self.client, "/api/questions/demo-100.2/retire/", {"retired": True})
         self.assertEqual(self.flag().status_code, 400)
 
     def test_only_maintainers_of_the_exam_see_and_answer_the_flags(self):
@@ -146,7 +139,7 @@ class FlagTests(StorageTestCase):
         self.flag(number=3)
         self.as_user(self.admin)
         self.client.delete("/api/questions/demo-100.2/")
-        self.post("/api/admin/deleted/purge/", {"kind": "question", "id": "demo-100.2"})
+        json_post(self.client, "/api/admin/deleted/purge/", {"kind": "question", "id": "demo-100.2"})
         self.assertEqual([flag.number for flag in flag_store.list_for_user(self.reader.id)], [3])
         lifecycle.delete_exam("demo-100")
         self.assertEqual(flag_store.list_for_user(self.reader.id), [])

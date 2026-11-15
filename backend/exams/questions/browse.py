@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from exams.ai import embeddings
 from exams.questions import verification
+from exams.questions.lookups import fetch_rows, group_by_exam
 from exams.questions.problems import matches_filter, problems_of
 from exams.questions.question_views import text_filter
 from exams.store import checks, questions
@@ -77,30 +78,28 @@ def rows_for(preset, exams, stored=None, problem="", state="open", loose=False, 
     return narrowed(rows, stored=stored, **filters)
 
 
+def sorted_rows(rows, preset, exams):
+    """Unverified rows oldest first, the others by exam code and number."""
+    if preset == "unverified":
+        return sorted(rows, key=lambda row: (row["created_at"], row["exam"], row["number"]))
+    return sorted(rows, key=lambda row: (exams[row["exam"]].code, row["number"]))
+
+
 def with_stale(rows, stored):
     """The `unchecked` rows plus those whose check no longer matches the question (reads their documents)."""
     missing = [row for row in rows if verdict_of(row, stored) in ("", "failed")]
     checked = [row for row in rows if verdict_of(row, stored) not in ("", "failed")]
-    by_exam = {}
-    for row in checked:
-        by_exam.setdefault(row["exam"], []).append(row)
 
     def stale(item):
         slug, group = item
-        found = []
-        for start in range(0, len(group), questions.FETCH_SIZE):
-            chunk = group[start : start + questions.FETCH_SIZE]
-            full = questions.fetch((slug, row["number"]) for row in chunk)
-            found += [
-                row
-                for row in chunk
-                if (question := full.get((slug, row["number"])))
-                and stored[slug][row["number"]].text_hash != embeddings.digest_of(question)
-            ]
-        return found
+        return [
+            row
+            for row, question in fetch_rows(slug, group)
+            if stored[slug][row["number"]].text_hash != embeddings.digest_of(question)
+        ]
 
     with ThreadPoolExecutor(SEARCH_THREADS) as pool:
-        stale_rows = [row for found in pool.map(stale, by_exam.items()) for row in found]
+        stale_rows = [row for found in pool.map(stale, group_by_exam(checked).items()) for row in found]
     return missing + stale_rows
 
 
@@ -108,9 +107,7 @@ def search(request, rows):
     """Keeps the rows that match `?q=`, reading the documents of each exam on its own thread."""
     if not request.query_params.get("q", "").strip():
         return rows
-    by_exam = {}
-    for row in rows:
-        by_exam.setdefault(row["exam"], []).append(row)
+    by_exam = group_by_exam(rows)
     with ThreadPoolExecutor(SEARCH_THREADS) as pool:
         kept = pool.map(lambda slug: text_filter(request, slug, by_exam[slug]), by_exam)
     return [row for found in kept for row in found]

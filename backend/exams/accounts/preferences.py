@@ -2,6 +2,7 @@ import re
 
 from rest_framework.exceptions import ValidationError
 
+from exams.core.inputs import body
 from exams.store import catalog
 
 # Allowed values per preference; the first entry of each is the default.
@@ -38,9 +39,8 @@ def validate_slug_list(key, value):
     return kept, None
 
 
-def validate_preferences(changes):
-    if not isinstance(changes, dict):
-        raise ValidationError({"non_field_errors": "Send a JSON object."})
+def validate_preferences(request):
+    changes = body(request)
     errors = {}
     for key, value in changes.items():
         if key in SLUG_LISTS:

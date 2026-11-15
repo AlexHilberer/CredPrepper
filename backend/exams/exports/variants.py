@@ -1,9 +1,10 @@
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from rest_framework.exceptions import ValidationError
 
+from exams.core.clock import utc_now
 from exams.store import exports as export_store
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
@@ -79,7 +80,7 @@ def state_of(exam, record):
     if record.status in ("queued", "building"):
         return (
             "missing"
-            if datetime.fromisoformat(record.requested_at) < datetime.now(timezone.utc) - STALE_REQUEST
+            if datetime.fromisoformat(record.requested_at) < utc_now() - STALE_REQUEST
             else "building"
         )
     if record.status == "failed":
@@ -153,24 +154,56 @@ def file_label(options):
     return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])
 
 
+def normalized(variant):
+    return normalize(variant["options"])
+
+
+def variant_key(variant):
+    return key_of(normalized(variant))
+
+
+def file_fields(exam, key, record):
+    """key, state and the finished file's `generated_at` and `url` (None while there is no file)."""
+    has_file = bool(record and record.generated_at)
+    return {
+        "key": key,
+        "state": state_of(exam, record),
+        "generated_at": record.generated_at if has_file else None,
+        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
+    }
+
+
+def queue_exports(exam, records=None, only_stale=False):
+    """Queue a forced build of every variant of the exam (only missing, outdated or failed ones with
+    `only_stale`, judged from `records` of `export_store.all_exports`); the number queued.
+    """
+    queued = 0
+    for variant in variants_for(exam):
+        options = normalized(variant)
+        if only_stale:
+            record = records.get((exam.slug, key_of(options)))
+            if state_of(exam, record) not in ("missing", "outdated", "failed"):
+                continue
+        request_export(exam, options, force=True)
+        queued += 1
+    return queued
+
+
 def variant_status(exam, variant, records=None):
     """`records` (from `export_store.all_exports`) saves one lookup per variant when many exams are listed."""
-    options = normalize(variant["options"])
+    options = normalized(variant)
     key = key_of(options)
     record = export_store.get_export(exam.slug, key) if records is None else records.get((exam.slug, key))
-    state = state_of(exam, record)
-    has_file = bool(record and record.generated_at)
+    fields = file_fields(exam, key, record)
+    has_file = fields["url"] is not None
     return {
         "id": key,
         "content": variant["content"],
         "label": variant["label"],
         "case_studies": variant["case_studies"],
         "scenarios": variant["scenarios"],
-        "key": key,
-        "state": state,
+        **fields,
         "options": options,
-        "error": record.error if state == "failed" else "",
-        "generated_at": record.generated_at if has_file else None,
+        "error": record.error if fields["state"] == "failed" else "",
         "size": record.size if has_file else 0,
-        "url": f"/api/exports/{exam.provider}/{exam.slug}/{key}.pdf" if has_file else None,
     }

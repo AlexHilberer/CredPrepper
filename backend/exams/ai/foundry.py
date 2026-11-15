@@ -1,15 +1,12 @@
 import json
 import logging
 import math
-import time
-import urllib.error
-import urllib.request
 import zlib
 from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth, backoff
+from exams.ai import auth, retry
 
 logger = logging.getLogger(__name__)
 
@@ -43,43 +40,25 @@ def fake_embedding(text):
     return [value / norm for value in vector]
 
 
-def wait_time(error, attempt):
-    try:
-        wait = float(error.headers.get("Retry-After")) if isinstance(error, urllib.error.HTTPError) else attempt
-    except (TypeError, ValueError):
-        wait = attempt
-    return min(max(wait, 0), MAX_WAIT)
-
-
 def post_batch(texts):
     url = (
         f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/"
         f"{quote(settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT)}/embeddings?api-version={API_VERSION}"
     )
-    request = urllib.request.Request(
+    raw = retry.post_json(
         url,
-        data=json.dumps({"input": texts}).encode(),
-        method="POST",
-        headers=auth.headers(),
+        {"input": texts},
+        auth.headers(),
+        ATTEMPTS,
+        TIMEOUT,
+        EmbeddingUnavailable,
+        lambda attempt: attempt,
+        MAX_WAIT,
     )
-    for attempt in range(1, ATTEMPTS + 1):
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                raw = response.read()
-        except urllib.error.HTTPError as error:
-            if error.code != 429 and error.code < 500:
-                raise EmbeddingUnavailable(f"Foundry rejected the request with HTTP {error.code}") from error
-            failure = error
-        except (urllib.error.URLError, OSError) as error:
-            failure = error
-        else:
-            try:
-                return json.loads(raw)
-            except ValueError as error:
-                raise EmbeddingUnavailable(f"Foundry did not return JSON: {error}") from error
-        if attempt == ATTEMPTS:
-            raise EmbeddingUnavailable(f"Foundry did not answer after {ATTEMPTS} attempts: {failure}") from failure
-        time.sleep(backoff.with_jitter(wait_time(failure, attempt), MAX_WAIT))
+    try:
+        return json.loads(raw)
+    except ValueError as error:
+        raise EmbeddingUnavailable(f"Foundry did not return JSON: {error}") from error
 
 
 def vectors_of(answer, expected):

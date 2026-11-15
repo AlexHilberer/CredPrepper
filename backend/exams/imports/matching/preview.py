@@ -10,7 +10,9 @@ from exams.store.records import full_payload
 
 def areas_of(job, exam):
     if exam:
-        return merged_areas(exam.areas, job.replace_areas) if job.mode == "replace" and job.replace_areas else exam.areas
+        return (
+            merged_areas(exam.areas, job.replace_areas) if job.mode == "replace" and job.replace_areas else exam.areas
+        )
     return [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
 
 

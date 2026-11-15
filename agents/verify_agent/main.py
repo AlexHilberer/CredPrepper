@@ -1,40 +1,19 @@
 import asyncio
 import logging
 import os
-import sys
 import time
 import uuid
 from pathlib import Path
 from typing import Literal
 
-import django
-from agent_framework import (
-    Agent,
-    Content,
-    Executor,
-    MCPStreamableHTTPTool,
-    Message,
-    Workflow,
-    WorkflowBuilder,
-    WorkflowContext,
-    handler,
-)
+from agent_framework import Agent, Content, MCPStreamableHTTPTool, Message
 from agent_framework.openai import OpenAIChatClient
-from agent_framework_foundry_hosting import (
-    CheckpointStoreProvider,
-    HostedResponseRequest,
-    ResponsesHostServer,
-    WorkflowTurn,
-)
-from azure.ai.agentserver.core.tasks import set_resilient_tasks_enabled
-from azure.ai.agentserver.responses import ResponsesServerOptions
 from azure.identity import DefaultAzureCredential
+from common.host import django_boot, serve
 from opentelemetry import trace
 from pydantic import BaseModel
 
-sys.path.insert(0, os.environ.get("BACKEND_PATH", "/app/backend"))
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-django.setup()
+django_boot()
 
 from django.conf import settings  # noqa: E402
 
@@ -139,36 +118,10 @@ async def check_exam(request):
     return counts
 
 
-class RunVerify(Executor):
-    def __init__(self) -> None:
-        super().__init__(id="run-verify")
-
-    @handler
-    async def run(self, request: VerifyRequest, ctx: WorkflowContext[None, str]) -> None:
-        counts = await check_exam(request)
-        await ctx.yield_output(f"verify {request.exam} {counts}")
-
-
-def build_workflow(request: HostedResponseRequest) -> Workflow:
-    step = RunVerify()
-    return WorkflowBuilder(name=WORKFLOW_NAME, start_executor=step, output_from=[step]).build()
-
-
-async def parse_response(request: HostedResponseRequest) -> WorkflowTurn[VerifyRequest]:
-    return WorkflowTurn(input=VerifyRequest.model_validate_json(await request.get_input_text() or ""))
-
-
-def main() -> None:
-    set_resilient_tasks_enabled(True)
-    ResponsesHostServer(
-        workflow=build_workflow,
-        parse_response=parse_response,
-        checkpoint_store_provider=CheckpointStoreProvider(
-            allowed_checkpoint_types=[f"{VerifyRequest.__module__}:{VerifyRequest.__qualname__}"]
-        ),
-        options=ResponsesServerOptions(resilient_background=True),
-    ).run()
+async def run_verify(request: VerifyRequest) -> str:
+    counts = await check_exam(request)
+    return f"verify {request.exam} {counts}"
 
 
 if __name__ == "__main__":
-    main()
+    serve(WORKFLOW_NAME, VerifyRequest, "run-verify", run_verify)

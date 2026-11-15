@@ -20,6 +20,11 @@ locals {
     STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
     AZURE_CLIENT_ID      = azurerm_user_assigned_identity.jobs.client_id
   }
+  foundry_env = [
+    { name = "FOUNDRY_AUTH", value = "entra" },
+    { name = "FOUNDRY_ENDPOINT", value = azurerm_cognitive_account.foundry.endpoint },
+    { name = "FOUNDRY_EMBEDDINGS_DEPLOYMENT", value = azurerm_cognitive_deployment.embeddings.name },
+  ]
 }
 
 # Builds one requested PDF per execution. The queue scale rule authenticates with the jobs' identity (azurerm cannot express that), so this job is defined through azapi.
@@ -56,7 +61,7 @@ resource "azapi_resource" "worker" {
               identity = azurerm_user_assigned_identity.jobs.id
               metadata = {
                 accountName = azurerm_storage_account.main.name
-                queueName   = azapi_resource.export_requests.name
+                queueName   = azapi_resource.queues["export-requests"].name
                 queueLength = "1"
               }
             }]
@@ -80,7 +85,7 @@ resource "azapi_resource" "worker" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage]
+  depends_on = [azurerm_role_assignment.grants, azurerm_role_assignment.storage]
 }
 
 # Every Sunday: queue a rebuild of every PDF.
@@ -135,7 +140,7 @@ resource "azurerm_container_app_job" "weekly" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets]
+  depends_on = [azurerm_role_assignment.grants]
 }
 
 resource "azurerm_container_app_job" "importer" {
@@ -175,39 +180,16 @@ resource "azurerm_container_app_job" "importer" {
       cpu    = 1
       memory = "2Gi"
 
-      env {
-        name  = "STORAGE_ACCOUNT_NAME"
-        value = azurerm_storage_account.main.name
-      }
-      env {
-        name  = "AZURE_CLIENT_ID"
-        value = azurerm_user_assigned_identity.jobs.client_id
-      }
-      env {
-        name        = "DJANGO_SECRET_KEY"
-        secret_name = "django-secret-key"
-      }
-      env {
-        name  = "FOUNDRY_AUTH"
-        value = "entra"
-      }
-      env {
-        name  = "FOUNDRY_ENDPOINT"
-        value = azurerm_cognitive_account.foundry.endpoint
-      }
-      env {
-        name  = "FOUNDRY_EMBEDDINGS_DEPLOYMENT"
-        value = azurerm_cognitive_deployment.embeddings.name
-      }
       dynamic "env" {
-        for_each = local.backup_account == "" ? [] : [local.backup_account]
+        for_each = concat(local.manage_env, local.foundry_env, local.backup_env)
         content {
-          name  = "BACKUP_STORAGE_ACCOUNT_NAME"
-          value = env.value
+          name        = env.value.name
+          value       = try(env.value.value, null)
+          secret_name = try(env.value.secret_name, null)
         }
       }
     }
   }
 
-  depends_on = [azurerm_role_assignment.jobs_pull, azurerm_role_assignment.jobs_secrets, azurerm_role_assignment.storage, azurerm_role_assignment.backup_remote]
+  depends_on = [azurerm_role_assignment.grants, azurerm_role_assignment.storage, azurerm_role_assignment.backup_remote]
 }

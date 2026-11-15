@@ -6,9 +6,3 @@ resource "azurerm_container_registry" "main" {
   admin_enabled       = false
   tags                = local.tags
 }
-
-resource "azurerm_role_assignment" "jobs_pull" {
-  scope                = azurerm_container_registry.main.id
-  role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.jobs.principal_id
-}

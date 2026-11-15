@@ -1,6 +1,4 @@
-import io
 import json
-import zipfile
 from pathlib import Path
 
 from django.test import SimpleTestCase, override_settings
@@ -9,13 +7,11 @@ from exams.imports.formats import json_format
 from exams.imports.jobs import processing
 from exams.questions.schema.canonical import canonical
 from exams.store import files, imports
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, example_zip
 
 FOLDER = Path(json_format.__file__).parent
 V2 = json.loads((FOLDER / "example.json").read_text())
 V1 = json.loads((FOLDER / "example_v1.json").read_text())
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
 
 
 def candidates_of(document):
@@ -105,12 +101,7 @@ class ErrorTests(SimpleTestCase):
 
 
 def v2_zip():
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as handle:
-        handle.writestr("example.json", json.dumps(V2))
-        for name in ("q3-policy.png", "q4-policy.png", "q6-alert.png", "q10-exhibit.jpg", "q10-answer.jpg"):
-            handle.writestr(f"images/{name}", (PNG if name.endswith(".png") else JPEG) + name.encode())
-    return buffer.getvalue()
+    return example_zip(document=json.dumps(V2))
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")

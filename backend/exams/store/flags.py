@@ -1,18 +1,16 @@
-from azure.core.exceptions import ResourceNotFoundError
-
 from exams.core.inputs import parse_int
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
-from exams.store.documents import decode, encode
+from exams.store.documents import decode
 from exams.store.records import Flag
-from exams.store.tables import delete_partition
+from exams.store.tables import delete_partition, delete_row, get_record, number_key, save_record
 
 FLAGS = "flags"
 STATUS_OPEN = "open"
 
 
 def row_key(number, flag_id):
-    return f"{number:06d}|{flag_id}"
+    return f"{number_key(number)}|{flag_id}"
 
 
 def public_id(flag):
@@ -36,9 +34,7 @@ def columns_of(flag):
 
 
 def save_flag(flag):
-    table(FLAGS).upsert_entity(
-        encode(flag.exam, row_key(flag.number, flag.id), flag.to_dict(), columns_of(flag)), mode="replace"
-    )
+    save_record(FLAGS, flag.exam, row_key(flag.number, flag.id), flag, columns_of(flag))
 
 
 def update_flag(flag, change):
@@ -50,10 +46,7 @@ def get_flag(exam_slug, public):
     parts = split_id(public)
     if parts is None:
         return None
-    try:
-        return Flag.from_dict(decode(table(FLAGS).get_entity(exam_slug, row_key(*parts))))
-    except ResourceNotFoundError:
-        return None
+    return get_record(FLAGS, exam_slug, row_key(*parts), Flag)
 
 
 def query(where, parameters):
@@ -82,10 +75,7 @@ def list_open(exam_slug, number=None):
 
 
 def delete_flag(flag):
-    try:
-        table(FLAGS).delete_entity(flag.exam, row_key(flag.number, flag.id))
-    except ResourceNotFoundError:
-        pass
+    delete_row(FLAGS, flag.exam, row_key(flag.number, flag.id))
 
 
 def delete_for_question(exam_slug, number):

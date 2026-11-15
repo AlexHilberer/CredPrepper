@@ -1,46 +1,18 @@
-import io
 import json
-import zipfile
-from pathlib import Path
 
 from django.test import override_settings
 
 from exams.ai import embeddings
-from exams.imports.formats import json_format
 from exams.imports.jobs import processing
 from exams.store import files, imports, questions
-from exams.tests.support import StorageTestCase
-
-EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-AREAS = [
-    "Implement and manage an analytics solution",
-    "Ingest and transform data",
-    "Monitor and optimize an analytics solution",
-]
-
-
-def example_zip():
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as handle:
-        handle.writestr("example.json", EXAMPLE.read_text())
-        for name in ("q3-policy.png", "q4-policy.png", "q6-alert.png", "q10-exhibit.jpg", "q10-answer.jpg"):
-            handle.writestr(f"images/{name}", (PNG if name.endswith(".png") else JPEG) + name.encode())
-    return buffer.getvalue()
+from exams.tests.support import AREAS, EXAMPLE, StorageTestCase, example_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
 class ProcessingTests(StorageTestCase):
     def start(self, data, exam=""):
         imports.delete_job("job1")
-        imports.create_job(
-            imports.ImportJob(
-                id="job1", user="ann", kind="zip", exam=exam, status="processing", stage=processing.WAITING
-            )
-        )
-        if data is not None:
-            files.put("imports", processing.source_name("job1"), data, "application/octet-stream")
+        self.start_import(data, exam)
         processing.process_document("job1")
         return imports.get_job("job1")
 

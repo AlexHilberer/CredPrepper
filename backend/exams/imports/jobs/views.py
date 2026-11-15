@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.core.inputs import body
-from exams.imports.jobs import bulk
+from exams.imports.jobs import bulk, state
 from exams.imports.jobs.access import check_capacity, is_stalled, job_data, load_job, start_deleting, visible_jobs
 from exams.imports.jobs.new_exam import create_exam, exam_details, require_areas
 from exams.imports.jobs.processing import WAITING, source_name
@@ -75,13 +75,7 @@ def queue_job(job_id):
     try:
         imports.enqueue(job_id)
     except Exception:
-        imports.update_job(
-            job_id,
-            lambda stored: (
-                setattr(stored, "status", "failed"),
-                setattr(stored, "error", "The import could not be queued; try again."),
-            ),
-        )
+        state.set_fields(job_id, status="failed", error="The import could not be queued; try again.")
         raise
 
 
@@ -104,15 +98,16 @@ class ImportStart(APIView):
         begin(
             job.id,
             "uploaded",
-            lambda stored: (
-                setattr(stored, "exam", exam),
-                setattr(stored, "new_exam", new_exam),
-                setattr(stored, "mode", mode),
-                setattr(stored, "auto_approve", auto),
-                setattr(stored, "only_new", only_new),
-                setattr(stored, "committer", request.user.username if auto else ""),
-                setattr(stored, "status", "processing"),
-                setattr(stored, "stage", WAITING),
+            lambda stored: state.assign(
+                stored,
+                exam=exam,
+                new_exam=new_exam,
+                mode=mode,
+                auto_approve=auto,
+                only_new=only_new,
+                committer=request.user.username if auto else "",
+                status="processing",
+                stage=WAITING,
             ),
         )
         queue_job(job.id)
@@ -143,14 +138,7 @@ class ImportRetry(APIView):
             raise ValidationError(
                 {"status": "The file or the exam is missing; delete this import and upload it again."}
             )
-        imports.update_job(
-            job.id,
-            lambda stored: (
-                setattr(stored, "status", "processing"),
-                setattr(stored, "stage", WAITING),
-                setattr(stored, "error", ""),
-            ),
-        )
+        state.set_fields(job.id, status="processing", stage=WAITING, error="")
         queue_job(job.id)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
@@ -209,23 +197,22 @@ class ImportCommit(APIView):
         begin(
             job.id,
             "review",
-            lambda stored: (
-                setattr(stored, "status", "committing"),
-                setattr(stored, "stage", WAITING),
-                setattr(stored, "committer", request.user.username),
-                setattr(stored, "error", ""),
-                setattr(stored, "done", 0),
-                setattr(stored, "total", 0),
+            lambda stored: state.assign(
+                stored,
+                status="committing",
+                stage=WAITING,
+                committer=request.user.username,
+                error="",
+                done=0,
+                total=0,
             ),
         )
         try:
             if not job.exam:
                 exam = create_exam(job)
-                imports.update_job(job.id, lambda stored: setattr(stored, "exam", exam.slug))
+                state.set_fields(job.id, exam=exam.slug)
             imports.enqueue(job.id, "commit")
         except Exception:
-            imports.update_job(
-                job.id, lambda stored: (setattr(stored, "status", "review"), setattr(stored, "stage", ""))
-            )
+            state.set_fields(job.id, status="review", stage="")
             raise
         return Response(job_data(imports.get_job(job.id)), status=202)

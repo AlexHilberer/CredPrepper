@@ -1,18 +1,13 @@
-import json
 
 from exams.store import catalog, panels, questions
 from exams.store.records import Panel
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, json_patch
 
 CASE = (
     "Contoso plans two lakehouses with bronze, silver and gold layers and keeps its source in Azure "
     "Repos. The data engineers need read and write access to every lakehouse while the analysts may "
     "read the gold layer only."
 )
-
-
-def patch(client, url, data):
-    return client.patch(url, json.dumps(data), content_type="application/json")
 
 
 class PanelAdminTests(StorageTestCase):
@@ -59,12 +54,12 @@ class PanelAdminTests(StorageTestCase):
         self.assertEqual(data["p2"]["question_list"], [])
 
     def test_an_edit_answers_with_the_questions_too(self):
-        answer = patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso 2", "text": "New text"}).json()
+        answer = json_patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso 2", "text": "New text"}).json()
         self.assertEqual([item["number"] for item in answer["question_list"]], [1, 2])
 
     def test_changing_the_kind_of_a_panel_updates_its_questions(self):
         self.change_question("dp-700", 1, panel_kind="case_study")
-        patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso", "text": "Text", "kind": "scenario"})
+        json_patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso", "text": "Text", "kind": "scenario"})
         self.assertEqual(questions.get_question("dp-700", 1).panel_kind, "scenario")
         self.assertEqual(questions.get_question("dp-700", 2).panel_kind, "scenario")
         self.assertEqual(catalog.get_exam("dp-700").counts["scenario"], 2)
@@ -87,7 +82,7 @@ class PanelAdminTests(StorageTestCase):
 
     def test_editing_keeps_the_id_so_the_questions_stay_linked_and_outdates_the_pdfs(self):
         before = catalog.get_exam("dp-700").version
-        response = patch(
+        response = json_patch(
             self.client,
             "/api/exams/dp-700/panels/p2/",
             {"title": "Inventory and backorders", "text": "Stock levels and **backorders**."},
@@ -109,13 +104,13 @@ class PanelAdminTests(StorageTestCase):
             {"title": "T", "text": ""},
             {"title": "T", "text": "x", "kind": "essay"},
         ):
-            self.assertEqual(patch(self.client, "/api/exams/dp-700/panels/p1/", bad).status_code, 400, bad)
+            self.assertEqual(json_patch(self.client, "/api/exams/dp-700/panels/p1/", bad).status_code, 400, bad)
         self.assertEqual(panels.get_panel("dp-700", "p1").title, "Contoso")
         self.assertEqual(
-            patch(self.client, "/api/exams/dp-700/panels/nope/", {"title": "T", "text": "x"}).status_code, 404
+            json_patch(self.client, "/api/exams/dp-700/panels/nope/", {"title": "T", "text": "x"}).status_code, 404
         )
         self.assertEqual(
-            patch(self.client, "/api/exams/dp-700/panels/a%5Cb/", {"title": "T", "text": "x"}).status_code, 404
+            json_patch(self.client, "/api/exams/dp-700/panels/a%5Cb/", {"title": "T", "text": "x"}).status_code, 404
         )
 
     def test_the_maintainer_of_the_exam_can_use_it_and_nobody_else_but_admins(self):
@@ -124,14 +119,14 @@ class PanelAdminTests(StorageTestCase):
             self.logout(), self.login(outsider)
             self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 403, outsider.username)
             self.assertEqual(
-                patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "T", "text": "x"}).status_code,
+                json_patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "T", "text": "x"}).status_code,
                 403,
                 outsider.username,
             )
         self.logout(), self.login(self.make_user("owner", "maintainer", maintained=["dp-700"]))
         self.assertEqual(self.client.get("/api/exams/dp-700/panels/").status_code, 200)
         self.assertEqual(
-            patch(
+            json_patch(
                 self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso data platform", "text": CASE}
             ).status_code,
             200,

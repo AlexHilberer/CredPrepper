@@ -9,6 +9,7 @@ from exams.store.catalog import (
     save_provider,
 )
 from exams.store.records import now_iso
+from exams.store.tables import delete_partition
 from exams.store.users import list_users, update_user
 
 
@@ -78,7 +79,7 @@ def delete_exam(slug):
     progress.delete_for_exam(slug)
     attempts.delete_for_exam(slug)
     flags.delete_for_exam(slug)
-    embeddings.delete_partition(slug)
+    delete_partition(embeddings.EMBEDDINGS, slug)
     checks.delete_for_exam(slug)
     for user in list_users():
         if slug in user.maintained_exams:

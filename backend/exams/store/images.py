@@ -11,8 +11,15 @@ def store_image(image, folder, extension):
     return name
 
 
+CROP_SUFFIX = ".crop.json"
+
+
 def crop_record_name(image_name):
-    return f"{image_name}.crop.json"
+    return f"{image_name}{CROP_SUFFIX}"
+
+
+def is_crop_record(name):
+    return name.endswith(CROP_SUFFIX)
 
 
 def store_crop_source(image_name, original, box):

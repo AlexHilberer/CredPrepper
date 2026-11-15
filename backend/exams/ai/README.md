@@ -13,14 +13,17 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 | File | What it does |
 |------|--------------|
 | `auth.py` | Headers of the model calls: the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
-| `backoff.py` | `with_jitter(wait, cap)`: adds up to half the wait at random to a retry wait (never shortens it), so parallel callers throttled together do not retry together; used by `llm.py` and `foundry.py`. |
+| `backoff.py` | `with_jitter(wait, cap)`: adds up to half the wait at random to a retry wait (never shortens it), so parallel callers throttled together do not retry together; used by `retry.py`. |
+| `retry.py` | `post_json`: one POST that retries HTTP 429, 5xx and connection failures with the server's `Retry-After` or a base wait plus jitter; used by `llm.py` and `foundry.py`. |
 | `tracing.py` | `span(name, **attributes)` and `record_usage`: OpenTelemetry spans that do nothing where the package is not installed (only the import agent image has it); `llm.chat` uses it for the model call with token counts. |
 | `embeddings.py` | Stores and refreshes the two vectors per question, queues refreshes after a save, reports coverage, and `search` for the questions most like a draft. |
 | `foundry.py` | Stdlib client for the embeddings endpoint (batches of 64, retries on 429 and 5xx, a local fake embedder). |
 | `image_text.py` | Turns pictures that are only a table, code or text into Markdown, for existing exams (`run`, `revert_question`) and for the pictures of an uploaded file (`read_pictures`). |
-| `llm.py` | Chat client: strict JSON-schema answers, images, worked examples as earlier turns, retries, a token pacer shared by the process, token counts, a fake mode for tests. |
+| `llm.py` | Chat client: strict JSON-schema answers, images, worked examples as earlier turns, retries, a token pacer shared by the process, token counts, a fake mode for tests; `chat_retry` (ask again, keep the last error) and `chat_listing` (a batch as "[n] text" paragraphs). |
+| `links.py` | `link_location(link)`: the container and blob name an image link (media, uploads or import) points to. |
+| `repair.py` | `repair_request(answer, problems)`: the message that sends a model its own answer back to be fixed. |
 | `prompt_text.py` | `prompt(name)` reads `prompts/<name>.md` once and caches it. |
-| `schema.py` | Two helpers for strict JSON schemas: `strict(properties)` (all keys required, no extras) and `array_of`. |
+| `schema.py` | Helpers for strict JSON schemas: `strict(properties)` (all keys required, no extras), `array_of` and the `STR`, `INT` and `BOOL` types. |
 | `similarity_text.py` | Builds the cleaned text a question is compared by, and its hash. |
 | `prompts/` | The model prompts as Markdown files (listed below). |
 

@@ -14,24 +14,26 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 |------|--------------|
 | `urls.py` | The routes of this area (questions, panels, flags, review, trash, badges, similar search). |
 | `question_views.py` | Question list with filters (`area`, `context`, `type`, `verified_only`, `retired`, `q`, `seed`), create, read, edit, delete, verify, accept a problem, retire. |
-| `lookups.py` | `load_question` (404 for missing or deleted, takes `If-Match` as the version), panel lookups, `question_cards` for review pages. |
+| `lookups.py` | The shared view helpers: `load_question` (404 for missing or deleted, takes `If-Match` as the version), `maintained_question` and `maintained_by_slug` (the permission preambles), `question_view` / `question_response`, `exam_ref`, `cards_of` / `question_cards` / `exam_questions` (full questions behind light rows, panels included), `fetch_rows` (documents in chunks), `group_by_exam`, `verified_rows`, panel lookups. |
+| `params.py` | `choice`: a query parameter that must be one of a set (400 otherwise). |
+| `saving.py` | `commit_question` (save, recount the exam, optionally refresh the embedding) and `settle` (the part after a save): retire, delete and verify skip the embedding, edits and verifier changes refresh it. |
 | `serializers.py` | `question_data` and `panel_data`: the JSON shape of a question, with person names and source pages only for those allowed to see them. |
-| `question_validation.py` | Per-type validators for submitted questions; errors keyed by field path, length and count caps. The question text is required except for a prose-template question (one sentence with the dropdowns inside), whose template is the question. |
+| `question_validation.py` | Per-type validators for submitted questions (and the panel field checks shared with the panel edit); errors keyed by field path, length and count caps. The question text is required except for a prose-template question (one sentence with the dropdowns inside), whose template is the question. |
 | `submissions.py` | Saves a validated submission as Unverified (numbering with retry, new panel written first and removed again on failure), updates, verifies. |
 | `verification.py` | What the verifier agent is asked and what is stored: `request_text`, `pictures` (the question's exhibit images, at most a few and not huge, sent to the model with the text), `normalize` (a known verdict, a source for anything but ok, at most a few sources), `proposal_of` (the correction the verifier proposes: text, explanation and, for multiple choice, the correct choices by exact text), `apply_proposal` (the question becomes Unverified and keeps its earlier version in `previous`), `restore_previous`, `save_result` and `pending` (questions without a current check). |
 | `check_views.py` | The check endpoints (maintainers read, only admins start a check, it costs model time): `POST /api/questions/<id>/restore/` (maintainers put back the version before the verifier's change; verifying accepts it) and `GET/POST /api/questions/<id>/check/` (the stored verdict with a `stale` flag, or queue one check) and `GET/POST /api/exams/<slug>/checks/` (verdict counts, pending number and findings, or queue the unchecked ones up to `limit`). Only exams whose provider has a documentation source can be checked. |
 | `check_list_views.py` | `POST/GET /api/checks/selected/`: admins queue the chosen question ids; the GET counts those checked since a moment. |
-| `browse.py` | The one row selection behind the question lists: `in_preset` (the rule of each preset on a light row), `rows_for` (narrowest table query, then preset, area, type and verdict filters), `with_stale` (adds checks that no longer match the question), `search` (`q` over documents on 8 threads), `stored_checks`. Used by `browse_views.py` and `review_views.py`. |
+| `browse.py` | The one row selection behind the question lists: `in_preset` (the rule of each preset on a light row), `rows_for` (narrowest table query, then preset, area, type and verdict filters), `with_stale` (adds checks that no longer match the question), `sorted_rows` (the order of the lists), `search` (`q` over documents on 8 threads), `stored_checks`. Used by `browse_views.py` and `review_views.py`. |
 | `browse_views.py` | `GET /api/questions/browse/`, the question list for maintainers and admins (see Browse list below). |
 | `review_views.py` | `GET /api/review/`: the maintainers' queues (unverified, problems, flags count, retired), selected with `browse.rows_for`. |
-| `problems.py` | The two problem kinds (`no_area`, `reveal_only`), accepted problems, and `matches_filter` behind the Problems queue. |
+| `problems.py` | The two problem kinds (`no_area`, `reveal_only`), accepted problems, `matches_filter` behind the Problems queue and `problem_filter` (the `problem` and `state` params). |
 | `flags.py` | Flag rules: kinds, text and link limits, one open flag per user, kind and question; accepting or denying settles all open flags of the same kind. |
 | `flag_views.py` | Flag endpoints, the review list of open flags and the menu badge counts. |
-| `retirement.py` | `set_retired`: hides a question from practice, exam mode, progress and PDFs without deleting it. |
+| `retirement.py` | `set_retired`: hides a question from practice, exam mode, progress and PDFs without deleting it; `set_deleted`: the soft delete and its restore. |
 | `panel_views.py` | Case studies and scenarios of an exam: list with their questions, edit title, kind and text. |
 | `similar_views.py` | `POST .../questions/similar/`: the closest existing questions to a draft. |
 | `source_pages.py` | Copies, links and releases the PDF page images a reviewer sees beside an imported question. |
-| `model_shapes.py` | The six strict JSON shapes the model is asked for when converting a question, and `problems_of`, the check that its answer is a valid question. |
+| `model_shapes.py` | The six strict JSON shapes the model is asked for when converting a question, generated from `schema/check.py`'s `SPEC`, and `problems_of`, the check that its answer is a valid question. |
 | `trash.py` | The deleted-items bin (the list shows the newest 200 deleted questions and `questions_total`): list, restore and purge (with cascades) of questions, exams and providers. |
 | `trash_views.py` | The admin-only endpoints over `trash.py`. |
 

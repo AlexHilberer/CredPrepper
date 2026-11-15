@@ -29,16 +29,17 @@ flowchart TD
 | `versions.tf` | Terraform version, providers (azurerm, azapi, random) and the azurerm provider settings. |
 | `variables.tf` | Input variables with defaults and descriptions. |
 | `outputs.tf` | Values `deploy.sh` reads (names, URLs, deployment token) and prints. |
-| `storage.tf` | Storage account (blob versioning and 14-day soft delete), tables, containers, queues, the `verify-requests` queue, the retention and old-version rules and the data roles. |
+| `storage.tf` | Storage account (blob versioning and 14-day soft delete), tables, containers, the queues (one `for_each`), the retention and old-version rules and the API and jobs data roles. |
+| `roles.tf` | `local.role_grants` and the one `azurerm_role_assignment.grants` that creates them (registry pull, Key Vault, Foundry project, deployer storage and Application Insights, OpenAI User), with the `moved` blocks of the old addresses. |
 | `api.tf` | Static Web App, Function plan and app, the API identity, the link between them. |
-| `entra.tf` | Adds the Static Web App's sign-in callback to the Entra app registration. |
-| `keyvault.tf` | Key Vault, its roles and the secrets. |
-| `registry.tf` | Container registry and the jobs' pull role. |
+| `entra.tf` | Adds the Static Web App's and the MCP app's callbacks to the Entra app registration (`terraform_data.entra_redirects`, one `for_each`). |
+| `keyvault.tf` | Key Vault and the secrets (the roles are in `roles.tf`). |
+| `registry.tf` | Container registry (the pull roles are in `roles.tf`). |
 | `jobs.tf` | Container Apps environment, the jobs identity, the PDF worker, the weekly rebuild job (only when `scheduled_jobs` is true) and the importer job. |
-| `agent.tf` | Roles around the import hosted agent: AcrPull for the Foundry project identity, Foundry Agent Consumer for the API identity, the Application Insights connection of the Foundry project (turns on Traces and Monitor, and injects the connection string into new agent versions), Monitoring Reader and Log Analytics Reader on Application Insights for the deployer, Foundry Project Manager and the storage data roles for the deployer (`upload_packages` runs on the deployer's machine; the agent itself is created by `deploy.sh agents`). |
-| `mcp.tf` | The MCP server Container App, its identity and its sign-in callback. |
+| `agent.tf` | The Application Insights connection of the Foundry project (turns on Traces and Monitor, and injects the connection string into new agent versions); the roles around the hosted agents (AcrPull for the project identity, Foundry Agent Consumer, Foundry Project Manager, the deployer's storage and monitoring roles) are in `roles.tf` (the agents themselves are created by `deploy.sh agents`). |
+| `mcp.tf` | The MCP server Container App and its identity and roles (its sign-in callback is in `entra.tf`). |
 | `backup.tf` | The weekly backup job (only when `scheduled_jobs` is true) and optional access to another storage account. |
-| `foundry.tf` | AI Foundry account (local keys off), project, three model deployments and the OpenAI User role of the API and jobs identities and of the deployer (for local scripts). |
+| `foundry.tf` | AI Foundry account (local keys off), project, three model deployments (the OpenAI User roles are in `roles.tf`). |
 | `monitoring.tf` | Log Analytics workspace and Application Insights. |
 
 ## How it works
@@ -49,11 +50,12 @@ Names get a five-character random suffix (`main.tf`), which is why resource name
 - `versions.tf`: azurerm 4, azapi 2, random 3.6. `storage_use_azuread = true` because shared keys are off, so data-plane reads need Entra.
 - `storage.tf`: the account has shared-key access off and no public blobs. Tables and queues are created with `azapi` through the management API (so Terraform needs no data-plane access): the question and user tables, imports, MCP OAuth tables, `exports`, `progress`, `attempts`, `flags`, `embeddings`; queues `export-requests` and `import-jobs`, `import-commit` and `import-embed`; containers `media`, `uploads`, `exports`, `function-packages`, `imports`, `backups`. A management policy deletes blobs under `imports/` 14 days after modification. Roles: the API identity owns blobs and writes queues and tables; the jobs identity writes tables, blobs and queues.
 - `api.tf`: Static Web App Standard (custom Entra sign-in with the client id and secret as app settings), a Linux Flex Consumption plan (`FC1`) and a Python 3.11 Function whose app settings carry the storage account name, the Foundry endpoint and deployment names, and Key Vault references for secrets. `AUTH_MODE` is `swa`. `maximum_instance_count` is `var.function_max_instances`. The Function is linked as the Static Web App's backend by `azurerm_static_web_app_function_app_registration`, so the browser reaches `/api` through the Static Web App.
-- `entra.tf`: runs `deploy/scripts/entra_redirect.sh` to append the callback `https://<swa host>/.auth/login/aad/callback` to the shared app registration and removes it on destroy; it never replaces the list.
+- `entra.tf`: runs `deploy/scripts/entra_redirect.sh` to append the callbacks `https://<swa host>/.auth/login/aad/callback` and `<mcp url>/oauth/callback` to the shared app registration and removes them on destroy; it never replaces the list.
 - `keyvault.tf`: RBAC-based vault; secrets `django-secret-key`, `export-service-token` and `entra-client-secret` (no Foundry key: every caller uses its identity). The deployer is Secrets Officer, the API, jobs and MCP identities are Secrets Users.
-- `registry.tf`: Basic registry without admin user; the jobs identity may pull.
+- `registry.tf`: Basic registry without admin user.
+- `roles.tf`: every role assignment that does not depend on the Function or the MCP app, as one map. The API's Key Vault role (`api_secrets` in `api.tf`) and the MCP roles (`mcp.tf`) stay apart because they need the function app or container app, and the jobs and secrets use `depends_on = [azurerm_role_assignment.grants]`.
 - `jobs.tf`: a Container Apps environment and the `jobs` identity. The PDF worker (`azapi`, because the queue scale rule must use the identity; 1 vCPU, 2 GiB, 1 h timeout, 0 to 2 executions, one per queued message), the weekly job (cron `0 2 * * 0`, runs `app.weekly`), and the manual importer job (runs `import_exams`, also used by `deploy.sh` for the manage commands).
-- `mcp.tf`: Container App (0.5 vCPU, 1 GiB, scale 0 to 3) with external ingress, its identity (tables, read access to `media` and `uploads`, secrets, pull) and the OAuth callback appended to the app registration.
+- `mcp.tf`: Container App (0.5 vCPU, 1 GiB, scale 0 to 3) with external ingress and its identity (tables, read access to `media` and `uploads`, secrets, pull).
 - `backup.tf`: weekly job (`var.backup_schedule`, default Saturday 03:00 UTC) running `backup_data` from the importer image; with `var.backup_storage_account_id` the backups go to another account and the jobs identity gets blob write access there.
 - `foundry.tf`: an AIServices account with a project and three deployments: `embeddings` (text-embedding-3-small), `pdf` (gpt-6.1-terra) and `assistant` (gpt-6-luna), all `GlobalStandard`, billed per token. They are chained with `depends_on` because the resource accepts one change at a time.
 - `monitoring.tf`: Log Analytics (30 days, 0.1 GB per day cap) and Application Insights for the Function; the connection string is also built into the frontend.

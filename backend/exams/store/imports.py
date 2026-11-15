@@ -5,7 +5,16 @@ from exams.store.clients import queue, table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode, encode
 from exams.store.records import Record, now_iso
-from exams.store.tables import BATCH_SIZE, delete_partition, delete_row, get_record
+from exams.store.tables import (  # noqa: F401
+    FETCH_SIZE,
+    delete_partition,
+    delete_row,
+    get_record,
+    list_records,
+    number_key,
+    query_by_rows,
+    upsert_batched,
+)
 
 IMPORTS = "imports"
 JOBS_QUEUE = "import-jobs"
@@ -17,8 +26,6 @@ JOBS = "job"
 JOB_COLUMNS = ["user", "status", "exam", "created_at"]
 ITEM_COLUMNS = ["category", "decision", "top_score", "type", "incomplete"]
 REVEAL = "answer_reveal"
-BATCH_BYTES = 3_000_000
-FETCH_SIZE = 40
 CATEGORIES = ["clean", "attention", "duplicate"]
 DECISIONS = ["pending", "accepted", "discarded", "added"]
 MODES = ["add", "replace"]
@@ -87,10 +94,6 @@ def job_columns(job):
     return {name: getattr(job, name) for name in JOB_COLUMNS}
 
 
-def item_key(index):
-    return f"{index:06d}"
-
-
 def item_columns(item):
     return {
         "category": item.category,
@@ -102,7 +105,7 @@ def item_columns(item):
 
 
 def item_entity(item):
-    return encode(item.job, item_key(item.index), item.to_dict(), item_columns(item))
+    return encode(item.job, number_key(item.index), item.to_dict(), item_columns(item))
 
 
 def create_job(job):
@@ -126,11 +129,7 @@ def update_job(job_id, change):
 
 def list_jobs(user=None):
     """Newest first; every job when `user` is None."""
-    where, parameters = (
-        "PartitionKey eq @partition" + (" and user eq @user" if user else ""),
-        {"partition": JOBS, "user": user},
-    )
-    jobs = [ImportJob.from_dict(decode(row)) for row in table(IMPORTS).query_entities(where, parameters=parameters)]
+    jobs = list_records(IMPORTS, JOBS, ImportJob, "user eq @user" if user else None, {"user": user})
     return sorted(jobs, key=lambda job: job.created_at, reverse=True)
 
 
@@ -141,25 +140,15 @@ def delete_job(job_id):
 
 def save_items(items):
     """Upsert candidates in transactions of at most 100 rows and about 3 MB (all of one job)."""
-    batch, size = [], 0
-    for item in items:
-        entity = item_entity(item)
-        entity_size = sum(len(value) for value in entity.values() if isinstance(value, str))
-        if batch and (len(batch) == BATCH_SIZE or size + entity_size > BATCH_BYTES):
-            table(ITEMS).submit_transaction(batch)
-            batch, size = [], 0
-        batch.append(("upsert", entity, {"mode": "replace"}))
-        size += entity_size
-    if batch:
-        table(ITEMS).submit_transaction(batch)
+    upsert_batched(ITEMS, (item_entity(item) for item in items))
 
 
 def get_item(job_id, index):
-    return get_record(ITEMS, job_id, item_key(index), ImportItem)
+    return get_record(ITEMS, job_id, number_key(index), ImportItem)
 
 
 def update_item(job_id, index, change):
-    return modify_record(table(ITEMS), job_id, item_key(index), ImportItem, change, columns=item_columns)
+    return modify_record(table(ITEMS), job_id, number_key(index), ImportItem, change, columns=item_columns)
 
 
 def scan_items(job_id):
@@ -183,16 +172,8 @@ def scan_items(job_id):
 
 
 def fetch_items(job_id, indexes):
-    found = {}
-    indexes = list(indexes)
-    for start in range(0, len(indexes), FETCH_SIZE):
-        group = indexes[start : start + FETCH_SIZE]
-        terms = " or ".join(f"RowKey eq @r{position}" for position in range(len(group)))
-        parameters = {"job": job_id, **{f"r{position}": item_key(index) for position, index in enumerate(group)}}
-        for entity in table(ITEMS).query_entities(f"PartitionKey eq @job and ( {terms} )", parameters=parameters):
-            item = ImportItem.from_dict(decode(entity))
-            found[item.index] = item
-    return found
+    items = (ImportItem.from_dict(decode(row)) for row in query_by_rows(ITEMS, job_id, map(number_key, indexes)))
+    return {item.index: item for item in items}
 
 
 def summary(job_id):

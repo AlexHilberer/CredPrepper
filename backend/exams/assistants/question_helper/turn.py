@@ -10,8 +10,11 @@ from rest_framework.exceptions import ValidationError
 
 from config.system_config import setting
 from exams.ai import llm
+from exams.ai.links import link_location
 from exams.ai.prompt_text import prompt
+from exams.ai.repair import repair_request
 from exams.ai.schema import STR, array_of, strict
+from exams.assistants.history import is_chat_turn
 from exams.core.images import CONTENT_TYPES, MAX_IMAGE_BYTES, image_extension
 from exams.questions.model_shapes import CONVERT_SYSTEM, QUESTION_SHAPES, problems_of
 from exams.questions.schema import from_internal, to_internal
@@ -43,9 +46,10 @@ def read_pictures(links):
     """[(link, bytes, mime)] of pictures uploaded through the editor; anything else is refused."""
     pictures = []
     for link in links:
-        if not isinstance(link, str) or not link.startswith(settings.UPLOAD_URL) or ".." in link or "\\" in link:
+        found = link_location(link) if isinstance(link, str) else None
+        if found is None or found[0] != "uploads" or ".." in link or "\\" in link:
             raise ValidationError({"images": "Only pictures uploaded through the editor can be used."})
-        data = files.get("uploads", link.removeprefix(settings.UPLOAD_URL))
+        data = files.get("uploads", found[1])
         extension = image_extension(data[:12]) if data else None
         if extension is None or len(data) > MAX_IMAGE_BYTES:
             raise ValidationError({"images": f"The picture {link} could not be read."})
@@ -73,11 +77,7 @@ def draft_json(draft):
 
 
 def transcript(history):
-    turns = [
-        turn
-        for turn in history
-        if isinstance(turn, dict) and turn.get("role") in ("user", "assistant") and isinstance(turn.get("content"), str)
-    ][-MAX_TURNS:]
+    turns = [turn for turn in history if is_chat_turn(turn)][-MAX_TURNS:]
     lines = [
         f"{'Person' if turn['role'] == 'user' else 'Assistant'}: {turn['content'][:MAX_HISTORY_CHARS]}"
         for turn in turns
@@ -136,11 +136,7 @@ def turn(exam, message, links, draft, history):
     result, usage = ask()
     question, problems = proposal(result)
     if problems and deadline - time.monotonic() > MIN_REPAIR_SECONDS:
-        feedback = (
-            f"Your previous answer:\n{json.dumps(question, ensure_ascii=False)}\nIt fails these checks: {json.dumps(problems)}\n"
-            "Fix exactly these problems and keep everything else."
-        )
-        result, used = ask([llm.text_part(feedback)])
+        result, used = ask([llm.text_part(repair_request(question, problems))])
         usage.add(used)
         question, problems = proposal(result)
     reply = result["reply"].strip()

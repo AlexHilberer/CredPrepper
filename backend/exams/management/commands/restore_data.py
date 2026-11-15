@@ -2,22 +2,14 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.backup import restore
-from exams.backup.target import DEFAULT_CONTAINER, backup_container
+from exams.backup.target import DEFAULT_CONTAINER, add_location_arguments, backup_container
 
 
 class Command(BaseCommand):
     help = "Restore a backup (tables and images) into this system, normally a fresh one"
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--source-account",
-            default="",
-            help=(
-                "storage account holding the backup (managed identity); default "
-                "BACKUP_STORAGE_ACCOUNT_NAME, else this account"
-            ),
-        )
-        parser.add_argument("--container", default=DEFAULT_CONTAINER)
+        add_location_arguments(parser, "source", "holding the backup")
         parser.add_argument(
             "--backup", default="latest", help="name of the backup, such as 20261103T020000Z (default: the latest)"
         )

@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.accounts.permissions import IsAppAdmin
+from exams.core.pagination import number_param
 from exams.store import catalog, exports, flags, imports, questions
 from exams.store import users as user_store
 
@@ -53,7 +54,7 @@ def grouped(rows, person, when):
 class Feed:
     def __init__(self):
         self.exams = {exam.slug: exam for exam in catalog.list_exams()}
-        self.names = {user.username: user.shown_name for user in user_store.list_users()}
+        self.names = user_store.shown_names(user_store.list_users())
         self.entries = []
 
     def name(self, username):
@@ -158,10 +159,10 @@ class ActivityLog(APIView):
         wanted = [name for name in request.query_params.get("kind", ",".join(DEFAULT_KINDS)).split(",") if name]
         if not wanted or any(name not in KINDS for name in wanted):
             raise ValidationError({"kind": f"Use some of {list(KINDS)}."})
-        try:
-            limit = min(max(int(request.query_params.get("limit", 60)), 1), MAX_LIMIT)
-        except ValueError as error:
-            raise ValidationError({"limit": "Use a whole number."}) from error
+        limit = number_param(request, "limit", 60)
+        if limit is None:
+            raise ValidationError({"limit": "Use a whole number."})
+        limit = min(max(limit, 1), MAX_LIMIT)
         feed = Feed()
         steps = {
             "added": feed.questions_added,

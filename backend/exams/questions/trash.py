@@ -1,7 +1,8 @@
 from rest_framework.exceptions import NotFound, ValidationError
 
 from exams.ai import embeddings
-from exams.core.inputs import parse_int
+from exams.questions.lookups import exam_ref, parse_id
+from exams.questions.retirement import set_deleted
 from exams.store import catalog, files, flags, lifecycle, progress, questions
 
 KINDS = ("question", "exam", "provider")
@@ -28,15 +29,17 @@ def deleted_questions():
             "number": row["number"],
             "type": row["type"],
             "stem": full[(row["exam"], row["number"])].stem if (row["exam"], row["number"]) in full else "",
-            "exam_slug": row["exam"],
-            "exam_code": exams[row["exam"]].code,
-            "provider_slug": exams[row["exam"]].provider,
+            **exam_ref(exams[row["exam"]]),
             "deleted_at": row["deleted_at"],
             "deleted_by": row.get("deleted_by") or "",
         }
         for row in rows
     ]
     return listed, total
+
+
+def newest_first(items):
+    return sorted(items, key=lambda item: item.deleted_at, reverse=True)
 
 
 def deleted_exams():
@@ -51,7 +54,7 @@ def deleted_exams():
             "question_count": exam.counts["questions"],
             "deleted_at": exam.deleted_at,
         }
-        for exam in sorted(catalog.list_exams(include_deleted=True), key=lambda item: item.deleted_at, reverse=True)
+        for exam in newest_first(catalog.list_exams(include_deleted=True))
         if exam.deleted_at
         and exam.deleted_at != (providers[exam.provider].deleted_at if exam.provider in providers else None)
     ]
@@ -66,42 +69,34 @@ def deleted_providers():
             "exam_count": sum(exam.provider == provider.slug for exam in exams),
             "deleted_at": provider.deleted_at,
         }
-        for provider in sorted(
-            catalog.list_providers(include_deleted=True), key=lambda item: item.deleted_at, reverse=True
-        )
+        for provider in newest_first(catalog.list_providers(include_deleted=True))
         if provider.deleted_at
     ]
 
 
+def deleted(found, kind):
+    if found is None or not found.deleted_at:
+        raise NotFound(f"No such deleted {kind}.")
+    return found
+
+
 def deleted_question(question_id):
-    exam_slug, _, text = question_id.rpartition(".")
-    number = parse_int(text)
-    question = questions.get_question(exam_slug, number) if exam_slug and number is not None else None
-    if question is None or not question.deleted_at:
-        raise NotFound("No such deleted question.")
-    return question
+    exam_slug, number = parse_id(question_id, "No such deleted question.")
+    return deleted(questions.get_question(exam_slug, number), "question")
 
 
 def deleted_exam(slug):
-    exam = catalog.get_exam(slug, include_deleted=True)
-    if exam is None or not exam.deleted_at:
-        raise NotFound("No such deleted exam.")
-    return exam
+    return deleted(catalog.get_exam(slug, include_deleted=True), "exam")
 
 
 def deleted_provider(slug):
-    provider = catalog.get_provider(slug, include_deleted=True)
-    if provider is None or not provider.deleted_at:
-        raise NotFound("No such deleted provider.")
-    return provider
+    return deleted(catalog.get_provider(slug, include_deleted=True), "provider")
 
 
 def restore(kind, item_id):
     if kind == "question":
         question = deleted_question(item_id)
-        question.deleted_at, question.deleted_by = "", ""
-        questions.save_question(question)
-        lifecycle.recount(question.exam)
+        set_deleted(question, None, False)
     elif kind == "exam":
         exam = deleted_exam(item_id)
         provider = catalog.get_provider(exam.provider)

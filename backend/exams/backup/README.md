@@ -12,8 +12,8 @@ Tooling on top of the layers (like `management/` and `tests/`). It imports only 
 
 | File | What it does |
 |------|--------------|
-| `layout.py` | What a backup holds (which tables and containers), the stamp format, and how one table row becomes a line of text and back (bytes, int64 and datetimes are tagged). |
-| `target.py` | `backup_container`: the container a backup is written to or read from, in this account or another one named by account (managed identity) or connection string. |
+| `layout.py` | What a backup holds (which tables and containers), the stamp format, and how one table row becomes a line of text and back (bytes, int64 and datetimes are tagged); `scratch_file` (a temporary path) and `sync_blobs` (uploads what the other side lacks, shared by backup and restore). |
+| `target.py` | `backup_container`: the container a backup is written to or read from, in this account or another one named by account (managed identity) or connection string; `add_location_arguments` (the account and `--container` options of the two commands). |
 | `export.py` | `backup`: writes every table, copies new images, writes the manifest and `latest.json`, prunes old backups. |
 | `restore.py` | `restore`: reads a backup into this system, refusing a non-empty one without `overwrite` and checking row counts. |
 

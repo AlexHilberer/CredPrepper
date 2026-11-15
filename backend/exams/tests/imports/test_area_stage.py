@@ -6,9 +6,8 @@ from django.test import override_settings
 from exams.ai import llm
 from exams.imports.jobs import area_stage, processing
 from exams.store import files, imports
-from exams.tests.imports.test_bulk_commit import AREAS
 from exams.tests.imports.test_bulk_v2 import V2
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 
 def document(*areas):

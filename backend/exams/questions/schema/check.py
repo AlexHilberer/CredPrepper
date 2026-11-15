@@ -2,9 +2,9 @@
 editor's validators (see paths.py).
 """
 
-from exams.questions.schema.fields import COMMON, LAYOUTS, REQUIRED, SPECIFIC, TYPES
+from exams.questions.schema.fields import COMMON, LAYOUTS, REQUIRED, TYPES
 
-# field spec: "str", "bool", "int", "strs" (list of text), ("objs", {field: spec}) (list of objects) or ("enum", values)
+# field spec (the order of SPEC is the order of the fields the model sees): "str", "bool", "int", "strs" (list of text), ("objs", {field: spec}) (list of objects) or ("enum", values)
 COMMON_SPEC = {
     "type": "str",
     "text": "str",
@@ -19,16 +19,16 @@ COMMON_SPEC = {
 SPEC = {
     "choice": {"choices": ("objs", {"text": "str", "correct": "bool"})},
     "dropdown": {
-        "blanks": ("objs", {"id": "str", "label": "str", "options": "strs", "correct": "str"}),
         "layout": ("enum", LAYOUTS),
         "template": "str",
+        "blanks": ("objs", {"id": "str", "label": "str", "options": "strs", "correct": "str"}),
     },
     "matching": {
-        "items": "strs",
-        "targets": ("objs", {"id": "str", "label": "str", "correct": "str"}),
         "reuse": "bool",
         "layout": ("enum", LAYOUTS),
         "template": "str",
+        "items": "strs",
+        "targets": ("objs", {"id": "str", "label": "str", "correct": "str"}),
     },
     "ordering": {"steps": "strs", "distractors": "strs"},
     "statements": {"columns": "strs", "statements": ("objs", {"text": "str", "correct": "str"})},
@@ -76,7 +76,7 @@ def check_question(question, path=""):
     kind = question.get("type")
     if kind not in TYPES:
         return {join(path, "type"): f"Choose one of {', '.join(TYPES)}."}
-    allowed = COMMON | SPECIFIC[kind]
+    allowed = COMMON | set(SPEC[kind])
     for name, value in question.items():
         if name not in allowed:
             errors[join(path, name)] = f"Unknown field for type {kind}; use {', '.join(sorted(allowed))}."

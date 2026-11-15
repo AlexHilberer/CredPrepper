@@ -1,10 +1,10 @@
 from uuid import uuid4
 
-from exams.ai import embeddings
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.questions import source_pages
-from exams.store import lifecycle, questions
+from exams.questions.saving import commit_question, settle
 from exams.store import panels as panel_store
+from exams.store import questions
 from exams.store.records import STATUS_UNVERIFIED, STATUS_VERIFIED, Panel, Question, now_iso
 
 NUMBER_ATTEMPTS = 5
@@ -62,8 +62,7 @@ def create_submission(exam, cleaned, user):
         raise TemporarilyUnavailable(f"Could not reserve a question number in {exam.slug}; try again.")
 
     question = save_with_panel(cleaned, exam, user, save)
-    lifecycle.recount(exam.slug)
-    embeddings.refresh_later(question)
+    settle(question, embed=True)
     return question
 
 
@@ -74,8 +73,7 @@ def update_submission(question, exam, cleaned, user):
         questions.save_question(question)
 
     save_with_panel(cleaned, exam, user, save)
-    lifecycle.recount(exam.slug)
-    embeddings.refresh_later(question)
+    settle(question, embed=True)
     return question
 
 
@@ -83,6 +81,5 @@ def verify_question(question, user):
     question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
     question.previous = {}
     source_pages.release(question)
-    questions.save_question(question)
-    lifecycle.recount(question.exam)
+    commit_question(question)
     return question

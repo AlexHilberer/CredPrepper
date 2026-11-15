@@ -1,40 +1,12 @@
 import base64
-import io
 import json
-import zipfile
 from pathlib import Path
 
 from django.test import SimpleTestCase
 from rest_framework.exceptions import ValidationError
 
 from exams.imports.formats import archive, images, json_format
-
-EXAMPLE = Path(json_format.__file__).with_name("example_v1.json")
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-EXAMPLE_IMAGES = [
-    "images/q3-policy.png",
-    "images/q4-policy.png",
-    "images/q6-alert.png",
-    "images/q10-exhibit.jpg",
-    "images/q10-answer.jpg",
-]
-
-
-def make_zip(files):
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as handle:
-        for name, content in files.items():
-            handle.writestr(name, content)
-    return buffer.getvalue()
-
-
-def example_zip(prefix=""):
-    files = {f"{prefix}exam.json": EXAMPLE.read_text()}
-    files.update(
-        {f"{prefix}{name}": (PNG if name.endswith(".png") else JPEG) + name.encode() for name in EXAMPLE_IMAGES}
-    )
-    return make_zip(files)
+from exams.tests.support import EXAMPLE, EXAMPLE_IMAGES, PNG, example_zip, make_zip
 
 
 class ArchiveTests(SimpleTestCase):

@@ -14,8 +14,8 @@ Fifth layer of `backend/exams/`. It may import `core`, `store` and `accounts` (p
 |------|--------------|
 | `admin_serializers.py` | Validation and creation of providers (name, website, logo), exams (provider, code, title, description, official page, areas), exam edits and a provider's ordered levels. |
 | `area_views.py` | `GET` and `PUT` of an exam's areas and `POST` to give one question an area. |
-| `lookups.py` | `load_exam(slug)`: the exam or a 404. |
-| `serializers.py` | The API shapes of providers, exams and the exam detail (areas, contexts, type and status counts, panels). |
+| `lookups.py` | `load_exam(slug)` and `load_provider(slug)`: the record or a 404. |
+| `serializers.py` | The API shapes of providers, exams and the exam detail (areas via `area_list`, contexts, type and status counts, panels). |
 | `urls.py` | The routes of this area, including the public health check. |
 | `views.py` | Health, provider and exam lists, provider levels, exam detail, edit and delete. |
 

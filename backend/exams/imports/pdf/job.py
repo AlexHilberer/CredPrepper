@@ -4,7 +4,6 @@ import logging
 import os
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from operator import mul
 
 from config.system_config import setting
 from exams.ai import embeddings, llm
@@ -71,8 +70,19 @@ def run_parallel(job_id, label, work, tasks):
     return results
 
 
-def dot(first, second):
-    return sum(map(mul, first, second))
+def gather(job, label, work, tasks, on_error):
+    """One value per task in task order: `work(task)` returns (value, Usage), a failure becomes
+    `on_error(task, error)`; the tokens of the successes are counted once.
+    """
+    usage, values = llm.Usage(), []
+    for task, result in zip(tasks, run_parallel(job.id, label, work, tasks)):
+        if isinstance(result, Exception):
+            values.append(on_error(task, result))
+        else:
+            values.append(result[0])
+            usage.add(result[1])
+    count_tokens(job.id, usage)
+    return values
 
 
 def area_input(raw):
@@ -98,7 +108,10 @@ def by_embeddings(job, names, raws):
     except EmbeddingUnavailable as error:
         logger.warning("Area matching of import %s failed: %r", job.id, error)
         return None
-    return [max(zip(names, vectors), key=lambda pair: dot(vector, pair[1]))[0] for vector in vectors[len(names) :]]
+    return [
+        max(zip(names, vectors), key=lambda pair: embeddings.dot(vector, pair[1]))[0]
+        for vector in vectors[len(names) :]
+    ]
 
 
 def sort_into_given(job, names, raws, default=""):
@@ -201,18 +214,19 @@ def read_pages(job, pdf_path, pages):
 
 
 def read_windows(job, windows):
-    results = run_parallel(
-        job.id, "Reading pages, window", lambda window: pdf_extract.read_window(job.id, *window), windows
+    warnings = []
+
+    def unreadable_window(window, error):
+        warnings.append(f"Pages {window[0]} to {window[1]} could not be read: {error}")
+        return []
+
+    items = gather(
+        job,
+        "Reading pages, window",
+        lambda window: pdf_extract.read_window(job.id, *window),
+        windows,
+        unreadable_window,
     )
-    items, warnings, usage = [], [], llm.Usage()
-    for (first, last), result in zip(windows, results):
-        if isinstance(result, Exception):
-            warnings.append(f"Pages {first} to {last} could not be read: {result}")
-            items.append([])
-        else:
-            items.append(result[0])
-            usage.add(result[1])
-    count_tokens(job.id, usage)
     return items, warnings
 
 
@@ -227,36 +241,28 @@ def find_missing_answers(job, stitched, page_count):
     ]
     if not missing:
         return []
-    results = run_parallel(
-        job.id,
+    warnings = []
+
+    def failed_lookup(question, error):
+        warnings.append(f"The answer of question {question['number']} could not be looked up: {error}")
+
+    results = gather(
+        job,
         "Looking for missing answers",
         lambda question: pdf_answers.look_up(job.id, question, page_count),
         missing,
+        failed_lookup,
     )
-    warnings, usage = [], llm.Usage()
     for question, result in zip(missing, results):
-        if isinstance(result, Exception):
-            warnings.append(f"The answer of question {question['number']} could not be looked up: {result}")
-            continue
-        pdf_answers.apply_answer(question, result[0], page_count)
-        usage.add(result[1])
-    count_tokens(job.id, usage)
+        if result is not None:
+            pdf_answers.apply_answer(question, result, page_count)
     return warnings
 
 
 def build_questions(job, stitched):
-    results = run_parallel(
-        job.id, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched
+    return gather(
+        job, "Converting question", lambda question: pdf_build.build_question(job.id, question), stitched, unreadable
     )
-    raws, usage = [], llm.Usage()
-    for question, result in zip(stitched, results):
-        if isinstance(result, Exception):
-            raws.append(unreadable(question, result))
-        else:
-            raws.append(result[0])
-            usage.add(result[1])
-    count_tokens(job.id, usage)
-    return raws
 
 
 def process_pdf(job):

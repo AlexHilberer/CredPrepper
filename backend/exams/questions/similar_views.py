@@ -9,20 +9,17 @@ from exams.ai.foundry import EmbeddingUnavailable, is_enabled
 from exams.catalog.lookups import load_exam
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.core.inputs import body, is_whole
-from exams.questions.lookups import panels_of
-from exams.questions.serializers import question_data
-from exams.store import questions
+from exams.questions.lookups import exam_questions
+from exams.questions.question_validation import MAX_LONG_TEXT
 from exams.store.records import QUESTION_TYPES
-
-MAX_STEM = 20_000
 
 
 def check_draft(data):
     errors = {}
     if data.get("type") not in QUESTION_TYPES:
         errors["type"] = f"Choose one of {QUESTION_TYPES}."
-    if not isinstance(data.get("stem"), str) or len(data["stem"]) > MAX_STEM:
-        errors["stem"] = f"Send the question text, at most {MAX_STEM} characters."
+    if not isinstance(data.get("stem"), str) or len(data["stem"]) > MAX_LONG_TEXT:
+        errors["stem"] = f"Send the question text, at most {MAX_LONG_TEXT} characters."
     if not isinstance(data.get("answer_text", ""), str):
         errors["answer_text"] = "Send text."
     if not isinstance(data.get("payload", {}), dict):
@@ -62,12 +59,8 @@ class SimilarQuestions(APIView):
             )
         except EmbeddingUnavailable as error:
             raise TemporarilyUnavailable("The duplicate check is not available right now.") from error
-        full = questions.fetch((exam.slug, number) for _, number in found)
-        panels = panels_of(exam.slug, full.values())
-        permissions = Permissions(request.user)
+        shown = exam_questions(exam, [number for _, number in found], Permissions(request.user))
         envelope["results"] = [
-            {"score": round(score, 4), "question": question_data(full[(exam.slug, number)], exam, panels, permissions)}
-            for score, number in found
-            if (exam.slug, number) in full
+            {"score": round(score, 4), "question": shown[number]} for score, number in found if number in shown
         ]
         return Response(envelope)

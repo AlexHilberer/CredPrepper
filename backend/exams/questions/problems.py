@@ -1,3 +1,7 @@
+from rest_framework.exceptions import ValidationError
+
+from exams.questions.params import choice
+
 PROBLEM_LABELS = {"no_area": "No area", "reveal_only": "Reveal only"}
 
 
@@ -26,3 +30,11 @@ STATES = ("open", "accepted", "all")
 def matches_filter(problem, kind, state):
     """Whether one problem of a question is of `kind` (any when empty) and open, accepted or either (`state`)."""
     return (not kind or problem["id"] == kind) and (state == "all" or problem["accepted"] == (state == "accepted"))
+
+
+def problem_filter(request):
+    """(problem, state) asked for with `?problem=` (any when empty) and `?state=`."""
+    problem = request.query_params.get("problem", "")
+    if problem and problem not in PROBLEM_LABELS:
+        raise ValidationError({"problem": f"Choose one of {list(PROBLEM_LABELS)}."})
+    return problem, choice(request, "state", STATES, "open")

@@ -9,6 +9,7 @@ from azure.core.exceptions import ResourceNotFoundError
 
 from exams.store.clients import table
 from exams.store.documents import decode, encode
+from exams.store.tables import delete_row
 
 CLIENTS, STATES, CODES, TOKENS = "mcpclients", "mcpstates", "mcpcodes", "mcptokens"
 PARTITION = "p"
@@ -37,10 +38,7 @@ def fetch(table_key, row):
 
 
 def drop(table_key, row):
-    try:
-        table(table_key).delete_entity(PARTITION, row)
-    except ResourceNotFoundError:
-        pass
+    delete_row(table_key, PARTITION, row)
 
 
 def take(table_key, row):

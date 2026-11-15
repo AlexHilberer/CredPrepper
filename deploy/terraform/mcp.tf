@@ -73,21 +73,3 @@ resource "azapi_resource" "mcp" {
 
   depends_on = [azurerm_role_assignment.mcp, azurerm_role_assignment.storage]
 }
-
-resource "terraform_data" "entra_mcp_sign_in" {
-  triggers_replace = [local.mcp_url]
-
-  input = {
-    client_id = var.entra_client_id
-    uri       = "${local.mcp_url}/oauth/callback"
-  }
-
-  provisioner "local-exec" {
-    command = "${path.module}/../scripts/entra_redirect.sh add ${self.input.client_id} ${self.input.uri}"
-  }
-
-  provisioner "local-exec" {
-    when    = destroy
-    command = "${path.module}/../scripts/entra_redirect.sh remove ${self.input.client_id} ${self.input.uri}"
-  }
-}

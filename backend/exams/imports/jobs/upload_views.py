@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.core.inputs import body, is_whole, parse_int
+from exams.imports.jobs import state
 from exams.imports.jobs.access import job_data, load_job
 from exams.imports.jobs.processing import source_name
 from exams.store import files, imports
@@ -91,7 +92,5 @@ class ImportComplete(APIView):
         except ValidationError:
             files.delete("imports", name)
             raise
-        imports.update_job(
-            job.id, lambda stored: (setattr(stored, "kind", kind), setattr(stored, "status", "uploaded"))
-        )
+        state.set_fields(job.id, kind=kind, status="uploaded")
         return Response(job_data(imports.get_job(job.id)))

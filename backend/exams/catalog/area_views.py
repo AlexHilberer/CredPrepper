@@ -5,15 +5,17 @@ from rest_framework.views import APIView
 
 from exams.accounts.permissions import Permissions, require_maintainer
 from exams.catalog.lookups import load_exam
+from exams.catalog.serializers import area_list
 from exams.core.inputs import body, is_whole
+from exams.core.tally import count_by, has_duplicates
 from exams.store import catalog, lifecycle, questions
 
 MAX_NAME = 255
 
 
-def clean_areas(data, exam):
+def clean_areas(request, exam):
     """The exam's new area list, in order: known ids are kept, new entries get fresh ids."""
-    items = data.get("areas") if isinstance(data, dict) else None
+    items = body(request).get("areas")
     if not isinstance(items, list) or not items:
         raise ValidationError({"areas": "Send a list with at least one area."})
     known = {area["id"] for area in exam.areas}
@@ -27,7 +29,7 @@ def clean_areas(data, exam):
             errors.append(f"Area {position + 1} has an unknown or repeated id.")
         names.append(name.strip() if isinstance(name, str) else "")
         ids.append(area_id)
-    if not errors and len({name.lower() for name in names}) != len(names):
+    if not errors and has_duplicates(names):
         errors.append("Area names must be distinct.")
     if errors:
         raise ValidationError({"areas": errors})
@@ -40,11 +42,9 @@ def clean_areas(data, exam):
 
 
 def area_summary(exam):
-    counts = {}
-    for row in questions.scan(exam.slug):
-        counts[row["area_id"]] = counts.get(row["area_id"], 0) + 1
+    counts = count_by(questions.scan(exam.slug), "area_id")
     return {
-        "areas": [{"id": area["id"], "name": area["name"], "count": counts.get(area["id"], 0)} for area in exam.areas],
+        "areas": area_list(exam, counts),
         "without_area": counts.get(0, 0),
     }
 
@@ -63,7 +63,7 @@ class ExamAreas(APIView):
     def put(self, request, slug):
         require_maintainer(Permissions(request.user), slug, "Only maintainers of this exam can change its areas.")
         exam = load_exam(slug)
-        areas = clean_areas(request.data, exam)
+        areas = clean_areas(request, exam)
         removed = {area["id"] for area in exam.areas} - {area["id"] for area in areas}
         if removed and not request.user.is_admin:
             raise PermissionDenied("Only admins can remove an area; rename it instead.")

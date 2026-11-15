@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from exams.ai import embeddings
 from exams.store import embeddings as store
 from exams.store import questions
 
@@ -19,7 +20,7 @@ class Command(BaseCommand):
             raise CommandError(f"{exam} has no stored vectors; run embed_questions first.")
         pairs = sorted(
             (
-                (sum(a * b for a, b in zip(vectors[first][0], vectors[second][0])), first, second)
+                (embeddings.dot(vectors[first][0], vectors[second][0]), first, second)
                 for index, first in enumerate(numbers)
                 for second in numbers[index + 1 :]
             ),

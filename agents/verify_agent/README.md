@@ -14,7 +14,7 @@ Checks exam questions against current Microsoft Learn documentation and stores a
 
 | File | Purpose |
 |---|---|
-| `main.py` | `VerifyRequest`, the `Verdict` schema, the executor with the agent and the Learn tool, `ResponsesHostServer` with resilient background mode (port 8088) |
+| `main.py` | `VerifyRequest`, the `Verdict` schema and `run_verify` (the agent with the Learn tool), which `common.host.serve` hosts behind the Responses protocol (see [`agents/common`](../common/README.md)) |
 | `requirements.txt` | Pinned prerelease hosting packages and the OpenAI client of the Agent Framework |
 
 ## Gotchas

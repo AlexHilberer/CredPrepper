@@ -12,6 +12,7 @@ Layer `assistants`, above `questions`, `practice` and `ai`, below `media`. It ma
 
 | File | What it does |
 |------|--------------|
+| `history.py` | `is_chat_turn`: one `{role, content}` turn of a conversation as the pages send it (used by the voice and question helpers). |
 | `urls.py` | Routes of the three parts: `auth/assistants/`, `helper/turn/`, `exams/<slug>/helper/turn/` and `voice/turn/`. |
 
 The sub-folders have their own READMEs: [mcp_data](mcp_data/README.md) (the data layer for assistants), [question_helper](question_helper/README.md) (the question assistant) and [voice](voice/README.md) (the voice practice prototype).

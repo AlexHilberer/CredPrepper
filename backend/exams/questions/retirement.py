@@ -1,4 +1,5 @@
-from exams.store import lifecycle, questions
+from exams.questions import source_pages
+from exams.questions.saving import commit_question
 from exams.store.records import now_iso
 
 MAX_REASON = 2000
@@ -10,5 +11,11 @@ def set_retired(question, user, retired, reason=""):
     question.retired_by, question.retired_at, question.retired_reason = (
         (user.username, now_iso(), reason.strip()[:MAX_REASON]) if retired else ("", "", "")
     )
-    questions.save_question(question)
-    lifecycle.recount(question.exam)
+    commit_question(question)
+
+
+def set_deleted(question, user, deleted):
+    question.deleted_at, question.deleted_by = (now_iso(), user.username) if deleted else ("", "")
+    if deleted:
+        source_pages.release(question)
+    commit_question(question)

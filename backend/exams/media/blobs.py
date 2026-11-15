@@ -5,8 +5,10 @@ from django.http import Http404, StreamingHttpResponse
 from exams.accounts.identity import login_required
 from exams.accounts.permissions import Permissions
 from exams.exports import variants as exports
-from exams.store import catalog, files, imports
+from exams.media.uploads import readable_job
+from exams.store import catalog, files
 from exams.store import exports as export_store
+from exams.store.images import is_crop_record
 from exams.store.import_files import page_blob
 
 
@@ -52,7 +54,7 @@ def may_read_upload(user, path):
     segments = path.split("/")
     if segments[0] == "sources":
         return len(segments) > 1 and permissions.can_maintain(segments[1])
-    if path.endswith(".crop.json"):
+    if is_crop_record(path):
         return permissions.is_admin or bool(permissions.maintained_slugs)
     return True
 
@@ -69,8 +71,7 @@ def serve_import_page(request, job_id, number):
     """The render of one page of an uploaded PDF, for the import's owner or an admin (shown next to the
     question read from it).
     """
-    job = imports.get_job(job_id)
-    if job is None or not (request.user.is_admin or job.user == request.user.username):
+    if readable_job(request.user, job_id) is None:
         raise Http404
     return stream("imports", page_blob(job_id, int(number), "jpg"))
 
@@ -78,7 +79,6 @@ def serve_import_page(request, job_id, number):
 @login_required
 def serve_import_image(request, job_id, name):
     """A staged image of an import, for its owner or an admin."""
-    job = imports.get_job(job_id)
-    if job is None or not (request.user.is_admin or job.user == request.user.username):
+    if readable_job(request.user, job_id) is None:
         raise Http404
     return stream("imports", f"{job_id}/images/{name}")

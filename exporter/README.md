@@ -41,7 +41,7 @@ flowchart LR
 | `fetch.py` | API client: exam, every page of questions (50 per page), image download (up to 3,000, 10 MB each), retries on 5xx. |
 | `convert.py` | Markdown or HTML to LaTeX through one pandoc run per kind; image links point to downloaded files; `tidy` adapts pandoc output. |
 | `fragments.lua` | pandoc filter: wraps each fragment in markers, adds break points in long words and code, handles `<u>`. |
-| `latex.py` | `latex_escape`, `breakable_escape` and `code_block` for plain text that goes into TeX. |
+| `latex.py` | `latex_escape`, `breakable_escape`, `code_block` and `tilde_indent` for plain text that goes into TeX. |
 | `model.py` | Turns questions and panels into plain dicts for the templates (fragments, numbered blanks, drag items with letters, placeholders). |
 | `render.py` | Jinja environment, ordering by area or random seed, numbering, case study placement, filter summary, document render. |
 | `compile.py` | Runs `lualatex` twice in a temp directory with a minimal environment; summarises the first LaTeX error. |

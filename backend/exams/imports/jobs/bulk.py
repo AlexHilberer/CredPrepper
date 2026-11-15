@@ -4,6 +4,7 @@ the worker in batches.
 
 from django.conf import settings
 
+from exams.imports.jobs import state
 from exams.store import imports
 
 STAGE = "Updating the decisions"
@@ -32,11 +33,7 @@ def run_bulk(job_id, operation):
         imports.set_progress(job_id, STAGE, 0, len(indexes))
         for position, index in enumerate(indexes, 1):
             # one guarded write per candidate, so a decision made by hand meanwhile is never overwritten
-            imports.update_item(
-                job_id,
-                index,
-                lambda stored: setattr(stored, "decision", decision) if stored.decision == "pending" else None,
-            )
+            state.set_decision_if_pending(job_id, index, decision)
             if position % imports.FETCH_SIZE == 0:
                 imports.set_progress(job_id, STAGE, position, len(indexes))
     finally:

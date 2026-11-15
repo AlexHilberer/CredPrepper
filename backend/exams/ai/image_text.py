@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from django.conf import settings
 
 from exams.ai import auth, embeddings, llm
+from exams.ai.links import link_location
 from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, strict
 from exams.store import files, lifecycle, questions
@@ -34,12 +35,7 @@ BACKUP = "imagetext/originals"
 
 def location(link):
     """(container key, blob name) of an image link."""
-    if link.startswith("/api/media/"):
-        return "media", link.removeprefix("/api/media/")
-    if link.startswith("/api/imports/"):
-        job_id, _, name = link.removeprefix("/api/imports/").partition("/images/")
-        return "imports", f"{job_id}/images/{name}"
-    return "uploads", link.removeprefix("/api/uploads/")
+    return link_location(link) or ("uploads", link)
 
 
 def table_is_sound(markdown):

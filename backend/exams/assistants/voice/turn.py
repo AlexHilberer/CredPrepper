@@ -7,19 +7,17 @@ from django.conf import settings
 from config.system_config import setting
 from exams.ai import llm
 from exams.ai.prompt_text import FOLDER
+from exams.ai.schema import STR, strict
 from exams.assistants.mcp_data import service
 
 PROMPT = (FOLDER / "voice_prompt.md").read_text()
-SCHEMA = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["intent", "answer_json", "reply"],
-    "properties": {
+SCHEMA = strict(
+    {
         "intent": {"type": "string", "enum": ["answer", "give_up", "repeat", "skip", "stop", "chat"]},
-        "answer_json": {"type": "string"},
-        "reply": {"type": "string"},
-    },
-}
+        "answer_json": STR,
+        "reply": STR,
+    }
+)
 COMMANDS = ("repeat", "skip", "stop")
 ATTEMPTS = setting("voice", "model_attempts")
 TIMEOUT = setting("voice", "model_timeout_seconds")
@@ -123,13 +121,7 @@ def turn(user, exam, token, utterance="", command="", history=()):
         return begin(user, exam)
     shown = service.repeat_question(user, token)
     again = {"say": say_question(shown), "token": token, "finished": False}
-    if command == "repeat":
-        return again
-    if command == "skip":
-        return begin(user, exam, "Skipping.", shown["number"])
-    if command == "stop":
-        return {"say": "Okay, stopping here.", "token": None, "finished": True}
-    heard = understand(shown, utterance, history)
+    heard = {"intent": command} if command in COMMANDS else understand(shown, utterance, history)
     if heard["intent"] == "repeat":
         return again
     if heard["intent"] == "skip":

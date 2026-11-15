@@ -1,8 +1,7 @@
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
-from exams.store.documents import encode
 from exams.store.records import User
-from exams.store.tables import delete_row, get_record, list_records
+from exams.store.tables import delete_row, get_record, list_records, save_record
 
 USERS, USER_PARTITION = "users", "u"
 
@@ -13,6 +12,10 @@ def list_users():
 
 def get_user(user_id):
     return get_record(USERS, USER_PARTITION, user_id, User)
+
+
+def shown_names(users):
+    return {user.username: user.shown_name for user in users}
 
 
 def find_user(username):
@@ -27,7 +30,7 @@ def update_user(user_id, change, create=None):
 
 
 def save_user(user):
-    table(USERS).upsert_entity(encode(USER_PARTITION, user.id, user.to_dict()), mode="replace")
+    save_record(USERS, USER_PARTITION, user.id, user)
 
 
 def delete_user(user_id):

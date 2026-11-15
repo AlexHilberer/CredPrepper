@@ -1,6 +1,6 @@
 from app.render import NO_AREA, build_sections, group_questions
 
-from .conftest import EXAM, sample_questions
+from .conftest import EXAM, SCENARIO, sample_questions
 
 INLINE_ALL = {"case_study": "inline", "scenario": "inline"}
 
@@ -62,13 +62,7 @@ def test_a_repeated_panel_follows_each_question_in_random_order_too():
 
 def test_each_kind_can_be_placed_separately():
     questions = sample_questions()
-    questions[1]["panel"] = {
-        "id": 8,
-        "kind": "scenario",
-        "title": "Scenario: Fabrikam",
-        "html": "<p>x</p>",
-        "markdown": "",
-    }
+    questions[1]["panel"] = SCENARIO
     models = {q["id"]: {"id": q["id"]} for q in questions}
     panels = {7: {"id": 7, "kind_key": "case_study"}, 8: {"id": 8, "kind_key": "scenario"}}
     sections, appendix = build_sections(
@@ -85,8 +79,7 @@ def test_each_kind_can_be_placed_separately():
 
 def test_appendix_collects_case_studies_in_order_of_first_reference():
     questions = sample_questions()
-    scenario = {"id": 8, "kind": "scenario", "title": "Scenario: Fabrikam", "html": "<p>x</p>", "markdown": ""}
-    questions[1]["panel"] = scenario
+    questions[1]["panel"] = SCENARIO
     models = {q["id"]: {"id": q["id"]} for q in questions}
     panels = {7: {"id": 7, "kind_key": "case_study"}, 8: {"id": 8, "kind_key": "scenario"}}
     sections, appendix = build_sections(

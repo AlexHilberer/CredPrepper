@@ -7,6 +7,7 @@ COPY backend/requirements.txt backend/requirements.txt
 COPY agents/${AGENT}/requirements.txt agent-requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt -r agent-requirements.txt
 COPY backend/ backend/
+COPY agents/common/ common/
 COPY agents/${AGENT}/ ./
 EXPOSE 8088
 CMD ["python", "main.py"]

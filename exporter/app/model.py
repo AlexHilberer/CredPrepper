@@ -1,7 +1,7 @@
 import re
 
 from .convert import to_latex
-from .latex import breakable_escape, latex_escape
+from .latex import breakable_escape, latex_escape, tilde_indent
 
 TYPE_LABELS = {
     "multiple_choice": "Multiple choice",
@@ -76,9 +76,7 @@ def render_template(template, mode, numbers, answers=None, blank="blankgap", fil
                 pieces.append(f"\\{filled}{{{numbers[identifier]}}}{{{inline}}}")
         elif mode == "code":
             lines = latex_escape(part).split("\n")
-            pieces.append(
-                "\\par\n".join(re.sub(r"^ +", lambda spaces: "~" * len(spaces.group()), line) for line in lines)
-            )
+            pieces.append("\\par\n".join(tilde_indent(line) for line in lines))
         else:
             pieces.append("\\newline\n".join(latex_escape(part).split("\n")))
     return "".join(pieces)
@@ -87,8 +85,9 @@ def render_template(template, mode, numbers, answers=None, blank="blankgap", fil
 def build_question(question, latex, sequence, panel_labels):
     payload, key = payload_of(question), question["id"]
     part = lambda *names: latex.get((key, *names), "")
-    numbers = {item["id"]: index + 1 for index, item in enumerate(payload["blanks"] or payload["slots"])}
-    answers = {item["id"]: item["answer"] for item in payload["blanks"] or payload["slots"]}
+    targets = payload["blanks"] or payload["slots"]
+    numbers = {item["id"]: index + 1 for index, item in enumerate(targets)}
+    answers = {item["id"]: item["answer"] for item in targets}
     letters = {item: chr(ord("A") + index) for index, item in enumerate(payload["items"])}
     is_drag = question["type"] == "drag_drop"
     template_macros = {"blank": "dropzone", "filled": "dropfilled"} if is_drag else {}
@@ -98,6 +97,12 @@ def build_question(question, latex, sequence, panel_labels):
     options_fit_inline = all(
         len(option) <= MAX_INLINE_CHARACTERS for blank in payload["blanks"] for option in blank["options"]
     )
+
+    def render_if_set(*args, **macros):
+        if not payload["template"]:
+            return ""
+        return render_template(payload["template"], payload["templateMode"], *args, **macros)
+
     model = {
         "sequence": sequence,
         "number": question["number"],
@@ -129,14 +134,8 @@ def build_question(question, latex, sequence, panel_labels):
         and all(len(item) <= MAX_INLINE_CHARACTERS for item in payload["items"]),
         "reuse": payload["reuse"],
         "template_mode": payload["templateMode"] if payload["template"] else "",
-        "template": render_template(payload["template"], payload["templateMode"], numbers, **template_macros)
-        if payload["template"]
-        else "",
-        "template_solution": render_template(
-            payload["template"], payload["templateMode"], numbers, template_answers, **template_macros
-        )
-        if payload["template"]
-        else "",
+        "template": render_if_set(numbers, **template_macros),
+        "template_solution": render_if_set(numbers, template_answers, **template_macros),
         "blanks": [
             {
                 "number": index + 1,

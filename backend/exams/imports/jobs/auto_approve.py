@@ -1,5 +1,6 @@
 """Admin-only auto-approve: accepts every valid, complete candidate of a processed import and queues the commit."""
 
+from exams.imports.jobs import state
 from exams.imports.jobs.new_exam import create_exam
 from exams.imports.jobs.processing import WAITING
 from exams.store import imports
@@ -11,11 +12,7 @@ def decide(job_id, mode):
         if row["category"] == "attention" or row["incomplete"]:
             continue
         decision = "discarded" if row["category"] == "duplicate" and mode != "replace" else "accepted"
-        imports.update_item(
-            job_id,
-            row["index"],
-            lambda stored: setattr(stored, "decision", decision) if stored.decision == "pending" else None,
-        )
+        state.set_decision_if_pending(job_id, row["index"], decision)
 
 
 def run(job_id, committer):
@@ -28,14 +25,6 @@ def run(job_id, committer):
     decide(job_id, job.mode)
     if not job.exam:
         exam = create_exam(job)
-        imports.update_job(job_id, lambda stored: setattr(stored, "exam", exam.slug))
-    imports.update_job(
-        job_id,
-        lambda stored: (
-            setattr(stored, "status", "committing"),
-            setattr(stored, "stage", WAITING),
-            setattr(stored, "committer", committer),
-            setattr(stored, "error", ""),
-        ),
-    )
+        state.set_fields(job_id, exam=exam.slug)
+    state.set_fields(job_id, status="committing", stage=WAITING, committer=committer, error="")
     imports.enqueue(job_id, "commit")

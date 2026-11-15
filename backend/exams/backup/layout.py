@@ -2,6 +2,9 @@
 
 import base64
 import json
+import os
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from azure.data.tables import EdmType, EntityProperty
@@ -34,6 +37,28 @@ def is_stamp(text):
         return True
     except ValueError:
         return False
+
+
+@contextmanager
+def scratch_file(suffix):
+    """The path of an empty temporary file, removed afterwards."""
+    handle, path = tempfile.mkstemp(suffix=suffix)
+    os.close(handle)
+    try:
+        yield path
+    finally:
+        os.unlink(path)
+
+
+def sync_blobs(listed, held, upload, say, label):
+    """Calls `upload(name)` for each {name, size} of `listed` that `held` ({name: size}) lacks; returns the count."""
+    copied = 0
+    for blob in listed:
+        if held.get(blob["name"]) != blob["size"]:
+            upload(blob["name"])
+            copied += 1
+    say(f"  {label}: {len(listed)} files, {copied} copied")
+    return copied
 
 
 def encode_value(value):

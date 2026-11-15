@@ -1,5 +1,5 @@
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,7 +11,7 @@ from exams.catalog.admin_serializers import (
     ProviderCreateSerializer,
     ProviderLevelsSerializer,
 )
-from exams.catalog.lookups import load_exam
+from exams.catalog.lookups import load_exam, load_provider
 from exams.catalog.serializers import exam_detail, exam_summary, exam_with_provider, provider_data
 from exams.core.inputs import body
 from exams.store import catalog, lifecycle, questions
@@ -50,9 +50,7 @@ class ProviderDetail(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def patch(self, request, slug):
-        provider = catalog.get_provider(slug)
-        if provider is None:
-            raise NotFound("Provider not found.")
+        provider = load_provider(slug)
         serializer = ProviderLevelsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         entries = serializer.validated_data["levels"]
@@ -66,17 +64,14 @@ class ProviderDetail(APIView):
         return Response(provider_data(provider, catalog.list_exams(provider=slug)))
 
     def delete(self, request, slug):
-        provider = catalog.get_provider(slug)
-        if provider is None:
-            raise NotFound("Provider not found.")
+        load_provider(slug)
         lifecycle.soft_delete_provider(slug)
         return Response(status=204)
 
 
 class ProviderExamList(APIView):
     def get(self, request, slug):
-        if catalog.get_provider(slug) is None:
-            raise NotFound("Provider not found.")
+        load_provider(slug)
         return Response([exam_summary(exam) for exam in catalog.list_exams(provider=slug)])
 
 
@@ -95,9 +90,7 @@ class ExamList(AdminOnlyForWrites, APIView):
 class ExamDetail(APIView):
     def get(self, request, slug):
         exam = load_exam(slug)
-        provider = catalog.get_provider(exam.provider)
-        if provider is None:
-            raise NotFound("Provider not found.")
+        provider = load_provider(exam.provider)
         return Response(
             exam_detail(
                 exam,
@@ -125,7 +118,7 @@ class ExamDetail(APIView):
 
     def delete(self, request, slug):
         load_exam(slug)
-        if not Permissions(request.user).is_admin:
+        if not request.user.is_admin:
             raise PermissionDenied("Only admins can delete exams.")
         lifecycle.soft_delete_exam(slug)
         return Response(status=204)

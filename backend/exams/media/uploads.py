@@ -1,6 +1,6 @@
+import io
 import json
 import re
-from uuid import uuid4
 
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
@@ -8,7 +8,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.core.images import CONTENT_TYPES, upload_url, validated_image_extension
+from exams.core.images import upload_url, validated_image_extension
 from exams.store import files, imports
 from exams.store.images import crop_source_of, store_crop_source, store_image
 from exams.store.import_files import wide_blob
@@ -19,20 +19,21 @@ UPLOAD_NAME = re.compile(r"^questions/[0-9a-f]{32}\.(?:png|jpg|gif|webp)$")
 MAX_PIXELS = 100_000
 
 
-def visible_job(user, job_id):
+def readable_job(user, job_id, include_deleting=True):
+    """The import job when `user` is an admin or its owner, else None."""
     job = imports.get_job(job_id)
-    return job is not None and job.status != "deleting" and (user.is_admin or job.user == user.username)
+    if job is None or (job.status == "deleting" and not include_deleting):
+        return None
+    return job if user.is_admin or job.user == user.username else None
 
 
 def permanent_copy(user, original):
     """The link of an upload holding a staged import picture's bytes, so the original outlives the import."""
     job_id, name = IMPORT_IMAGE.match(original).groups()
-    content = files.get("imports", f"{job_id}/images/{name}") if visible_job(user, job_id) else None
+    content = files.get("imports", f"{job_id}/images/{name}") if readable_job(user, job_id, False) else None
     if content is None:
         raise ValidationError({"original": "That picture does not exist."})
-    target = f"questions/{uuid4().hex}.{name.rsplit('.', 1)[1]}"
-    files.put("uploads", target, content, CONTENT_TYPES[name.rsplit(".", 1)[1]])
-    return f"{settings.UPLOAD_URL}{target}"
+    return upload_url(store_image(io.BytesIO(content), "questions", name.rsplit(".", 1)[1]))
 
 
 def crop_record(data, user):
@@ -78,7 +79,7 @@ class CropSourceView(APIView):
         staged = IMPORT_IMAGE.match(link)
         if staged:
             job_id, name = staged.groups()
-            record = files.get("imports", wide_blob(job_id, name)) if visible_job(request.user, job_id) else None
+            record = files.get("imports", wide_blob(job_id, name)) if readable_job(request.user, job_id, False) else None
             if not record:
                 return Response({})
             wide = json.loads(record)

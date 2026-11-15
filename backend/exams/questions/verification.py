@@ -4,7 +4,9 @@ import json
 
 from exams.ai import embeddings, image_text
 from exams.core.images import CONTENT_TYPES
-from exams.store import checks, files, lifecycle, questions
+from exams.questions.lookups import fetch_rows
+from exams.questions.saving import commit_question
+from exams.store import checks, files, questions
 from exams.store.clients import queue
 from exams.store.records import STATUS_UNVERIFIED, QuestionCheck, now_iso
 
@@ -132,9 +134,7 @@ def apply_proposal(question, change, reason, run_id):
         question.payload = {**question.payload, "answers": change["answers"]}
     question.status, question.verified_by, question.verified_at = STATUS_UNVERIFIED, "", ""
     question.updated_by, question.updated_at = "verifier", now_iso()
-    questions.save_question(question)
-    lifecycle.recount(question.exam)
-    embeddings.refresh_later(question)
+    commit_question(question, embed=True)
 
 
 def restore_previous(question):
@@ -144,9 +144,7 @@ def restore_previous(question):
     question.answer_text, question.payload = old["answer_text"], old["payload"]
     question.status, question.verified_by, question.verified_at = old["status"], old["verified_by"], old["verified_at"]
     question.previous = {}
-    questions.save_question(question)
-    lifecycle.recount(question.exam)
-    embeddings.refresh_later(question)
+    commit_question(question, embed=True)
 
 
 def save_result(question, raw, run_id, model, seconds, may_apply=True):
@@ -174,10 +172,9 @@ def pending(exam_slug, limit=0):
     done = {check.number: check.text_hash for check in checks.list_checks(exam_slug) if check.verdict != "failed"}
     found = []
     rows = [row for row in questions.scan(exam_slug) if not row["retired"]]
-    for start in range(0, len(rows), 40):
-        for question in questions.fetch((exam_slug, row["number"]) for row in rows[start : start + 40]).values():
-            if done.get(question.number) != embeddings.digest_of(question):
-                found.append(question.number)
+    for _, question in fetch_rows(exam_slug, rows):
+        if done.get(question.number) != embeddings.digest_of(question):
+            found.append(question.number)
     found.sort()
     return found[:limit] if limit else found
 

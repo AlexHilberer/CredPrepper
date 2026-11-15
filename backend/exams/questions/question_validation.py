@@ -3,10 +3,10 @@ import re
 from rest_framework.exceptions import ValidationError
 
 from exams.core.inputs import is_whole
+from exams.questions.schema.fields import DEFAULT_COLUMNS, PLACEHOLDER, choice_labels
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
-PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 MAX_LONG_TEXT = 20_000
 MAX_SHORT_TEXT = 2_000
 MAX_OPTION_TEXT = 500
@@ -14,7 +14,8 @@ MAX_CHOICES = 26
 MAX_ENTRIES = 30
 MAX_OPTIONS = 12
 MAX_ID = 50
-DEFAULT_COLUMNS = ["Yes", "No"]
+MAX_PANEL_TITLE = 255
+MAX_PANEL_TEXT = MAX_LONG_TEXT * 5
 TEMPLATE_MODES = ["code", "prose"]
 EMPTY_PAYLOAD = {
     "choices": [],
@@ -87,7 +88,7 @@ def template_placeholders(errors, payload, ids):
 
 def validate_multiple_choice(payload, errors):
     choices = errors.items(payload.get("choices"), "payload.choices", 2, MAX_CHOICES)
-    labels = [chr(ord("A") + index) for index in range(len(choices))]
+    labels = choice_labels(len(choices))
     normalized = [
         {"label": label, "text": errors.text(field(choice, "text"), f"payload.choices.{index}.text")}
         for index, (label, choice) in enumerate(zip(labels, choices))
@@ -99,11 +100,17 @@ def validate_multiple_choice(payload, errors):
     return {"choices": normalized, "answers": sorted(texts & set(labels))}
 
 
+def entries(errors, payload, name, ids):
+    """(index, path, entry, id, label) of each blank or slot; the ids are collected in `ids`."""
+    for index, entry in enumerate(errors.items(payload.get(name), f"payload.{name}", 1)):
+        path = f"payload.{name}.{index}"
+        entry_id = errors.unique_id(field(entry, "id"), f"{path}.id", ids)
+        yield index, path, entry, entry_id, errors.text(field(entry, "label") or "", f"{path}.label", required=False)
+
+
 def validate_dropdown(payload, errors):
     ids, normalized = [], []
-    for index, blank in enumerate(errors.items(payload.get("blanks"), "payload.blanks", 1)):
-        path = f"payload.blanks.{index}"
-        blank_id = errors.unique_id(field(blank, "id"), f"{path}.id", ids)
+    for _, path, blank, blank_id, label in entries(errors, payload, "blanks", ids):
         options = [
             errors.text(option, f"{path}.options.{position}", limit=MAX_OPTION_TEXT)
             for position, option in enumerate(errors.items(field(blank, "options"), f"{path}.options", 2, MAX_OPTIONS))
@@ -112,7 +119,6 @@ def validate_dropdown(payload, errors):
             errors.add(f"{path}.options", "Options must be distinct.")
         if field(blank, "answer") not in options:
             errors.add(f"{path}.answer", "Pick the correct option.")
-        label = errors.text(field(blank, "label") or "", f"{path}.label", required=False)
         normalized.append({"id": blank_id, "label": label, "options": options, "answer": field(blank, "answer")})
     template, mode, used = template_placeholders(errors, payload, ids)
     if template and used != set(ids):
@@ -129,12 +135,9 @@ def validate_drag_drop(payload, errors):
         errors.add("payload.items", "Items must be distinct.")
     reuse = bool(payload.get("reuse"))
     ids, normalized = [], []
-    for index, slot in enumerate(errors.items(payload.get("slots"), "payload.slots", 1)):
-        path = f"payload.slots.{index}"
-        slot_id = errors.unique_id(field(slot, "id"), f"{path}.id", ids)
+    for index, path, slot, slot_id, label in entries(errors, payload, "slots", ids):
         if field(slot, "answer") not in items:
             errors.add(f"{path}.answer", "Pick one of the items.")
-        label = errors.text(field(slot, "label") or "", f"{path}.label", required=False)
         normalized.append({"id": slot_id, "label": label, "answer": field(slot, "answer"), "group": "", "index": index})
     answers = [slot["answer"] for slot in normalized]
     if not reuse and len({answer for answer in answers if isinstance(answer, str)}) != len(answers):
@@ -169,6 +172,20 @@ VALIDATORS = {
 }
 
 
+def panel_kind(errors, kind, path):
+    if kind not in PANEL_KINDS:
+        errors.add(path, "Choose case study or scenario.")
+    return kind
+
+
+def panel_title(errors, title, path):
+    return errors.text(title, path, limit=MAX_PANEL_TITLE)
+
+
+def panel_text(errors, text, path, required=True):
+    return errors.text(text, path, required=required, limit=MAX_PANEL_TEXT)
+
+
 def validate_panel(panels, data, errors):
     panel_id, new_panel = data.get("panel_id"), data.get("new_panel")
     if panel_id is not None and new_panel:
@@ -184,20 +201,18 @@ def validate_panel(panels, data, errors):
         return panel, None
     if not new_panel:
         return None, None
-    if field(new_panel, "kind") not in PANEL_KINDS:
-        errors.add("new_panel.kind", "Choose case study or scenario.")
     html = field(new_panel, "html")
     has_html = isinstance(html, str) and bool(html.strip())
     return None, {
-        "kind": field(new_panel, "kind"),
-        "title": errors.text(field(new_panel, "title"), "new_panel.title", limit=255),
-        "markdown": errors.text(
+        "kind": panel_kind(errors, field(new_panel, "kind"), "new_panel.kind"),
+        "title": panel_title(errors, field(new_panel, "title"), "new_panel.title"),
+        "markdown": panel_text(
+            errors,
             (field(new_panel, "markdown") or "") if has_html else field(new_panel, "markdown"),
             "new_panel.markdown",
             required=not has_html,
-            limit=MAX_LONG_TEXT * 5,
         ),
-        "html": errors.text(html, "new_panel.html", required=False, limit=MAX_LONG_TEXT * 5) if has_html else "",
+        "html": panel_text(errors, html, "new_panel.html", required=False) if has_html else "",
     }
 
 

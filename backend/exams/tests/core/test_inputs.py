@@ -8,7 +8,7 @@ from exams.core.inputs import parse_int
 from exams.practice import exam_mode
 from exams.store import questions
 from exams.tests.questions.test_submissions import PAYLOADS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import StorageTestCase, json_post
 
 
 class ParseIntTests(SimpleTestCase):
@@ -32,42 +32,39 @@ class BadInputTests(StorageTestCase):
         self.login(self.admin)
         self.area = self.area_id("Compute")
 
-    def post(self, path, body):
-        return self.client.post(path, json.dumps(body), content_type="application/json")
-
     def test_login_and_profile_refuse_bodies_that_are_not_objects(self):
         self.logout()
         for body in ([], "text", 5):
-            self.assertEqual(self.post("/api/auth/login/", body).status_code, 400)
+            self.assertEqual(json_post(self.client, "/api/auth/login/", body).status_code, 400)
         for body in ({"username": ["a"], "password": "x"}, {"username": "boss", "password": {"a": 1}}):
-            self.assertEqual(self.post("/api/auth/login/", body).status_code, 400)
+            self.assertEqual(json_post(self.client, "/api/auth/login/", body).status_code, 400)
         self.login(self.admin)
         self.assertEqual(
             self.client.patch("/api/auth/profile/", json.dumps([1]), content_type="application/json").status_code, 400
         )
 
     def test_refresh_mode_is_validated_as_input(self):
-        self.assertEqual(self.post("/api/admin/exports/refresh/", {"mode": "bogus"}).status_code, 400)
-        self.assertEqual(self.post("/api/admin/exports/refresh/", {"mode": ["all"]}).status_code, 400)
-        self.assertEqual(self.post("/api/admin/exports/refresh/", [1]).status_code, 400)
+        self.assertEqual(json_post(self.client, "/api/admin/exports/refresh/", {"mode": "bogus"}).status_code, 400)
+        self.assertEqual(json_post(self.client, "/api/admin/exports/refresh/", {"mode": ["all"]}).status_code, 400)
+        self.assertEqual(json_post(self.client, "/api/admin/exports/refresh/", [1]).status_code, 400)
 
     def test_ids_with_look_alike_digits_are_not_numbers(self):
         self.assertEqual(self.client.get("/api/questions/demo-100.²/").status_code, 404)
         self.assertEqual(self.client.get("/api/exams/demo-100/questions/?area=²").status_code, 400)
         self.assertEqual(self.client.delete("/api/flags/demo-100/²./").status_code, 404)
         self.assertEqual(
-            self.post("/api/admin/deleted/restore/", {"kind": "question", "id": "demo-100.²"}).status_code, 404
+            json_post(self.client, "/api/admin/deleted/restore/", {"kind": "question", "id": "demo-100.²"}).status_code, 404
         )
 
     def test_unhashable_values_become_validation_errors(self):
         self.assertEqual(
-            self.post("/api/questions/demo-100.1/accept/", {"problem": ["no_area"], "accepted": True}).status_code, 400
+            json_post(self.client, "/api/questions/demo-100.1/accept/", {"problem": ["no_area"], "accepted": True}).status_code, 400
         )
         self.assertEqual(
-            self.post("/api/exams/demo-100/questions/area/", {"number": 1, "area_id": [1]}).status_code, 400
+            json_post(self.client, "/api/exams/demo-100/questions/area/", {"number": 1, "area_id": [1]}).status_code, 400
         )
         self.assertEqual(
-            self.post(
+            json_post(self.client, 
                 "/api/questions/demo-100.1/flags/", {"kind": ["retired"], "reason": "long enough reason"}
             ).status_code,
             400,
@@ -79,7 +76,7 @@ class BadInputTests(StorageTestCase):
         ]
         for payload in bad:
             self.assertEqual(
-                self.post("/api/exams/demo-100/questions/", {**base, "payload": payload}).status_code, 400, payload
+                json_post(self.client, "/api/exams/demo-100/questions/", {**base, "payload": payload}).status_code, 400, payload
             )
         slots = {
             "items": ["x", "y"],
@@ -88,7 +85,7 @@ class BadInputTests(StorageTestCase):
             "templateMode": "code",
         }
         self.assertEqual(
-            self.post("/api/exams/demo-100/questions/", {**base, "type": "drag_drop", "payload": slots}).status_code,
+            json_post(self.client, "/api/exams/demo-100/questions/", {**base, "type": "drag_drop", "payload": slots}).status_code,
             400,
         )
         blanks = {
@@ -97,12 +94,12 @@ class BadInputTests(StorageTestCase):
             "templateMode": "code",
         }
         self.assertEqual(
-            self.post("/api/exams/demo-100/questions/", {**base, "type": "dropdown", "payload": blanks}).status_code,
+            json_post(self.client, "/api/exams/demo-100/questions/", {**base, "type": "dropdown", "payload": blanks}).status_code,
             400,
         )
 
     def test_a_flag_link_that_cannot_be_parsed_is_a_validation_error(self):
-        response = self.post(
+        response = json_post(self.client, 
             "/api/questions/demo-100.1/flags/", {"kind": "retired", "reason": "long enough reason", "link": "http://["}
         )
         self.assertEqual((response.status_code, list(response.json())), (400, ["link"]))
@@ -125,16 +122,16 @@ class BadInputTests(StorageTestCase):
         base = {"type": "statements", "area_id": self.area, "stem": "Q?"}
         too_many = {"statements": [{"text": "s", "answer": "Yes"}] * 200}
         self.assertEqual(
-            self.post("/api/exams/demo-100/questions/", {**base, "payload": too_many}).json()["payload.statements"],
+            json_post(self.client, "/api/exams/demo-100/questions/", {**base, "payload": too_many}).json()["payload.statements"],
             "Use at most 30.",
         )
         long_option = {"blanks": [{"id": "a", "options": ["x" * 5000, "y"], "answer": "y"}]}
         self.assertIn(
             "payload.blanks.0.options.0",
-            self.post("/api/exams/demo-100/questions/", {**base, "type": "dropdown", "payload": long_option}).json(),
+            json_post(self.client, "/api/exams/demo-100/questions/", {**base, "type": "dropdown", "payload": long_option}).json(),
         )
         self.assertEqual(
-            self.post("/api/exams/demo-100/questions/", {**base, "payload": PAYLOADS["statements"]}).status_code, 201
+            json_post(self.client, "/api/exams/demo-100/questions/", {**base, "payload": PAYLOADS["statements"]}).status_code, 201
         )
         self.assertEqual(
             self.client.patch(
@@ -154,7 +151,7 @@ class BadInputTests(StorageTestCase):
         with patch(
             "exams.questions.submissions.questions.create_question", side_effect=questions.QuestionNumberTaken("taken")
         ):
-            response = self.post(
+            response = json_post(self.client, 
                 "/api/exams/demo-100/questions/",
                 {"type": "answer_reveal", "area_id": self.area, "stem": "Q?", "answer_text": "a"},
             )

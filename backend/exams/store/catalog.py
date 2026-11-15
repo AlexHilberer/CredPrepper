@@ -1,7 +1,5 @@
-from exams.store.clients import table
-from exams.store.documents import encode
 from exams.store.records import Exam, Provider
-from exams.store.tables import delete_row, get_record, list_records
+from exams.store.tables import delete_row, get_record, list_records, save_record
 
 PROVIDERS, EXAMS = "providers", "exams"
 PROVIDER_PARTITION, EXAM_PARTITION = "p", "e"
@@ -24,7 +22,7 @@ def get_provider(slug, include_deleted=False):
 
 
 def save_provider(provider):
-    table(PROVIDERS).upsert_entity(encode(PROVIDER_PARTITION, provider.slug, provider.to_dict()), mode="replace")
+    save_record(PROVIDERS, PROVIDER_PARTITION, provider.slug, provider)
 
 
 def list_exams(provider=None, include_deleted=False):
@@ -40,7 +38,7 @@ def get_exam(slug, include_deleted=False):
 
 
 def save_exam(exam):
-    table(EXAMS).upsert_entity(encode(EXAM_PARTITION, exam.slug, exam.to_dict()), mode="replace")
+    save_record(EXAMS, EXAM_PARTITION, exam.slug, exam)
 
 
 def remove_provider(slug):

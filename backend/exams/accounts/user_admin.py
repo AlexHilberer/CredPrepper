@@ -39,6 +39,13 @@ def listed_user(user):
     }
 
 
+def load_user(user_id):
+    user = user_store.get_user(user_id)
+    if user is None:
+        raise NotFound("User not found.")
+    return user
+
+
 class UserList(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
@@ -50,9 +57,7 @@ class UserUpdate(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def patch(self, request, pk):
-        user = user_store.get_user(pk)
-        if user is None:
-            raise NotFound("User not found.")
+        user = load_user(pk)
         serializer = UserUpdateSerializer(data=request.data, partial=True, context={"request": request, "user": user})
         serializer.is_valid(raise_exception=True)
         changes = serializer.validated_data
@@ -64,9 +69,7 @@ class UserUpdate(APIView):
         return Response(listed_user(user_store.update_user(pk, apply)))
 
     def delete(self, request, pk):
-        user = user_store.get_user(pk)
-        if user is None:
-            raise NotFound("User not found.")
+        user = load_user(pk)
         if user.id == request.user.id:
             raise ValidationError({"detail": "You cannot delete yourself."})
         reason = user_cleanup.blocking_reason(user)

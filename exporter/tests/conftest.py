@@ -27,6 +27,17 @@ CASE_STUDY = {
         "<table><tr><th>Site</th><th>Users</th></tr><tr><td>Berlin</td><td>40</td></tr></table>"
     ),
 }
+SCENARIO = {
+    "id": 8,
+    "kind": "scenario",
+    "title": "Scenario: Fabrikam",
+    "html": "<p>Fabrikam sells bikes.</p>",
+    "markdown": "",
+}
+
+
+def mock_client(handler):
+    return httpx.Client(base_url="http://backend", transport=httpx.MockTransport(handler))
 
 
 def question(number, question_type, payload=None, **fields):

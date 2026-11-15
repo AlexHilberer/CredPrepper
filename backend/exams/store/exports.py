@@ -1,9 +1,9 @@
 import json
 
 from exams.store.clients import queue, table
-from exams.store.documents import decode, encode
+from exams.store.documents import decode
 from exams.store.records import ExportRecord
-from exams.store.tables import delete_partition, get_record
+from exams.store.tables import delete_partition, get_record, save_record
 
 EXPORTS = "exports"
 QUEUE = "export-requests"
@@ -21,7 +21,7 @@ def all_exports():
 
 
 def save_export(record):
-    table(EXPORTS).upsert_entity(encode(record.exam, record.key, record.to_dict()), mode="replace")
+    save_record(EXPORTS, record.exam, record.key, record)
 
 
 def enqueue(message):

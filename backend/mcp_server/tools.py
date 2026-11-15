@@ -11,7 +11,9 @@ from mcp_types import ToolAnnotations
 from starlette.concurrency import run_in_threadpool
 
 from config.system_config import setting
+from exams.ai.links import link_location
 from exams.assistants.mcp_data import service
+from exams.core.images import image_extension
 from exams.store import files
 from exams.store import users as user_store
 
@@ -19,7 +21,6 @@ MAX_PICTURES = setting("assistant", "max_pictures")
 MAX_PICTURE_BYTES = setting("assistant", "max_picture_kb") * 1024
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
-CONTAINERS = (("/api/media/", "media"), ("/api/uploads/", "uploads"))
 
 
 def current_person():
@@ -42,19 +43,16 @@ async def run(function, *args, **kwargs):
 
 def picture_bytes(link):
     """The bytes of a picture of a question, only from our own image containers, only when small enough."""
-    for prefix, container in CONTAINERS:
-        if link.startswith(prefix):
-            data = files.get(container, link[len(prefix) :])
-            return data if data is not None and len(data) <= MAX_PICTURE_BYTES else None
-    return None
+    container, name = link_location(link) or (None, None)
+    if container not in ("media", "uploads"):
+        return None
+    data = files.get(container, name)
+    return data if data is not None and len(data) <= MAX_PICTURE_BYTES else None
 
 
 def picture_format(data):
-    if data[:4] == b"\x89PNG":
-        return "png"
-    if data[:3] == b"GIF":
-        return "gif"
-    return "webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else "jpeg"
+    extension = image_extension(data[:12])
+    return "jpeg" if extension in (None, "jpg") else extension
 
 
 def with_pictures(shown):

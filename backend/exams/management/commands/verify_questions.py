@@ -1,7 +1,8 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from exams.management.slugs import exam_slugs
 from exams.questions import verification
-from exams.store import catalog, questions
+from exams.store import questions
 
 
 class Command(BaseCommand):
@@ -15,8 +16,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, exam, limit=0, number=None, **options):
-        if not catalog.get_exam(exam):
-            raise CommandError(f"No exam {exam!r}.")
+        exam_slugs(exam)
         if number:
             missing = [n for n in number if questions.get_question(exam, n) is None]
             if missing:

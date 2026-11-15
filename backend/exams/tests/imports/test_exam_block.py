@@ -5,8 +5,7 @@ from django.test import override_settings
 from exams.imports.jobs import new_exam, processing
 from exams.store import catalog, files, imports
 from exams.store.records import Provider
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")

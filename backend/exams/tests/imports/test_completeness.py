@@ -7,8 +7,7 @@ from django.test import override_settings
 from exams.ai import llm
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import files, imports, questions
-from exams.tests.imports.test_bulk_commit import AREAS
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase
 
 
 def question(number, text="Which service?"):

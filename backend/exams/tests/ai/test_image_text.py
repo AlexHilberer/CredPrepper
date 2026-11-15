@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.ai import image_text, llm
 from exams.store import files, questions
-from exams.tests.support import StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, example_zip
 
 TABLE = "| Name | Type |\n|---|---|\n| VM1 | Virtual machine |"
 
@@ -138,15 +138,9 @@ class ImportPictureTests(StorageTestCase):
         super().setUp()
         from exams.imports.jobs import processing
         from exams.store import imports
-        from exams.tests.imports.test_bulk_commit import AREAS, example_zip
 
         self.add_exam("dp-700", areas=AREAS)
-        imports.create_job(
-            imports.ImportJob(
-                id="job1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
-            )
-        )
-        files.put("imports", processing.source_name("job1"), example_zip(), "application/zip")
+        self.start_import(example_zip(), "dp-700")
         self.processing, self.imports = processing, imports
 
     def run_import(self, handler):
