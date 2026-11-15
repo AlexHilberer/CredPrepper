@@ -81,6 +81,7 @@ def update_submission(question, exam, cleaned, user):
 
 def verify_question(question, user):
     question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
+    question.previous = {}
     source_pages.release(question)
     questions.save_question(question)
     lifecycle.recount(question.exam)

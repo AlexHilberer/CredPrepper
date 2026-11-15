@@ -57,6 +57,9 @@ class Source(BaseModel):
 class Verdict(BaseModel):
     verdict: Literal["ok", "outdated", "answer_differs", "ambiguous", "inconclusive"]
     proposed_answer: str = ""
+    corrected_stem: str = ""
+    corrected_explanation: str = ""
+    corrected_answers: list[str] = []
     explanation: str = ""
     sources: list[Source] = []
     confidence: float = 0.0

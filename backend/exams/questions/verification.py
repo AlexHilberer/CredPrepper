@@ -1,12 +1,12 @@
-"""Prepares what the verifier agent is asked and stores what it answers (a pilot: nothing about the question changes)."""
+"""Prepares what the verifier agent is asked and stores what it answers; a proposed correction is applied and left for an admin to review."""
 
 import json
 
 from exams.ai import embeddings, image_text
 from exams.core.images import CONTENT_TYPES
-from exams.store import checks, files, questions
+from exams.store import checks, files, lifecycle, questions
 from exams.store.clients import queue
-from exams.store.records import QuestionCheck, now_iso
+from exams.store.records import STATUS_UNVERIFIED, QuestionCheck, now_iso
 
 QUEUE = "verify-requests"
 SOURCES = {"microsoft": "Microsoft Learn"}  # provider slug -> the documentation source its exams are checked against
@@ -20,6 +20,8 @@ VERDICTS = (
 )  # failed: the agent could not run
 MAX_SOURCES = 6
 MAX_TEXT = 4000
+MAX_PROPOSED = 20000
+CHANGING = ("outdated", "answer_differs", "ambiguous")  # verdicts whose proposed correction is applied
 MAX_PICTURES = 4
 MAX_PICTURE_BYTES = 4_000_000
 
@@ -83,7 +85,73 @@ def normalize(raw):
     }
 
 
+def proposal_of(question, raw):
+    """The change the verifier proposes, as {stem, explanation, answers (choice labels)}; {} when it proposes
+    nothing usable. Only text and the correct choices of a multiple-choice question can change.
+    """
+    change = {}
+    for field_name, key in (("stem", "corrected_stem"), ("explanation", "corrected_explanation")):
+        text = str(raw.get(key) or "").strip()
+        if text and text != getattr(question, field_name) and len(text) <= MAX_PROPOSED:
+            change[field_name] = text
+    wanted = raw.get("corrected_answers")
+    if question.type == "multiple_choice" and isinstance(wanted, list) and wanted:
+        labels_by_text = {str(choice["text"]).strip(): choice["label"] for choice in question.payload.get("choices", [])}
+        texts = [str(text).strip() for text in wanted]
+        if all(text in labels_by_text for text in texts):
+            labels = sorted({labels_by_text[text] for text in texts})
+            if labels != sorted(question.payload.get("answers", [])):
+                change["answers"] = labels
+    return change
+
+
+def apply_proposal(question, change, reason, run_id):
+    """Put the verifier's change on the question: it becomes unverified and keeps the version it had before
+    (an earlier one that nobody has reviewed yet is kept instead).
+    """
+    if not question.previous:
+        question.previous = {
+            "type": question.type,
+            "stem": question.stem,
+            "explanation": question.explanation,
+            "answer_text": question.answer_text,
+            "payload": question.payload,
+            "status": question.status,
+            "verified_by": question.verified_by,
+            "verified_at": question.verified_at,
+            "by": "verifier",
+            "at": now_iso(),
+            "reason": reason[:MAX_TEXT],
+            "run_id": run_id,
+        }
+    question.stem = change.get("stem", question.stem)
+    question.explanation = change.get("explanation", question.explanation)
+    if "answers" in change:
+        question.payload = {**question.payload, "answers": change["answers"]}
+    question.status, question.verified_by, question.verified_at = STATUS_UNVERIFIED, "", ""
+    question.updated_by, question.updated_at = "verifier", now_iso()
+    questions.save_question(question)
+    lifecycle.recount(question.exam)
+    embeddings.refresh_later(question)
+
+
+def restore_previous(question):
+    """Back to the version before the verifier's change."""
+    old = question.previous
+    question.type, question.stem, question.explanation = old["type"], old["stem"], old["explanation"]
+    question.answer_text, question.payload = old["answer_text"], old["payload"]
+    question.status, question.verified_by, question.verified_at = old["status"], old["verified_by"], old["verified_at"]
+    question.previous = {}
+    questions.save_question(question)
+    lifecycle.recount(question.exam)
+    embeddings.refresh_later(question)
+
+
 def save_result(question, raw, run_id, model, seconds):
+    data = normalize(raw)
+    change = proposal_of(question, raw) if data["verdict"] in CHANGING else {}
+    if change:
+        apply_proposal(question, change, data["explanation"], run_id)
     record = QuestionCheck(
         exam=question.exam,
         number=question.number,
@@ -92,7 +160,8 @@ def save_result(question, raw, run_id, model, seconds):
         seconds=round(float(seconds), 2),
         text_hash=embeddings.digest_of(question),
         checked_at=now_iso(),
-        **normalize(raw),
+        applied=bool(change),
+        **data,
     )
     checks.save_check(record)
     return record
@@ -129,6 +198,7 @@ def check_data(check, question=None):
         "confidence": check.confidence,
         "checked_at": check.checked_at,
         "model": check.model,
+        "applied": check.applied,
     }
     if question is not None:
         data["stale"] = check.text_hash != embeddings.digest_of(question)

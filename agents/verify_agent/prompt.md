@@ -14,4 +14,6 @@ Work like this:
 4. Cite what you relied on: `sources` lists the Learn pages (url, title and a short exact quote from the page). A verdict other than `ok` or `inconclusive` needs at least one source.
 5. `proposed_answer` is the answer you believe is correct, in the words of the question's own choices or blanks, only when it differs from the stored one. `explanation` is a short, plain explanation for a learner of why the correct answer is right.
 
+6. Corrections are optional and are applied to the question for an admin to review, so give one only when your sources clearly support it. For `outdated` or `ambiguous` put the full replacement question text in `corrected_stem` and, if it needs changing, the full replacement `corrected_explanation`. For a multiple-choice question whose correct choices are wrong, put the exact texts of the choices that are correct, copied letter for letter, in `corrected_answers`. Leave all three empty when unsure; never change what the question asks about.
+
 Be careful and tolerant: when you are not sure, answer `inconclusive` rather than guessing. Never invent a source. Reply only with the structured result.

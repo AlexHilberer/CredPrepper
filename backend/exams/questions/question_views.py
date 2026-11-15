@@ -17,6 +17,7 @@ from exams.questions.question_validation import validate_submission
 from exams.questions.retirement import MAX_REASON, set_retired
 from exams.questions.serializers import question_data
 from exams.questions.submissions import create_submission, update_submission, verify_question
+from exams.questions.verification import restore_previous
 from exams.store import lifecycle, questions
 from exams.store import panels as panel_store
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES, STATUS_VERIFIED, now_iso
@@ -167,6 +168,19 @@ class QuestionVerify(APIView):
         permissions = Permissions(request.user)
         require_maintainer(permissions, exam.slug, "Only maintainers of this exam can verify questions.")
         verify_question(question, request.user)
+        return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
+
+
+class QuestionRestore(APIView):
+    """Maintainers put back the version a question had before the verifier changed it."""
+
+    def post(self, request, pk):
+        question, exam = load_question(pk, request)
+        permissions = Permissions(request.user)
+        require_maintainer(permissions, exam.slug, "Only maintainers of this exam can restore questions.")
+        if not question.previous:
+            raise ValidationError({"previous": "This question has no earlier version to restore."})
+        restore_previous(question)
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 
 

@@ -4,7 +4,7 @@ The question verifier as a Foundry hosted agent: a model with the Microsoft Lear
 
 ## Purpose
 
-Checks exam questions against current Microsoft Learn documentation and stores a verdict with cited sources; it never changes the question itself (the pilot of the question-check phase).
+Checks exam questions against current Microsoft Learn documentation and stores a verdict with cited sources. When the verdict is outdated, answer_differs or ambiguous and its sources support a correction (`corrected_stem`, `corrected_explanation`, `corrected_answers`), the backend applies it: the question becomes unverified and keeps its previous version for an admin to accept or restore.
 
 ## Where it fits
 
