@@ -278,6 +278,7 @@ def commit(job_id, user):
             setattr(stored, "done", 0),
             setattr(stored, "total", 0),
             setattr(stored, "status", "review" if counts["pending"] else "done"),
+            setattr(stored, "auto_approve", stored.auto_approve and not counts["pending"]),  # the rest is a manual review
         ),
     )
     return [number for _, number in created]

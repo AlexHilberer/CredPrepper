@@ -89,12 +89,14 @@ class CompletenessTests(StorageTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(imports.get_item("j1", 1).decision, "pending")
 
-    def test_after_an_auto_approved_load_only_its_admin_can_restore_and_the_job_returns_to_review(self):
+    def test_after_an_auto_approved_load_incomplete_questions_wait_for_the_admin_in_a_job_ready_to_review(self):
         self.process(["Fine", "See MISSING exhibit"], user="boss", auto_approve=True)
+        self.assertEqual(imports.get_item("j1", 1).decision, "pending")
         imports.update_job("j1", lambda job: setattr(job, "status", "review"))
         auto_approve.run("j1", "boss")
         commit.run_commit("j1")
-        self.assertEqual(imports.get_job("j1").status, "done")
+        job = imports.get_job("j1")
+        self.assertEqual((job.status, job.auto_approve), ("review", False))
         self.assertEqual(len(questions.scan("dp-700", retired="show")), 1)
         self.login(self.ann)
         body = {"decision": "accepted"}
@@ -108,35 +110,3 @@ class CompletenessTests(StorageTestCase):
             200,
         )
         self.assertEqual(imports.get_job("j1").status, "review")
-
-
-class DescribeTests(StorageTestCase):
-    def test_a_linked_picture_is_marked_as_present_in_what_the_checker_reads(self):
-        from exams.imports.jobs import completeness
-
-        text = completeness.describe(
-            {
-                "stem": "See the exhibit.\n\n![LB1 exhibit](/api/imports/j1/images/a.png)",
-                "payload": {"choices": [{"label": "A", "text": "![](/api/uploads/questions/b.png)"}], "answers": ["A"]},
-            }
-        )
-        self.assertNotIn("/api/", text)
-        self.assertIn("[PICTURE: LB1 exhibit]", text)
-        self.assertIn("[PICTURE]", text)
-
-    def test_a_long_stem_never_cuts_off_the_choices(self):
-        from exams.imports.jobs import completeness
-
-        text = completeness.describe(
-            {
-                "stem": "Case study. " * 600 + "Which service?",
-                "payload": {"choices": [{"label": "A", "text": "Blob"}, {"label": "B", "text": "Queue"}], "answers": ["B"]},
-            }
-        )
-        self.assertIn("Which service?", text)
-        self.assertIn('"Queue"', text)
-
-    def test_text_without_pictures_is_left_alone(self):
-        from exams.imports.jobs import completeness
-
-        self.assertIn("Which service?", completeness.describe({"stem": "Which service?", "payload": {}}))

@@ -54,7 +54,7 @@ class BulkModeTests(StorageTestCase):
         self.assertEqual(commit.commit("job1", self.boss), list(range(4, 19)))
         self.assertEqual(len(questions.scan("dp-700", retired="show")), 18)
 
-    def test_auto_approve_accepts_valid_candidates_rejects_invalid_ones_and_queues_the_commit(self):
+    def test_auto_approve_accepts_valid_candidates_leaves_invalid_ones_for_an_admin_and_queues_the_commit(self):
         imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))
         imports.update_item(
             "job1", 0, lambda item: (item.errors.update({"stem": "Missing."}), setattr(item, "category", "attention"))
@@ -63,7 +63,7 @@ class BulkModeTests(StorageTestCase):
         job = imports.get_job("job1")
         self.assertEqual((job.status, job.stage, job.committer), ("committing", processing.WAITING, "boss"))
         decisions = [row["decision"] for row in sorted(imports.scan_items("job1"), key=lambda row: row["index"])]
-        self.assertEqual((decisions[0], set(decisions[1:])), ("discarded", {"accepted"}))
+        self.assertEqual((decisions[0], set(decisions[1:])), ("pending", {"accepted"}))
 
     def test_a_bank_load_is_not_counted_as_a_persons_submission_or_review(self):
         imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))

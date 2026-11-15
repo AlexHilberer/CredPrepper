@@ -1,4 +1,4 @@
-"""Admin-only auto-approve: accepts every valid candidate of a processed import and queues the commit."""
+"""Admin-only auto-approve: accepts every valid, complete candidate of a processed import and queues the commit."""
 
 from exams.imports.jobs.new_exam import create_exam
 from exams.imports.jobs.processing import WAITING
@@ -6,10 +6,11 @@ from exams.store import imports
 
 
 def decide(job_id, mode):
-    """Accept every candidate without errors and discard the invalid ones, one guarded write each."""
+    """Accept every valid, complete candidate and discard repeats; invalid and incomplete ones stay pending for an admin."""
     for row in imports.scan_items(job_id):
-        repeated = row["category"] == "duplicate" and mode != "replace"
-        decision = "discarded" if row["category"] == "attention" or repeated else "accepted"
+        if row["category"] == "attention" or row["incomplete"]:
+            continue
+        decision = "discarded" if row["category"] == "duplicate" and mode != "replace" else "accepted"
         imports.update_item(
             job_id,
             row["index"],

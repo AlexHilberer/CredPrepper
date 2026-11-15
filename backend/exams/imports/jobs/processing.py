@@ -127,7 +127,9 @@ def stage_candidates(
     twins = {} if job.no_match else find_twins(job, candidates)
     imports.save_items(
         [
-            item_of(job.id, candidate, matches[position] if matches else [], twins.get(position), job.only_new)
+            item_of(
+                job.id, candidate, matches[position] if matches else [], twins.get(position), job.only_new, job.auto_approve
+            )
             for position, candidate in enumerate(candidates)
         ]
     )
@@ -281,7 +283,7 @@ def shrunk(data):
     return {"type": data.get("type"), "stem": str(data.get("stem"))[:2000], "area_id": data.get("area_id")}
 
 
-def item_of(job_id, candidate, matches, twin=None, only_new=False):
+def item_of(job_id, candidate, matches, twin=None, only_new=False, keep_for_review=False):
     """`twin` is (position, score) of an earlier candidate of the same file that this one repeats; with `only_new`
     a duplicate of a question the exam has (or of an earlier one of the file) is skipped.
     """
@@ -306,7 +308,7 @@ def item_of(job_id, candidate, matches, twin=None, only_new=False):
         pages=candidate.pages,
         errors=candidate.errors,
         check=candidate.check,
-        decision="discarded" if candidate.check or skipped else "pending",
+        decision="discarded" if skipped or (candidate.check and not keep_for_review) else "pending",
         issues=issues,
         twin_score=twin[1] if twin else 0.0,
         matches=matches,
