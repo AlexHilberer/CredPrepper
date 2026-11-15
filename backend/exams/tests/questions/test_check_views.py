@@ -89,6 +89,21 @@ class CheckViewTests(StorageTestCase):
         response = self.client.post("/api/exams/dp-700/checks/", {"limit": "many"}, content_type="application/json")
         self.assertEqual(response.status_code, 400)
 
+    def test_the_summary_counts_what_a_run_would_queue_as_pending(self):
+        self.add_question("dp-700", 4)
+        self.store_check(1, "ok")
+        self.store_check(2, "failed")
+        self.store_check(3, "outdated")
+        self.store_check(4, "ok")
+        self.change_question("dp-700", 3, stem="Reworded after the check?")
+        self.change_question("dp-700", 4, retired=True)
+        self.as_user(self.keeper)
+        data = self.client.get("/api/exams/dp-700/checks/").json()
+        self.assertEqual((data["checked"], data["summary"], data["pending"]), (1, {"ok": 1}, 2))
+        self.as_user(self.boss)
+        queued = self.client.post("/api/exams/dp-700/checks/", {}, content_type="application/json").json()["queued"]
+        self.assertEqual(queued, 2)
+
     def test_the_exam_scan_with_nothing_pending_queues_nothing(self):
         for number in range(1, 4):
             self.store_check(number)

@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from exams.core.errors import QuestionChanged
 from exams.store import flags as flag_store
 from exams.store import lifecycle, questions
 from exams.tests.support import StorageTestCase, json_post
@@ -120,6 +123,15 @@ class FlagTests(StorageTestCase):
         )
         self.assertEqual(statuses, [("retired", "accepted"), ("retired", "accepted"), ("wrong_answer", "open")])
         self.assertEqual(self.resolve(wrong, decision="accept").json()["flag"]["retired_question"], False)
+
+    def test_a_failed_retirement_leaves_the_flag_open(self):
+        flag_id = self.flag(kind="retired").json()["id"]
+        with patch("exams.questions.flags.set_retired", side_effect=QuestionChanged("edited meanwhile")):
+            response = self.resolve(flag_id, decision="accept", retire=True)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual([flag.status for flag in flag_store.list_open("demo-100", 2)], ["open"])
+        self.assertFalse(questions.get_question("demo-100", 2).retired)
+        self.assertEqual(self.resolve(flag_id, decision="accept", retire=True).status_code, 200)
 
     def test_accepting_without_retiring_leaves_the_question_active(self):
         flag_id = self.flag().json()["id"]

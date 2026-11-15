@@ -16,7 +16,7 @@ from exams.core.boilerplate import strip_boilerplate
 from exams.core.images import CONTENT_TYPES
 from exams.imports.jobs.processing import image_prefix
 from exams.imports.pdf import shots as pdf_shots
-from exams.questions.model_shapes import CONVERT_SCHEMA, CONVERT_SYSTEM, problems_of
+from exams.questions.model_shapes import CONVERT_SCHEMA, CONVERT_SYSTEM, shape_problems
 from exams.questions.schema.strict import compact
 from exams.store import files
 from exams.store.import_files import page_blob, wide_blob
@@ -209,7 +209,7 @@ def ask(system, parts, shots=(), repairs=0):
     )
     usage.add(used)
     for _ in range(repairs):
-        problems = problems_of(result)
+        problems = shape_problems(result)
         if not problems:
             break
         again = parts + [llm.text_part(feedback(result, problems))]
@@ -231,14 +231,14 @@ def is_reveal(result):
 
 
 def needs_rescue(result):
-    return is_reveal(result) or bool(problems_of(result))
+    return is_reveal(result) or bool(shape_problems(result))
 
 
 def better(first, second):
     """The valid attempt; when both are valid, the second only if it is no longer reveal-only (or
     supplies the text answer the first lacked); when neither is, the first.
     """
-    first_valid, second_valid = not problems_of(first), not problems_of(second)
+    first_valid, second_valid = not shape_problems(first), not shape_problems(second)
     if first_valid != second_valid:
         return first if first_valid else second
     if first_valid and is_reveal(first) and (not is_reveal(second) or not first["question"]["answer"].strip()):
@@ -255,7 +255,7 @@ def convert(question, figures):
         return first, usage
     second, used = ask(
         CONVERT_SYSTEM + RESCUE_NOTE,
-        parts + [llm.text_part(feedback(first, problems_of(first)))],
+        parts + [llm.text_part(feedback(first, shape_problems(first)))],
         pdf_shots.worked_examples(),
         REPAIRS,
     )

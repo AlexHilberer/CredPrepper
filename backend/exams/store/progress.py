@@ -1,5 +1,7 @@
 import json
 
+from azure.core.exceptions import ResourceNotFoundError
+
 from config.system_config import setting
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
@@ -60,10 +62,15 @@ def delete_for_exam(exam_slug):
 def forget_question(exam_slug, number):
     """Drop one question from everybody's progress (rows are keyed by user, then exam)."""
     rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug})
+    def change(saved):
+        saved.results.pop(str(number), None)
+        saved.responses.pop(str(number), None)
+        saved.last_number = 0 if saved.last_number == number else saved.last_number
+
     for row in list(rows):
         saved = Progress.from_dict(decode(row))
         if str(number) in saved.results or saved.last_number == number:
-            saved.results.pop(str(number), None)
-            saved.responses.pop(str(number), None)
-            saved.last_number = 0 if saved.last_number == number else saved.last_number
-            save_progress(saved)
+            try:
+                modify_record(table(PROGRESS), row["PartitionKey"], row["RowKey"], Progress, change)
+            except ResourceNotFoundError:
+                pass  # the person's progress was removed meanwhile

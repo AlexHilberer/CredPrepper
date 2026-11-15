@@ -138,7 +138,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
     known = panel_match.known_panels(exam.slug)
     may_retire = Permissions(user).can_maintain(exam.slug)
     next_number = questions.next_number(exam.slug)
-    planned = replace_numbers(accepted) if job.mode == "replace" else {}
+    planned = replace_numbers(accepted) if job.mode == "replace" or next_number == 1 else {}
     for position, item in enumerate(accepted):
         on_progress(position, len(accepted))
         data = replace_links(item.data, mapping)
@@ -236,11 +236,12 @@ def commit(job_id, user):
     if job.mode == "replace" and not job.cleared and any(row["decision"] == "accepted" for row in rows):
         clear_exam(exam.slug)
         state.set_fields(job_id, cleared=True)
+        job.cleared = True
     if job.mode == "replace" and job.replace_areas:
-        exam.areas = merged_areas(
-            exam.areas, job.replace_areas
+        catalog.update_exam(
+            exam.slug, lambda stored: setattr(stored, "areas", merged_areas(stored.areas, job.replace_areas))
         )  # the file's areas, now that the old questions are gone
-        catalog.save_exam(exam)
+        exam = catalog.get_exam(exam.slug)
     created = add_accepted(
         job,
         exam,
@@ -248,7 +249,7 @@ def commit(job_id, user):
         state.progress_every(job_id, "Adding questions {done} of {total}"),
     )
     imports.set_progress(job_id, "Updating the duplicate search")
-    if created:
+    if created or job.cleared:  # an emptied exam needs fresh counts even when nothing was added
         lifecycle.recount(exam.slug)
         embeddings.refresh_exam(exam.slug)
     counts = imports.summary(job_id)

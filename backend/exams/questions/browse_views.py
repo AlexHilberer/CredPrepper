@@ -9,7 +9,6 @@ from exams.questions.lookups import cards_of, exam_ref, maintained_by_slug
 from exams.questions.params import choice
 from exams.questions.problems import problem_filter, problems_of
 from exams.questions.question_views import area_filter, type_filter
-from exams.store import questions
 
 MIN_SEARCH = 3
 
@@ -46,7 +45,10 @@ class BrowseQuestions(APIView):
             "verdict": verdicts,
         }
         stored = browse.stored_checks(exams)
-        rows = browse.rows_for(preset, exams, stored, problem, state, loose=preset == "unchecked", **filters)
+        lean = browse.lean_rows(exams)
+        rows = browse.rows_for(
+            preset, exams, stored, problem, state, loose=preset == "unchecked", lean=lean, **filters
+        )
         if preset == "unchecked":
             rows = browse.with_stale(rows, stored)
         rows = browse.search(request, rows)
@@ -57,7 +59,7 @@ class BrowseQuestions(APIView):
                 **envelope,
                 "results": self.cards(page_rows, exams, stored, permissions),
                 "all_ids": [f"{row['exam']}.{row['number']}" for row in rows][: browse.MAX_SELECTED],
-                "counts": self.counts(exams, stored, filters),
+                "counts": self.counts(lean, stored, filters),
             }
         )
 
@@ -76,13 +78,6 @@ class BrowseQuestions(APIView):
         return cards_of(page_rows, exams, permissions, build)
 
     @staticmethod
-    def counts(exams, stored, filters):
+    def counts(lean, stored, filters):
         """The size of every preset from light rows and stored checks only (a stale check counts as checked)."""
-        rows = browse.narrowed(
-            [row for row in questions.scan(retired="show") if row["exam"] in exams], stored=stored, **filters
-        )
-        counts = {preset: 0 for preset in browse.PRESETS}
-        for row in rows:
-            for preset in counts:
-                counts[preset] += browse.in_preset(preset, row, stored)
-        return counts
+        return browse.preset_counts(browse.narrowed(lean, stored=stored, **filters), stored)

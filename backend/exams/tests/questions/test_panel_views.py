@@ -64,6 +64,16 @@ class PanelAdminTests(StorageTestCase):
         self.assertEqual(questions.get_question("dp-700", 2).panel_kind, "scenario")
         self.assertEqual(catalog.get_exam("dp-700").counts["scenario"], 2)
 
+    def test_changing_the_kind_also_reaches_retired_and_deleted_questions_and_outdates_the_pdfs(self):
+        self.add_question("dp-700", 3, panel_id="p1", panel_kind="case_study", retired=True)
+        self.add_question("dp-700", 4, panel_id="p1", panel_kind="case_study", deleted_at="2026-01-01T00:00:00Z")
+        before = catalog.get_exam("dp-700").version
+        json_patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso", "text": "Text", "kind": "scenario"})
+        self.assertEqual([questions.get_question("dp-700", n).panel_kind for n in (3, 4)], ["scenario", "scenario"])
+        exam = catalog.get_exam("dp-700")
+        self.assertNotEqual(exam.version, before)
+        self.assertEqual((exam.counts["questions"], exam.counts["retired"]), (2, 1))
+
     def test_the_exam_list_says_which_exams_have_case_studies_or_scenarios(self):
         self.change_question("dp-700", 1, panel_kind="case_study")
         self.add_exam("plain-100", areas=["One"])

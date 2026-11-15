@@ -168,6 +168,19 @@ class ExportRecord(Record):
 
 
 @dataclass
+class BackupRequest(Record):
+    id: str
+    status: str = "queued"
+    requested_by: str = ""
+    requested_at: str = field(default_factory=now_iso)
+    started_at: str = ""
+    finished_at: str = ""
+    stamp: str = ""
+    error: str = ""
+    include_exports: bool = False
+
+
+@dataclass
 class QuestionCheck(Record):
     """What the verifier agent concluded about one question; a pilot stores it without changing the question."""
 

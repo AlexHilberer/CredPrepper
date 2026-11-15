@@ -148,3 +148,33 @@ class AllFlagsTests(StorageTestCase):
                 )
             )
         self.assertEqual([flag.exam for flag in flag_store.all_rows()], ["az-2", "az-1"])
+
+
+class ReadPathTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.add_exam("az-1", areas=["Storage"])
+        self.add_exam("az-2", areas=["Storage"])
+        for number in range(1, 4):
+            self.add_question("az-1", number, stem=f"Stem {number}")
+        self.add_question("az-2", 1, stem="Other exam")
+
+    def test_fetch_exam_returns_only_the_wanted_numbers_of_that_exam(self):
+        found = questions.fetch_exam("az-1", [1, 3, 9])
+        self.assertEqual({number: question.stem for number, question in found.items()}, {1: "Stem 1", 3: "Stem 3"})
+        self.assertTrue(all(question.version for question in found.values()))
+
+    def test_a_lean_scan_has_the_columns_the_presets_read_and_leaves_the_others_empty(self):
+        row = questions.scan("az-1", columns=questions.LEAN_COLUMNS)[0]
+        self.assertEqual((row["exam"], row["number"], row["retired"]), ("az-1", 1, False))
+        self.assertIsNone(row["created_at"])
+
+    def test_fetch_rows_uses_one_partition_query_for_many_rows(self):
+        from exams.questions.lookups import fetch_rows
+
+        rows = questions.scan("az-1")
+        with mock.patch.object(questions, "FETCH_SIZE", 2), mock.patch.object(
+            questions, "fetch", side_effect=AssertionError("point lookups")
+        ):
+            self.assertEqual([row["number"] for row, _ in fetch_rows("az-1", rows)], [1, 2, 3])
+        self.assertEqual([row["number"] for row, _ in fetch_rows("az-1", rows[:2])], [1, 2])

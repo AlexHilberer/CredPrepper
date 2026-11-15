@@ -82,6 +82,19 @@ def create_flag(question, user, data):
     return flag
 
 
+def reopen(flag):
+    def change(stored):
+        stored.status, stored.resolved_by, stored.resolved_at, stored.note, stored.retired_question = (
+            flag_store.STATUS_OPEN,
+            "",
+            "",
+            "",
+            False,
+        )
+
+    flag_store.update_flag(flag, change)
+
+
 def resolve(flag, question, user, data):
     """Accept or deny a flag and every other open flag of the same kind on the question; accepting may
     retire the question.
@@ -113,7 +126,11 @@ def resolve(flag, question, user, data):
 
     resolved = settle(flag)
     if retire and not question.retired:
-        set_retired(question, user, True, note or flag.reason)
+        try:
+            set_retired(question, user, True, note or flag.reason)
+        except Exception:
+            reopen(resolved)
+            raise
     for item in flag_store.list_open(flag.exam, flag.number):
         if item.id != flag.id and (item.kind == flag.kind or (retire and item.kind == "retired")):
             try:

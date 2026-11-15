@@ -84,13 +84,18 @@ def exam_questions(exam, numbers, permissions):
 
 
 def fetch_rows(slug, rows):
-    """(row, question) for the rows of one exam whose document exists, reading a few documents at a time."""
-    for start in range(0, len(rows), questions.FETCH_SIZE):
-        chunk = rows[start : start + questions.FETCH_SIZE]
-        found = questions.fetch((slug, row["number"]) for row in chunk)
-        for row in chunk:
-            if (question := found.get((slug, row["number"]))) is not None:
-                yield row, question
+    """(row, question) for the rows of one exam whose document exists; many rows are read with one partition
+    query, a few with point lookups.
+    """
+    if len(rows) > questions.FETCH_SIZE:
+        found = questions.fetch_exam(slug, [row["number"] for row in rows])
+        pairs = ((row, found.get(row["number"])) for row in rows)
+        yield from ((row, question) for row, question in pairs if question is not None)
+        return
+    found = questions.fetch((slug, row["number"]) for row in rows)
+    for row in rows:
+        if (question := found.get((slug, row["number"]))) is not None:
+            yield row, question
 
 
 def group_by_exam(rows):

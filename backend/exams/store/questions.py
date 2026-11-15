@@ -88,6 +88,9 @@ def delete_questions(exam_slug, numbers=None):
 RETIRED_MODES = ("hide", "show", "only")
 
 
+LEAN_COLUMNS = ["number", "status", "type", "area_id", "accepted", "retired", "deleted_at"]
+
+
 def light_of(rows, include_deleted, retired):
     found = ({"exam": row["PartitionKey"], **{name: row.get(name) for name in LIGHT_COLUMNS}} for row in rows)
     shown = (row for row in found if include_deleted or not row["deleted_at"])
@@ -96,9 +99,9 @@ def light_of(rows, include_deleted, retired):
     return sorted(shown, key=lambda row: (row["exam"], row["number"]))
 
 
-def query_light(where, parameters, include_deleted, retired):
+def query_light(where, parameters, include_deleted, retired, columns=LIGHT_COLUMNS):
     rows = table(QUESTIONS).query_entities(
-        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *LIGHT_COLUMNS]
+        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *columns]
     )
     return light_of(rows, include_deleted, retired)
 
@@ -113,10 +116,12 @@ def scan(
     verified_at_set=False,
     deleted_only=False,
     area_unset_or_type=None,
+    columns=LIGHT_COLUMNS,
 ):
     """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones
     only on request, retired ones only when `retired` is "show" or "only". The keywords narrow further:
-    a `status`, a set created_by / verified_at, deleted rows only, or no area / the given type.
+    a `status`, a set created_by / verified_at, deleted rows only, or no area / the given type. With
+    `columns` (e.g. LEAN_COLUMNS) the other columns are None, which transfers far less.
     """
     conditions, parameters = [], {}
     if exam_slug:
@@ -135,7 +140,7 @@ def scan(
     if area_unset_or_type is not None:
         conditions.append("( area_id eq 0 or type eq @type )")
         parameters["type"] = area_unset_or_type
-    return query_light(" and ".join(conditions), parameters, include_deleted, retired)
+    return query_light(" and ".join(conditions), parameters, include_deleted, retired, columns)
 
 
 def fetch(refs):
@@ -152,6 +157,20 @@ def fetch(refs):
             question = Question.from_dict(decode(entity))
             question.version = entity.metadata["etag"]
             found[(question.exam, question.number)] = question
+    return found
+
+
+def fetch_exam(exam_slug, numbers):
+    """{number: question} of these numbers of one exam, read with one partition query (cheaper than point
+    lookups once most of the exam is wanted).
+    """
+    wanted = {number_key(number) for number in numbers}
+    found = {}
+    for entity in table(QUESTIONS).query_entities("PartitionKey eq @exam", parameters={"exam": exam_slug}):
+        if entity["RowKey"] in wanted:
+            question = Question.from_dict(decode(entity))
+            question.version = entity.metadata["etag"]
+            found[question.number] = question
     return found
 
 

@@ -73,8 +73,12 @@ class ExamAreas(APIView):
             for question in full.values():
                 question.area_id = 0
             questions.save_questions(list(full.values()))
-        exam.replace_areas(areas)
-        catalog.save_exam(exam)
+
+        def change(stored):
+            stored.last_area_id = max(stored.last_area_id, exam.last_area_id)  # ids handed out above
+            stored.replace_areas(areas)
+
+        catalog.update_exam(slug, change)
         return Response(area_summary(lifecycle.recount(slug)))
 
 

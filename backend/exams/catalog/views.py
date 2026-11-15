@@ -111,9 +111,8 @@ class ExamDetail(APIView):
             raise PermissionDenied("Only admins can retire exams.")
         serializer = ExamUpdateSerializer(data=request.data, partial=True, context={"exam": exam})
         serializer.is_valid(raise_exception=True)
-        for name, value in serializer.validated_data.items():
-            setattr(exam, name, value)
-        catalog.save_exam(exam)
+        changes = serializer.validated_data
+        catalog.update_exam(slug, lambda stored: [setattr(stored, name, value) for name, value in changes.items()])
         return self.get(request, slug)
 
     def delete(self, request, slug):

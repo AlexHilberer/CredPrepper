@@ -205,11 +205,14 @@ Everything the app stores (all tables except the import state and the sign-in to
 ```bash
 deploy/deploy.sh backup                       # write a backup now (a weekly job does it too)
 deploy/deploy.sh restore                      # read the latest backup into the current, empty system
+deploy/deploy.sh snapshot                     # back up now, then read that backup back completely (fails loudly)
+deploy/deploy.sh restore-check [stamp]        # verify the latest or a named backup without writing
+deploy/deploy.sh bank-export [dir]            # write the question bank as portable v2 packages (from your machine)
 deploy/deploy.sh redeploy                     # clean new instance: up + restore
 python manage.py backup_data / restore_data   # the same commands, locally or in any job
 ```
 
-Backups go to the `backups` container of the storage account, or to another account if `backup_storage_account_id` is set in `terraform.tfvars`. A restore refuses a system that already holds data unless you pass `--overwrite`. Details are in [`backend/exams/backup/`](backend/exams/backup/README.md).
+Backups go to the `backups` container of the storage account, or to another account if `backup_storage_account_id` is set in `terraform.tfvars`. A restore refuses a system that already holds data unless you pass `--overwrite`. `deploy.sh up` takes a snapshot first when a deployment exists (`SKIP_SNAPSHOT=1` skips it). The weekly backup job runs even when `scheduled_jobs` is false (`backup_enabled`), and `create_backup_account = true` adds a separate GRS account for the backups. What a backup holds and the step-by-step recovery are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
 
 ## History
 
@@ -224,6 +227,6 @@ The code was regrouped into the areas described above in one restructuring. The 
 - The MCP identity can write every table; scoping it by role condition was not tried.
 - A ZIP whose pictures add up to well over 1 GB would exhaust the memory of the import agent's sandbox.
 - The MCP server is untested with a real client (the author's plan blocks MCP connectors); the voice page was not tried on a phone.
-- The backup job exits successfully but its content was never read back.
+- Backups are only as good as their last `deploy.sh restore-check`: no scheduled check exists, and a recovery of a lost deployment has not been rehearsed.
 - The new Terra and Luna deployments were not exercised against AI Foundry; the request options (`reasoning_effort` of `low` or `medium`, strict JSON schemas, pictures) are assumed to be accepted.
 - The browser analytics drop boolean properties, so `helper_turn.changed` and `question_edited.verified` never arrive (see [`frontend/src/shared/lib/`](frontend/src/shared/lib/README.md)).

@@ -67,3 +67,22 @@ class ReplaceWithNewAreasTests(StorageTestCase):
         self.assertEqual([area["name"] for area in exam.areas], [AREAS[0], NEW_AREA])
         self.assertEqual(len(questions.scan("dp-700")), 2)
         self.assertEqual(sorted(row["area_id"] for row in questions.scan("dp-700")), sorted(a["id"] for a in exam.areas))
+
+
+@override_settings(FOUNDRY_ENDPOINT="fake")
+class ReplaceThatAddsNothingTests(StorageTestCase):
+    def test_an_emptied_exam_gets_fresh_counts_and_a_new_version_when_every_candidate_is_sent_back(self):
+        self.add_exam("dp-700", areas=AREAS)
+        self.add_question("dp-700", 1)
+        self.make_user("boss", "admin")
+        imports.create_job(
+            imports.ImportJob(
+                id="j2", user="boss", kind="json", exam="dp-700", mode="replace", status="review", stage=processing.WAITING
+            )
+        )
+        imports.save_items([imports.ImportItem(job="j2", index=0, data={"type": "choice", "text": ""}, decision="accepted")])
+        before = catalog.get_exam("dp-700").version
+        commit.commit("j2", self.make_user("boss2", "admin"))
+        exam = catalog.get_exam("dp-700")
+        self.assertEqual((exam.counts["questions"], len(questions.scan("dp-700"))), (0, 0))
+        self.assertNotEqual(exam.version, before)

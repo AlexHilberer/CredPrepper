@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from exams.questions import browse, verification
@@ -175,3 +176,24 @@ class BrowseTests(StorageTestCase):
         self.assertEqual((row["question"]["id"], row["question"]["can_verify"]), ("dp-700.1", True))
         self.assertEqual((row["check"]["verdict"], row["check"]["stale"]), ("outdated", False))
         self.assertEqual(row["problems"], [])
+
+
+class PresetCountsTests(StorageTestCase):
+    def test_every_preset_is_counted_in_one_pass(self):
+        def row(exam, number, **fields):
+            return {"exam": exam, "number": number, "status": STATUS_VERIFIED, "retired": False, "area_id": 1,
+                    "type": "multiple_choice", "accepted": "", **fields}  # fmt: skip
+
+        rows = [
+            row("a", 1, status=STATUS_UNVERIFIED),
+            row("a", 2, area_id=0),
+            row("a", 3, area_id=0, accepted="no_area"),
+            row("a", 4, retired=True),
+            row("a", 5),
+            row("b", 1),
+        ]
+        stored = {"a": {1: SimpleNamespace(verdict="outdated"), 5: SimpleNamespace(verdict="ok")}}
+        self.assertEqual(
+            browse.preset_counts(rows, stored),
+            {"unverified": 1, "problems": 1, "retired": 1, "unchecked": 2, "findings": 1, "all": 5},
+        )

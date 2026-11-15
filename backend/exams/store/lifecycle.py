@@ -5,8 +5,8 @@ from exams.store.catalog import (
     list_exams,
     remove_exam,
     remove_provider,
-    save_exam,
     save_provider,
+    update_exam,
 )
 from exams.store.records import now_iso
 from exams.store.tables import delete_partition
@@ -15,19 +15,12 @@ from exams.store.users import list_users, update_user
 
 def soft_delete_exam(slug, stamp=None):
     """Hide an exam (and so its questions) everywhere; an admin can restore it or remove it for good."""
-    exam = get_exam(slug)
-    if exam:
-        exam.deleted_at = stamp or now_iso()
-        save_exam(exam)
-    return exam
+    stamp = stamp or now_iso()
+    return update_exam(slug, lambda exam: setattr(exam, "deleted_at", stamp)) if get_exam(slug) else None
 
 
 def restore_exam(slug):
-    exam = get_exam(slug, include_deleted=True)
-    if exam:
-        exam.deleted_at = ""
-        save_exam(exam)
-    return exam
+    return update_exam(slug, lambda exam: setattr(exam, "deleted_at", ""))
 
 
 def soft_delete_provider(slug):
@@ -94,10 +87,10 @@ def delete_exam(slug):
 
 def recount(exam_slug, content_changed=True):
     """Refresh the question counts kept on the exam and mark its content as changed (that is what
-    triggers a new PDF).
+    triggers a new PDF); the counts are computed again whenever a competing write forces a retry.
     """
-    exam = get_exam(exam_slug)
-    if exam:
+
+    def change(exam):
         rows = questions.scan(exam_slug, retired="show")
         exam.counts = {
             **questions.counts_of([row for row in rows if not row["retired"]]),
@@ -105,5 +98,5 @@ def recount(exam_slug, content_changed=True):
         }
         if content_changed:
             exam.version = now_iso()
-        save_exam(exam)
-    return exam
+
+    return update_exam(exam_slug, change)

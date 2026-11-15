@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exams.accounts.permissions import Permissions
+from exams.accounts.quota import consume
 from exams.ai.similarity_text import clean, similarity_parts
 from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import NO_AREA, NO_CONTEXT
@@ -119,6 +120,7 @@ class ExamQuestionList(APIView):
     def post(self, request, slug):
         exam = load_exam(slug)
         cleaned = validate_submission(exam, panel_store.list_panel_summaries(slug), request.data)
+        consume(request.user, "submissions")
         question = create_submission(exam, cleaned, request.user)
         return question_response(question, exam, Permissions(request.user), status=201)
 

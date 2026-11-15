@@ -1,3 +1,7 @@
+from azure.core.exceptions import ResourceNotFoundError
+
+from exams.store.clients import table
+from exams.store.concurrency import modify_record
 from exams.store.records import Exam, Provider
 from exams.store.tables import delete_row, get_record, list_records, save_record
 
@@ -39,6 +43,16 @@ def get_exam(slug, include_deleted=False):
 
 def save_exam(exam):
     save_record(EXAMS, EXAM_PARTITION, exam.slug, exam)
+
+
+def update_exam(slug, change):
+    """Edit the stored exam in place with `change(exam)` (run again on a conflicting write, so keep it pure);
+    returns the saved exam, or None when it does not exist.
+    """
+    try:
+        return modify_record(table(EXAMS), EXAM_PARTITION, slug, Exam, change)
+    except ResourceNotFoundError:
+        return None
 
 
 def remove_provider(slug):

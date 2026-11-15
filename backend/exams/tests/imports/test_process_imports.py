@@ -104,6 +104,12 @@ class ProcessImportsTests(StorageTestCase):
         self.assertEqual(queue(imports.JOBS_QUEUE).get_queue_properties().approximate_message_count, 0)
         self.assertEqual(imports.get_job("j1").status, "failed")
 
+    def test_the_stored_failure_does_not_show_the_error_detail(self):
+        self.job()
+        with mock.patch.object(processing, "process_document", side_effect=RuntimeError("secret-detail")):
+            self.run_once()
+        self.assertNotIn("secret-detail", imports.get_job("j1").error)
+
     def test_a_message_that_was_handed_out_before_is_dropped_not_worked_again(self):
         self.job()
         first = list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=1, visibility_timeout=1))

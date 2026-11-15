@@ -46,7 +46,7 @@ CONVERT_SCHEMA = strict(
 CONVERT_SYSTEM = prompt("convert_system")
 
 
-def problems_of(result):
+def shape_problems(result):
     """{path in the question format: message} for what is wrong with the model's answer; empty when it
     is a valid question.
     """

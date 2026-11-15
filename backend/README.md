@@ -17,6 +17,7 @@ It sits between the browser (the React app in [`../frontend/`](../frontend/READM
 | `host.json` | Azure Functions host settings: version 2, an empty route prefix (the API answers at `/api/...`), the queue batch size (4 messages at a time) and the extension bundle, which a queue trigger needs (without it the host reports `queueTrigger` as not registered and the HTTP function alone keeps working). |
 | `manage.py` | Django's command line; every management command is described in [`exams/management/`](exams/management/README.md). |
 | `requirements.txt` | Runtime packages: Django, Django REST Framework, the Azure storage and identity libraries, msal, azure-functions, numpy, pillow. |
+| `requirements-backup.txt` | `pyarrow` for the backup archive's Parquet files; the dev and importer images install it, the Function does not. |
 | `requirements-mcp.txt` | Extra packages for the MCP server (`mcp`, `uvicorn`); the dev image installs them, the Function and job images do not. |
 | `run_manage.sh` | Runs `manage.py` with the arguments in `MANAGE_ARGS`, because Container Apps jobs cannot pass arguments that start with a dash. |
 

@@ -113,6 +113,16 @@ class ProgressWriteTests(StorageTestCase):
         saved = progress_store.get_progress("u1", "demo-100")
         self.assertEqual(saved.results, {"1": [1, 2], "2": [1, 1], "3": [1, 1]})
 
+    def test_forgetting_a_question_keeps_a_result_saved_meanwhile(self):
+        progress_store.record_result("u1", "demo-100", 3, 1, 1)
+        progress_store.record_result("u1", "demo-100", 1, 1, 1)
+        rival = lambda: progress_store.record_result("u1", "demo-100", 2, 1, 1)
+        client = table("progress")
+        with rival_writes_after_read(client, rival), patch("exams.store.progress.table", return_value=client):
+            progress_store.forget_question("demo-100", 3)
+        saved = progress_store.get_progress("u1", "demo-100")
+        self.assertEqual(saved.results, {"1": [1, 1], "2": [1, 1]})
+
 
 class FlagResolveTests(StorageTestCase):
     def setUp(self):

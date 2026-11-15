@@ -141,7 +141,7 @@ class BadInputTests(StorageTestCase):
         )
 
     def test_a_document_that_is_too_large_is_a_413(self):
-        with patch("exams.catalog.views.catalog.save_exam", side_effect=DocumentTooLarge("demo-100 is too big")):
+        with patch("exams.catalog.views.catalog.update_exam", side_effect=DocumentTooLarge("demo-100 is too big")):
             response = self.client.patch(
                 "/api/exams/demo-100/", json.dumps({"description": "short"}), content_type="application/json"
             )

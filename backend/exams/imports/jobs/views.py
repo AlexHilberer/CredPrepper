@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from config.system_config import setting
+from exams.accounts.quota import consume
 from exams.core.inputs import body
 from exams.imports.jobs import bulk, state
 from exams.imports.jobs.access import check_capacity, is_stalled, job_data, load_job, start_deleting, visible_jobs
@@ -95,6 +96,7 @@ class ImportStart(APIView):
             raise ValidationError({"mode": "Choose add or replace."})
         if (auto or mode != "add") and not request.user.is_admin:
             raise PermissionDenied("Only admins can replace questions or approve them automatically.")
+        consume(request.user, "import_starts")
         begin(
             job.id,
             "uploaded",

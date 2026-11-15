@@ -6,7 +6,7 @@ from exams.accounts.permissions import Permissions, require_admin, require_maint
 from exams.core.inputs import body, is_whole
 from exams.questions import verification
 from exams.questions.lookups import load_question, maintained_question
-from exams.store import catalog, checks
+from exams.store import catalog, checks, questions
 
 FINDINGS = ("outdated", "answer_differs", "ambiguous")
 
@@ -51,14 +51,18 @@ class ExamChecks(APIView):
     def get(self, request, slug):
         exam = exam_for(slug, Permissions(request.user))
         found = checks.list_checks(exam.slug)
+        pending = set(verification.pending(exam.slug))
+        live = {row["number"] for row in questions.scan(exam.slug) if not row["retired"]}
+        current = live - pending  # the same rule a run follows: failed, stale and missing checks are pending
         summary = {}
         for check in found:
-            summary[check.verdict] = summary.get(check.verdict, 0) + 1
+            if check.number in current:
+                summary[check.verdict] = summary.get(check.verdict, 0) + 1
         return Response(
             {
                 "checkable": verification.checkable(exam),
-                "checked": len(found),
-                "pending": max(exam.counts.get("questions", 0) - len(found), 0),
+                "checked": len(current),
+                "pending": len(pending),
                 "summary": summary,
                 "findings": [
                     {"number": check.number, **verification.check_data(check)}

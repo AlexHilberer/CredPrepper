@@ -15,11 +15,10 @@ SEARCH_THREADS = 8
 
 def stored_checks(exams):
     """{exam slug: {number: check}} for the checkable exams."""
-    return {
-        slug: {c.number: c for c in checks.list_checks(slug)}
-        for slug, exam in exams.items()
-        if verification.checkable(exam)
-    }
+    slugs = [slug for slug, exam in exams.items() if verification.checkable(exam)]
+    with ThreadPoolExecutor(SEARCH_THREADS) as pool:
+        listed = pool.map(checks.list_checks, slugs)
+        return {slug: {c.number: c for c in found} for slug, found in zip(slugs, listed)}
 
 
 def verdict_of(row, stored):
@@ -70,12 +69,39 @@ def narrowed(rows, area=None, kind=None, verdict=None, stored=None):
     return rows
 
 
-def rows_for(preset, exams, stored=None, problem="", state="open", loose=False, **filters):
-    """Light rows of the preset in the given exams (slug -> exam) with the cheap filters applied."""
+def lean_rows(exams):
+    """Rows of the given exams (retired ones too) with only the columns the presets and filters read."""
+    slug = next(iter(exams)) if len(exams) == 1 else None
+    return [row for row in questions.scan(slug, retired="show", columns=questions.LEAN_COLUMNS) if row["exam"] in exams]
+
+
+def rows_for(preset, exams, stored=None, problem="", state="open", loose=False, lean=None, **filters):
+    """Light rows of the preset in the given exams (slug -> exam) with the cheap filters applied; `lean` is
+    the result of `lean_rows`, which spares a table query (unverified rows need `created_at`, so they are
+    always queried).
+    """
     stored = stored if stored is not None else {}
-    rows = [row for row in narrow_scan(preset) if row["exam"] in exams]
+    scanned = lean if lean is not None and preset != "unverified" else narrow_scan(preset)
+    rows = [row for row in scanned if row["exam"] in exams]
     rows = [row for row in rows if in_preset(preset, row, stored, problem, state, loose)]
     return narrowed(rows, stored=stored, **filters)
+
+
+def preset_counts(rows, stored):
+    """The size of every preset in one pass over the light rows (a stale check counts as checked)."""
+    counts = dict.fromkeys(PRESETS, 0)
+    for row in rows:
+        if row["retired"]:
+            counts["retired"] += 1
+            continue
+        counts["all"] += 1
+        counts["unverified"] += row["status"] == STATUS_UNVERIFIED
+        counts["problems"] += any(not item["accepted"] for item in problems_of(row))
+        if row["exam"] in stored:
+            verdict = verdict_of(row, stored)
+            counts["unchecked"] += verdict in ("", "failed")
+            counts["findings"] += verdict in verification.CHANGING
+    return counts
 
 
 def sorted_rows(rows, preset, exams):

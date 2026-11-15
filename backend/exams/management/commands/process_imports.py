@@ -50,11 +50,11 @@ def handle_message(message):
             job = imports.get_job(job_id) if action == "process" else None
             if job and job.auto_approve:
                 auto_approve.run(job_id, job.committer)
-    except Exception as error:
+    except Exception:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):
             processing.fail(
-                job_id, f"Unexpected error: {error}"
+                job_id, "Processing failed unexpectedly."
             )  # Workaround: a job whose deletion failed shows up again as failed so it can be deleted again. See backend/exams/imports/README.md
 
 
