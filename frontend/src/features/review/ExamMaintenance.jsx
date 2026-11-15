@@ -306,7 +306,13 @@ export default function ExamMaintenance() {
                         onAccept={problemActions.accept}
                       />
                     )}
-                    <QuestionWithSource question={question}>
+                    <QuestionWithSource
+                      question={question}
+                      onRestored={() => {
+                        hide(question.id);
+                        changed(`Question #${question.number} of ${question.exam_code} restored.`);
+                      }}
+                    >
                       <QuestionCard
                         question={question}
                         isRevealedByDefault

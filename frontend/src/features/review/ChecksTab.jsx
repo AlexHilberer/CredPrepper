@@ -11,6 +11,7 @@ import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Status from '../../shared/ui/Status.jsx';
+import PreviousVersion from '../../domain/question/PreviousVersion.jsx';
 import CheckResult from './CheckResult.jsx';
 import ExamPicker from './ExamPicker.jsx';
 import usePollWhile from './usePollWhile.js';
@@ -178,6 +179,7 @@ export default function ChecksTab({ exam, onExamChange }) {
                       </div>
                       <p className="check-excerpt">{excerpt(row.question.stem)}</p>
                       {row.check && <CheckResult check={row.check} isStale={row.check.stale} />}
+                      <PreviousVersion question={row.question} onRestored={() => setVersion(current => current + 1)} />
                     </div>
                   </li>
                 ))}

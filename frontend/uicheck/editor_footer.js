@@ -12,9 +12,13 @@ const covered = () => {
   return [...document.querySelectorAll('.editor-footer button, .editor-footer a')]
     .filter(el => {
       const box = el.getBoundingClientRect();
-      const x = Math.max(box.left, button.left) + (Math.min(box.right, button.right) - Math.max(box.left, button.left)) / 2;
-      const y = Math.max(box.top, button.top) + (Math.min(box.bottom, button.bottom) - Math.max(box.top, button.top)) / 2;
-      const overlaps = Math.min(box.right, button.right) > Math.max(box.left, button.left) && Math.min(box.bottom, button.bottom) > Math.max(box.top, button.top);
+      const x =
+        Math.max(box.left, button.left) + (Math.min(box.right, button.right) - Math.max(box.left, button.left)) / 2;
+      const y =
+        Math.max(box.top, button.top) + (Math.min(box.bottom, button.bottom) - Math.max(box.top, button.top)) / 2;
+      const overlaps =
+        Math.min(box.right, button.right) > Math.max(box.left, button.left) &&
+        Math.min(box.bottom, button.bottom) > Math.max(box.top, button.top);
       const top = document.elementFromPoint(x, y);
       return box.width > 0 && overlaps && top && top.closest('.user-menu');
     })
@@ -34,7 +38,11 @@ const covered = () => {
     await page.goto(base + '/microsoft/az-900/questions?size=10');
     await page.waitForSelector('article.question-card');
     const href = await page.evaluate(() => document.querySelector('a[href$="/edit"]').href);
-    for (const [name, url] of [['edit', href], ['review edit', href + '?review=1'], ['new', base + '/microsoft/az-900/new']]) {
+    for (const [name, url] of [
+      ['edit', href],
+      ['review edit', href + '?review=1'],
+      ['new', base + '/microsoft/az-900/new'],
+    ]) {
       await page.goto(url);
       await page.waitForSelector('#editor-stem');
       await page.waitForTimeout(500);
@@ -42,7 +50,11 @@ const covered = () => {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(200);
         const hidden = await page.evaluate(covered);
-        check(`${width}x${height}: the user button leaves the ${name} footer free`, hidden.length === 0, JSON.stringify(hidden));
+        check(
+          `${width}x${height}: the user button leaves the ${name} footer free`,
+          hidden.length === 0,
+          JSON.stringify(hidden),
+        );
       }
     }
     await context.close();

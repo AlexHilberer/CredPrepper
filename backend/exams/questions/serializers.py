@@ -37,5 +37,9 @@ def question_data(question, exam, panels_by_id, permissions):
             if can_maintain and question.source_pages
             else {}
         ),
-        **({"previous": question.previous} if can_maintain and question.previous else {}),
+        **(
+            {"previous": {**question.previous, "payload": full_payload(question.previous.get("payload") or {})}}
+            if can_maintain and question.previous
+            else {}
+        ),
     }

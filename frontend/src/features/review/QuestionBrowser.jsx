@@ -123,7 +123,13 @@ export default function QuestionBrowser({ exam, onExamChange, onChanged }) {
               </div>
             )}
             <QuestionCheck questionId={question.id} />
-            <QuestionWithSource question={question}>
+            <QuestionWithSource
+              question={question}
+              onRestored={() => {
+                found.reload();
+                onChanged();
+              }}
+            >
               <QuestionCard
                 question={question}
                 isRevealedByDefault

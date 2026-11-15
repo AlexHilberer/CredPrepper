@@ -83,6 +83,8 @@ export const api = {
       headers: seen(version),
     }),
   verifyQuestion: (id, version) => request(`/api/questions/${id}/verify/`, { method: 'POST', headers: seen(version) }),
+  restoreQuestion: (id, version) =>
+    request(`/api/questions/${id}/restore/`, { method: 'POST', headers: seen(version) }),
   questionCheck: id => request(`/api/questions/${id}/check/`),
   checkQuestion: id => request(`/api/questions/${id}/check/`, { method: 'POST' }),
   examChecks: (examSlug, since) =>

@@ -20,6 +20,7 @@ import SectionCard from '../question-form/SectionCard.jsx';
 import StatementsEditor from '../question-form/StatementsEditor.jsx';
 import TypeSwitcher from '../question-form/TypeSwitcher.jsx';
 import { draftToQuestion } from '../../domain/question/draftConvert.js';
+import PreviousVersion from '../../domain/question/PreviousVersion.jsx';
 import { EDITOR_HELP } from './editorHelp.js';
 import { problemsIn } from '../question-form/editorProblems.js';
 import useMediaQuery from '../../shared/hooks/useMediaQuery.js';
@@ -119,6 +120,9 @@ export default function QuestionEditor() {
           ? 'Saving sends this question back to review until a maintainer verifies it.'
           : 'New questions are marked unverified until a maintainer reviews them.'}
       </p>
+      {existing.data?.previous && (
+        <PreviousVersion question={existing.data} onRestored={() => window.location.reload()} />
+      )}
       <Status
         isLoading={(exam.isLoading && !exam.data) || (existing.isLoading && !existing.data)}
         error={exam.error ?? existing.error}

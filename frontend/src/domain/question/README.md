@@ -16,7 +16,10 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 | `ContextPanel.jsx` | A collapsible case study or scenario text shown above its questions. |
 | `FlagActions.jsx` | Flag, retire and reactivate buttons of a card, and a chip for the person's own open flags. |
 | `QuestionPreviewDialog.jsx` | A question as users see it, answer revealed, in a dialog with optional extra footer buttons. |
-| `QuestionWithSource.jsx` | A question with the PDF pages it was read from beside it, when a maintainer still has to check it. |
+| `QuestionWithSource.jsx` | A question with the PDF pages it was read from beside it, when a maintainer still has to check it, and the earlier version note when the verifier changed it. |
+| `PreviousVersion.jsx` | The note on a question the verifier changed: what changed, a button for the side-by-side dialog and (maintainers) a way to restore the earlier version. |
+| `QuestionCompareDialog.jsx` | Two versions of a question next to each other (stacked on a phone) with the changed fields named. |
+| `changes.js` | `changedFields` (what differs between two versions) and `previousVersion` (the stored earlier version shaped like a question). |
 | `RetireDialog.jsx` | Retires a question with an optional reason that users will see. |
 | `SourcePages.jsx` | The pages of the PDF a candidate was read from, as thumbnails with a bigger view on click; `importPages` builds the page URLs of an import job. |
 | `draftConvert.js` | Editor draft to API submission and payload, API question to draft, and a draft to a displayable question for the live preview; `emptyDraft`, `LETTERS`. |

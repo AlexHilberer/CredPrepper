@@ -23,6 +23,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
 | `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify. |
 | `checks_tab.js` | The Checks tab of Exam maintenance at 320 to 390 px: fits the screen, previews and checkboxes on every row, select all. |
+| `previous_version.js` | A question the verifier changed: the note, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
