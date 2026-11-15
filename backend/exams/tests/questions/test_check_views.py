@@ -102,50 +102,6 @@ class CheckViewTests(StorageTestCase):
         response = self.client.post("/api/exams/dp-700/checks/", {}, content_type="application/json")
         self.assertEqual((response.status_code, response.json()["queued"]), (200, 0))
 
-    def test_the_question_list_shows_unchecked_questions_with_a_preview_and_all_their_ids(self):
-        self.store_check(1)
-        self.as_user(self.keeper)
-        body = self.client.get("/api/checks/questions/?exam=dp-700").json()
-        self.assertEqual([row["id"] for row in body["results"]], ["dp-700.2", "dp-700.3"])
-        self.assertEqual(body["all_ids"], ["dp-700.2", "dp-700.3"])
-        self.assertIn("stem", body["results"][0]["question"])
-        self.assertEqual(body["results"][0]["exam_code"], "DP-700")
-        self.assertIsNone(body["results"][0]["check"])
-
-    def test_the_question_list_can_show_findings_and_everything(self):
-        self.store_check(1, "ok")
-        self.store_check(2, "outdated")
-        self.as_user(self.keeper)
-        findings = self.client.get("/api/checks/questions/?exam=dp-700&show=findings").json()
-        self.assertEqual([row["id"] for row in findings["results"]], ["dp-700.2"])
-        self.assertEqual(findings["results"][0]["check"]["verdict"], "outdated")
-        everything = self.client.get("/api/checks/questions/?exam=dp-700&show=all").json()
-        self.assertEqual(everything["all_ids"], ["dp-700.1", "dp-700.2", "dp-700.3"])
-        self.assertEqual(self.client.get("/api/checks/questions/?show=nope").status_code, 400)
-
-    def test_without_an_exam_the_list_covers_every_checkable_exam_the_user_maintains(self):
-        self.add_exam("dp-800", areas=["Ingest"])
-        self.add_question("dp-800", 1)
-        self.as_user(self.boss)
-        body = self.client.get("/api/checks/questions/?show=all").json()
-        self.assertEqual(sorted(body["all_ids"]), ["dp-700.1", "dp-700.2", "dp-700.3", "dp-800.1"])
-        self.assertNotIn("ac-1.1", body["all_ids"])
-        self.as_user(self.keeper)
-        self.assertEqual(len(self.client.get("/api/checks/questions/?show=all").json()["all_ids"]), 3)
-
-    def test_the_list_is_searched_by_the_words_of_the_question(self):
-        self.add_question("dp-700", 4, stem="Which storage tier is cheapest for archives?")
-        self.as_user(self.boss)
-        body = self.client.get("/api/checks/questions/?show=all&q=cheapest archives").json()
-        self.assertEqual(body["all_ids"], ["dp-700.4"])
-        self.assertEqual(self.client.get("/api/checks/questions/?show=all&q=nothing like this").json()["all_ids"], [])
-
-    def test_readers_and_other_exams_are_refused(self):
-        self.as_user(self.reader)
-        self.assertEqual(self.client.get("/api/checks/questions/").status_code, 403)
-        self.as_user(self.keeper)
-        self.assertEqual(self.client.get("/api/checks/questions/?exam=ac-1").status_code, 403)
-
     def test_an_admin_checks_the_selected_questions_even_when_they_were_checked_before(self):
         self.store_check(2)
         self.as_user(self.boss)
@@ -179,16 +135,3 @@ class CheckViewTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/checks/selected/?questions=dp-700.²&since=x").status_code, 200)
         response = self.client.post("/api/checks/selected/", {"questions": ["dp-700.②"]}, content_type="application/json")
         self.assertEqual((response.status_code, response.json()["queued"]), (200, 0))
-        self.assertEqual(self.client.get("/api/checks/questions/?exam=dp-700&show=all&q=%C2%B2").status_code, 200)
-
-    def test_searching_all_exams_needs_a_few_characters(self):
-        self.as_user(self.boss)
-        self.assertEqual(self.client.get("/api/checks/questions/?show=all&q=ab").status_code, 400)
-        self.assertEqual(self.client.get("/api/checks/questions/?exam=dp-700&show=all&q=ab").status_code, 200)
-
-    def test_a_question_whose_check_failed_is_listed_as_not_checked(self):
-        self.store_check(1, "failed")
-        self.store_check(2, "ok")
-        self.as_user(self.keeper)
-        body = self.client.get("/api/checks/questions/?exam=dp-700").json()
-        self.assertEqual(body["all_ids"], ["dp-700.1", "dp-700.3"])

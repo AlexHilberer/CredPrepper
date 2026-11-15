@@ -2,28 +2,21 @@ import { useState } from 'react';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Status from '../../shared/ui/Status.jsx';
-import { countStates, placementNotes, STATE_LABELS } from '../../domain/exam/exportOptions.js';
-import { formatDateTime } from '../../shared/lib/format.js';
+import { summaryStates } from '../../domain/exam/exportOptions.js';
+import StateChip from '../../domain/exam/StateChip.jsx';
+import VariantTable from '../../domain/exam/VariantTable.jsx';
 import useRebuildQueue from './useRebuildQueue.js';
 import { finishedMessage } from './rebuildProgress.js';
 import { searchExams } from '../../shared/lib/search.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
-const CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
-const CONTENT_LABELS = { questions: 'Questions only', solutions: 'With solutions', explained: 'With explanations' };
-
 function Summary({ variants }) {
-  const counts = countStates(variants);
-  const parts = ['outdated', 'missing', 'failed', 'building'].filter(state => counts[state]);
-  return parts.length === 0 ? (
+  const states = summaryStates(variants);
+  return states.length === 0 ? (
     <span className="chip chip-success">All up to date</span>
   ) : (
-    parts.map(state => (
-      <span key={state} className={`chip chip-${CHIP[state] ?? 'muted'}`}>
-        {counts[state]} {STATE_LABELS[state].toLowerCase()}
-      </span>
-    ))
+    states.map(([state, count]) => <StateChip key={state} state={state} count={count} />)
   );
 }
 
@@ -62,43 +55,7 @@ function ExamExports({ exam, isBusy, onRebuild, onBuildOne }) {
           </button>
         </span>
       </summary>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>PDF</th>
-            <th>Status</th>
-            <th>Built</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {exam.variants.map(variant => (
-            <tr key={variant.key}>
-              <td>
-                {CONTENT_LABELS[variant.content]} <span className="hint">{placementNotes(variant).join(' · ')}</span>
-              </td>
-              <td>
-                <span className={`chip chip-${CHIP[variant.state] ?? 'muted'}`}>{STATE_LABELS[variant.state]}</span>
-                {variant.state === 'failed' && variant.error && (
-                  <details className="export-error">
-                    <summary>Why it failed</summary>
-                    <pre>{variant.error}</pre>
-                  </details>
-                )}
-              </td>
-              <td>{formatDateTime(variant.generated_at)}</td>
-              <td className="catalog-actions">
-                {variant.state !== 'building' && (
-                  <button type="button" className="card-action" onClick={() => onBuildOne(exam.slug, variant.key)}>
-                    <Icon name="refresh" />
-                    {variant.url ? 'Rebuild' : 'Build'}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <VariantTable variants={exam.variants} onBuild={key => onBuildOne(exam.slug, key)} />
     </details>
   );
 }

@@ -22,6 +22,9 @@ flowchart TD
 | File | What it does |
 |------|--------------|
 | `SectionCard.jsx` | A numbered form section with title, help tip, status chip (problems, done, optional) and an optional collapsed row. |
+| `QuestionForm.jsx` | Sections 1 to 3 (type, area, text, answers, explanation) for the editor page and, with `isCompact`, for the import dialog: no cards, assistant inline via `helper`. `children` follow the explanation. |
+| `useDraftHelper.js` | The assistant for a draft plus sending a pasted picture to it. |
+| `editorHelp.js` | The text behind each section's "?". |
 | `TypeSwitcher.jsx` | Radio pills for the question types and a line describing the chosen one. |
 | `ChoicesEditor.jsx` | Multiple choice: choices with a correct tick each, add, remove and reorder. |
 | `DropdownEditor.jsx` | Dropdown questions: blanks with options and one correct option, in rows or inside a template. |
@@ -47,7 +50,7 @@ No endpoints of its own. The form speaks the editor's internal payload shape (`c
 
 ## Tests
 
-Vitest tests next to the files: `draftValidate.test.js`, `editorProblems.test.js`, `optionExamples.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, the example of each chosen option), `import_dialog` and `helper` (the same parts inside the import review dialog).
+Vitest tests next to the files: `draftValidate.test.js`, `editorHelp.test.js`, `editorProblems.test.js`, `optionExamples.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, the example of each chosen option), `import_dialog` and `helper` (the same parts inside the import review dialog).
 
 ## Gotchas
 

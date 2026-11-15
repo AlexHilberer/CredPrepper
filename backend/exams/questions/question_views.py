@@ -185,7 +185,9 @@ class QuestionRestore(APIView):
         if not question.previous:
             raise ValidationError({"previous": "This question has no earlier version to restore."})
         if question.updated_by != "verifier":
-            raise ValidationError({"previous": "Someone edited this question after the verifier, so it cannot be restored."})
+            raise ValidationError(
+                {"previous": "Someone edited this question after the verifier, so it cannot be restored."}
+            )
         restore_previous(question)
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 

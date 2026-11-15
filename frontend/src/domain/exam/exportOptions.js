@@ -6,6 +6,14 @@ export const STATE_LABELS = {
   failed: 'Failed',
 };
 
+export const STATE_CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
+
+export const CONTENT_LABELS = {
+  questions: 'Questions only',
+  solutions: 'With solutions',
+  explained: 'With explanations',
+};
+
 const PLACEMENT_TEXT = {
   case_studies: { appendix: 'Case studies in an appendix', inline: 'Case studies with each question' },
   scenarios: { appendix: 'Scenarios in an appendix', inline: 'Scenarios with each question' },
@@ -33,4 +41,14 @@ export function findVariant(variants, { solutions, explanations, caseStudies, sc
       (variant.case_studies ?? caseStudies) === caseStudies &&
       (variant.scenarios ?? scenarios) === scenarios,
   );
+}
+
+export const isBuilding = variants => variants.some(variant => variant.state === 'building');
+
+/** The states worth a chip in an exam's summary line, in display order. */
+export function summaryStates(variants) {
+  const counts = countStates(variants);
+  return ['outdated', 'missing', 'failed', 'building']
+    .filter(state => counts[state])
+    .map(state => [state, counts[state]]);
 }

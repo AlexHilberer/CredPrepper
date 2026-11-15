@@ -12,7 +12,11 @@ def deleted_questions():
     """The newest deleted questions and how many there are (those of a deleted exam go with the exam)."""
     exams = {exam.slug: exam for exam in catalog.list_exams(include_deleted=True)}
     rows = sorted(
-        (row for row in questions.scan(deleted_only=True) if row["exam"] in exams and not exams[row["exam"]].deleted_at),
+        (
+            row
+            for row in questions.scan(deleted_only=True)
+            if row["exam"] in exams and not exams[row["exam"]].deleted_at
+        ),
         key=lambda row: row["deleted_at"],
         reverse=True,
     )

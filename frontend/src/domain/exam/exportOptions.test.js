@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countStates, findVariant, placementNotes } from './exportOptions.js';
+import { countStates, findVariant, isBuilding, placementNotes, summaryStates } from './exportOptions.js';
 
 describe('placementNotes', () => {
   it('names the placement of each kind the exam has', () => {
@@ -44,5 +44,27 @@ describe('findVariant', () => {
   it('matches only the placements the exam has', () => {
     expect(findVariant(variants, { ...choice, caseStudies: 'inline' }).key).toBe('b');
     expect(findVariant(variants, { ...choice, scenarios: 'appendix' }).key).toBe('a');
+  });
+});
+
+describe('isBuilding', () => {
+  it('is true while any variant builds', () => {
+    expect(isBuilding([{ state: 'ready' }, { state: 'building' }])).toBe(true);
+    expect(isBuilding([{ state: 'ready' }])).toBe(false);
+    expect(isBuilding([])).toBe(false);
+  });
+});
+
+describe('summaryStates', () => {
+  it('lists the states that need attention with their counts, in display order', () => {
+    const variants = [{ state: 'failed' }, { state: 'ready' }, { state: 'outdated' }, { state: 'outdated' }];
+    expect(summaryStates(variants)).toEqual([
+      ['outdated', 2],
+      ['failed', 1],
+    ]);
+  });
+
+  it('is empty when everything is up to date', () => {
+    expect(summaryStates([{ state: 'ready' }])).toEqual([]);
   });
 });

@@ -25,13 +25,21 @@ describe('query builders', () => {
     );
   });
 
-  it('searches the questions of an exam with retired ones shown', async () => {
+  it('browses questions with repeated filters and leaves out empty ones', async () => {
     const fetch = vi.fn(async () => reply(200, { results: [] }));
     vi.stubGlobal('fetch', fetch);
-    await api.searchQuestions('az-900', { text: '  sky blue ', page: 2 });
-    await api.searchQuestions('az-900');
-    expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/questions/?page=2&page_size=10&retired=show&q=sky+blue');
-    expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/questions/?page=1&page_size=10&retired=show');
+    await api.browseQuestions({
+      exam: '',
+      q: 'sky',
+      preset: 'findings',
+      area: ['1', '2'],
+      verdict: ['outdated'],
+      page: 3,
+      pageSize: 10,
+    });
+    expect(fetch.mock.calls[0][0]).toBe(
+      '/api/questions/browse/?page=3&page_size=10&q=sky&preset=findings&area=1&area=2&verdict=outdated',
+    );
   });
 
   it('sends assistant messages to the exam, or to the general route while the exam does not exist yet', async () => {
@@ -43,13 +51,11 @@ describe('query builders', () => {
     expect(fetch.mock.calls[1][0]).toBe('/api/helper/turn/');
   });
 
-  it('leaves out empty review and progress options', async () => {
+  it('leaves out empty progress options', async () => {
     const fetch = vi.fn(async () => reply(200, {}));
     vi.stubGlobal('fetch', fetch);
-    await api.review({ kind: 'problems', exam: '', problem: 'no_area', page: 3 });
     await api.progress('az-900', { size: 5, verifiedOnly: false });
-    expect(fetch.mock.calls[0][0]).toBe('/api/review/?kind=problems&page=3&page_size=10&problem=no_area');
-    expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/progress/?size=5');
+    expect(fetch.mock.calls[0][0]).toBe('/api/exams/az-900/progress/?size=5');
   });
 });
 

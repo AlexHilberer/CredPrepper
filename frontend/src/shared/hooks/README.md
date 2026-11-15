@@ -22,6 +22,7 @@ Part of `shared/`; it imports only `shared/` (`lib/`, `session/`) and React. Use
 | `useDebouncedValue.js` | A value as it was `delay` ms ago without a newer change. |
 | `useFetch.js` | Runs a loader when its dependencies change or `reload()` is called. |
 | `useLeaveWarning.js` | While active, closing or reloading the tab asks for confirmation. |
+| `usePagedList.js` | A server-paged list kept in the query string: reads a page, `update` of params, hide and restore of items with optimistic bookkeeping, page clamping and the `q` search box (on submit or after a delay). |
 | `useMaintainedExams.js` | `{ mine, all, isLoading, error, isLoaded }` from `api.allExams`; `mine` is what the person maintains, narrowed by `filter`. |
 | `useMediaQuery.js` | Whether a CSS media query currently matches, live. |
 | `usePopover.js` | Open state for a dropdown: closes on an outside pointer press and on Escape, focus returns to the trigger. |

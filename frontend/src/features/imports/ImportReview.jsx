@@ -316,7 +316,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
           <>
             <p>
               Done: {jobCounts.added ?? 0} questions were added as unverified.{' '}
-              <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open the questions to verify</Link>
+              <Link to={`/review?exam=${job.exam}`}>Open the questions to verify</Link>
             </p>
             {onDelete && (
               <button type="button" className="button button-text commit-delete" onClick={onDelete}>
@@ -329,8 +329,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
           <>
             {(jobCounts.added ?? 0) > 0 && (
               <p className="hint">
-                {jobCounts.added} added so far.{' '}
-                <Link to={`/review?kind=unverified&exam=${job.exam}`}>Open them to verify</Link>
+                {jobCounts.added} added so far. <Link to={`/review?exam=${job.exam}`}>Open them to verify</Link>
               </p>
             )}
             {onDelete && (

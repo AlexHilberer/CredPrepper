@@ -1,4 +1,4 @@
-// The Checks tab of Exam maintenance at phone widths: fits the screen, rows have checkboxes with tap-sized targets,
+// The Questions tab of Exam maintenance (all exams) at phone widths: fits the screen, rows have checkboxes with tap-sized targets,
 // select all picks every question and the user button covers nothing.
 const { chromium } = require('playwright');
 const base = 'http://localhost:5173';
@@ -18,25 +18,28 @@ const check = (name, ok, extra = '') => {
     await page.fill('input[type=password]', process.env.P);
     await page.click('button[type=submit]');
     await page.waitForSelector('.user-button', { timeout: 20000 });
-    await page.goto(base + '/review?kind=checks');
-    await page.waitForSelector('.check-row', { timeout: 20000 });
+    await page.goto(base + '/review?preset=all');
+    await page.waitForSelector('.review-row', { timeout: 20000 });
     const report = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
-      const box = document.querySelector('.check-pick').getBoundingClientRect();
+      const box = document.querySelector('.review-pick').getBoundingClientRect();
       const all = document.querySelector('.check-select-all input').getBoundingClientRect();
       return {
         over: document.documentElement.scrollWidth - w,
-        rows: document.querySelectorAll('.check-row').length,
+        rows: document.querySelectorAll('.review-row').length,
         pick: [Math.round(box.width), Math.round(box.height)],
         all: [Math.round(all.width), Math.round(all.height)],
         excerpt: Boolean(document.querySelector('.check-excerpt')?.textContent.trim()),
       };
     });
-    check(`${width}px: the Checks tab fits the screen`, report.over <= 0, JSON.stringify(report));
-    check(`${width}px: rows show a preview and a checkbox`, report.rows > 0 && report.excerpt && report.pick[0] >= 20);
+    check(`${width}px: the Questions tab fits the screen`, report.over <= 0, JSON.stringify(report));
+    check(
+      `${width}px: rows show a preview and a checkbox`,
+      report.rows > 0 && report.excerpt && report.pick[0] >= 40 && report.pick[1] >= 40,
+    );
     await page.click('.check-select-all input');
     const picked = await page.evaluate(() => ({
-      boxes: document.querySelectorAll('.check-pick:checked').length,
+      boxes: document.querySelectorAll('.review-pick input:checked').length,
       label: document.querySelector('.check-actions .button-primary').textContent.trim(),
       disabled: document.querySelector('.check-actions .button-primary').disabled,
     }));
@@ -48,7 +51,7 @@ const check = (name, ok, extra = '') => {
     await page.click('.check-title');
     const open = await page.evaluate(() => ({
       expanded: document.querySelector('.check-title').getAttribute('aria-expanded'),
-      card: Boolean(document.querySelector('.check-row .question-card, .check-row article')),
+      card: Boolean(document.querySelector('.review-row .question-card, .review-row article')),
       over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
     check(
@@ -57,12 +60,16 @@ const check = (name, ok, extra = '') => {
       JSON.stringify(open),
     );
     await page.fill('input[aria-label="Search the question text"]', 'zzzqqqxxx');
-    await page.click('button:has-text("Search")');
+    await page.press('input[aria-label="Search the question text"]', 'Enter');
     const started = Date.now();
-    await page.waitForSelector('text=No questions here.', { timeout: 60000 }).catch(() => {});
+    await page.waitForSelector('text=No question matches.', { timeout: 60000 }).catch(() => {});
     const seconds = Math.round((Date.now() - started) / 100) / 10;
-    const found = await page.evaluate(() => document.querySelectorAll('.check-row').length);
-    check(`${width}px: a search with no match over all exams lists nothing`, found === 0, `${found} rows after ${seconds}s`);
+    const found = await page.evaluate(() => document.querySelectorAll('.review-row').length);
+    check(
+      `${width}px: a search with no match over all exams lists nothing`,
+      found === 0,
+      `${found} rows after ${seconds}s`,
+    );
     await context.close();
   }
   await browser.close();

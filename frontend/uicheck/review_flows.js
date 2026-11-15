@@ -59,14 +59,14 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   // ---- verify in Exam maintenance
   for (const name of ['verify one', 'verify two']) created.push(await make(`UICHECK ${name}`));
-  await page.goto(`${base}/review?kind=unverified&exam=${slug}`);
-  const row = text => page.locator('.review-item', { hasText: text });
+  await page.goto(`${base}/review?exam=${slug}`);
+  const row = text => page.locator('.review-row', { hasText: text });
   await row('UICHECK verify one').waitFor();
   await page.route('**/api/questions/*/verify/', async route => {
     await sleep(2500);
     await route.continue();
   });
-  await row('UICHECK verify one').getByRole('button', { name: 'Verify' }).click();
+  await row('UICHECK verify one').getByRole('button', { name: 'Verify', exact: true }).click();
   const gone = await row('UICHECK verify one')
     .waitFor({ state: 'hidden', timeout: 700 })
     .then(() => true)
@@ -81,7 +81,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.route('**/api/questions/*/verify/', route =>
     route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"boom"}' }),
   );
-  await row('UICHECK verify two').getByRole('button', { name: 'Verify' }).click();
+  await row('UICHECK verify two').getByRole('button', { name: 'Verify', exact: true }).click();
   await page.waitForTimeout(600);
   check(
     'verify: a failed save brings the row back with a message',

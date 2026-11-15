@@ -76,6 +76,23 @@ const check = (name, ok, extra = '') => {
   );
   await page.getByRole('button', { name: 'Abandon' }).last().click();
 
+  await page.goto(base + '/review?preset=all');
+  await page.waitForSelector('.review-row');
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('.review-pick, .browse-filters > button, .browse-presets label, .review-verify')]
+      .map(el => [
+        el.className || el.tagName,
+        Math.round(el.getBoundingClientRect().height),
+        Math.round(el.getBoundingClientRect().width),
+      ])
+      .filter(([, h, w]) => h < 40 || w < 40),
+  );
+  check(
+    'Questions tab: presets, filters, row checkbox and Verify are at least 40px',
+    small.length === 0,
+    JSON.stringify(small),
+  );
+
   await browser.close();
   process.exit(results.every(Boolean) ? 0 : 1);
 })();

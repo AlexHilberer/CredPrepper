@@ -1,4 +1,5 @@
 import { matchBand, matchLabel } from '../../domain/question/similarity.js';
+import { draftToSubmission, questionToDraft } from '../../domain/question/draftConvert.js';
 
 export const STATUS_LABELS = {
   created: 'Uploading',
@@ -95,6 +96,16 @@ export function issueChips(item, thresholds) {
   if (item.retired) chips.push({ text: 'Marked retired in the file', tone: 'warning' });
   if (item.edited) chips.push({ text: 'Edited', tone: 'neutral' });
   return [...chips, ...item.issues.map(text => ({ text, tone: 'warning' }))];
+}
+
+/** The edit dialog's form state for a candidate; its case study or scenario is not edited there. */
+export function candidateDraft(item) {
+  return questionToDraft({ ...candidateQuestion(item), area_id: item.draft.area_id || null, panel: null });
+}
+
+/** What the edit dialog sends for a candidate: the edited fields, with its new case study or scenario kept. */
+export function candidateSubmission(item, draft) {
+  return { ...draftToSubmission(draft), panel_id: null, new_panel: item.draft.new_panel ?? null };
 }
 
 /** The candidate in the shape QuestionCard renders; nothing on it can be changed from the card. */

@@ -4,18 +4,17 @@ import Dialog from '../../shared/ui/Dialog.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 import useAction from '../../shared/hooks/useAction.js';
-import { findVariant, STATE_LABELS } from './exportOptions.js';
+import { findVariant } from './exportOptions.js';
+import StateChip from './StateChip.jsx';
+import useBuildPolling from './useBuildPolling.js';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
-import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
-const POLL_MS = 5000;
 const PLACEMENTS = [
   ['appendix', 'In appendix'],
   ['inline', 'With each question'],
 ];
-const CHIP = { ready: 'success', failed: 'danger' };
 
 function Placement({ title, value, onChange }) {
   return (
@@ -42,7 +41,6 @@ export default function ExportDialog({ exam, onClose }) {
   const hasCaseStudies = variants.some(variant => variant.case_studies);
   const hasScenarios = variants.some(variant => variant.scenarios);
   const selected = findVariant(variants, choice);
-  const isBuilding = variants.some(variant => variant.state === 'building');
   const update = patch => setChoice(current => ({ ...current, ...patch }));
 
   const build = useAction(
@@ -54,7 +52,7 @@ export default function ExportDialog({ exam, onClose }) {
   );
   const error = build.error ?? list.error;
 
-  usePollWhile(isBuilding, list.reload, POLL_MS);
+  useBuildPolling(variants, list.reload);
 
   return (
     <Dialog title={`Download ${exam.code} as PDF`} onClose={onClose}>
@@ -111,7 +109,7 @@ export default function ExportDialog({ exam, onClose }) {
             <>
               {selected.state !== 'outdated' && (
                 <>
-                  <span className={`chip chip-${CHIP[selected.state] ?? 'muted'}`}>{STATE_LABELS[selected.state]}</span>{' '}
+                  <StateChip state={selected.state} />{' '}
                 </>
               )}
               {formatDateTime(selected.generated_at)}

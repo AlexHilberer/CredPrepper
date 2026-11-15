@@ -25,7 +25,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
 | `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
 | `MaintainedExamsField.jsx` | Multi-select popover that picks the exams a maintainer looks after (Users page). |
-| `ExportsManager.jsx` | PDF exports per exam: state chips, build outdated or all, one variant, failure reasons. |
+| `ExportsManager.jsx` | PDF exports per exam: summary chips, build outdated or all; the variant rows come from `domain/exam/VariantTable` (state chips, failure reasons, build one). |
 | `useRebuildQueue.js` | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building. |
 | `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
 | `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |

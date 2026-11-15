@@ -94,34 +94,38 @@ const PNG = Buffer.from(
       'on a phone the side column goes below the question',
       narrowSide.y > narrowQuestion.y + narrowQuestion.height - 2,
     );
-    // the pages a PDF question was read from, beside it in To verify
+    // the pages a PDF question was read from, beside it in the Questions tab
     await page.setViewportSize({ width: 1280, height: 1400 });
-    await page.route(/\/api\/review\/\?/, async route => {
+    await page.route(/\/api\/questions\/browse\//, async route => {
       const response = await route.fetch();
       const data = await response.json();
       if (data.results?.length)
         data.results[0] = {
           ...data.results[0],
-          source_pages: [
-            { page: 7, url: '/api/uploads/sources/x/p0007.jpg' },
-            { page: 8, url: '/api/uploads/sources/x/p0008.jpg' },
-          ],
-          source_file: 'dump.pdf',
+          question: {
+            ...data.results[0].question,
+            source_pages: [
+              { page: 7, url: '/api/uploads/sources/x/p0007.jpg' },
+              { page: 8, url: '/api/uploads/sources/x/p0008.jpg' },
+            ],
+            source_file: 'dump.pdf',
+          },
         };
       await route.fulfill({ response, json: data });
     });
     await page.route(/\/api\/uploads\/sources\//, route => route.fulfill({ body: PNG, contentType: 'image/png' }));
-    await page.goto(`${base}/review?kind=unverified`);
-    const reviewItem = page.locator('.review-item').first();
+    await page.goto(`${base}/review`);
+    const reviewItem = page.locator('.review-row').first();
+    await reviewItem.locator('.check-title').click();
     await reviewItem.locator('.import-side').waitFor();
     const q = await reviewItem.locator('.import-item-body > :first-child').boundingBox();
     const side2 = await reviewItem.locator('.import-side').boundingBox();
     check(
-      'To verify shows the source pages to the right of the question',
+      'Needs review shows the source pages to the right of the question',
       side2.x > q.x + q.width - 2 &&
         Math.abs(side2.y - q.y) < 40 &&
         (await reviewItem.getByText(/Source pages \(pp\. 7–8\) · dump\.pdf/).isVisible()),
-      `question x ${Math.round(q.x)} w ${Math.round(q.width)}, side x ${Math.round(side2.x)}`,
+      `question x ${Math.round(q.x)} y ${Math.round(q.y)} w ${Math.round(q.width)}, side x ${Math.round(side2.x)} y ${Math.round(side2.y)}`,
     );
     await page.screenshot({ path: 'verify_source.png' });
   } finally {

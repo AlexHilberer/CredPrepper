@@ -19,16 +19,17 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `mobile.js` | Visits the main screens at phone width, reports sideways overflow and the widest offender, saves a screenshot of each. |
 | `mobile_widths.js` | Practice page, its settings sheet and the user button at 320, 360, 375, 390 and 412 px. |
 | `helper.js` | The question assistant with a stubbed model: paste, apply, undo, chat memory, sessions, the import dialog, phone width. |
-| `maintenance.js` | The Questions tab of Exam maintenance (search and list). |
+| `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, and the Areas tab. |
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
 | `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify. |
-| `checks_tab.js` | The Checks tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and checkboxes on every row, a row opens to the whole question, select all, search. |
-| `previous_version.js` | A question the verifier changed: the note, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
+| `checks_tab.js` | The Questions tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and tap-sized checkboxes on every row, a row opens to the whole question, select all, search. |
+| `previous_version.js` | A question the verifier changed: the chip and note on the opened row, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
 | `users_picker.js` | Admin > Users with a maintainer who has many long-titled exams at 320 to 390 px: the table fits and the exam list opens inside the screen. Seed a user `uicheck-many` first (role maintainer, several google exams). |
 | `pins.js` | Pinning an exam: the pin button on the exam page, the pinned section and the shortcuts on the start page at 320, 390 and 1280 px in light and dark, unpinning. |
-| `touch.js` | Touch phone at 360 px: the exam bar stays below the app bar after scrolling, the practice settings fit their sheet, card actions and dialog close buttons are at least 40px. Starts and abandons an az-900 exam. |
+| `touch.js` | Touch phone at 360 px: the exam bar stays below the app bar after scrolling, the practice settings fit their sheet, card actions, dialog close buttons and the Questions tab's presets, filters and row controls are at least 40px. Starts and abandons an az-900 exam. |
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
+| `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
 | `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
 | `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |

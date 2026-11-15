@@ -19,7 +19,7 @@ The catalog landing page, the question cards of the practice feature and the rev
 
 | File | What it does |
 |------|--------------|
-| `QuestionEditor.jsx` | The page: wires the hooks, renders the four section cards (Question, Answers, Explanation, Attach case study or scenario), the rail, the footer, the bottom sheet and the dialogs. |
+| `QuestionEditor.jsx` | The page: wires the hooks, renders `QuestionForm` (sections 1 to 3) plus the Attach case study or scenario card, the rail, the footer, the bottom sheet and the dialogs. |
 | `useQuestionEditor.js` | Loading the exam and the question, the draft, validation, the save flow (submit, update, save and verify), the unsaved-changes guard, the return URL. |
 | `useSimilarQuestions.js` | Debounced (700 ms) call of the similar-question search for the draft, with states idle, checking, ready, unavailable, disabled. |
 | `EditorRail.jsx` | The rail's tabs: Preview, Compare (with a count chip), Assistant. |
@@ -28,7 +28,6 @@ The catalog landing page, the question cards of the practice feature and the rev
 | `ErrorSummary.jsx` | The problem count; a popover lists each problem and jumps to its field. |
 | `DuplicateConfirm.jsx` | The confirmation shown once before saving when a very likely duplicate exists, with a view of that question. |
 | `PanelPicker.jsx` | Attach no case study or scenario, an existing one, or write a new one. |
-| `editorHelp.js` | The text behind each section's "?". |
 | `focusField.js` | Focuses a field by id and the first field with a problem. |
 | `saveEdit.js` | `saveEdit`: update then verify, remembering the returned version so a retry after a failed verify is not refused. |
 | `draftDirty.js` | `isDirty`: whether the draft differs from the loaded one. |
@@ -48,7 +47,7 @@ Calls `GET /api/exams/<slug>/`, `GET /api/questions/<id>/`, `POST /api/exams/<sl
 
 ## Tests
 
-Vitest tests next to the files: `draftDirty.test.js`, `editorHelp.test.js`, `saveEdit.test.js`; the form logic is tested in `features/question-form` and `domain/question`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, option examples), `helper` (assistant), `crop` and `format` (picture crop and formatting buttons in text fields), `mobile`.
+Vitest tests next to the files: `draftDirty.test.js`, `saveEdit.test.js`; the form logic is tested in `features/question-form` and `domain/question`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, option examples), `helper` (assistant), `crop` and `format` (picture crop and formatting buttons in text fields), `mobile`.
 
 ## Gotchas
 

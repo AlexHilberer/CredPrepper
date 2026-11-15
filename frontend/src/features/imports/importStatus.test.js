@@ -11,7 +11,9 @@ import {
   listedStatus,
   megabytesText,
   STEPS,
+  candidateDraft,
   candidateQuestion,
+  candidateSubmission,
   commitLabel,
   filterCounts,
   firstFilterWithItems,
@@ -137,6 +139,28 @@ describe('candidateQuestion', () => {
       title: 'Contoso',
       markdown: 'Text',
     });
+  });
+});
+
+describe('the edit dialog form', () => {
+  const candidate = item({ draft: { area_id: 7, new_panel: { kind: 'scenario', title: 'T', markdown: 'M' } } });
+  it('starts from the candidate with its area and without a case study', () => {
+    const draft = candidateDraft(candidate);
+    expect(draft).toMatchObject({ type: 'multiple_choice', stem: 'Which?', areaId: '7' });
+    expect(draft.panelMode).toBe('none');
+  });
+  it('submits the edited fields and keeps the new case study or scenario', () => {
+    const draft = { ...candidateDraft(candidate), stem: 'Changed?' };
+    expect(candidateSubmission(candidate, draft)).toMatchObject({
+      stem: 'Changed?',
+      area_id: 7,
+      panel_id: null,
+      new_panel: { kind: 'scenario', title: 'T', markdown: 'M' },
+    });
+  });
+  it('sends no new panel when the candidate has none', () => {
+    const plain = item({ draft: { area_id: null } });
+    expect(candidateSubmission(plain, candidateDraft(plain)).new_panel).toBeNull();
   });
 });
 

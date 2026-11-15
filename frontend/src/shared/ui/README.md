@@ -21,6 +21,7 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 | `FormBits.jsx` | `Field` (label, hint and error tied to a control), `FieldError` and `AddButton`. |
 | `HelpTip.jsx` | A "?" button with an explanation that opens on hover, tap or Enter and closes with Escape or a click elsewhere. |
 | `Icon.jsx` | Inline SVG line icons placed before button text; decorative (`aria-hidden`). `ICON_NAMES` lists the names. |
+| `ListFooter.jsx` | The bar under a long list: back to top and `Pagination` (a page change scrolls up). |
 | `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs. |
 | `PageTitle.jsx` | The heading of a menu page with a close link back to `/`. |
 | `Pagination.jsx` | Page number buttons with gaps, previous and next. |
@@ -46,7 +47,7 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 
 ## Tests
 
-`HelpTip.test.jsx` and `Icon.test.jsx` sit here; the logic of the other components lives in `lib/` and is tested there. Run `docker compose exec frontend npm test`.
+`HelpTip.test.jsx`, `Icon.test.jsx`, `ProgressBar.test.jsx` and `RichText.test.jsx` (sanitiser rules; runs in jsdom) sit here; the logic of the other components lives in `lib/` and is tested there. Run `docker compose exec frontend npm test`.
 
 ## Gotchas
 

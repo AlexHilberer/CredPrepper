@@ -61,11 +61,11 @@ const FREEZE =
       ).click();
       await sleep(300);
     });
-    await go('/review?kind=unverified', 'review-verify', '.review-item, .message');
-    await go('/review?kind=problems', 'review-problems', '.review-item, .message');
+    await go('/review', 'review-verify', '.review-row, .message');
+    await go('/review?preset=problems', 'review-problems', '.review-row, .message');
     await go('/review?kind=flags', 'review-flags', '.message, .review-item, .exam-panel');
     await go('/review?kind=cases', 'review-cases', '.panels-manager');
-    await go('/review?kind=questions&exam=az-900', 'review-questions', '.question-browser');
+    await go('/review?preset=all&exam=az-900', 'review-questions', '.questions-tab');
     await go('/review?kind=areas&exam=az-900', 'review-areas', '.areas-tab');
     await go('/import', 'imports', '.import-column');
     await go('/flags', 'my-flags', 'h1');

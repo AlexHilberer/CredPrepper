@@ -24,14 +24,17 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 | `areaDraft.js` | Pure helpers of the area editor: rows from the saved areas, adding a row, the request body, change detection, the first problem with the names, and how many questions would be left without an area. |
 | `examMode.js` | Exam mode rules: defaults, points per question, pass check, scoring an exam by group, remaining seconds and the clock text. |
 | `examSession.js` | Load, save and clear the exam in progress in `localStorage`, per user and exam. |
-| `exportOptions.js` | Labels of PDF states, notes about case study and scenario placement, state counts, and finding the pre-built variant that matches the chosen options. |
+| `exportOptions.js` | Single source of PDF labels and helpers: state labels and chip colours, content labels, placement notes, state counts and summary, `isBuilding`, and finding the pre-built variant that matches the chosen options. |
+| `StateChip.jsx` | The chip of a PDF state (with an optional count); used by `ExportDialog` and the admin list. |
+| `VariantTable.jsx` | The variants of one exam with state, failure reason and build date; a build button per row only when `onBuild` is given (admin). |
+| `useBuildPolling.js` | Reloads a PDF list every few seconds (`usePollWhile`) while any variant is building. |
 
 ## How it works
 
 - Scoring (`examMode.js`): every solution is one point: a dropdown blank, a drag and drop slot, a statement, a correct choice; an answer-reveal question is worth 1 by self-grading. A multiple-choice question earns a point per correct tick and loses one per wrong tick, never below 0. Case study and scenario questions form groups of their own next to the exam's areas, scenarios last. `percentOf` rounds down, so a shown percentage never reaches the pass mark unless the exam passes; `isPassed` compares exact points with a pass percentage given by the caller. The default size is `DEFAULT_QUESTIONS` (60) and the default time is 1.5 minutes per question.
 - Clock: the exam stores a deadline, not a counter, so a reload continues with the right time (`remainingSeconds`, `formatClock`).
 - Session: the whole exam (questions, phase, responses, deadline, lock state) is saved under the key `certprepper.exam.<userId>.<examSlug>`; `loadSession` rejects data without questions or a phase. Storage failures are logged with `console.warn`, never thrown.
-- PDF export: the backend pre-builds the variants an exam offers (content: questions only, with solutions, with solutions and explanations; case studies and scenarios in an appendix or with each question; only for the kinds the exam has). `ExportDialog` loads the list (`api.exportList`), picks the variant with `findVariant`, shows its state (up to date, outdated, building, not built yet, failed) and links to the file. A request for an unverified variant (`unverified` toggle) can be queued by anyone through `api.buildExport`; the other builds are for admins.
+- PDF export: the backend pre-builds the variants an exam offers (content: questions only, with solutions, with solutions and explanations; case studies and scenarios in an appendix or with each question; only for the kinds the exam has). `ExportDialog` loads the list (`api.exportList`), picks the variant with `findVariant`, shows its state (up to date, outdated, building, not built yet, failed) and links to the file. A request for an unverified variant (`unverified` toggle) can be queued by anyone through `api.buildExport`; the other builds are for admins. The admin PDFs tab (`features/admin/ExportsManager`) shows the same variants for all exams through `VariantTable`, `StateChip` and `useBuildPolling`; only the actions differ by role.
 - Areas: `AreaEditor` must be mounted with `key={exam}` so rows never carry over to another exam. Removing an area is only offered when `canRemove` is true (admins); the dialog warns how many questions end up without an area.
 
 ## Interfaces
@@ -40,7 +43,7 @@ Calls `api.examAreas`, `api.saveAreas`, `api.exportList`, `api.buildExport`, `ap
 
 ## Tests
 
-`areaDraft.test.js`, `examMode.test.js`, `examSession.test.js` and `exportOptions.test.js`. Run `docker compose exec frontend npm test`.
+`areaDraft.test.js`, `examMode.test.js`, `examSession.test.js` and `exportOptions.test.js` (helpers). Run `docker compose exec frontend npm test`.
 
 ## Gotchas
 

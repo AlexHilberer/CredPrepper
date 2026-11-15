@@ -5,11 +5,10 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions
 from exams.catalog.serializers import count_by, exam_filter_list
 from exams.core.pagination import paginate
+from exams.questions import browse
 from exams.questions.flags import open_groups as open_flag_groups
 from exams.questions.lookups import question_cards
-from exams.questions.problems import PROBLEM_LABELS, STATES, has_open_problem, matches_filter, problem_rows, problems_of
-from exams.store import questions
-from exams.store.records import STATUS_UNVERIFIED
+from exams.questions.problems import PROBLEM_LABELS, STATES, problems_of
 
 REVIEW_KINDS = ("unverified", "problems", "flags", "retired")
 
@@ -32,32 +31,17 @@ class ReviewList(APIView):
         if state not in STATES:
             raise ValidationError({"state": f"Choose one of {list(STATES)}."})
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
-        problem_list = problem_rows(exams)
         found = {
-            "unverified": [
-                row
-                for slug, exam in exams.items()
-                if exam.counts[STATUS_UNVERIFIED]
-                for row in questions.scan(slug, status=STATUS_UNVERIFIED)
-            ],
-            "problems": [row for row in problem_list if has_open_problem(row)],
+            "unverified": browse.rows_for("unverified", exams),
+            "problems": browse.rows_for("problems", exams),
             "flags": [],  # listed by /api/review/flags/; here only counted
-            "retired": [
-                row
-                for slug, exam in exams.items()
-                if exam.counts.get("retired")
-                for row in questions.scan(slug, retired="only")
-            ],
+            "retired": browse.rows_for("retired", exams),
         }
         open_problems = {}
         for row in found["problems"]:
             for item in problems_of(row):
                 open_problems[item["id"]] = open_problems.get(item["id"], 0) + (not item["accepted"])
-        rows = found[kind]
-        if kind == "problems":
-            rows = [
-                row for row in problem_list if any(matches_filter(item, problem, state) for item in problems_of(row))
-            ]
+        rows = browse.rows_for("problems", exams, problem=problem, state=state) if kind == "problems" else found[kind]
         counts = count_by(rows, "exam")
         wanted = request.query_params.get("exam")
         order = (

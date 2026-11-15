@@ -1,5 +1,3 @@
-from exams.store import questions
-
 PROBLEM_LABELS = {"no_area": "No area", "reveal_only": "Reveal only"}
 
 
@@ -20,16 +18,6 @@ def problems_of(row):
 
 def question_row(question):
     return {"area_id": question.area_id, "type": question.type, "accepted": question.accepted}
-
-
-def problem_rows(exams):
-    """Light rows of questions that have any problem in the given exams, found with one filtered table query."""
-    rows = questions.scan(area_unset_or_type="answer_reveal")
-    return [row for row in rows if row["exam"] in exams]
-
-
-def has_open_problem(row):
-    return any(not problem["accepted"] for problem in problems_of(row))
 
 
 STATES = ("open", "accepted", "all")

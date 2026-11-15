@@ -8,15 +8,15 @@ const check = (name, ok, extra = '') => {
 };
 
 const until = async fn => {
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 120; i += 1) {
     if (await fn().catch(() => false)) return true;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   return false;
 };
 const only = text => async () =>
-  (await page.locator('.review-item').count()) === 1 &&
-  (await page.locator('.review-item').first().innerText()).includes(text);
+  (await page.locator('.review-row').count()) === 1 &&
+  (await page.locator('.review-row').first().innerText()).toLowerCase().includes(text);
 let page;
 
 (async () => {
@@ -54,25 +54,31 @@ let page;
     );
   }
   try {
-    await page.goto(`${base}/review?kind=questions`);
+    await page.goto(`${base}/review?preset=all`);
     await page.getByRole('tab', { name: /^Questions/ }).waitFor();
+    const search = page.getByLabel('Search the question text');
+    const submit = async text => {
+      await search.fill(text);
+      await search.press('Enter');
+    };
+    await submit('zy');
     check(
-      'the Questions tab asks for an exam first',
-      await until(() => page.getByText('Choose an exam to see its questions.').isVisible()),
+      'a search over all exams needs 3 characters',
+      await until(() => page.getByText('Type at least 3 characters').isVisible()),
     );
     await page.getByLabel('Search exams for questions').fill('az-900');
     await page.locator('select').first().selectOption(slug);
-    await page.getByLabel('Search the question text or number').fill('ZYXWALPHA');
+    await submit('ZYXWALPHA');
     check('searching a word finds exactly that question', await until(only('zyxwalpha')));
     check('the search is in the address', page.url().includes('q=ZYXWALPHA'));
-    await page.getByLabel('Search the question text or number').fill(`#${made[1].number}`);
+    await submit(`#${made[1].number}`);
     check('a number finds its question', await until(only('zyxwbeta')));
-    await page.getByLabel('Search the question text or number').fill('zyxwnothing');
+    await submit('zyxwnothing');
     check('no match says so', await until(() => page.getByText('No question matches.').isVisible()));
-    await page.getByLabel('Search the question text or number').fill('');
+    await submit('');
     check(
       'without text the exam is listed with a count',
-      await until(async () => /\d+ questions/.test(await page.locator('.hint[role=status]').innerText())),
+      await until(async () => /\d+ questions/.test(await page.locator('.list-summary [role=status]').innerText())),
     );
     await page.screenshot({ path: 'maintenance.png' });
     await page.goto(`${base}/review?kind=areas`);

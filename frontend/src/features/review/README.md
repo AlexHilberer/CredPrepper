@@ -2,11 +2,11 @@
 
 ## Purpose
 
-What people who maintain exams use, and what readers use to follow their own flags. Exam maintenance (page `/review`) is the maintainers' hub: verify new questions, deal with problems, answer flags, correct case studies and scenarios, browse and fix any question, manage the areas, and look at retired questions. My flags (page `/flags`) lists the flags a person sent with the answers.
+What people who maintain exams use, and what readers use to follow their own flags. Exam maintenance (page `/review`) is the maintainers' hub: one Questions list (what needs review, problems, retired, check results, everything) with search and filters, answering flags, correcting case studies and scenarios, and managing the areas. My flags (page `/flags`) lists the flags a person sent with the answers.
 
 ## Where it fits
 
-A feature folder of the frontend. It imports `shared/` and `domain/` (`QuestionCard`, `QuestionWithSource`, `AreaEditor`, `flags`). It imports no other feature. Routes (declared in `app/App.jsx`):
+A feature folder of the frontend. It imports `shared/` and `domain/` (`QuestionCard`, `QuestionWithSource`, `CheckResult`, `ExamPicker`, `AreaEditor`, `flags`); the practice filter menu is not reused because features may not import each other. It imports no other feature. Routes (declared in `app/App.jsx`):
 
 | Route | Component |
 |-------|-----------|
@@ -19,40 +19,42 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 
 | File | What it does |
 |------|--------------|
-| `ExamMaintenance.jsx` | The page: tabs (To verify, Problems, Flags, Cases & scenarios, Questions, Areas, Checks, Retired) kept in the URL (`kind`, `exam`, `problem`, `state`, `page`), the list of the open kind with Verify and edit actions, exam filter. |
-| `QuestionBrowser.jsx` | The Questions tab: exam picker, search by number or words, every question of the exam including retired ones, verify and delete. |
-| `CheckRow.jsx` | One row of the Checks list: the question text as a title that opens the whole question, its check and the verifier's earlier-version note. |
-| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, a filter (not checked, needs a look, all), a paged list of questions with a short preview and their check, and for admins a checkbox per question plus select all and "Check selected" (confirm, progress while a run polls). |
-| `ExamPicker.jsx` | Re-export of `domain/exam/ExamPicker.jsx`, kept so the tabs compile. |
+| `ExamMaintenance.jsx` | The page: tabs Questions, Flags, Cases & scenarios, Areas kept in the URL (`kind`, `exam`); old `kind=unverified|problems|retired|checks` links are rewritten to the Questions tab with the matching preset (`migrateKind`). The Flags tab shows the open count. |
+| `QuestionsTab.jsx` | The Questions tab: exam picker (empty is All exams), search, preset chips with live counts, problem selectors, filters, verdict summary of the chosen exam, admin selection and "Check selected", the list and its footer. |
+| `BrowseFilters.jsx` | The Filters disclosure (areas of the chosen exam, question types, check results as checkbox groups); open at first on wide screens only. |
+| `ReviewQuestionItem.jsx` | One row: the question text and chips (exam, number, type, area, status, problems, verdict) and Verify while closed; opened, the problem actions, check, earlier-version note, source pages and the whole `QuestionCard` with Edit, Retire or Reactivate and Delete as the question's flags allow. |
+| `browse.js` | Presets, filter constants, how the URL becomes the request (`browseRequest`), `rowQuestion`, the 3-character cross-exam search rule and `migrateKind`. |
+| `useCheckRun.js` | The admin's selection of questions to check and the run it starts, with progress polling. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
 | `MyFlags.jsx` | A person's own flags with the maintainer's answer, withdraw, and marking answers as seen. |
 | `PanelsManager.jsx` | The Cases & scenarios tab: every panel of an exam with its questions, read and edit. |
 | `PanelEditDialog.jsx` | Edits a panel's title, kind and text; its id stays, so questions stay linked. |
 | `AreasTab.jsx` | Re-export of `domain/exam/AreasPanel.jsx`, the Areas tab (the Admin page uses the same panel). |
 | `AreaPicker.jsx` | A select that assigns an area to a question. |
-| `ProblemList.jsx` | The open problems of one question (no area, reveal only) with the action for each. |
+| `ProblemList.jsx` | The problems of one question (no area, reveal only) with the action for each. |
 | `useProblemActions.js` | Set-area and accept or reopen actions for problems, with optimistic removal from the list. |
-| `problemNotices.js` | Notice texts for those actions and whether an action takes the question out of the open list, and whether the problem filter is empty (open list only). |
+| `problemNotices.js` | Notice texts for those actions and whether an action takes the question out of the open list. |
 
 ## How it works
 
-- `GET /api/review/?kind=&exam=&problem=&state=&page=&page_size=10` returns a page of questions plus counts per kind and per problem kind; the tab labels show the counts. The Flags, Cases & scenarios, Questions and Areas tabs have their own data.
+- The Questions tab reads `GET /api/questions/browse/` (`usePagedList` keeps `exam`, `q`, `preset`, `area`, `type`, `verdict`, `problem`, `state`, `page` in the URL). Without an exam it covers every exam the person maintains; `preset` is one of unverified (default, "Needs review"), problems, retired, unchecked, findings, all. The chips show `counts` of the current scope; Not checked and Needs a look appear only when something in the scope is checkable. A search across all exams needs 3 characters and runs on Enter or Search, because it reads the documents. Areas can be filtered only inside one exam.
+- Roles: a maintainer sees only their exams and the results of checks; only admins get checkboxes, "Select all (N)" (the server sends the ids of up to 300 matches, "the first 300 of M" beyond that), "Check selected (n)" and the per-question Check button. Verify, Edit, Retire and Delete follow the question's `can_verify`, `can_edit` and `can_delete`.
 - Verifying, accepting a problem, setting an area, retiring and deleting leave the list at once (`optimistically`) and come back if the call fails. Every write sends the question's `version` as `If-Match`; a 409 means someone changed it first.
 - Flags: an accept needs no note, a denial needs one and settles every open flag of that kind on the question; accepting a retired flag can retire the question. The person who flagged sees the answer in My flags and a badge until they open it.
-- Retired questions are inactive for users but not deleted; the Retire and Reactivate buttons live here (through `QuestionCard`'s flag actions), and the Retired tab lists them.
+- Retired questions are inactive for users but not deleted; the Retire and Reactivate buttons live in an opened row (through `QuestionCard`'s flag actions).
 - Problems are of two kinds: a question without an area (`no_area`) and a reveal-only question whose answer is not written out (`reveal_only`); a maintainer can accept one as fine.
-
-- Checks are made asynchronously by an agent. After queuing, the Checks tab asks `GET /api/checks/selected/?since=…` every 10 s and shows done of queued; it stops when every queued question has a newer check, or the count did not change for 6 answers (a minute). The list works across all exams when none is chosen; its search reads the documents, so it runs on Search, not while typing. A single question polls every 5 s for up to 2 minutes until a newer `checked_at` shows. Leaving the tab stops polling. Source links from the model are shown only when they are http or https.
+- Checks are made asynchronously by an agent. After queuing, the tab asks `GET /api/checks/selected/?since=...` every 10 s and shows done of queued; it stops when every queued question has a newer check, or the count did not change for 6 answers (a minute), then reloads the list. A single question polls every 5 s for up to 2 minutes until a newer `checked_at` shows. Leaving the tab stops polling. Source links from the model are shown only when they are http or https.
 
 ## Interfaces
 
-Calls `GET /api/review/`, `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET /api/exams/<slug>/questions/?q=`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`.
+Calls `GET /api/questions/browse/`, `GET /api/review/?kind=flags` (the Flags count), `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`, `GET` and `POST /api/checks/selected/`.
 
 ## Tests
 
-`problemNotices.test.js` and `checks.test.js` sit next to their files. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (maintenance verify, delete and decisions with delayed and failing requests), `maintenance` (Questions tab search), `admin` (Cases & scenarios list and preview dialog scrolling), `mobile`.
+`problemNotices.test.js` and `browse.test.js` sit next to their files. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (verify with delayed and failing requests, delete, import decisions), `maintenance` (Questions tab search and Areas), `checks_tab` (Questions tab at phone widths: selection, opening a row), `review_layout` (source pages beside a question), `previous_version`, `touch`, `admin` (Cases & scenarios), `mobile`.
 
 ## Gotchas
 
 - What maintainers can do belongs here, not in the admin feature; the admin page has only what needs the admin role.
-- The question list on a tab is a server page: after a change the page is re-clamped (`useClampedPage`), so deleting the last row of a page does not leave an empty page.
+- The question list is a server page: after a change the page is re-clamped (`useClampedPage` inside `usePagedList`), so deleting the last row of a page does not leave an empty page.
+- A search over all exams reads every exam's documents and can take many seconds; the list dims while it loads.

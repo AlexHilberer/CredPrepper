@@ -96,7 +96,9 @@ def proposal_of(question, raw):
             change[field_name] = text
     wanted = raw.get("corrected_answers")
     if question.type == "multiple_choice" and isinstance(wanted, list) and wanted:
-        labels_by_text = {str(choice["text"]).strip(): choice["label"] for choice in question.payload.get("choices", [])}
+        labels_by_text = {
+            str(choice["text"]).strip(): choice["label"] for choice in question.payload.get("choices", [])
+        }
         texts = [str(text).strip() for text in wanted]
         if all(text in labels_by_text for text in texts):
             labels = sorted({labels_by_text[text] for text in texts})

@@ -90,27 +90,18 @@ export const api = {
   questionCheck: id => request(`/api/questions/${id}/check/`),
   checkQuestion: id => request(`/api/questions/${id}/check/`, { method: 'POST' }),
   examChecks: examSlug => request(`/api/exams/${examSlug}/checks/`),
-  checkQuestions: ({ exam, q, show, page }) =>
-    request(
-      `/api/checks/questions/?${new URLSearchParams({ show, page, ...(exam ? { exam } : {}), ...(q ? { q } : {}) })}`,
-    ),
+  browseQuestions: ({ page, pageSize, ...filters }) => {
+    const params = new URLSearchParams({ page, page_size: pageSize });
+    for (const [key, value] of Object.entries(filters))
+      for (const item of [].concat(value ?? [])) if (item !== '') params.append(key, item);
+    return request(`/api/questions/browse/?${params}`);
+  },
   checkSelected: ids => request('/api/checks/selected/', { method: 'POST', body: { questions: ids } }),
   checkProgress: (ids, since) =>
     request(`/api/checks/selected/?${new URLSearchParams({ since, questions: ids.join(',') })}`),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
-  review: ({ kind, exam, problem, state, page }) =>
-    request(
-      '/api/review/?' +
-        new URLSearchParams({
-          kind,
-          page,
-          page_size: 10,
-          ...(exam ? { exam } : {}),
-          ...(problem ? { problem } : {}),
-          ...(state ? { state } : {}),
-        }),
-    ),
+  reviewCounts: () => request('/api/review/?kind=flags&page=1&page_size=1'),
   similarQuestions: (examSlug, body) => request(`/api/exams/${examSlug}/questions/similar/`, { method: 'POST', body }),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   helperTurn: (examSlug, body) =>
@@ -165,11 +156,6 @@ export const api = {
     for (const context of filters.context) params.append('context', context);
     if (retired && retired !== 'hide') params.set('retired', retired);
     if (seed) params.set('seed', seed);
-    return request(`/api/exams/${examSlug}/questions/?${params}`);
-  },
-  searchQuestions: (examSlug, { text = '', page = 1, pageSize = 10 } = {}) => {
-    const params = new URLSearchParams({ page, page_size: pageSize, retired: 'show' });
-    if (text.trim()) params.set('q', text.trim());
     return request(`/api/exams/${examSlug}/questions/?${params}`);
   },
   flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),
