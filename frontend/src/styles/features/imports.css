@@ -233,3 +233,6 @@
 @media (prefers-reduced-motion: reduce) {
   .task-spinner, .progress-bar.is-indeterminate span { animation-duration: 3s; }
 }
+.import-option-row { display: flex; align-items: center; gap: 8px; }
+
+.import-option-row .help-tip { margin: 0; }

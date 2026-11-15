@@ -1,39 +1,9 @@
 // Browser check of the question assistant (the model's answers are stubbed): paste, apply, undo, chat memory, sessions, import dialog, phone.
-const { chromium } = require('playwright');
-const fs = require('fs');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const until = async fn => {
-  for (let i = 0; i < 40; i += 1) {
-    if (await fn().catch(() => false)) return true;
-    await sleep(250);
-  }
-  return false;
-};
+const { base, check, finish, run, open, makeApi, importJob, until } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1500 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path, data) => {
-    const response = await context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
-      data: data ? JSON.stringify(data) : undefined,
-    });
-    return { status: response.status(), json: await response.json().catch(() => null) };
-  };
+run(async () => {
+  const { browser, context, page } = await open({ width: 1400, height: 1500 });
+  const { api } = makeApi(context);
   const areaId = (await api('GET', '/api/exams/az-900/')).json.areas.find(item => item.id !== 'none').id;
 
   const turns = [];
@@ -186,21 +156,9 @@ const until = async fn => {
   await page.setViewportSize({ width: 1400, height: 1500 });
 
   // ---- the import review dialog
-  const zip = fs.readFileSync('/public/certprepper-questions-example.zip');
   for (const job of (await api('GET', '/api/imports/')).json ?? [])
     if (job.filename === 'example.zip') await api('DELETE', `/api/imports/${job.id}/`);
-  const upload = await context.request.fetch(base + '/api/imports/', {
-    method: 'POST',
-    headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper' },
-    multipart: { file: { name: 'example.zip', mimeType: 'application/zip', buffer: zip } },
-  });
-  const job = await upload.json();
-  await api('POST', `/api/imports/${job.id}/start/`, { exam: 'dp-700' });
-  let status = '';
-  for (let attempt = 0; attempt < 60 && status !== 'review'; attempt += 1) {
-    await sleep(1000);
-    status = (await api('GET', `/api/imports/${job.id}/`)).json.status;
-  }
+  const job = await importJob(api, context, { exam: 'dp-700' });
   try {
     await page.goto(`${base}/import/${job.id}?filter=clean`);
     await page.locator('article.import-item').first().waitFor();
@@ -222,10 +180,5 @@ const until = async fn => {
   } finally {
     await api('DELETE', `/api/imports/${job.id}/`);
   }
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

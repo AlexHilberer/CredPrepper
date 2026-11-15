@@ -14,6 +14,7 @@ A feature folder of the frontend. It imports only `shared/` (`auth` session, `sw
 |------|--------------|
 | `Login.jsx` | The sign-in screen for the server's `auth_mode`: Static Web App link (`swa`), server-side Entra link (`entra`), username and password form (`local`), both of the last two (`both`); a "Can't reach the server" state with retry. |
 | `Settings.jsx` | Settings page: colour theme (Auto, Dark, Light), page size and the three switches (verified only, show solutions at once, remember progress), maintenance link with the waiting count, assistants, account text. |
+| `settingsHelp.js` | The text behind the "?" next to "Remember my progress and exam history". |
 | `ConnectedAssistants.jsx` | The Assistants card: the connector address of the MCP server to copy, the list of connected assistants and a confirmed Disconnect. Hidden when the API reports no connector address. |
 
 ## How it works

@@ -1,28 +1,10 @@
 // Browser check of the practice runner: the options popover, the two separate shuffles and what
 // happens to remembered answers. Run: see frontend/uicheck/README.md.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open, makeApi } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 1800 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path) =>
-    context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper' },
-    });
+run(async () => {
+  const { browser, context, page } = await open({ width: 1280, height: 1800 });
+  const { api } = makeApi(context);
   await api('DELETE', '/api/exams/az-900/progress/');
   const url = '/microsoft/az-900/questions?size=10';
 
@@ -181,10 +163,5 @@ const check = (name, ok, extra = '') => {
   await page.waitForSelector('article.question-card');
   check('and without mixing', (await selectedText()) === picked.text);
   await api('DELETE', '/api/exams/az-900/progress/');
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

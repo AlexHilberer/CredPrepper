@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { VERDICT_LABELS, verdictLabel } from '../../domain/check/checks.js';
 import CheckGroup from '../../shared/ui/CheckGroup.jsx';
 import useMediaQuery from '../../shared/hooks/useMediaQuery.js';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
 import { TYPES } from './browse.js';
+import { REVIEW_HELP } from './reviewHelp.js';
 
 /**
  * The extra filters of the Questions tab (areas of the chosen exam, question types, check verdicts) in a
@@ -23,6 +25,7 @@ export default function BrowseFilters({ areas, selected, onChange, showVerdicts,
       >
         Filters{active ? ` (${active})` : ''}
       </button>
+      <HelpTip label="filters">{REVIEW_HELP.filters}</HelpTip>
       {open && (
         <div className="browse-filter-groups">
           {areas.length > 0 && (

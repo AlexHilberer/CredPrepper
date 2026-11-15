@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { IMPORT_HELP } from './importHelp.js';
 import { useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
 import { api } from '../../shared/lib/api.js';
@@ -72,35 +74,44 @@ export default function ImportDetails({ job, onStarted }) {
         </SectionCard>
       )}
       {choice.mode === 'existing' && (
-        <label className="import-option">
-          <input
-            type="checkbox"
-            checked={options.onlyNew && !options.replace}
-            disabled={options.replace}
-            onChange={event => setOptions({ ...options, onlyNew: event.target.checked })}
-          />
-          Add only the questions the exam does not have yet (skip the ones it already has)
-        </label>
+        <div className="import-option-row">
+          <label className="import-option">
+            <input
+              type="checkbox"
+              checked={options.onlyNew && !options.replace}
+              disabled={options.replace}
+              onChange={event => setOptions({ ...options, onlyNew: event.target.checked })}
+            />
+            Add only the questions the exam does not have yet (skip the ones it already has)
+          </label>
+          <HelpTip label="add only new questions">{IMPORT_HELP.onlyNew}</HelpTip>
+        </div>
       )}
       {user.is_admin && (
         <fieldset className="import-admin-options">
           <legend>Admin options</legend>
-          <label className="import-option">
-            <input
-              type="checkbox"
-              checked={options.autoApprove}
-              onChange={event => setOptions({ ...options, autoApprove: event.target.checked })}
-            />
-            Approve every question automatically
-          </label>
-          <label className="import-option">
-            <input
-              type="checkbox"
-              checked={options.replace}
-              onChange={event => setOptions({ ...options, replace: event.target.checked, onlyNew: false })}
-            />
-            Replace the questions of this exam
-          </label>
+          <div className="import-option-row">
+            <label className="import-option">
+              <input
+                type="checkbox"
+                checked={options.autoApprove}
+                onChange={event => setOptions({ ...options, autoApprove: event.target.checked })}
+              />
+              Approve every question automatically
+            </label>
+            <HelpTip label="automatic approval">{IMPORT_HELP.autoApprove}</HelpTip>
+          </div>
+          <div className="import-option-row">
+            <label className="import-option">
+              <input
+                type="checkbox"
+                checked={options.replace}
+                onChange={event => setOptions({ ...options, replace: event.target.checked, onlyNew: false })}
+              />
+              Replace the questions of this exam
+            </label>
+            <HelpTip label="replacing the questions">{IMPORT_HELP.replace}</HelpTip>
+          </div>
         </fieldset>
       )}
       <ErrorNote error={start.error} />

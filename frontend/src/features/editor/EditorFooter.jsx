@@ -20,11 +20,11 @@ export default function EditorFooter({
 }) {
   const { count, level } = compareCue(similar);
   return (
-    <div className="editor-footer">
-      <div className="editor-footer-group">
-        <ErrorSummary problems={problems} />
+    <>
+      <ErrorSummary problems={problems} />
+      <div className="editor-footer">
         {isNarrow && (
-          <>
+          <div className="editor-footer-group editor-footer-chips">
             <button type="button" className="footer-chip" onClick={() => onOpenRail('preview')}>
               Preview
             </button>
@@ -38,42 +38,42 @@ export default function EditorFooter({
             <button type="button" className="footer-chip" onClick={() => onOpenRail('assistant')}>
               Assistant
             </button>
-          </>
+          </div>
         )}
-      </div>
-      <div className="editor-footer-group editor-footer-end">
-        {isDirty ? (
-          <button type="button" className="button button-text" onClick={onCancel}>
-            Cancel
-          </button>
-        ) : (
-          <Link to={returnUrl} className="button button-text">
-            Cancel
-          </Link>
-        )}
-        {canVerify && (
-          <button
-            type="button"
-            className="button button-text"
-            data-saves
-            onClick={onSaveAndVerify}
-            disabled={isSubmitting}
-          >
-            <Icon name="verify" />
-            Save &amp; verify
-          </button>
-        )}
-        <button type="submit" className="button button-primary" disabled={isSubmitting || !canSave}>
-          {isSubmitting ? (
-            'Saving…'
+        <div className="editor-footer-group editor-footer-end">
+          {isDirty ? (
+            <button type="button" className="button button-text" onClick={onCancel}>
+              Cancel
+            </button>
           ) : (
-            <>
-              <Icon name="check" />
-              {isEditing ? 'Save' : 'Submit for review'}
-            </>
+            <Link to={returnUrl} className="button button-text">
+              Cancel
+            </Link>
           )}
-        </button>
+          {canVerify && (
+            <button
+              type="button"
+              className="button button-text"
+              data-saves
+              onClick={onSaveAndVerify}
+              disabled={isSubmitting}
+            >
+              <Icon name="verify" />
+              Save &amp; verify
+            </button>
+          )}
+          <button type="submit" className="button button-primary" disabled={isSubmitting || !canSave}>
+            {isSubmitting ? (
+              'Saving…'
+            ) : (
+              <>
+                <Icon name="check" />
+                {isEditing ? 'Save' : 'Submit for review'}
+              </>
+            )}
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -7,6 +7,8 @@ import Segmented from '../../shared/ui/Segmented.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 import useTheme from '../../shared/hooks/useTheme.js';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { SETTINGS_HELP } from './settingsHelp.js';
 import ConnectedAssistants from './ConnectedAssistants.jsx';
 
 export default function Settings() {
@@ -71,9 +73,12 @@ export default function Settings() {
           <Switch checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>
             Show solutions immediately
           </Switch>
-          <Switch checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>
-            Remember my progress and exam history
-          </Switch>
+          <div className="switch-row">
+            <Switch checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>
+              Remember my progress and exam history
+            </Switch>
+            <HelpTip label="remembering progress">{SETTINGS_HELP.trackProgress}</HelpTip>
+          </div>
         </section>
         {(user.is_admin || user.maintained_exams.length > 0) && (
           <section className="exam-panel settings-card">

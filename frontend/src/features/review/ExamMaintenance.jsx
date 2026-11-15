@@ -9,14 +9,15 @@ import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
 import { useAuth } from '../../shared/session/auth.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
 import { migrateKind } from './browse.js';
+import { REVIEW_HELP } from './reviewHelp.js';
 
 const KINDS = [
   {
     id: 'questions',
     label: 'Questions',
-    intro:
-      'The questions of the exams you maintain: what needs review, problems, retired and checked ones. Search by words of the text or by number.',
+    intro: 'The questions of the exams you maintain. Pick what to look at, then verify, fix, retire or delete.',
   },
   {
     id: 'flags',
@@ -46,10 +47,11 @@ export default function ExamMaintenance() {
   const migrated = migrateKind(searchParams);
   const kind = KINDS.find(item => item.id === searchParams.get('kind'))?.id ?? 'questions';
   const exam = searchParams.get('exam') ?? '';
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
   const counts = useFetch(api.reviewCounts, []);
   const current = KINDS.find(item => item.id === kind);
+  const help = { ...REVIEW_HELP, areas: REVIEW_HELP.areasFor(user.is_admin) }[kind];
 
   useEffect(() => {
     if (migrated) setSearchParams(migrated, { replace: true });
@@ -75,7 +77,10 @@ export default function ExamMaintenance() {
         onChange={id => showTab(id, '')}
       />
       <div {...tabPanelProps('review', kind)}>
-        <p className="editor-intro">{current.intro}</p>
+        <p className="editor-intro">
+          {current.intro}
+          <HelpTip label={current.label}>{help}</HelpTip>
+        </p>
         {notice && (
           <p className="notice" role="status">
             {notice}

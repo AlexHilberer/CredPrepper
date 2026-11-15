@@ -7,7 +7,7 @@ import {
   sortFindings,
   startRun,
   summaryRows,
-  verdictChipClass,
+  verdictTone,
   verdictLabel,
 } from './checks.js';
 
@@ -18,9 +18,9 @@ describe('verdicts', () => {
   });
 
   it('colours by severity', () => {
-    expect(verdictChipClass('ok')).toBe('chip chip-success');
-    expect(verdictChipClass('answer_differs')).toBe('chip chip-danger');
-    expect(verdictChipClass('failed')).toBe('chip');
+    expect(verdictTone('ok')).toBe('success');
+    expect(verdictTone('answer_differs')).toBe('danger');
+    expect(verdictTone('failed')).toBeUndefined();
   });
 
   it('lists only verdicts with a count, in a fixed order', () => {

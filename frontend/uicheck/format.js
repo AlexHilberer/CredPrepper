@@ -1,20 +1,8 @@
 // Browser check of the formatting buttons above question text fields (needs AUTH_MODE=local and TEST_USER_*).
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const ok = [];
-const check = (name, passed, extra = '') => {
-  ok.push(passed);
-  console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-async function run(browser, width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
+async function scenario(width) {
+  const { browser, page } = await open({ width, height: 900 });
   await page.goto(base + '/microsoft/az-900/new');
   await page.waitForSelector('#editor-stem');
   const stem = page.locator('#editor-stem');
@@ -42,14 +30,11 @@ async function run(browser, width) {
   const bar = await page.locator('.editor-main .markdown-toolbar').first().boundingBox();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check(`${width}px: the toolbar fits the screen`, !overflow, `toolbar ${Math.round(bar.width)}px`);
-  await context.close();
+  await browser.close();
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  await run(browser, 1400);
-  await run(browser, 320);
-  await browser.close();
-  console.log(ok.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(ok.every(Boolean) ? 0 : 1);
-})();
+run(async () => {
+  await scenario(1400);
+  await scenario(320);
+  await finish();
+});

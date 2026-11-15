@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { ADMIN_HELP } from './adminHelp.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -113,6 +115,7 @@ export default function DeletedItems({ onChanged }) {
       <p className="hint">
         Deleted questions, exams and providers are hidden from everyone. Restore them here, or delete them for good,
         which also removes everything that points at them.
+        <HelpTip label="the trash">{ADMIN_HELP.deleted}</HelpTip>
       </p>
       {message && (
         <p className="notice" role="status">

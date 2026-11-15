@@ -1,22 +1,9 @@
 // Admin > Activity at phone widths: no sideways overflow, filter controls are tall enough, toggling a kind changes the list.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
+run(async () => {
   for (const width of [320, 360, 390]) {
-    const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
-    const page = await context.newPage();
-    await page.goto(base + '/login');
-    await page.fill('input[autocomplete=username]', process.env.U);
-    await page.fill('input[type=password]', process.env.P);
-    await page.click('button[type=submit]');
-    await page.waitForSelector('.user-button', { timeout: 20000 });
+    const { browser, page } = await open({ width, height: 844, mobile: true });
     await page.goto(base + '/admin?tab=activity');
     await page.locator('.activity-list li').first().waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -43,8 +30,7 @@ const check = (name, ok, extra = '') => {
       await page.waitForTimeout(1500);
     }
     await page.screenshot({ path: `${process.env.SHOT_DIR || '.'}/activity-${width}.png`, fullPage: true });
-    await context.close();
+    await browser.close();
   }
-  await browser.close();
-  process.exit(results.every(Boolean) ? 0 : 1);
-})();
+  await finish();
+});

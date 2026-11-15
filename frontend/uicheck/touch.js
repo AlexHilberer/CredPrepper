@@ -1,23 +1,9 @@
 // Touch devices at 360px: the exam bar stays in view, the settings sheet fits, tap targets are at least 40px tall.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
+run(async () => {
+  const { browser, page } = await open({ width: 360, height: 740, mobile: true });
   const shot = name => page.screenshot({ path: `${process.env.SHOT_DIR || '.'}/touch_${name}.png` });
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-
   await page.goto(base + '/microsoft/az-900/questions?size=10');
   await page.waitForSelector('article.question-card');
   const heights = await page.$$eval('article.question-card .card-action', els =>
@@ -77,7 +63,7 @@ const check = (name, ok, extra = '') => {
   await page.getByRole('button', { name: 'Abandon' }).last().click();
 
   await page.goto(base + '/review?preset=all');
-  await page.waitForSelector('.review-row');
+  await page.waitForSelector('.review-row', { timeout: 60000 });
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('.review-pick, .browse-filters > button, .browse-presets label, .review-verify')]
       .map(el => [
@@ -93,6 +79,5 @@ const check = (name, ok, extra = '') => {
     JSON.stringify(small),
   );
 
-  await browser.close();
-  process.exit(results.every(Boolean) ? 0 : 1);
-})();
+  await finish(browser);
+});

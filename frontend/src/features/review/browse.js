@@ -14,8 +14,9 @@ export const PRESETS = [
   },
   {
     id: 'problems',
-    label: 'Missing area or type',
-    describe: 'Questions with no area, or with the reveal-only answer type that shows no written answer.',
+    label: 'No area or reveal-only',
+    describe:
+      'Questions with no area, or that cannot be graded automatically (reveal only). Fix them, or accept them as they are.',
     empty: 'No open problems.',
   },
   {
@@ -85,8 +86,9 @@ export const verifierStateOf = (presetText, checkText) =>
   LEGACY_VERIFIER_PRESETS[presetText] ??
   (VERIFIER_STATES.some(item => item.id === checkText) ? checkText : DEFAULT_VERIFIER_STATE);
 
-/** One line for an empty list. */
-export function emptyText(preset, verifierState) {
+/** One line for an empty list; a narrowed list says how to widen it. */
+export function emptyText(preset, verifierState, isNarrowed = false) {
+  if (isNarrowed) return 'No question matches. Clear the search or the filters to see more.';
   return preset === 'verifier'
     ? VERIFIER_STATES.find(item => item.id === verifierState).empty
     : PRESETS.find(item => item.id === preset).empty;
@@ -132,6 +134,9 @@ export function browseRequest({ get, getAll, page }) {
     pageSize: PAGE_SIZE,
   };
 }
+
+/** The problem chips of a closed row; an opened row shows them in its problem block instead, so a label never appears twice. */
+export const headProblems = (problems, isOpen) => (isOpen ? [] : problems.filter(problem => !problem.accepted));
 
 /** One browse result as the question components expect it: exam and problems sit on the question. */
 export const rowQuestion = result => ({

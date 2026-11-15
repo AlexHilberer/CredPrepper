@@ -13,15 +13,17 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | File | What it does |
 |------|--------------|
 | `run.sh` | Runs one script in the Playwright image against http://localhost:5173 and optionally copies the screenshots out. |
+| `lib.js` | Shared by every script: `check`, `finish` (closes the browser, prints `ALL PASSED` or `SOME FAILED`, sets the exit code), `run` (exit code 2 on an error), `login`, `open` (browser, context and page logged in as the test user), `makeApi` (`api` and `csrf`), `importJob` (example ZIP upload, start, wait for review), `overflow` (sideways overflow and the widest offenders), `until`, `sleep`. |
 | `visual.js` | Screenshots of about 20 screens at desktop (1280x900) and phone (390x844) width for before/after comparison. |
 | `compare_screens.py` | Compares two folders of `visual.js` screenshots pixel by pixel. |
 | `review_flows.js` | Exam maintenance and import review with delayed and failing requests: verify, delete, review decisions, queued bulk and commit. |
 | `mobile.js` | Visits the main screens at phone width, reports sideways overflow and the widest offender, saves a screenshot of each. |
 | `mobile_widths.js` | Practice page, its settings sheet and the user button at 320, 360, 375, 390 and 412 px. |
 | `helper.js` | The question assistant with a stubbed model: paste, apply, undo, chat memory, sessions, the import dialog, phone width. |
-| `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, and the Areas tab. |
+| `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, the Areas tab, and one problem badge per row (closed and opened). |
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
-| `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify. |
+| `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify; in review mode the bar is at most 120 px tall, its buttons do not overlap and the problem count sits outside it. |
+| `help_tips.js` | The "?" tips at 320 px on Exam maintenance, Users, Imports: 40px target, opens on tap, stays on screen, closes on Escape and outside tap. |
 | `checks_tab.js` | The Questions tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and tap-sized checkboxes on every row, a row opens to the whole question, select all, search. |
 | `previous_version.js` | A question the verifier changed: the chip and note on the opened row, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
 | `users_picker.js` | Admin > Users with a maintainer who has many long-titled exams at 320 to 390 px: the table fits and the exam list opens inside the screen. Seed a user `uicheck-many` first (role maintainer, several google exams). |
@@ -45,7 +47,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 
 1. Reads `TEST_USER_USERNAME` and `TEST_USER_PASSWORD` from the repository's `.env`.
 2. For `admin` only, first seeds a throwaway local user (`uicheck-temp`) through `manage.py shell` in the backend container.
-3. Creates a container from `mcr.microsoft.com/playwright:v1.48.0-jammy` on the host network, with `frontend/public` mounted at `/public` (scripts upload the example ZIP from there), installs `playwright@1.48.0`, copies the script in and runs it.
+3. Creates a container from `mcr.microsoft.com/playwright:v1.48.0-jammy` on the host network, with `frontend/public` mounted at `/public` (scripts upload the example ZIP from there), installs `playwright@1.48.0`, copies the script and `lib.js` in and runs it.
 4. Passes `U` and `P` (the login), `WIDTH`, `THEME` and `SHOT_DIR=/work` as environment variables, streams the output and removes the container.
 5. If `SHOTS_OUT` is set, copies everything the script wrote (screenshots) to that folder.
 
@@ -79,5 +81,5 @@ python3 frontend/uicheck/compare_screens.py /tmp/before /tmp/after 0.05
 ## Gotchas
 
 - `run.sh` forwards only `U`, `P`, `WIDTH`, `THEME` and `SHOT_DIR` into the container. `JOB` is not forwarded, so `crop_import.js` always uses its default id when started through `run.sh`.
-- The comment at the top of `run.sh` still names only two scripts; the usage line lists them all.
+- The all-exams Questions list can take 20 to 40 s on the dev data, so scripts that wait for it use a 60 s timeout.
 - Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. Do one warm-up drag and use a tall viewport.

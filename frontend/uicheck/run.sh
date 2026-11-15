@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs a browser check (review_flows.js or editor.js) in the Playwright image against http://localhost:5173; the backend must run with AUTH_MODE=local.
+# Runs one browser check (with lib.js) in the Playwright image against http://localhost:5173; the backend must run with AUTH_MODE=local.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-script="${1:?usage: frontend/uicheck/run.sh review_flows|crop|crop_import|format|editor|runner|admin|exports|imports|maintenance|review_layout|mobile|mobile_widths|helper|import_dialog|visual}"
+script="${1:?usage: frontend/uicheck/run.sh review_flows|crop|crop_import|format|editor|runner|admin|exports|imports|maintenance|review_layout|help_tips|mobile|mobile_widths|helper|import_dialog|visual}"
 source <(grep -E '^TEST_USER_(USERNAME|PASSWORD)=' .env | sed 's/^/export /')
 if [ "$script" = admin ]; then
   docker compose exec -T backend python manage.py shell -c "
@@ -14,6 +14,7 @@ fi
 cid=$(docker create --network host -v "$PWD/frontend/public":/public:ro -w /work -e SHOT_DIR=/work -e U="$TEST_USER_USERNAME" -e P="$TEST_USER_PASSWORD" -e WIDTH="${WIDTH:-390}" -e THEME="${THEME:-light}" mcr.microsoft.com/playwright:v1.48.0-jammy sh -c "npm i playwright@1.48.0 >/dev/null 2>&1; node $script.js")
 trap 'docker rm "$cid" >/dev/null' EXIT
 docker cp "frontend/uicheck/$script.js" "$cid:/work/$script.js"
+docker cp frontend/uicheck/lib.js "$cid:/work/lib.js"
 status=0
 docker start -a "$cid" || status=$?
 if [ -n "${SHOTS_OUT:-}" ]; then mkdir -p "$SHOTS_OUT"; docker cp "$cid:/work/." "$SHOTS_OUT/" >/dev/null 2>&1 || true; fi

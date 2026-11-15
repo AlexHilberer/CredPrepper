@@ -11,6 +11,9 @@ import useFetch from '../../shared/hooks/useFetch.js';
 import { isUserChanged } from './userDraft.js';
 import MaintainedExamsField from './MaintainedExamsField.jsx';
 
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { ADMIN_HELP } from './adminHelp.js';
+
 const ROLES = ['user', 'maintainer', 'admin'];
 
 function UserRow({ user: initialUser, exams, isSelf, onDeleted }) {
@@ -112,6 +115,10 @@ export default function UsersTable({ examsVersion }) {
   return (
     <section className="exam-panel admin-card admin-users">
       <h2 className="panel-title">Users &amp; roles</h2>
+      <p className="hint">
+        Set what each person may do.
+        <HelpTip label="roles">{ADMIN_HELP.roles}</HelpTip>
+      </p>
       <Status isLoading={(users.isLoading || exams.isLoading) && !users.data} error={users.error ?? exams.error} />
       {users.data && exams.data && (
         <table className="users-table">

@@ -33,6 +33,7 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 | `swaAuth.js` | Static Web Apps sign-in and sign-out URLs and the person's name from `/.auth/me`. |
 | `tabKeys.js` | Which tab an arrow, Home or End key moves to. |
 | `textPreview.js` | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks). |
+| `clampShift.js` | How far to shift a popover sideways to stay inside the screen (used by `HelpTip`). |
 | `theme.js` | Theme choices (`auto`, `dark`, `light`), resolving auto from the system, reading and writing the saved choice. |
 
 ## How it works

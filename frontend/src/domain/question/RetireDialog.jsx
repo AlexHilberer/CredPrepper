@@ -24,7 +24,11 @@ export default function RetireDialog({ question, onRetired, onClose }) {
         }}
       >
         <div className="dialog-body">
-          <p>A retired question stays in the bank but is not used in practice or exams.</p>
+          <p>
+            Question {question.number}
+            {question.exam_code ? ` of ${question.exam_code}` : ''} stays in the bank but is hidden from practice and
+            exams. You can reactivate it at any time.
+          </p>
           <Field label="Why is it retired?" hint="Optional.">
             {control => (
               <textarea

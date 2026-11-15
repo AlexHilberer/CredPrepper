@@ -1,34 +1,10 @@
 // Browser check of the real screens against the dev stack (needs AUTH_MODE=local and TEST_USER_*
 // from .env). Run: see frontend/uicheck/README.md.
-const { chromium } = require('playwright');
-const fs = require('fs');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { base, check, finish, run, open, makeApi, importJob, sleep } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 2200 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path, data) => {
-    const response = await context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
-      data: data ? JSON.stringify(data) : undefined,
-    });
-    return { status: response.status(), json: await response.json().catch(() => null) };
-  };
+run(async () => {
+  const { browser, context, page } = await open({ width: 1280, height: 2200 });
+  const { api } = makeApi(context);
   const slug = 'az-900';
   const exam = (await api('GET', `/api/exams/${slug}/`)).json;
   const area = exam.areas.find(item => item.id !== 'none');
@@ -123,19 +99,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.unroute('**/api/questions/*/');
 
   // ---- import review
-  const zip = fs.readFileSync('/public/certprepper-questions-example.zip');
-  const upload = await context.request.fetch(base + '/api/imports/', {
-    method: 'POST',
-    headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper' },
-    multipart: { file: { name: 'example.zip', mimeType: 'application/zip', buffer: zip } },
-  });
-  const job = await upload.json();
-  await api('POST', `/api/imports/${job.id}/start/`, { exam: 'dp-700' });
-  let status = '';
-  for (let attempt = 0; attempt < 60 && status !== 'review'; attempt += 1) {
-    await sleep(1000);
-    status = (await api('GET', `/api/imports/${job.id}/`)).json.status;
-  }
+  const job = await importJob(api, context, { exam: 'dp-700' });
+  const { status } = job;
   check('import: the example file reaches the review', status === 'review', status);
   await page.goto(`${base}/import/${job.id}?filter=clean`);
   await page.locator('article.import-item').first().waitFor();
@@ -265,10 +230,5 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.unroute('**/api/imports/*/commit/');
 
   await sweep();
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

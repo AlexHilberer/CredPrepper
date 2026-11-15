@@ -1,22 +1,9 @@
 // Browser check of the real screens against the dev stack (needs AUTH_MODE=local and TEST_USER_*
 // from .env). Run: see frontend/uicheck/README.md.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1500 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
+run(async () => {
+  const { browser, page } = await open({ width: 1400, height: 1500 });
   await page.goto(base + '/microsoft/az-900/new');
   await page.waitForSelector('#editor-stem');
 
@@ -136,10 +123,5 @@ const check = (name, ok, extra = '') => {
   await page.locator('.type-switcher label', { hasText: 'Custom' }).first().click();
   check('Custom has its own example', (await titles()).length === 1);
   await page.screenshot({ path: process.env.SHOT ?? '/work/editor.png', fullPage: false });
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

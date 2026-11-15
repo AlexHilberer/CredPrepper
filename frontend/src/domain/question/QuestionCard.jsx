@@ -9,6 +9,7 @@ import { formatDate } from '../../shared/lib/format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from './grading.js';
 import { optimistically } from '../../shared/lib/optimistic.js';
 import { RENDERERS } from './renderers/renderers.js';
+import { StatusChip } from './StatusChips.jsx';
 import { typeLabel } from './questionTypes.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
@@ -97,11 +98,7 @@ export default function QuestionCard({
             Retired
           </span>
         )}
-        {question.status && (
-          <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>
-            {question.status}
-          </span>
-        )}
+        {question.status && <StatusChip status={question.status} />}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
@@ -177,7 +174,7 @@ export default function QuestionCard({
       {isConfirmingDelete && (
         <ConfirmDialog
           title={`Delete question ${question.number}?`}
-          message="It disappears for everyone, from practice, exams and PDFs. Only continue if the question should be gone."
+          message={`Question ${question.number} of ${question.exam_code ?? 'this exam'} moves to the trash and disappears for everyone, from practice, exams and PDFs. An admin can restore it from Deleted items.`}
           onConfirm={handleDelete}
           onClose={() => setIsConfirmingDelete(false)}
         />

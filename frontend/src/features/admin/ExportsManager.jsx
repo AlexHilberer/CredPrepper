@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { ADMIN_HELP } from './adminHelp.js';
 import { useState } from 'react';
 import Chip from '../../shared/ui/Chip.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
@@ -127,6 +129,7 @@ export default function ExportsManager() {
         Everything is rebuilt every Sunday. A PDF turns outdated when a question of its exam is added, edited, verified
         or deleted. {counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building}{' '}
         building.
+        <HelpTip label="PDF variants">{ADMIN_HELP.pdfs}</HelpTip>
       </p>
       <ProgressBanner queue={queue} progress={progress} />
       {finished && (

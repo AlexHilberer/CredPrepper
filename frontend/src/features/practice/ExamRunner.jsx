@@ -161,7 +161,7 @@ export default function ExamRunner() {
       )}
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status isLoading={(questions.isLoading && !questions.data) || isSwitching} error={questions.error} />
-      <Status fetch={answers} />
+      <Status isLoading={answers.isLoading && !isListShown} error={answers.error} />
       {isListShown && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
           {questions.data.results

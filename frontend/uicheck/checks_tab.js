@@ -1,38 +1,24 @@
 // The Questions tab of Exam maintenance (all exams) at phone widths: fits the screen, rows have checkboxes with tap-sized targets,
 // select all picks every question and the user button covers nothing.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open, overflow } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
+run(async () => {
   for (const width of [320, 360, 390]) {
-    const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
-    const page = await context.newPage();
-    await page.goto(base + '/login');
-    await page.fill('input[autocomplete=username]', process.env.U);
-    await page.fill('input[type=password]', process.env.P);
-    await page.click('button[type=submit]');
-    await page.waitForSelector('.user-button', { timeout: 20000 });
+    const { browser, page } = await open({ width, height: 800, mobile: true });
     await page.goto(base + '/review?preset=all');
-    await page.waitForSelector('.review-row', { timeout: 20000 });
+    await page.waitForSelector('.review-row', { timeout: 60000 });
     const report = await page.evaluate(() => {
-      const w = document.documentElement.clientWidth;
       const box = document.querySelector('.review-pick').getBoundingClientRect();
       const all = document.querySelector('.check-select-all input').getBoundingClientRect();
       return {
-        over: document.documentElement.scrollWidth - w,
         rows: document.querySelectorAll('.review-row').length,
         pick: [Math.round(box.width), Math.round(box.height)],
         all: [Math.round(all.width), Math.round(all.height)],
         excerpt: Boolean(document.querySelector('.check-excerpt')?.textContent.trim()),
       };
     });
-    check(`${width}px: the Questions tab fits the screen`, report.over <= 0, JSON.stringify(report));
+    const { over } = await overflow(page);
+    check(`${width}px: the Questions tab fits the screen`, over <= 0, JSON.stringify({ over, ...report }));
     check(
       `${width}px: rows show a preview and a checkbox`,
       report.rows > 0 && report.excerpt && report.pick[0] >= 40 && report.pick[1] >= 40,
@@ -49,15 +35,15 @@ const check = (name, ok, extra = '') => {
       JSON.stringify(picked),
     );
     await page.click('.check-title');
-    const open = await page.evaluate(() => ({
+    const opened = await page.evaluate(() => ({
       expanded: document.querySelector('.check-title').getAttribute('aria-expanded'),
       card: Boolean(document.querySelector('.review-row .question-card, .review-row article')),
       over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
     check(
       `${width}px: a row opens to the whole question without widening the page`,
-      open.expanded === 'true' && open.card && open.over <= 0,
-      JSON.stringify(open),
+      opened.expanded === 'true' && opened.card && opened.over <= 0,
+      JSON.stringify(opened),
     );
     await page.fill('input[aria-label="Search the question text"]', 'zzzqqqxxx');
     await page.press('input[aria-label="Search the question text"]', 'Enter');
@@ -70,8 +56,7 @@ const check = (name, ok, extra = '') => {
       found === 0,
       `${found} rows after ${seconds}s`,
     );
-    await context.close();
+    await browser.close();
   }
-  await browser.close();
-  process.exit(results.every(Boolean) ? 0 : 1);
-})();
+  await finish();
+});

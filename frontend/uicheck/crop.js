@@ -1,20 +1,8 @@
 // Browser check of the picture crop in question text fields (needs AUTH_MODE=local and TEST_USER_*).
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const ok = [];
-const check = (name, passed, extra = '') => {
-  ok.push(passed);
-  console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-async function run(browser, width, height) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600 });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
+async function scenario(width, height) {
+  const { browser, page } = await open({ width, height, touch: width < 600 });
   await page.goto(base + '/microsoft/az-900/new');
   await page.waitForSelector('#editor-stem');
 
@@ -119,14 +107,11 @@ async function run(browser, width, height) {
   await page.waitForSelector('.crop-stage img');
   await page.locator('.crop-inline').getByRole('button', { name: 'Cancel' }).click();
   check(`${width}px: Cancel closes the cropper`, (await page.locator('.crop-inline').count()) === 0);
-  await context.close();
+  await browser.close();
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  await run(browser, 1400, 1100);
-  await run(browser, 390, 800);
-  await browser.close();
-  console.log(ok.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(ok.every(Boolean) ? 0 : 1);
-})();
+run(async () => {
+  await scenario(1400, 1100);
+  await scenario(390, 800);
+  await finish();
+});

@@ -1,8 +1,9 @@
+import { PANEL_KIND_LABELS } from '../question/questionTypes.js';
 import { emptyResponse, expectedAnswers, gradeQuestion, isAnswered } from '../question/grading.js';
 
 export const DEFAULT_QUESTIONS = 60;
 const MINUTES_PER_QUESTION = 1.5;
-const SCOPE_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
+const SCOPE_LABELS = PANEL_KIND_LABELS;
 
 export const defaultMinutes = count => Math.max(1, Math.round(count * MINUTES_PER_QUESTION));
 

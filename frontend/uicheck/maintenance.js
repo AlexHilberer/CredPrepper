@@ -1,42 +1,13 @@
 // Browser check of the Questions tab in Exam maintenance (needs AUTH_MODE=local and TEST_USER_* from .env).
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open, makeApi, until } = require('./lib');
 
-const until = async fn => {
-  for (let i = 0; i < 120; i += 1) {
-    if (await fn().catch(() => false)) return true;
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-  return false;
-};
-const only = text => async () =>
-  (await page.locator('.review-row').count()) === 1 &&
-  (await page.locator('.review-row').first().innerText()).toLowerCase().includes(text);
-let page;
-
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 1600 } });
-  page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path, data) => {
-    const response = await context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
-      data: data ? JSON.stringify(data) : undefined,
-    });
-    return { status: response.status(), json: await response.json().catch(() => null) };
-  };
+run(async () => {
+  const { browser, context, page } = await open({ width: 1280, height: 1600 });
+  const { api } = makeApi(context);
+  const wait = fn => until(fn, 240);
+  const only = text => async () =>
+    (await page.locator('.review-row').count()) === 1 &&
+    (await page.locator('.review-row').first().innerText()).toLowerCase().includes(text);
   const slug = 'az-900';
   const area = (await api('GET', `/api/exams/${slug}/`)).json.areas.find(item => item.id !== 'none');
   const made = [];
@@ -64,21 +35,21 @@ let page;
     await submit('zy');
     check(
       'a search over all exams needs 3 characters',
-      await until(() => page.getByText('Type at least 3 characters').isVisible()),
+      await wait(() => page.getByText('Type at least 3 characters').isVisible()),
     );
     await page.getByLabel('Search exams for questions').fill('az-900');
     await page.locator('select').first().selectOption(slug);
     await submit('ZYXWALPHA');
-    check('searching a word finds exactly that question', await until(only('zyxwalpha')));
+    check('searching a word finds exactly that question', await wait(only('zyxwalpha')));
     check('the search is in the address', page.url().includes('q=ZYXWALPHA'));
     await submit(`#${made[1].number}`);
-    check('a number finds its question', await until(only('zyxwbeta')));
+    check('a number finds its question', await wait(only('zyxwbeta')));
     await submit('zyxwnothing');
-    check('no match says so', await until(() => page.getByText('No question matches.').isVisible()));
+    check('no match says so', await wait(() => page.getByText('No question matches.').isVisible()));
     await submit('');
     check(
       'without text the exam is listed with a count',
-      await until(async () => /\d+ questions/.test(await page.locator('.list-summary [role=status]').innerText())),
+      await wait(async () => /\d+ questions/.test(await page.locator('.list-summary [role=status]').innerText())),
     );
     await page.screenshot({ path: 'maintenance.png' });
     await page.goto(`${base}/review?kind=areas`);
@@ -93,11 +64,25 @@ let page;
     await page.getByRole('button', { name: 'Save areas' }).click();
     check(
       'a new area is saved',
-      await until(async () =>
+      await wait(async () =>
         (await api('GET', `/api/exams/${slug}/areas/`)).json.areas.some(item => item.name === 'UICHECK area'),
       ),
     );
     await page.screenshot({ path: 'areas.png' });
+    await page.goto(`${base}/review?preset=problems`);
+    await page.locator('.review-row').first().waitFor({ timeout: 30000 });
+    const row = page.locator('.review-row').first();
+    const label = (
+      await row
+        .locator('.review-row-head .chip-danger', { hasText: /^(No area|Reveal only)$/ })
+        .first()
+        .innerText()
+    ).trim();
+    const badges = () => row.locator('.chip', { hasText: new RegExp(`^${label}( · accepted)?$`) }).count();
+    check(`a closed row shows the problem "${label}" once`, (await badges()) === 1);
+    await row.locator('.check-title').click();
+    await row.locator('.problem-list').waitFor();
+    check(`an opened row shows the problem "${label}" once`, (await badges()) === 1);
   } finally {
     for (const question of made) await api('DELETE', `/api/questions/${question.id}/`);
     const areas = (await api('GET', `/api/exams/${slug}/areas/`)).json.areas.filter(
@@ -105,10 +90,5 @@ let page;
     );
     await api('PUT', `/api/exams/${slug}/areas/`, { areas: areas.map(({ id, name }) => ({ id, name })) });
   }
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

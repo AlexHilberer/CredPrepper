@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { ADMIN_HELP } from './adminHelp.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -177,6 +179,7 @@ export default function CatalogManager({ onChanged }) {
             ) : (
               `${pendingCount} unsaved ${pendingCount === 1 ? 'change' : 'changes'}`
             )}
+            <HelpTip label="unsaved changes">{ADMIN_HELP.pendingChanges}</HelpTip>
           </span>
           <button
             type="button"

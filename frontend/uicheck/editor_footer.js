@@ -1,11 +1,5 @@
 // The question editor's sticky footer at phone widths: the user button must not cover Cancel, Save or Save & verify.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
 const covered = () => {
   const button = document.querySelector('.user-button').getBoundingClientRect();
@@ -25,16 +19,32 @@ const covered = () => {
     .map(el => (el.textContent || '').trim());
 };
 
-(async () => {
-  const browser = await chromium.launch();
+const layout = () => {
+  const footer = document.querySelector('.editor-footer');
+  const box = footer.getBoundingClientRect();
+  const parts = [...footer.querySelectorAll('button, a')]
+    .map(el => el.getBoundingClientRect())
+    .filter(b => b.width > 0);
+  const overlapping = parts.some((a, i) =>
+    parts.some(
+      (b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1,
+    ),
+  );
+  const summary = document.querySelector('.error-summary');
+  return {
+    height: Math.round(box.height),
+    overlapping,
+    outside:
+      innerWidth > document.documentElement.clientWidth || parts.some(b => b.right > innerWidth + 1 || b.left < -1),
+    hasSummary: !!summary,
+    summaryInside: !!summary && footer.contains(summary),
+    small: parts.filter(b => b.height < 39).length,
+  };
+};
+
+run(async () => {
   for (const width of [320, 360, 390, 412]) {
-    const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
-    const page = await context.newPage();
-    await page.goto(base + '/login');
-    await page.fill('input[autocomplete=username]', process.env.U);
-    await page.fill('input[type=password]', process.env.P);
-    await page.click('button[type=submit]');
-    await page.waitForSelector('.user-button', { timeout: 20000 });
+    const { browser, page } = await open({ width, height: 800, mobile: true });
     await page.goto(base + '/microsoft/az-900/questions?size=10');
     await page.waitForSelector('article.question-card');
     const href = await page.evaluate(() => document.querySelector('a[href$="/edit"]').href);
@@ -57,8 +67,29 @@ const covered = () => {
         );
       }
     }
-    await context.close();
+    await page.goto(href + '?review=1');
+    await page.waitForSelector('#editor-stem');
+    await page.fill('#editor-stem', '');
+    await page.click('.editor-footer button[type=submit]');
+    await page.waitForSelector('.error-summary');
+    for (const [w, h] of [
+      [320, 568],
+      [320, 420],
+      [360, 800],
+      [390, 800],
+    ]) {
+      if (w !== width) continue;
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      const l = await page.evaluate(layout);
+      const info = JSON.stringify(l);
+      check(`${w}x${h}: review footer is at most 120px tall`, l.height <= 120, info);
+      check(`${w}x${h}: footer buttons do not overlap or leave the screen`, !l.overlapping && !l.outside, info);
+      check(`${w}x${h}: the problem count sits above the bar, not inside it`, l.hasSummary && !l.summaryInside, info);
+      check(`${w}x${h}: footer buttons are tap sized`, l.small === 0, info);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/footer_${w}x${h}.png` });
+    }
+    await browser.close();
   }
-  await browser.close();
-  process.exit(results.every(Boolean) ? 0 : 1);
-})();
+  await finish();
+});

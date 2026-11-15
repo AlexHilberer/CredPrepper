@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
-import { summaryRows, verdictChipClass, verdictLabel } from '../../domain/check/checks.js';
+import { summaryRows, verdictLabel, verdictTone } from '../../domain/check/checks.js';
 import ExamPicker from '../../domain/exam/ExamPicker.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -8,6 +8,7 @@ import useMaintainedExams from '../../shared/hooks/useMaintainedExams.js';
 import usePagedList from '../../shared/hooks/usePagedList.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import { optimistically } from '../../shared/lib/optimistic.js';
+import Chip from '../../shared/ui/Chip.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import ListFooter from '../../shared/ui/ListFooter.jsx';
@@ -28,6 +29,8 @@ import {
   verifierStateOf,
   visiblePresets,
 } from './browse.js';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { REVIEW_HELP } from './reviewHelp.js';
 import { leavesOpenList } from './problemNotices.js';
 import ReviewQuestionItem from './ReviewQuestionItem.jsx';
 import useCheckRun from './useCheckRun.js';
@@ -41,7 +44,7 @@ const STOPPED = {
 
 /**
  * Every question of the exams a person maintains in one list: pick an exam (or all), a preset (what needs
- * review, missing area or type, retired, the verifier's findings, all), narrow it by search, area, type and check
+ * review, no area or reveal-only, retired, the verifier's findings, all), narrow it by search, area, type and check
  * result. Admins can also select questions to check; `onChanged(notice)` reports a change to the page.
  */
 export default function QuestionsTab({ onChanged }) {
@@ -56,6 +59,7 @@ export default function QuestionsTab({ onChanged }) {
   const state = STATES.some(([id]) => id === get('state')) ? get('state') : 'open';
   const selected = { area: getAll('area'), type: getAll('type'), verdict: getAll('verdict') };
   const hint = searchHint(search.text, exam);
+  const isNarrowed = Boolean(search.query || problem) || Object.values(selected).some(values => values.length > 0);
 
   const summary = useFetch(() => (exam ? api.examChecks(exam) : Promise.resolve(null)), [exam]);
   const areas = useFetch(() => (exam ? api.examAreas(exam) : Promise.resolve(null)), [exam]);
@@ -156,6 +160,7 @@ export default function QuestionsTab({ onChanged }) {
             {hint}
           </span>
         )}
+        {!exam && <HelpTip label="searching all exams">{REVIEW_HELP.search}</HelpTip>}
       </form>
       <Status fetch={scope} />
       {scope.isLoaded && scope.mine.length === 0 && <p className="message">You do not maintain any exam.</p>}
@@ -172,7 +177,15 @@ export default function QuestionsTab({ onChanged }) {
           ])}
         />
       </div>
-      <p className="hint">{describe}</p>
+      <p className="hint">
+        {describe}
+        {preset === 'problems' && (
+          <>
+            <HelpTip label="No area">{REVIEW_HELP.noArea}</HelpTip>
+            <HelpTip label="Reveal only">{REVIEW_HELP.revealOnly}</HelpTip>
+          </>
+        )}
+      </p>
       {isVerifier && (
         <>
           <div className="browse-presets">
@@ -186,7 +199,10 @@ export default function QuestionsTab({ onChanged }) {
               ])}
             />
           </div>
-          <p className="hint">{VERIFIER_STATES.find(item => item.id === verifierState).describe}</p>
+          <p className="hint">
+            {VERIFIER_STATES.find(item => item.id === verifierState).describe}
+            <HelpTip label="the verifier">{REVIEW_HELP.verifier}</HelpTip>
+          </p>
         </>
       )}
       {preset === 'problems' && (
@@ -235,7 +251,7 @@ export default function QuestionsTab({ onChanged }) {
             <ul className="check-summary">
               {summaryRows(summary.data.summary).map(([verdict, count]) => (
                 <li key={verdict}>
-                  <span className={verdictChipClass(verdict)}>{verdictLabel(verdict)}</span> {count}
+                  <Chip tone={verdictTone(verdict)}>{verdictLabel(verdict)}</Chip> {count}
                 </li>
               ))}
             </ul>
@@ -253,11 +269,19 @@ export default function QuestionsTab({ onChanged }) {
             />
             {isCapped ? `Select the first ${allIds.length} of ${data.count}` : `Select all (${allIds.length})`}
           </label>
+          {isCapped && <HelpTip label="the selection limit">{REVIEW_HELP.selectCap}</HelpTip>}
           <button
             type="button"
             className="button button-primary"
             onClick={() => setIsAsking(true)}
             disabled={check.picked.size === 0 || check.start.isBusy || check.isRunning}
+            title={
+              check.isRunning
+                ? 'A check is already running.'
+                : check.picked.size === 0
+                  ? 'Select questions to check first.'
+                  : undefined
+            }
           >
             <Icon name="verify" />
             Check selected ({check.picked.size})
@@ -279,9 +303,10 @@ export default function QuestionsTab({ onChanged }) {
         <div className="list-summary">
           <span role="status">
             {list.remaining === 0
-              ? emptyText(preset, verifierState)
+              ? emptyText(preset, verifierState, isNarrowed)
               : `${list.remaining} ${list.remaining === 1 ? 'question' : 'questions'}`}
           </span>
+          {list.remaining > 0 && <HelpTip label="actions on a question">{REVIEW_HELP.actions}</HelpTip>}
           {list.remaining > 0 && (
             <Pagination page={list.page} pageCount={list.pageCount} onChange={next => update({ page: next })} />
           )}

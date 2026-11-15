@@ -1,22 +1,10 @@
 // Browser check of the picture crop inside the import review's edit dialog (needs AUTH_MODE=local, TEST_USER_* and
 // a PDF import in review whose candidates hold staged pictures; every run saves one more of them, so reseed the job when none is left.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
+const { base, check, finish, run, open } = require('./lib');
 const job = process.env.JOB || 'c0ffee0123456789';
-const ok = [];
-const check = (name, passed, extra = '') => {
-  ok.push(passed);
-  console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
 
-(async () => {
-  const browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: 1400, height: 1100 } })).newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
+run(async () => {
+  const { browser, page } = await open({ width: 1400, height: 1100 });
   await page.goto(`${base}/import/${job}`);
   await page.waitForSelector('article.import-item', { timeout: 20000 });
   const withPicture = page.locator('article.import-item', { has: page.locator('img[src^="/api/imports/"]') }).first();
@@ -67,7 +55,5 @@ const check = (name, passed, extra = '') => {
     saved === uploadsBefore + 1,
     `${uploadsBefore} -> ${saved} candidate(s) with an upload`,
   );
-  await browser.close();
-  console.log(ok.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(ok.every(Boolean) ? 0 : 1);
-})();
+  await finish(browser);
+});

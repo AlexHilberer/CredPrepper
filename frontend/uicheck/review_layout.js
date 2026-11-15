@@ -1,52 +1,17 @@
 // Layout check of the import review: matches and source pages beside the question, and the compare
 // dialog (injects a match and pages into the answer).
-const { chromium } = require('playwright');
-const fs = require('fs');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { base, check, finish, run, open, makeApi, importJob, sleep } = require('./lib');
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 1400 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path, data) => {
-    const response = await context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
-      data: data ? JSON.stringify(data) : undefined,
-    });
-    return { status: response.status(), json: await response.json().catch(() => null) };
-  };
+run(async () => {
+  const { browser, context, page } = await open({ width: 1280, height: 1400 });
+  const { api } = makeApi(context);
   for (const job of (await api('GET', '/api/imports/')).json ?? [])
     if (job.filename === 'example.zip') await api('DELETE', `/api/imports/${job.id}/`);
-  const zip = fs.readFileSync('/public/certprepper-questions-example.zip');
-  const upload = await context.request.fetch(base + '/api/imports/', {
-    method: 'POST',
-    headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper' },
-    multipart: { file: { name: 'example.zip', mimeType: 'application/zip', buffer: zip } },
-  });
-  const job = await upload.json();
-  await api('POST', `/api/imports/${job.id}/start/`, { exam: 'dp-700' });
-  let status = '';
-  for (let attempt = 0; attempt < 60 && status !== 'review'; attempt += 1) {
-    await sleep(1000);
-    status = (await api('GET', `/api/imports/${job.id}/`)).json.status;
-  }
+  const job = await importJob(api, context, { exam: 'dp-700' });
   try {
     const existing = (await api('GET', '/api/exams/az-900/questions/?page_size=1')).json.results[0];
     await page.route(/\/api\/imports\/[^/]+\/items\/\?/, async route => {
@@ -116,7 +81,7 @@ const PNG = Buffer.from(
     await page.route(/\/api\/uploads\/sources\//, route => route.fulfill({ body: PNG, contentType: 'image/png' }));
     await page.goto(`${base}/review`);
     const reviewItem = page.locator('.review-row').first();
-    await reviewItem.locator('.check-title').click();
+    await reviewItem.locator('.check-title').click({ timeout: 60000 });
     await reviewItem.locator('.import-side').waitFor();
     const q = await reviewItem.locator('.import-item-body > :first-child').boundingBox();
     const side2 = await reviewItem.locator('.import-side').boundingBox();
@@ -131,10 +96,5 @@ const PNG = Buffer.from(
   } finally {
     await api('DELETE', `/api/imports/${job.id}/`);
   }
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

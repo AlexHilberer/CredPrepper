@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import QuestionCheck from '../../domain/check/QuestionCheck.jsx';
 import CheckResult from '../../domain/check/CheckResult.jsx';
-import { excerpt, verdictChipClass, verdictLabel } from '../../domain/check/checks.js';
+import { excerpt, verdictLabel, verdictTone } from '../../domain/check/checks.js';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import QuestionWithSource from '../../domain/question/QuestionWithSource.jsx';
 import { StatusChip } from '../../domain/question/StatusChips.jsx';
@@ -10,9 +10,11 @@ import { typeLabel } from '../../domain/question/questionTypes.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { api } from '../../shared/lib/api.js';
 import Chip from '../../shared/ui/Chip.jsx';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
-import { editUrl, rowQuestion } from './browse.js';
+import { editUrl, headProblems, rowQuestion } from './browse.js';
 import ProblemList from './ProblemList.jsx';
+import { REVIEW_HELP } from './reviewHelp.js';
 
 function OpenProblems({ question, problemActions }) {
   const hasNoArea = question.problems.some(problem => problem.id === 'no_area' && !problem.accepted);
@@ -48,7 +50,6 @@ export default function ReviewQuestionItem({
   const [isOpen, setIsOpen] = useState(false);
   const question = rowQuestion(result);
   const { check } = result;
-  const openProblems = question.problems.filter(problem => !problem.accepted);
   return (
     <li className="review-row">
       {isPicked !== null && (
@@ -74,13 +75,18 @@ export default function ReviewQuestionItem({
           {question.area && <span className="chip">{question.area}</span>}
           {question.retired && <Chip tone="warning">Retired</Chip>}
           {question.status && <StatusChip status={question.status} />}
-          {openProblems.map(problem => (
+          {headProblems(question.problems, isOpen).map(problem => (
             <Chip key={problem.id} tone="danger">
               {problem.label}
             </Chip>
           ))}
-          {check && <span className={verdictChipClass(check.verdict)}>{verdictLabel(check.verdict)}</span>}
-          {question.previous && <Chip tone="warning">Changed by the verifier</Chip>}
+          {check && <Chip tone={verdictTone(check.verdict)}>{verdictLabel(check.verdict)}</Chip>}
+          {question.previous && (
+            <>
+              <Chip tone="warning">Changed by the verifier</Chip>
+              <HelpTip label="Changed by the verifier">{REVIEW_HELP.changedByVerifier}</HelpTip>
+            </>
+          )}
           {question.can_verify && question.status !== 'Verified' && !question.retired && (
             <button type="button" className="button button-primary review-verify" onClick={() => onVerify(question)}>
               <Icon name="verify" />

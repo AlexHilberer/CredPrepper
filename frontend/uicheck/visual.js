@@ -1,12 +1,10 @@
 // Screenshots of about 20 screens at desktop and phone width, for before/after comparison of refactors (see compare_screens.py).
 const { chromium } = require('playwright');
-const fs = require('fs');
-const base = 'http://localhost:5173';
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { base, run, login, sleep } = require('./lib');
 const FREEZE =
   '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; } time { visibility: hidden !important; }';
 
-(async () => {
+run(async () => {
   const browser = await chromium.launch();
   const shots = [];
   for (const [label, viewport] of [
@@ -32,10 +30,7 @@ const FREEZE =
     await page.goto(base + '/login');
     await page.waitForSelector('input[autocomplete=username]');
     await shoot('login');
-    await page.fill('input[autocomplete=username]', process.env.U);
-    await page.fill('input[type=password]', process.env.P);
-    await page.click('button[type=submit]');
-    await page.waitForSelector('.user-button', { timeout: 20000 });
+    await login(page);
     const go = async (path, name, ready, after) => {
       await page.goto(base + path);
       if (ready) await page.waitForSelector(ready, { timeout: 20000 }).catch(() => {});
@@ -78,7 +73,4 @@ const FREEZE =
   }
   await browser.close();
   console.log(`${shots.length} screenshots`);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
 });

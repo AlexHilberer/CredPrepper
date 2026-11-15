@@ -8,11 +8,7 @@
 
 .problem-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
-.problem-table td { vertical-align: top; }
-
 .problem-preview { margin-top: 4px; color: var(--color-text-muted); font-size: 0.85rem; }
-
-.problem-table .problem-list { margin: 0; }
 
 .panel-admin-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
 
@@ -54,10 +50,6 @@
 
 .check-summary { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; padding: 0; list-style: none; font: 0.8rem var(--font-mono); }
 
-.check-findings { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
-
-.check-finding { padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
-
 .check-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
 
 .check-select-all { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
@@ -86,11 +78,13 @@
 
 .browse-presets .segmented { display: flex; flex-wrap: wrap; max-width: 100%; border-radius: 18px; }
 
-.browse-filters { margin: 0 0 12px; }
+.browse-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0 0 12px; }
+
+.browse-filters .help-tip, .review-row-head .help-tip { margin: 0; }
 
 .browse-filters > .filter-button { width: auto; min-width: 140px; }
 
-.browse-filter-groups { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+.browse-filter-groups { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
 
 .browse-filter-groups .filter-group { min-width: 0; flex: 1 1 180px; }
 

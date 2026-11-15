@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   browseRequest,
   emptyText,
+  headProblems,
   migrateKind,
   presetOf,
   rowQuestion,
@@ -62,6 +63,7 @@ describe('emptyText', () => {
     expect(emptyText('retired', 'findings')).toBe('No retired questions.');
     expect(emptyText('verifier', 'unchecked')).toBe('Every question is checked.');
     expect(emptyText('verifier', 'ok')).toMatch(/still correct/);
+    expect(emptyText('retired', 'findings', true)).toMatch(/Clear the search/);
   });
 });
 
@@ -148,5 +150,16 @@ describe('migrateKind', () => {
     expect(migrateKind(params('kind=flags'))).toBe(null);
     expect(migrateKind(params('kind=questions'))).toBe(null);
     expect(migrateKind(params(''))).toBe(null);
+  });
+});
+
+describe('headProblems', () => {
+  const problems = [
+    { id: 'no_area', accepted: false },
+    { id: 'reveal_only', accepted: true },
+  ];
+  it('shows the open problems on a closed row and none on an opened one', () => {
+    expect(headProblems(problems, false)).toEqual([problems[0]]);
+    expect(headProblems(problems, true)).toEqual([]);
   });
 });

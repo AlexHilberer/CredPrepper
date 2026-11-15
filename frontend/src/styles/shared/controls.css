@@ -233,7 +233,9 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   color: var(--color-text); font-size: 0.82rem; line-height: 1.5; font-family: inherit; white-space: normal;
 }
 
-.help-tip:hover .help-tip-text, .help-tip.is-open .help-tip-text { display: block; }
+.help-tip.is-open .help-tip-text { display: block; }
+
+@media (hover: hover) { .help-tip:hover .help-tip-text { display: block; } }
 
 .section-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
 
@@ -268,3 +270,5 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-toolbar .markdown-format:hover { background: var(--color-surface); }
 .markdown-toolbar .markdown-format .icon { width: 15px; height: 15px; margin: 0; }
 .markdown-formats:first-child { margin-left: 0; padding-left: 0; border-left: none; }
+
+.toolbar .help-tip, .check-actions .help-tip, .hint .help-tip, .editor-intro .help-tip, .list-summary .help-tip, .catalog-savebar > span .help-tip { margin: 0 0 0 6px; vertical-align: middle; }

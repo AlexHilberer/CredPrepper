@@ -1,32 +1,14 @@
 // Pinning an exam: the pin button on the exam page, the pinned section and the shortcuts on the start page, at several widths.
-const { chromium } = require('playwright');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
+const { base, check, finish, run, open } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
+run(async () => {
   for (const [width, theme] of [
     [320, 'light'],
     [390, 'dark'],
     [1280, 'light'],
     [1280, 'dark'],
   ]) {
-    const context = await browser.newContext({
-      viewport: { width, height: width > 600 ? 900 : 844 },
-      isMobile: width < 600,
-      hasTouch: width < 600,
-      colorScheme: theme,
-    });
-    const page = await context.newPage();
-    await page.goto(base + '/login');
-    await page.fill('input[autocomplete=username]', process.env.U);
-    await page.fill('input[type=password]', process.env.P);
-    await page.click('button[type=submit]');
-    await page.waitForSelector('.user-button', { timeout: 20000 });
+    const { browser, page } = await open({ width, height: width > 600 ? 900 : 844, mobile: width < 600, theme });
     await page.goto(base + '/microsoft/az-900');
     await page.waitForSelector('button:has-text("Pin exam")');
     await page.click('button:has-text("Pin exam")');
@@ -64,8 +46,7 @@ const check = (name, ok, extra = '') => {
     await page.click('.pin-toggle');
     await page.waitForSelector('.pinned-card', { state: 'detached', timeout: 15000 });
     check(`${width}px ${theme}: unpinning removes it from the start page`, true);
-    await context.close();
+    await browser.close();
   }
-  await browser.close();
-  process.exit(results.every(Boolean) ? 0 : 1);
-})();
+  await finish();
+});

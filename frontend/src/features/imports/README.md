@@ -37,6 +37,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `CandidateEditDialog.jsx` | (`FormDialog`) Fixes a candidate with the shared `QuestionForm` (compact, assistant inline), a Discard button and `editImportItem`; the candidate's case study or scenario stays as it was. |
 | `CompareDialog.jsx` | A candidate and one existing question side by side, built on `QuestionCompareDialog`. |
 | `importStatus.js` | Pure logic: the edit dialog's draft and submission (`candidateDraft`, `candidateSubmission`), status labels, the exam label (`examLabel`), filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, step of a job, upload wording. |
+| `importHelp.js` | The texts behind the "?" tips: upload kinds, only new, replace, auto-approve and reviewing questions. |
 
 ## How it works
 

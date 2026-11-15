@@ -14,6 +14,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 |------|--------------|
 | `Admin.jsx` | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change. |
 | `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Users, Deleted) and reading the tab from the URL. |
+| `adminHelp.js` | The texts behind the "?" tips: roles, unsaved catalog changes, PDF variants, the trash, activity filters. |
 | `AdminSection.jsx` | An admin card with a heading row (title, search box, main buttons); used by Catalog and PDFs. |
 | `CollapsibleRow.jsx` | A `details` row for a provider or exam: name, meta and actions in the summary. |
 | `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |

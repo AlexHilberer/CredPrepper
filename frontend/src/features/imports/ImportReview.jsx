@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { IMPORT_HELP } from './importHelp.js';
 import { useEffect, useRef, useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
 import { Link } from 'react-router-dom';
@@ -198,6 +200,10 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
           note="A worker is starting. This can take a minute; you can leave this page, it carries on in the background."
         />
       )}
+      <p className="hint">
+        Look at each question, then add the ones to keep.
+        <HelpTip label="reviewing questions">{IMPORT_HELP.review}</HelpTip>
+      </p>
       <Tabs
         idPrefix="import"
         label="Filter the questions"

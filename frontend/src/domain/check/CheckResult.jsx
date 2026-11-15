@@ -1,4 +1,6 @@
-import { safeUrl, verdictChipClass, verdictLabel } from './checks.js';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
+import { safeUrl, verdictLabel, verdictTone } from './checks.js';
 
 /** The verdict of one check as a chip, with the explanation, the proposed answer and the sources below it. */
 export default function CheckResult({ check, isStale = false }) {
@@ -6,8 +8,15 @@ export default function CheckResult({ check, isStale = false }) {
   return (
     <div className="check-result">
       <div className="check-verdict">
-        <span className={verdictChipClass(check.verdict)}>{verdictLabel(check.verdict)}</span>
-        {isStale && <span className="hint">The question changed since this check.</span>}
+        <Chip tone={verdictTone(check.verdict)}>{verdictLabel(check.verdict)}</Chip>
+        {isStale && (
+          <span className="hint">
+            The question changed since this check.
+            <HelpTip label="an outdated check">
+              The question was edited after this check, so the result may no longer apply. Check it again.
+            </HelpTip>
+          </span>
+        )}
       </div>
       <details className="check-details">
         <summary>Explanation and sources</summary>

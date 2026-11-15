@@ -24,7 +24,7 @@ The catalog landing page, the question cards of the practice feature and the rev
 | `useSimilarQuestions.js` | Debounced (700 ms) call of the similar-question search for the draft, with states idle, checking, ready, unavailable, disabled. |
 | `EditorRail.jsx` | The rail's tabs: Preview, Compare (with a count chip), Assistant. |
 | `PreviewPane.jsx` | The draft rendered as a `QuestionCard`, with a Show answers switch. |
-| `EditorFooter.jsx` | Sticky footer: problem summary, Cancel, Submit for review (new) or Save, and Save & verify (for maintainers). |
+| `EditorFooter.jsx` | Sticky footer; the problem summary sits above it as a normal block. On phones it is two compact rows (chips that scroll sideways, then the buttons). Cancel, Submit for review (new) or Save, and Save & verify (for maintainers). |
 | `ErrorSummary.jsx` | The problem count; a popover lists each problem and jumps to its field. |
 | `DuplicateConfirm.jsx` | The confirmation shown once before saving when a very likely duplicate exists, with a view of that question. |
 | `PanelPicker.jsx` | Attach no case study or scenario, an existing one, or write a new one. |

@@ -1,52 +1,11 @@
 // The import review's edit dialog: it must scroll, stay inside the window and show the assistant, for an import with an exam and for one that creates a new exam.
-const { chromium } = require('playwright');
-const fs = require('fs');
-const base = 'http://localhost:5173';
-const results = [];
-const check = (name, ok, extra = '') => {
-  results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`);
-};
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { base, check, finish, run, open, makeApi, importJob, sleep } = require('./lib');
 
-(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 700 } });
-  const page = await context.newPage();
-  await page.goto(base + '/login');
-  await page.fill('input[autocomplete=username]', process.env.U);
-  await page.fill('input[type=password]', process.env.P);
-  await page.click('button[type=submit]');
-  await page.waitForSelector('.user-button', { timeout: 20000 });
-  const csrf = async () => (await context.cookies()).find(cookie => cookie.name === 'csrftoken')?.value ?? '';
-  const api = async (method, path, data) => {
-    const response = await context.request.fetch(base + path, {
-      method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
-      data: data ? JSON.stringify(data) : undefined,
-    });
-    return { status: response.status(), json: await response.json().catch(() => null) };
-  };
-  const zip = fs.readFileSync('/public/certprepper-questions-example.zip');
+run(async () => {
+  const { browser, context, page } = await open({ width: 1280, height: 700 });
+  const { api } = makeApi(context);
   for (const job of (await api('GET', '/api/imports/')).json ?? [])
     if (job.filename === 'example.zip') await api('DELETE', `/api/imports/${job.id}/`);
-
-  async function reviewJob(start) {
-    const upload = await context.request.fetch(base + '/api/imports/', {
-      method: 'POST',
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper' },
-      multipart: { file: { name: 'example.zip', mimeType: 'application/zip', buffer: zip } },
-    });
-    const job = await upload.json();
-    const started = await api('POST', `/api/imports/${job.id}/start/`, start);
-    if (started.status >= 400) console.log('START', started.status, JSON.stringify(started.json));
-    let status = '';
-    for (let attempt = 0; attempt < 60 && status !== 'review'; attempt += 1) {
-      await sleep(1000);
-      status = (await api('GET', `/api/imports/${job.id}/`)).json.status;
-    }
-    return job.id;
-  }
 
   async function openDialog(jobId) {
     await page.goto(`${base}/import/${jobId}?filter=clean`);
@@ -93,13 +52,13 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   const jobs = [];
   try {
-    const existing = await reviewJob({ exam: 'dp-700' });
+    const { id: existing } = await importJob(api, context, { exam: 'dp-700' });
     jobs.push(existing);
     await openDialog(existing);
     await checkDialog('an import with an exam');
     await page.keyboard.press('Escape');
 
-    const fresh = await reviewJob({
+    const { id: fresh } = await importJob(api, context, {
       new_exam: {
         provider: 'microsoft',
         code: 'UICHECK-NEW',
@@ -140,10 +99,5 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   } finally {
     for (const id of jobs) await api('DELETE', `/api/imports/${id}/`);
   }
-  await browser.close();
-  console.log(results.every(Boolean) ? 'ALL PASSED' : 'SOME FAILED');
-  process.exit(results.every(Boolean) ? 0 : 1);
-})().catch(error => {
-  console.error('ERROR', error);
-  process.exit(2);
+  await finish(browser);
 });

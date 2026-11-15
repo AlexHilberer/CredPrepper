@@ -1,3 +1,5 @@
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import { ADMIN_HELP } from './adminHelp.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ACTIVITY_KINDS, DEFAULT_ACTIVITY_KINDS, PAGE, toggleKind } from './activityKinds.js';
@@ -28,7 +30,10 @@ export default function ActivityLog() {
   return (
     <section className="exam-panel admin-card">
       <h2 className="panel-title">Activity</h2>
-      <p className="hint">Who added, verified, imported and flagged what. Open an entry to look at it.</p>
+      <p className="hint">
+        Who added, verified, imported and flagged what. Open an entry to look at it.
+        <HelpTip label="the activity filters">{ADMIN_HELP.activity}</HelpTip>
+      </p>
       <fieldset className="activity-filters">
         <legend>Show</legend>
         <div className="activity-chips">

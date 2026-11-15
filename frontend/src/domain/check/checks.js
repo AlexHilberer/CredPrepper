@@ -9,12 +9,7 @@ export const VERDICT_LABELS = {
   failed: 'Check failed',
 };
 
-const TONES = {
-  ok: 'chip-success',
-  outdated: 'chip-warning',
-  answer_differs: 'chip-danger',
-  ambiguous: 'chip-warning',
-};
+const TONES = { ok: 'success', outdated: 'warning', answer_differs: 'danger', ambiguous: 'warning' };
 const SEVERITY = ['answer_differs', 'outdated', 'ambiguous'];
 
 export const EXAM_POLL_MS = 10_000;
@@ -24,7 +19,8 @@ export const MAX_QUESTION_POLLS = 24;
 
 export const verdictLabel = verdict => VERDICT_LABELS[verdict] ?? verdict;
 
-export const verdictChipClass = verdict => `chip ${TONES[verdict] ?? ''}`.trim();
+/** The Chip tone of a verdict; undefined for the neutral ones. */
+export const verdictTone = verdict => TONES[verdict];
 
 /** The verdicts with a count, in the order of VERDICT_LABELS, as [verdict, count] pairs. */
 export const summaryRows = summary =>

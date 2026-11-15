@@ -31,6 +31,7 @@ The landing page links to the other features: `/<provider>/<exam>/questions` (pr
 | `ExamLanding.jsx` | Landing page of an exam: hero, action buttons (start or continue practicing, start or resume exam, add a question, export, admin delete), progress, history, about, counts, areas. |
 | `ExamAbout.jsx` | The About panel (level chip, Markdown description, official page URL); maintainers edit it in place through `api.updateExam`. |
 | `PinnedExams.jsx` | The pinned section of the start page: a card per pinned exam, in pin order, each with an unpin button; nothing when none is pinned. |
+| `catalogHelp.js` | The text behind the "?" on Pinned exams. |
 | `QuickActions.jsx` | The shortcuts under the search of the start page: Import questions (PDF), Exam maintenance (only for people who maintain an exam) and My flags, with their badges. |
 | `ProgressPanel.jsx` | "Your progress" bar with Continue and a confirmed Reset progress; hidden when progress tracking is off or nothing was answered. |
 | `progress.js` | `describeProgress` (percent answered and correct), `continueUrl` (runner link with `page` and `focus` of the first unanswered question). |
