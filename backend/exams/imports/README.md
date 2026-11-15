@@ -94,6 +94,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 ## Gotchas
 
 - **The completeness check must see the whole question.** It once saw only the first 3,000 characters, so a long case-study stem pushed the choices out and the check called the question "cut off" (about 110 of 230 dropped questions). The stem is now capped at 12,000 characters (`completeness_snippet_chars`) and the choices are always shown in full.
+- **Twins compare the question, not the case study.** When an exporter pastes a case study into every question, siblings share most of their text (98 % similar) and only the last paragraphs differ. A twin inside one file therefore needs the tails of long stems to repeat as well (`within_file`); the check against the exam already did this.
 - **Placeholders do not nest.** A name cannot contain `{`, so `${{ {{ref}} }}` holds one blank, `ref`; other double braces stay literal text. The pattern is in four places (validator, canonical form, exporter, frontend `Template`); change them together.
 
 - Embed messages share the queue with imports and are handled first come first served. Queueing one per question once put about 2,000 messages in front of a PDF upload for hours. Bulk operations must refresh embeddings in batches (`embeddings.refresh_exam`), and one worker run now works through up to `embed_messages_per_run` embed messages in a row.

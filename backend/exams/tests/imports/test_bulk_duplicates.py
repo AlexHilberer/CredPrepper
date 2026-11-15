@@ -311,6 +311,14 @@ class WithinFileTests(StorageTestCase):
         self.assertEqual(found[2][0], 0)
         self.assertGreater(found[2][1], 0.93)
 
+    def test_questions_of_one_case_study_are_not_twins_but_a_real_repeat_is(self):
+        case = "\n\n".join(f"Requirement {n}: the company keeps records of every region in a single vault." for n in range(12))
+        first = draft(f"{case}\n\nYou need to meet the technical requirements for the vault.\n\nWhich object can you use to rotate keys")
+        sibling = draft(f"{case}\n\nYou need to plan the cluster integration of the application.\n\nWhat should you configure for scaling pods")
+        repeat = draft(first["stem"])
+        self.assertEqual(duplicates.within_file([first, sibling]), {})
+        self.assertEqual(list(duplicates.within_file([first, sibling, repeat])), [2])
+
     def test_unrelated_questions_and_skipped_drafts_have_no_twin(self):
         self.assertEqual(duplicates.within_file([draft(BLOB), None, draft(SETS), draft("too short")]), {})
         self.assertEqual(duplicates.within_file([draft(BLOB)]), {})

@@ -221,7 +221,9 @@ ROWS = setting(
 
 
 def within_file(drafts):
-    """{position: (earlier position, score)} for drafts that repeat an earlier draft of the same upload."""
+    """{position: (earlier position, score)} for drafts that repeat an earlier draft of the same upload.
+    Two long stems must also repeat in their last paragraphs: questions of one case study share its text.
+    """
     texts = [draft_texts(draft) if draft else None for draft in drafts]
     positions = [index for index, parts in enumerate(texts) if parts]
     if not is_enabled() or len(positions) < 2:
@@ -229,17 +231,25 @@ def within_file(drafts):
     import numpy
 
     vectors = numpy.array(embeddings.unit_vectors([texts[index][0] for index in positions]), dtype=numpy.float32)
+    long_ones = [row for row, index in enumerate(positions) if texts[index][2]]
+    tails = dict(
+        zip(long_ones, numpy.array(embeddings.unit_vectors([texts[positions[row]][2] for row in long_ones])))
+        if long_ones
+        else []
+    )
     twins = {}
     for start in range(0, len(positions), ROWS):
         scores = vectors[start : start + ROWS] @ vectors.T
         for row, line in enumerate(scores):
             own = start + row
-            if own == 0:
-                continue
             earlier = line[:own]
-            best = int(earlier.argmax())
-            if earlier[best] >= settings.SIMILARITY_STRONG:
+            for best in numpy.argsort(-earlier):
+                if earlier[best] < settings.SIMILARITY_STRONG:
+                    break
+                if own in tails and best in tails and float(tails[own] @ tails[best]) < settings.SIMILARITY_STRONG:
+                    continue
                 twins[positions[own]] = (positions[best], round(float(earlier[best]), 4))
+                break
     return twins
 
 
