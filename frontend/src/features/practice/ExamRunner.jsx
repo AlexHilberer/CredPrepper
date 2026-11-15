@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import Notice from '../../shared/ui/Notice.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
 import FlagDialog from './FlagDialog.jsx';
 import PracticeOptions from './PracticeOptions.jsx';
@@ -11,6 +12,7 @@ import Status from '../../shared/ui/Status.jsx';
 import { filterGroups, knownSelection } from './filterGroups.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useIsStale from '../../shared/hooks/useIsStale.js';
 import useRunnerParams from './useRunnerParams.js';
 import { withId, withoutId } from '../../shared/lib/optimistic.js';
 import { useNotify } from '../../shared/session/notify.jsx';
@@ -38,14 +40,15 @@ export default function ExamRunner() {
   const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const notice = useLocation().state?.notice;
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
   const groups = exam.data ? filterGroups(exam.data) : null;
   const filters = groups ? { area: [], context: [], ...knownSelection(groups, urlFilters) } : urlFilters;
+  const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random]);
   const questions = useFetch(
     () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
-    [examSlug, page, pageSize, JSON.stringify(filters), isVerifiedOnly, retired, random],
+    [queryKey],
   );
+  const isSwitching = useIsStale(questions.data, queryKey);
   const isRestoring = preferences.track_progress;
   const answers = useFetch(
     () => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})),
@@ -67,11 +70,11 @@ export default function ExamRunner() {
   useClampedPage({
     page,
     pageCount,
-    isLoaded: Boolean(questions.data),
+    isLoaded: Boolean(questions.data) && !isSwitching,
     goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }),
   });
 
-  const isListShown = Boolean(questions.data && (answers.data || answers.error));
+  const isListShown = Boolean(questions.data && !isSwitching && (answers.data || answers.error));
   useEffect(() => {
     if (focus === null || !isListShown || questions.isLoading) return;
     const card = document.getElementById(`question-${focus}`);
@@ -98,11 +101,7 @@ export default function ExamRunner() {
   return (
     <>
       <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="questions" />
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
+      <Notice />
       <Status fetch={exam} />
       {exam.data && (
         <section className="exam-header">
@@ -141,7 +140,7 @@ export default function ExamRunner() {
             Export PDF
           </button>
         </div>
-        {questions.data && (
+        {questions.data && !isSwitching && (
           <div className="list-summary">
             <span>
               Page {page} of {pageCount} · Questions {firstShown}–{lastShown} of {total}
@@ -161,7 +160,7 @@ export default function ExamRunner() {
         />
       )}
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
-      <Status fetch={questions} />
+      <Status isLoading={(questions.isLoading && !questions.data) || isSwitching} error={questions.error} />
       <Status fetch={answers} />
       {isListShown && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>

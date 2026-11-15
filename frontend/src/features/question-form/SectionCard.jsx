@@ -1,8 +1,7 @@
 import { useId } from 'react';
 import { sectionStatus } from './editorProblems.js';
+import Chip from '../../shared/ui/Chip.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
-
-const TONES = { danger: 'chip-danger', success: 'chip-success', primary: 'chip-primary', neutral: '' };
 
 /** A numbered form section; `collapsedLabel` shows a single row instead of the content until `onOpen`. */
 export default function SectionCard({
@@ -30,7 +29,7 @@ export default function SectionCard({
           {title}
         </h2>
         {help && <HelpTip label={title}>{help}</HelpTip>}
-        <span className={`chip ${TONES[status.tone]}`}>{status.label}</span>
+        <Chip tone={status.tone}>{status.label}</Chip>
       </header>
       {isCollapsed ? (
         <button type="button" className="section-expand" onClick={onOpen}>

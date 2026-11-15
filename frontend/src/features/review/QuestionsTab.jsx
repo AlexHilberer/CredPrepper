@@ -20,15 +20,19 @@ import {
   PRESETS,
   PROBLEM_LABELS,
   STATES,
+  VERIFIER_STATES,
   browseRequest,
+  emptyText,
   presetOf,
   searchHint,
+  verifierStateOf,
   visiblePresets,
 } from './browse.js';
 import { leavesOpenList } from './problemNotices.js';
 import ReviewQuestionItem from './ReviewQuestionItem.jsx';
 import useCheckRun from './useCheckRun.js';
 import useProblemActions from './useProblemActions.js';
+import useVerifierCounts from './useVerifierCounts.js';
 
 const STOPPED = {
   done: 'Finished.',
@@ -37,7 +41,7 @@ const STOPPED = {
 
 /**
  * Every question of the exams a person maintains in one list: pick an exam (or all), a preset (what needs
- * review, problems, retired, not checked, needs a look, all), narrow it by search, area, type and check
+ * review, missing area or type, retired, the verifier's findings, all), narrow it by search, area, type and check
  * result. Admins can also select questions to check; `onChanged(notice)` reports a change to the page.
  */
 export default function QuestionsTab({ onChanged }) {
@@ -47,6 +51,7 @@ export default function QuestionsTab({ onChanged }) {
   const { get, getAll, update, search, data } = list;
   const exam = get('exam');
   const preset = presetOf(get('preset'));
+  const verifierState = verifierStateOf(get('preset'), get('check'));
   const problem = get('problem');
   const state = STATES.some(([id]) => id === get('state')) ? get('state') : 'open';
   const selected = { area: getAll('area'), type: getAll('type'), verdict: getAll('verdict') };
@@ -57,11 +62,19 @@ export default function QuestionsTab({ onChanged }) {
   const counts = data?.counts;
   const presets = visiblePresets(counts, summary.data, preset);
   const isCheckable = presets.some(item => item.needsCheck);
-  const current = PRESETS.find(item => item.id === preset);
+  const isVerifier = preset === 'verifier';
+  const describe = PRESETS.find(item => item.id === preset).describe;
 
+  const verifierScope = [exam, search.query, ...selected.area, ...selected.type].join('|');
+  const stateCounts = useVerifierCounts({
+    request: browseRequest({ get, getAll, page: 1 }),
+    isActive: isVerifier,
+    key: verifierScope,
+  });
   const scopeKey = [
     exam,
     preset,
+    verifierState,
     search.query,
     problem,
     state,
@@ -69,15 +82,20 @@ export default function QuestionsTab({ onChanged }) {
     ...selected.type,
     ...selected.verdict,
   ].join('|');
-  const check = useCheckRun({ scopeKey, onFinished: list.reload });
+  const reloadAll = () => {
+    list.reload();
+    stateCounts.reload();
+  };
+  const check = useCheckRun({ scopeKey, onFinished: reloadAll });
   const [isAsking, setIsAsking] = useState(false);
-  const allIds = data?.all_ids ?? [];
+  const allIds = (!list.isSwitching && data?.all_ids) || [];
   const isAllPicked = allIds.length > 0 && allIds.every(id => check.picked.has(id));
-  const isCapped = (data?.count ?? 0) > allIds.length;
+  const isCapped = !list.isSwitching && (data?.count ?? 0) > allIds.length;
+  const isLoadingList = (list.isLoading && !data) || list.isSwitching;
 
   const changed = text => {
     onChanged(text);
-    list.reload();
+    reloadAll();
   };
   const afterWrite = (question, text) => {
     onChanged(`Question #${question.number} of ${question.exam_code} ${text}.`);
@@ -106,7 +124,9 @@ export default function QuestionsTab({ onChanged }) {
     event.preventDefault();
     if (!hint) search.submit();
   };
-  const tabCount = item => (counts ? counts[item.id] - (item.id === preset ? list.hiddenCount : 0) : null);
+  const tabCount = item =>
+    counts && !item.needsCheck ? counts[item.id] - (item.id === preset ? list.hiddenCount : 0) : null;
+  const stateCount = item => stateCounts.data?.[item.id];
 
   return (
     <section className="questions-tab">
@@ -143,13 +163,32 @@ export default function QuestionsTab({ onChanged }) {
         <Segmented
           label="Show questions"
           value={preset}
-          onChange={next => update({ preset: next === 'unverified' ? '' : next, problem: '', state: '', verdict: [] })}
+          onChange={next =>
+            update({ preset: next === 'unverified' ? '' : next, check: '', problem: '', state: '', verdict: [] })
+          }
           options={presets.map(item => [
             item.id,
             tabCount(item) === null ? item.label : `${item.label} (${tabCount(item)})`,
           ])}
         />
       </div>
+      <p className="hint">{describe}</p>
+      {isVerifier && (
+        <>
+          <div className="browse-presets">
+            <Segmented
+              label="Verifier state"
+              value={verifierState}
+              onChange={next => update({ preset: 'verifier', check: next === 'findings' ? '' : next, verdict: [] })}
+              options={VERIFIER_STATES.map(item => [
+                item.id,
+                stateCount(item) === undefined ? item.label : `${item.label} (${stateCount(item)})`,
+              ])}
+            />
+          </div>
+          <p className="hint">{VERIFIER_STATES.find(item => item.id === verifierState).describe}</p>
+        </>
+      )}
       {preset === 'problems' && (
         <div className="toolbar">
           <label className="field">
@@ -182,7 +221,7 @@ export default function QuestionsTab({ onChanged }) {
         areas={areas.data?.areas ?? []}
         selected={selected}
         onChange={(key, values) => update({ [key]: values })}
-        showVerdicts={isCheckable}
+        showVerdicts={isCheckable && !(isVerifier && verifierState === 'ok')}
         counts={summary.data?.summary}
       />
       {summary.data && (
@@ -235,12 +274,12 @@ export default function QuestionsTab({ onChanged }) {
           {check.run.queued === 0 ? 'Nothing to check.' : STOPPED[check.run.status]}
         </p>
       )}
-      <Status isLoading={list.isLoading && !data} error={list.error} />
-      {data && (
+      <Status isLoading={isLoadingList} error={list.error} />
+      {data && !list.isSwitching && (
         <div className="list-summary">
           <span role="status">
             {list.remaining === 0
-              ? current.empty
+              ? emptyText(preset, verifierState)
               : `${list.remaining} ${list.remaining === 1 ? 'question' : 'questions'}`}
           </span>
           {list.remaining > 0 && (
@@ -269,7 +308,7 @@ export default function QuestionsTab({ onChanged }) {
           />
         ))}
       </ul>
-      {list.remaining > 0 && (
+      {!list.isSwitching && list.remaining > 0 && (
         <ListFooter page={list.page} pageCount={list.pageCount} onChange={next => update({ page: next })} />
       )}
       {isAsking && (

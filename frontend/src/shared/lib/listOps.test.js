@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insertAt, move, nextId, removePlaceholder } from './listOps.js';
+import { insertAt, move, nextId, removePlaceholder, shiftAnswer, toggleItem } from './listOps.js';
 
 describe('list helpers', () => {
   it('picks the next free id', () => {
@@ -18,5 +18,23 @@ describe('list helpers', () => {
     const list = ['a', 'b'];
     expect(move(list, 0, -1)).toBe(list);
     expect(move(list, 1, 1)).toBe(list);
+  });
+});
+
+describe('toggleItem', () => {
+  it('adds a missing value and removes a present one without changing the original', () => {
+    const list = ['a', 'b'];
+    expect(toggleItem(list, 'c')).toEqual(['a', 'b', 'c']);
+    expect(toggleItem(list, 'a')).toEqual(['b']);
+    expect(list).toEqual(['a', 'b']);
+  });
+});
+
+describe('shiftAnswer', () => {
+  it('clears the answer that was removed and moves the later ones up', () => {
+    expect(shiftAnswer(1, 1)).toBeNull();
+    expect(shiftAnswer(3, 1)).toBe(2);
+    expect(shiftAnswer(0, 1)).toBe(0);
+    expect(shiftAnswer(null, 1)).toBeNull();
   });
 });

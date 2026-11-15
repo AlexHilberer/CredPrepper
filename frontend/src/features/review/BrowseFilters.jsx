@@ -1,23 +1,8 @@
 import { useState } from 'react';
 import { VERDICT_LABELS, verdictLabel } from '../../domain/check/checks.js';
+import CheckGroup from '../../shared/ui/CheckGroup.jsx';
 import useMediaQuery from '../../shared/hooks/useMediaQuery.js';
 import { TYPES } from './browse.js';
-
-function CheckGroup({ title, options, selected, onChange }) {
-  const toggle = value =>
-    onChange(selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value]);
-  return (
-    <fieldset className="filter-group">
-      <legend>{title}</legend>
-      {options.map(option => (
-        <label key={option.value} className="filter-option">
-          <input type="checkbox" checked={selected.includes(option.value)} onChange={() => toggle(option.value)} />
-          <span className="filter-label">{option.label}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
 
 /**
  * The extra filters of the Questions tab (areas of the chosen exam, question types, check verdicts) in a

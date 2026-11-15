@@ -14,6 +14,8 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 |------|--------------|
 | `Admin.jsx` | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change. |
 | `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Users, Deleted) and reading the tab from the URL. |
+| `AdminSection.jsx` | An admin card with a heading row (title, search box, main buttons); used by Catalog and PDFs. |
+| `CollapsibleRow.jsx` | A `details` row for a provider or exam: name, meta and actions in the summary. |
 | `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |
 | `Overview.jsx` | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers. |
 | `ActivityChart.jsx` | The weekly activity chart drawn as SVG; it scrolls sideways below 640px, the tooltip also opens on touch and stays inside the chart. |
@@ -30,7 +32,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
 | `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |
 | `userDraft.js` | Whether the role or the maintained exams differ from the saved user. |
-| `DeletedItems.jsx` | Deleted questions, exams and providers with Restore and Delete for good (typed confirmation), and a preview of a deleted question (the list holds the newest 200 and says so). |
+| `DeletedItems.jsx` | Deleted questions, exams and providers (one `DeletedTable` each) with Restore and Delete for good (`PurgeDialog`: typed confirmation for exams and providers), and a preview of a deleted question (the list holds the newest 200 and says so). |
 
 ## How it works
 

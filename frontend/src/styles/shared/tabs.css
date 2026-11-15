@@ -1,8 +1,8 @@
 .review-tabs .chip { margin-left: 6px; padding: 0 7px; }
 
-.segmented { position: relative; display: inline-flex; flex: none; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 999px; background: var(--color-surface-2); }
+.segmented { position: relative; display: inline-flex; flex: none; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--pill); background: var(--color-surface-2); }
 
-.segmented label { padding: 5px 14px; border-radius: 999px; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; transition: background 0.2s, color 0.2s; }
+.segmented label { padding: 5px 14px; border-radius: var(--pill); color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; transition: background 0.2s, color 0.2s; }
 
 .segmented label.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
 
@@ -14,10 +14,6 @@
 
 .review-tabs { margin: 0 0 12px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 
-.review-tabs button { flex: none; white-space: nowrap; }
-
-.review-tabs button { padding: 5px 14px; border: none; border-radius: 999px; background: transparent; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; }
+.review-tabs button { flex: none; padding: 5px 14px; border: none; border-radius: var(--pill); background: transparent; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); white-space: nowrap; cursor: pointer; }
 
 .review-tabs button.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
-
-[data-theme='light'] .review-tabs button.is-active { background: var(--color-surface); color: var(--color-text); }

@@ -156,6 +156,11 @@ export function progressText(job) {
 /** A new exam is proposed when the job has no exam yet; only admins can approve it. */
 export const needsApproval = job => !job.exam;
 
+/** Adds `amount` to a count in place, never below 0. */
+const bump = (counts, key, amount) => {
+  counts[key] = Math.max(0, (counts[key] ?? 0) + amount);
+};
+
 const countsInRevealTab = decision => decision === 'pending' || decision === 'accepted';
 
 /**
@@ -165,16 +170,13 @@ const countsInRevealTab = decision => decision === 'pending' || decision === 'ac
 export function applyDecision(counts, item, decision) {
   if (item.decision === decision) return counts;
   const next = { ...counts };
-  const bump = (key, amount) => {
-    next[key] = Math.max(0, (next[key] ?? 0) + amount);
-  };
-  bump(item.decision, -1);
-  bump(decision, 1);
-  if (item.decision === 'pending') bump(item.category, -1);
-  if (decision === 'pending') bump(item.category, 1);
+  bump(next, item.decision, -1);
+  bump(next, decision, 1);
+  if (item.decision === 'pending') bump(next, item.category, -1);
+  if (decision === 'pending') bump(next, item.category, 1);
   if (item.draft?.type === 'answer_reveal') {
-    if (countsInRevealTab(item.decision)) bump('reveal', -1);
-    if (countsInRevealTab(decision)) bump('reveal', 1);
+    if (countsInRevealTab(item.decision)) bump(next, 'reveal', -1);
+    if (countsInRevealTab(decision)) bump(next, 'reveal', 1);
   }
   return next;
 }
@@ -186,8 +188,8 @@ export function applyDecision(counts, item, decision) {
 export function applyCategory(counts, item, category) {
   if (item.decision !== 'pending' || item.category === category) return counts;
   const next = { ...counts };
-  next[item.category] = Math.max(0, (next[item.category] ?? 0) - 1);
-  next[category] = (next[category] ?? 0) + 1;
+  bump(next, item.category, -1);
+  bump(next, category, 1);
   return next;
 }
 
@@ -247,12 +249,9 @@ export function bulkDecision(item, operation, thresholds) {
 export function applyBulk(counts, operation, queued) {
   const { decision, category } = BULK[operation];
   const next = { ...counts };
-  const bump = (key, amount) => {
-    next[key] = Math.max(0, (next[key] ?? 0) + amount);
-  };
-  bump('pending', -queued);
-  bump(category, -queued);
-  bump(decision, queued);
+  bump(next, 'pending', -queued);
+  bump(next, category, -queued);
+  bump(next, decision, queued);
   return next;
 }
 
@@ -264,6 +263,14 @@ const INTERRUPTED_AFTER_MS = 2 * 60 * 1000;
  */
 export const isInterrupted = (job, now = Date.now()) =>
   job.status === 'uploading' && now - Date.parse(job.updated_at) > INTERRUPTED_AFTER_MS;
+
+/** Which exam an import is for: the chosen one, the new one it proposes (with its new provider), or none yet. */
+export function examLabel(job, { withProvider = false } = {}) {
+  if (job.exam) return `Exam ${job.exam}`;
+  const { code, provider_name: provider } = job.new_exam ?? {};
+  if (!code) return 'No exam chosen yet';
+  return `New exam ${code}${withProvider && provider ? ` (new provider ${provider})` : ''}`;
+}
 
 /** The status as the list shows it. */
 export function listedStatus(job, now = Date.now()) {

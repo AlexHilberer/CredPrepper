@@ -16,18 +16,18 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 | `AreasPanel.jsx` | Exam picker plus `AreaEditor` with a discard-changes dialog when switching exams; used by Exam maintenance and Admin, only `canRemove` follows the role (admins). |
 | `ExamPicker.jsx` | Search box that narrows a single-select of exams; optional per-exam `counts`. |
 | `ExamScopedTab.jsx` | The picker with loading, error and empty states for the exams a person maintains (`useMaintainedExams`); children show once an exam is chosen. |
-| `ConfirmDeleteDialog.jsx` | Asks an admin to type a confirmation text before running `onConfirm`; shows a warning and the error of a failed deletion. |
+| `ConfirmDeleteDialog.jsx` | Asks an admin to type a confirmation text before running `onConfirm`; shows a warning and the error of a failed deletion (`useAction` + `DialogFooter`). |
 | `ExportDialog.jsx` | Choose the content and placement of an exam PDF; shows the matching pre-built file, its state and a download link, and lets the allowed person queue a build. |
 | `PinButton.jsx` | Pins or unpins an exam for the signed-in person (stored in the preference `pinned_exams`); a text button or, with `isIconOnly`, an icon button. |
-| `NewExamDialog.jsx` | Form for a new exam of a provider (code, title, areas and so on); field errors from the server are shown next to the fields. |
-| `NewProviderDialog.jsx` | Form for a new provider. |
+| `NewExamDialog.jsx` | Form for a new exam of a provider (code, title, areas and so on); field errors from the server (`useAction().fields`) are shown next to the fields. |
+| `NewProviderDialog.jsx` | Form for a new provider (`useAction` + `DialogFooter`). |
 | `areaDraft.js` | Pure helpers of the area editor: rows from the saved areas, adding a row, the request body, change detection, the first problem with the names, and how many questions would be left without an area. |
 | `examMode.js` | Exam mode rules: defaults, points per question, pass check, scoring an exam by group, remaining seconds and the clock text. |
-| `examSession.js` | Load, save and clear the exam in progress in `localStorage`, per user and exam. |
+| `examSession.js` | Load, save and clear the exam in progress in `localStorage` (through `safeStorage`), per user and exam. |
 | `exportOptions.js` | Single source of PDF labels and helpers: state labels and chip colours, content labels, placement notes, state counts and summary, `isBuilding`, and finding the pre-built variant that matches the chosen options. |
 | `StateChip.jsx` | The chip of a PDF state (with an optional count); used by `ExportDialog` and the admin list. |
 | `VariantTable.jsx` | The variants of one exam with state, failure reason and build date; a build button per row only when `onBuild` is given (admin). |
-| `useBuildPolling.js` | Reloads a PDF list every few seconds (`usePollWhile`) while any variant is building. |
+| `useBuildPolling.js` | Reloads a PDF list every few seconds (`usePollWhile`, `QUESTION_POLL_MS` by default) while any variant is building. |
 
 ## How it works
 

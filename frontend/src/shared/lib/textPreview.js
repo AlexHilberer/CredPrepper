@@ -1,9 +1,12 @@
-/** A short plain-text preview of a Markdown stem for lists. */
-export function preview(stem, length = 140) {
-  const text = stem
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '[image]')
-    .replace(/[#*_`>|]/g, '')
+/**
+ * A short plain-text preview of Markdown for lists: pictures become `imageMarker`, then either
+ * Markdown marks are dropped or (`stripHtml`) HTML tags are.
+ */
+export function preview(text, length = 140, { stripHtml = false, imageMarker = '[image]' } = {}) {
+  const plain = String(text ?? '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, imageMarker)
+    .replace(stripHtml ? /<[^>]+>/g : /[#*_`>|]/g, stripHtml ? ' ' : '')
     .replace(/\s+/g, ' ')
     .trim();
-  return text.length > length ? `${text.slice(0, length).trimEnd()}…` : text;
+  return plain.length > length ? `${plain.slice(0, length).trimEnd()}…` : plain;
 }

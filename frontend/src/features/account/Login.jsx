@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../shared/session/auth.jsx';
+import useAction from '../../shared/hooks/useAction.js';
 import { SWA_LOGIN_URL } from '../../shared/lib/swaAuth.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
@@ -39,19 +40,11 @@ function PasswordLogin() {
   const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const signIn = useAction();
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await login(username, password);
-    } catch (loginError) {
-      setError(loginError.message);
-      setIsSubmitting(false);
-    }
+    return signIn.run(() => login(username, password));
   }
 
   return (
@@ -76,13 +69,13 @@ function PasswordLogin() {
           required
         />
       </label>
-      {error && (
+      {signIn.error && (
         <p className="message-error" role="alert">
-          {error}
+          {signIn.error.message}
         </p>
       )}
-      <button type="submit" className="button button-primary" disabled={isSubmitting}>
-        {isSubmitting ? 'Signing in…' : 'Sign in'}
+      <button type="submit" className="button button-primary" disabled={signIn.isBusy}>
+        {signIn.isBusy ? 'Signing in…' : 'Sign in'}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
+import useAction from '../../shared/hooks/useAction.js';
 import { Field } from '../../shared/ui/FormBits.jsx';
 import MarkdownField from '../../shared/ui/MarkdownField.jsx';
 import RichText from '../../shared/ui/RichText.jsx';
@@ -7,21 +8,13 @@ import Icon from '../../shared/ui/Icon.jsx';
 
 export default function ExamAbout({ exam, onSaved }) {
   const [form, setForm] = useState(null);
-  const [errors, setErrors] = useState({});
-  const [isSaving, setIsSaving] = useState(false);
+  const saving = useAction();
+  const errors = saving.fields.form ? { description: saving.fields.form } : saving.fields;
 
   async function save() {
-    setIsSaving(true);
-    try {
-      await api.updateExam(exam.slug, form);
-      setForm(null);
-      setErrors({});
-      onSaved();
-    } catch (saveError) {
-      setErrors(saveError.fields ?? { description: saveError.message });
-    } finally {
-      setIsSaving(false);
-    }
+    if (!(await saving.run(() => api.updateExam(exam.slug, form)))) return;
+    setForm(null);
+    onSaved();
   }
 
   return (
@@ -60,15 +53,15 @@ export default function ExamAbout({ exam, onSaved }) {
             )}
           </Field>
           <div className="editor-submit">
-            <button type="button" className="button button-primary" onClick={save} disabled={isSaving}>
-              {isSaving ? 'Saving…' : 'Save'}
+            <button type="button" className="button button-primary" onClick={save} disabled={saving.isBusy}>
+              {saving.isBusy ? 'Saving…' : 'Save'}
             </button>
             <button
               type="button"
               className="button button-text"
               onClick={() => {
                 setForm(null);
-                setErrors({});
+                saving.clearError();
               }}
             >
               Cancel

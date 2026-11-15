@@ -4,6 +4,7 @@ import { MatchCard } from '../question-form/SimilarPanel.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import CompareDialog from './CompareDialog.jsx';
 import SourcePages, { importPages } from '../../domain/question/SourcePages.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 
 const DECISION_CHIPS = {
@@ -26,10 +27,10 @@ export default function CandidateCard({ jobId, item, thresholds, areas = [], isB
       <div className="import-item-bar">
         <span className="chip">#{item.index + 1}</span>
         {decisionText && (
-          <span className={`chip chip-${decisionTone}`}>
+          <Chip tone={decisionTone}>
             {decisionText}
             {item.decision === 'added' && item.number ? ` as #${item.number}` : ''}
-          </span>
+          </Chip>
         )}
         {areas.length > 0 && (item.decision === 'pending' || item.decision === 'accepted') && (
           <select

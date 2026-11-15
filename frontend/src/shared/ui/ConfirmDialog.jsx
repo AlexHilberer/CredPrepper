@@ -1,6 +1,7 @@
 import useAction from '../hooks/useAction.js';
 import Dialog from './Dialog.jsx';
 import ErrorNote from './ErrorNote.jsx';
+import { DialogFooter } from './FormBits.jsx';
 
 /**
  * Asks before a destructive action; `actionLabel` and `successMessage` turn on banners for it;
@@ -27,15 +28,15 @@ export default function ConfirmDialog({
         <p>{message}</p>
         <ErrorNote error={confirm.error} />
       </div>
-      <footer className="dialog-footer dialog-footer-end">
+      <DialogFooter
+        onClose={onClose}
+        isBusy={confirm.isBusy}
+        submitLabel={confirmLabel}
+        tone="danger"
+        onSubmit={confirm.run}
+      >
         {extraAction}
-        <button type="button" className="button button-text" onClick={onClose} disabled={confirm.isBusy}>
-          Cancel
-        </button>
-        <button type="button" className="button button-danger" onClick={confirm.run} disabled={confirm.isBusy}>
-          {confirm.isBusy ? 'Working…' : confirmLabel}
-        </button>
-      </footer>
+      </DialogFooter>
     </Dialog>
   );
 }

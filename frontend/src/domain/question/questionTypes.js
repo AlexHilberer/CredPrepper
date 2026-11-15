@@ -12,6 +12,8 @@ export const TYPE_LABELS = {
 export const typeLabel = question =>
   question.type === 'drag_drop' && isOrdering(question.payload) ? 'Ordering' : TYPE_LABELS[question.type];
 
+export const PANEL_KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
+
 export const CONTEXT_LABELS = { case_study: 'Case studies', scenario: 'Scenarios', none: 'Standalone questions' };
 
 export const TYPE_DETAILS = {

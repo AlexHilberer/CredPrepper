@@ -1,3 +1,4 @@
+import Chip from '../../shared/ui/Chip.jsx';
 import AreaPicker from './AreaPicker.jsx';
 
 const HINTS = {
@@ -12,10 +13,10 @@ export default function ProblemList({ question, areas, onSetArea, onAccept, isBu
     <ul className="problem-list">
       {question.problems.map(problem => (
         <li key={problem.id}>
-          <span className={`chip ${problem.accepted ? '' : 'chip-danger'}`}>
+          <Chip tone={problem.accepted ? undefined : 'danger'}>
             {problem.label}
             {problem.accepted ? ' · accepted' : ''}
-          </span>
+          </Chip>
           {!problem.accepted && <span className="hint">{HINTS[problem.id]}</span>}
           <span className="problem-actions">
             {problem.id === 'no_area' && !problem.accepted && (

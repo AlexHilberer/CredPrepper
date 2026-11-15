@@ -6,14 +6,14 @@ import {
   remainingSeconds,
   stepBackTarget,
 } from '../../domain/exam/examMode.js';
-import { isShown, responseOf, unansweredCount } from './examFlow.js';
-import { isAnswered } from '../../domain/question/grading.js';
+import { answeredCount, answerStates, isShown, responseOf, unansweredCount } from './examFlow.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ExamQuestion from './ExamQuestion.jsx';
 import Overview from './Overview.jsx';
 import QuestionNav from './QuestionNav.jsx';
 import ScenarioWarning from './ScenarioWarning.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
+import { pluralize } from '../../shared/lib/format.js';
 
 const LOW_TIME_SECONDS = 300;
 
@@ -28,13 +28,14 @@ export default function ExamRunning({ session, now, actions }) {
     </span>
   );
   const open = unansweredCount(session);
+  const states = answerStates(session);
   const dialog =
     confirming === 'finish' ? (
       <ConfirmDialog
         title="Finish the exam?"
         message={
           open
-            ? `${open} question${open === 1 ? ' is' : 's are'} unanswered and will count as zero.`
+            ? `${pluralize(open, 'question', ['is', 'are'])} unanswered and will count as zero.`
             : 'Every question has an answer.'
         }
         confirmLabel="Finish exam"
@@ -62,8 +63,7 @@ export default function ExamRunning({ session, now, actions }) {
         </div>
         <Overview
           questions={session.questions}
-          responses={session.responses}
-          locked={session.locked}
+          states={states}
           reachable={reachable}
           onOpen={actions.openFromOverview}
           onBack={actions.backFromOverview}
@@ -76,16 +76,13 @@ export default function ExamRunning({ session, now, actions }) {
 
   const question = session.questions[session.index];
   const isLast = session.index === session.questions.length - 1;
-  const answered = session.questions.filter(
-    item => item.type !== 'answer_reveal' && isAnswered(item, responseOf(session, item)),
-  ).length;
   const stepBack = stepBackTarget(session.questions, session.index);
   const isWarningShown = isScenario(question) && !session.scenarioAcknowledged;
   return (
     <>
       <div className="runner-controls exam-bar">
         <span>
-          Question {session.index + 1} of {session.questions.length} · {answered} answered
+          Question {session.index + 1} of {session.questions.length} · {answeredCount(session)} answered
         </span>
         {clock}
         <button type="button" className="button button-text" onClick={() => setConfirming('abandon')}>
@@ -145,8 +142,7 @@ export default function ExamRunning({ session, now, actions }) {
       </div>
       <QuestionNav
         questions={session.questions}
-        responses={session.responses}
-        locked={session.locked}
+        states={states}
         reachable={reachable}
         current={session.index}
         onGo={actions.goTo}

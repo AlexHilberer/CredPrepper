@@ -4,7 +4,10 @@ import { useAuth } from '../../shared/session/auth.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../../domain/exam/NewExamDialog.jsx';
 import NewProviderDialog from '../../domain/exam/NewProviderDialog.jsx';
+import useAction from '../../shared/hooks/useAction.js';
 import { mergeChange } from './catalogPending.js';
+import AdminSection from './AdminSection.jsx';
+import CollapsibleRow from './CollapsibleRow.jsx';
 import ExamRow from './ExamRow.jsx';
 import LevelsEditor from './LevelsEditor.jsx';
 import Status from '../../shared/ui/Status.jsx';
@@ -17,7 +20,6 @@ export default function CatalogManager({ onChanged }) {
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const [pending, setPending] = useState({});
-  const [saveState, setSaveState] = useState({ isSaving: false, error: null });
   const providers = useFetch(api.providers, []);
   const exams = useFetch(api.allExams, []);
   const reload = () => {
@@ -36,19 +38,46 @@ export default function CatalogManager({ onChanged }) {
     setPending(current => mergeChange(current, exam, patch));
   }
 
-  async function saveChanges() {
-    setSaveState({ isSaving: true, error: null });
-    try {
-      for (const [slug, patch] of Object.entries(pending)) {
-        await api.updateExam(slug, patch);
-        setPending(({ [slug]: _, ...rest }) => rest);
-      }
-      setSaveState({ isSaving: false, error: null });
-    } catch (saveError) {
-      setSaveState({ isSaving: false, error: saveError.message });
+  const save = useAction(async () => {
+    for (const [slug, patch] of Object.entries(pending)) {
+      await api.updateExam(slug, patch);
+      setPending(({ [slug]: _, ...rest }) => rest);
     }
+  });
+  const saveChanges = async () => {
+    await save.run();
     reload();
-  }
+  };
+
+  const removals = {
+    'delete-provider': ({ provider }) => ({
+      title: `Delete ${provider.name}?`,
+      confirmText: provider.name,
+      warning:
+        'It is hidden for everyone, with all its exams and their questions. Only continue if the provider should be gone.',
+      summary: (
+        <>
+          This hides <strong>{provider.name}</strong> with its {examCount(provider.slug)} exams and{' '}
+          {formatNumber(provider.question_count)} questions.
+        </>
+      ),
+      remove: () => api.deleteProvider(provider.slug),
+    }),
+    'delete-exam': ({ exam }) => ({
+      title: `Delete ${exam.code}?`,
+      confirmText: exam.code,
+      warning:
+        'It is hidden for everyone, with all its questions, case studies, flags and PDFs. Only continue if the exam should be gone.',
+      summary: (
+        <>
+          This hides <strong>{exam.title}</strong> with all {formatNumber(exam.question_count)} questions, its areas,
+          case studies and scenarios.
+        </>
+      ),
+      remove: () => api.deleteExam(exam.slug),
+    }),
+  };
+  const removal = dialog && removals[dialog.kind]?.(dialog);
 
   const visibleExams = exams.data ? (search.trim() ? searchExams(exams.data, search) : exams.data) : [];
   const visibleProviders =
@@ -60,21 +89,17 @@ export default function CatalogManager({ onChanged }) {
     ) ?? [];
 
   return (
-    <section className="exam-panel admin-card">
-      <div className="catalog-head">
-        <h2 className="panel-title">Providers &amp; exams</h2>
-        <input
-          className="search"
-          type="search"
-          placeholder="Search exams"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          aria-label="Search providers and exams"
-        />
+    <AdminSection
+      title="Providers &amp; exams"
+      search={search}
+      onSearch={setSearch}
+      searchLabel="Search providers and exams"
+      actions={
         <button type="button" className="button button-primary" onClick={() => setDialog({ kind: 'new-provider' })}>
           + Provider
         </button>
-      </div>
+      }
+    >
       <Status
         isLoading={(providers.isLoading || exams.isLoading) && !exams.data}
         error={providers.error ?? exams.error}
@@ -85,13 +110,17 @@ export default function CatalogManager({ onChanged }) {
             .filter(exam => exam.provider === provider.slug)
             .sort((first, second) => first.code.localeCompare(second.code));
           return (
-            <details key={provider.slug} className="catalog-provider" open={Boolean(search.trim())}>
-              <summary>
-                <span className="catalog-provider-name">{provider.name}</span>
+            <CollapsibleRow
+              key={provider.slug}
+              isOpen={Boolean(search.trim())}
+              name={provider.name}
+              meta={
                 <span className="hint">
                   {examCount(provider.slug)} exams · {formatNumber(provider.question_count)} questions
                 </span>
-                <span className="catalog-actions">
+              }
+              actions={
+                <>
                   <button
                     type="button"
                     className="card-action"
@@ -106,8 +135,9 @@ export default function CatalogManager({ onChanged }) {
                   >
                     Delete
                   </button>
-                </span>
-              </summary>
+                </>
+              }
+            >
               <LevelsEditor key={(provider.levels ?? []).join('|')} provider={provider} onSaved={reload} />
               {providerExams.length === 0 ? (
                 <p className="hint">No exams yet.</p>
@@ -136,14 +166,14 @@ export default function CatalogManager({ onChanged }) {
                   </tbody>
                 </table>
               )}
-            </details>
+            </CollapsibleRow>
           );
         })}
-      {(pendingCount > 0 || saveState.error) && (
+      {(pendingCount > 0 || save.error) && (
         <div className="catalog-savebar" role="status">
           <span>
-            {saveState.error ? (
-              <span className="field-error">{saveState.error}</span>
+            {save.error ? (
+              <span className="field-error">{save.error.message}</span>
             ) : (
               `${pendingCount} unsaved ${pendingCount === 1 ? 'change' : 'changes'}`
             )}
@@ -153,9 +183,9 @@ export default function CatalogManager({ onChanged }) {
             className="button button-text"
             onClick={() => {
               setPending({});
-              setSaveState({ isSaving: false, error: null });
+              save.clearError();
             }}
-            disabled={saveState.isSaving}
+            disabled={save.isBusy}
           >
             Discard
           </button>
@@ -163,9 +193,9 @@ export default function CatalogManager({ onChanged }) {
             type="button"
             className="button button-primary"
             onClick={saveChanges}
-            disabled={saveState.isSaving || pendingCount === 0}
+            disabled={save.isBusy || pendingCount === 0}
           >
-            {saveState.isSaving ? 'Saving…' : `Save changes (${pendingCount})`}
+            {save.isBusy ? 'Saving…' : `Save changes (${pendingCount})`}
           </button>
         </div>
       )}
@@ -175,42 +205,21 @@ export default function CatalogManager({ onChanged }) {
       {dialog?.kind === 'new-exam' && (
         <NewExamDialog provider={dialog.provider} onClose={() => setDialog(null)} onCreated={closeAndReload} />
       )}
-      {dialog?.kind === 'delete-provider' && (
+      {removal && (
         <ConfirmDeleteDialog
-          title={`Delete ${dialog.provider.name}?`}
-          confirmText={dialog.provider.name}
-          warning="It is hidden for everyone, with all its exams and their questions. Only continue if the provider should be gone."
+          title={removal.title}
+          confirmText={removal.confirmText}
+          warning={removal.warning}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
-            await api.deleteProvider(dialog.provider.slug);
+            await removal.remove();
             refreshUser();
             closeAndReload();
           }}
         >
-          <p>
-            This hides <strong>{dialog.provider.name}</strong> with its {examCount(dialog.provider.slug)} exams and{' '}
-            {formatNumber(dialog.provider.question_count)} questions.
-          </p>
+          <p>{removal.summary}</p>
         </ConfirmDeleteDialog>
       )}
-      {dialog?.kind === 'delete-exam' && (
-        <ConfirmDeleteDialog
-          title={`Delete ${dialog.exam.code}?`}
-          confirmText={dialog.exam.code}
-          warning="It is hidden for everyone, with all its questions, case studies, flags and PDFs. Only continue if the exam should be gone."
-          onClose={() => setDialog(null)}
-          onConfirm={async () => {
-            await api.deleteExam(dialog.exam.slug);
-            refreshUser();
-            closeAndReload();
-          }}
-        >
-          <p>
-            This hides <strong>{dialog.exam.title}</strong> with all {formatNumber(dialog.exam.question_count)}{' '}
-            questions, its areas, case studies and scenarios.
-          </p>
-        </ConfirmDeleteDialog>
-      )}
-    </section>
+    </AdminSection>
   );
 }

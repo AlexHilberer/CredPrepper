@@ -6,7 +6,7 @@ The question runner: a paged list of an exam's questions that the person answers
 
 ## Where it fits
 
-A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs`, `Pagination`, `Status`, `Dialog`, `Switch`, `HelpTip`, `Icon`, `usePopover`, `useFetch`, `useClampedPage`, `optimistic`, `analytics`, `auth`) and `domain/` (`QuestionCard`, `ExportDialog`, `questionTypes`, `flags`). It imports no other feature. It is routed at `/:providerSlug/:examSlug/questions` (`ExamRunner`, in `app/App.jsx`); the catalog landing page links to it and the editor's links lead back to it. `QuestionCard` links each card to `/<provider>/<exam>/questions/<id>/edit` (the editor feature).
+A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs`, `Pagination`, `Status`, `Dialog`, `Switch`, `HelpTip`, `Icon`, `usePopover`, `useFetch`, `useIsStale`, `Notice`, `useClampedPage`, `optimistic`, `analytics`, `auth`) and `domain/` (`QuestionCard`, `ExportDialog`, `questionTypes`, `flags`). It imports no other feature. It is routed at `/:providerSlug/:examSlug/questions` (`ExamRunner`, in `app/App.jsx`); the catalog landing page links to it and the editor's links lead back to it. `QuestionCard` links each card to `/<provider>/<exam>/questions/<id>/edit` (the editor feature).
 
 ## Files
 
@@ -14,8 +14,8 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 |------|--------------|
 | `ExamRunner.jsx` | The page: loads the exam and one page of questions, restores saved answers, renders a `QuestionCard` per question, pagination, export and flag dialogs. |
 | `useRunnerParams.js` | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them. |
-| `preferences.js` | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed parsing and creation, count of active options. |
-| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip. |
+| `preferences.js` | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
+| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`). |
 | `FilterMenu.jsx` | The area and question-kind filter checklist inside the options popover. |
 | `filterGroups.js` | Builds the filter groups from the exam detail (areas, contexts), drops stale URL values, summarises the selection. |
 | `filters.js` | Selection helpers: an empty selection means "all"; `toggleOption` keeps at least one value. |
@@ -28,6 +28,7 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 - Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
 - Continue: `?focus=<number>` (from the landing page's Continue) scrolls that card into view once the page is loaded, outlines it briefly and is then removed from the URL with a replace; `runnerQuery` never writes it, so the person's own page changes drop it.
 - Remembered answers: when the preference `track_progress` is on, `GET .../progress/answers/` provides stored answers and `QuestionCard.onChecked` calls `saveProgress`; a failed save shows one error banner (`progress-not-saved`). Answers are always stored in the original option order (`toStoredResponse`) and shown in the mixed order (`fromStoredResponse`); a card is keyed by question and mix seed, so it remounts with the answer in the new order.
+- A new query (filter, page, size, shuffle) hides the old page at once and shows the `Status` spinner until the new page arrives (`useIsStale`); a reload of the same query (after deleting a question) keeps the list in place.
 - Solutions are shown at once when the `reveal_solutions` preference is on; the popover switch changes it for the page only.
 - Deleting a question from its card hides it immediately and restores it if the call fails (`optimistic`).
 - The exam's retired questions are hidden by default; the Retired select appears only when the exam has some.

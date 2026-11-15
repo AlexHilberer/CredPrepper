@@ -10,6 +10,7 @@ import useBuildPolling from './useBuildPolling.js';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import { FieldError } from '../../shared/ui/FormBits.jsx';
 
 const PLACEMENTS = [
   ['appendix', 'In appendix'],
@@ -98,7 +99,7 @@ export default function ExportDialog({ exam, onClose }) {
       <footer className="dialog-footer">
         <span className="export-count" role="status">
           {error ? (
-            <span className="field-error">{error.message}</span>
+            <FieldError message={error.message} />
           ) : !list.data ? (
             'Checking the PDFs…'
           ) : !selected ? (

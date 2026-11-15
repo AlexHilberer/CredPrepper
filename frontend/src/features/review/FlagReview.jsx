@@ -6,8 +6,11 @@ import { formatDateTime } from '../../shared/lib/format.js';
 import { flagKindLabel, MAX_TEXT, validateResolution } from '../../domain/question/flags.js';
 import { optimistically, withId, withoutId } from '../../shared/lib/optimistic.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useIsStale from '../../shared/hooks/useIsStale.js';
 import useAction from '../../shared/hooks/useAction.js';
+import FlagReason from '../../domain/question/FlagReason.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 import { FieldError } from '../../shared/ui/FormBits.jsx';
@@ -77,6 +80,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(null);
   const flags = useFetch(() => api.reviewFlags({ exam }), [exam]);
+  const isSwitching = useIsStale(flags.data, exam);
   // an answered flag leaves the list at once (kept mounted, so a note typed for a failed save is
   // not lost); the list is read again when it runs empty
   const [hidden, setHidden] = useState(() => new Set());
@@ -109,7 +113,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
           {notice.text} {notice.editUrl && <Link to={notice.editUrl}>Edit the question now</Link>}
         </p>
       )}
-      <Status fetch={flags} />
+      <Status isLoading={(flags.isLoading && !flags.data) || isSwitching} error={flags.error} />
       {flags.data && (
         <>
           <div className="toolbar">
@@ -125,16 +129,16 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
               </select>
             </label>
           </div>
-          {flags.data.count - hidden.size === 0 && <p className="message">No open flags.</p>}
+          {!isSwitching && flags.data.count - hidden.size === 0 && <p className="message">No open flags.</p>}
           <div className={`question-list ${flags.isLoading ? 'is-loading' : ''}`}>
-            {flags.data.results.map(group => (
+            {(isSwitching ? [] : flags.data.results).map(group => (
               <div key={keyOf(group)} className="review-item" hidden={hidden.has(keyOf(group))}>
                 <div className="review-bar">
                   <span className="review-labels">
                     <Link to={`/${group.provider_slug}/${group.exam_slug}`} className="exam-code">
                       {group.exam_code}
                     </Link>
-                    <span className="chip chip-danger">{flagKindLabel(group.kind)}</span>
+                    <Chip tone="danger">{flagKindLabel(group.kind)}</Chip>
                   </span>
                 </div>
                 <ul className="flag-list">
@@ -144,12 +148,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
                         <strong>{flag.username}</strong>
                         <span className="hint">{formatDateTime(flag.created_at)}</span>
                       </div>
-                      <p className="flag-reason">{flag.reason}</p>
-                      {flag.link && (
-                        <a href={flag.link} target="_blank" rel="noopener noreferrer">
-                          {flag.link}
-                        </a>
-                      )}
+                      <FlagReason flag={flag} />
                     </li>
                   ))}
                 </ul>

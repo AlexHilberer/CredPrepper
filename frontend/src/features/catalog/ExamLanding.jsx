@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import Notice from '../../shared/ui/Notice.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
 import RetiredChip from './RetiredChip.jsx';
@@ -26,6 +27,17 @@ function ExternalLink({ href, children }) {
   );
 }
 
+function questionRows(exam) {
+  return [
+    ['Verified', exam.status_counts.Verified],
+    ['Unverified', exam.status_counts.Unverified],
+    ...Object.entries(exam.type_counts).map(([type, count]) => [TYPE_LABELS[type], count]),
+    ...exam.contexts
+      .filter(context => context.kind !== 'none' && context.count > 0)
+      .map(context => [CONTEXT_LABELS[context.kind], context.count]),
+  ];
+}
+
 export default function ExamLanding() {
   const { providerSlug, examSlug } = useParams();
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -35,7 +47,6 @@ export default function ExamLanding() {
   const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
   const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
-  const notice = useLocation().state?.notice;
   const { preferences } = user;
   const progress = useFetch(
     () => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }),
@@ -46,11 +57,7 @@ export default function ExamLanding() {
   return (
     <>
       <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam?.code} />
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
+      <Notice />
       <Status fetch={examFetch} />
       {exam && (
         <>
@@ -116,28 +123,12 @@ export default function ExamLanding() {
             <section className="exam-panel">
               <h2 className="panel-title">Questions</h2>
               <dl className="stat-list">
-                <div>
-                  <dt>Verified</dt>
-                  <dd>{exam.status_counts.Verified}</dd>
-                </div>
-                <div>
-                  <dt>Unverified</dt>
-                  <dd>{exam.status_counts.Unverified}</dd>
-                </div>
-                {Object.entries(exam.type_counts).map(([type, count]) => (
-                  <div key={type}>
-                    <dt>{TYPE_LABELS[type]}</dt>
+                {questionRows(exam).map(([label, count]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
                     <dd>{count}</dd>
                   </div>
                 ))}
-                {exam.contexts
-                  .filter(context => context.kind !== 'none' && context.count > 0)
-                  .map(context => (
-                    <div key={context.kind}>
-                      <dt>{CONTEXT_LABELS[context.kind]}</dt>
-                      <dd>{context.count}</dd>
-                    </div>
-                  ))}
               </dl>
             </section>
           </div>

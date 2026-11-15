@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import Notice from '../../shared/ui/Notice.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import NewExamDialog from '../../domain/exam/NewExamDialog.jsx';
 import LevelAccordions from './LevelAccordions.jsx';
@@ -11,18 +12,19 @@ import { groupByLevel } from './levels.js';
 import { searchExams } from '../../shared/lib/search.js';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useIsStale from '../../shared/hooks/useIsStale.js';
 
 export default function ExamList() {
   const { providerSlug } = useParams();
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState(null);
-  const notice = useLocation().state?.notice;
   const providers = useFetch(api.providers, []);
   const knownProvider = providers.data?.find(item => item.slug === providerSlug);
   const provider = knownProvider ?? { slug: providerSlug, name: providerSlug };
   const examsFetch = useFetch(() => api.exams(providerSlug), [providerSlug]);
-  const exams = examsFetch.data;
+  const isSwitching = useIsStale(examsFetch.data, providerSlug);
+  const exams = isSwitching ? null : examsFetch.data;
   const [search, setSearch] = useState('');
   const matchingExams = exams && searchExams(exams, search);
   const groups = matchingExams && groupByLevel(matchingExams, knownProvider?.levels);
@@ -68,12 +70,8 @@ export default function ExamList() {
           aria-label="Search exams"
         />
       </div>
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
-      <Status fetch={examsFetch} />
+      <Notice />
+      <Status isLoading={(examsFetch.isLoading && !examsFetch.data) || isSwitching} error={examsFetch.error} />
       {matchingExams && (
         <>
           {groups.length > 0 && (

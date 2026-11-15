@@ -12,6 +12,7 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 
 | File | What it does |
 |------|--------------|
+| `FlagReason.jsx` | The reason and link of one flag, as written by the person who flagged. |
 | `QuestionCard.jsx` | One question: header chips, stem, the renderer for its type, Check answer / Show solution, result, explanation, flags, edit and delete. |
 | `ContextPanel.jsx` | A collapsible case study or scenario text shown above its questions. |
 | `FlagActions.jsx` | Flag, retire and reactivate buttons of a card, and a chip for the person's own open flags. |
@@ -24,14 +25,15 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 | `changes.js` | `changedFields` (what differs between two versions) and `previousVersion` (the stored earlier version shaped like a question). |
 | `RetireDialog.jsx` | Retires a question with an optional reason that users will see. |
 | `SourcePages.jsx` | The pages of the PDF a candidate was read from, as thumbnails with a bigger view on click; `importPages` builds the page URLs of an import job. |
-| `draftConvert.js` | Editor draft to API submission and payload, API question to draft, and a draft to a displayable question for the live preview; `emptyDraft`, `LETTERS`. |
+| `draftConvert.js` | Editor draft to API submission and payload, API question to draft, and a draft to a displayable question for the live preview; `emptyDraft`, `EMPTY_PAYLOAD`, `LETTERS`. |
 | `dragDrop.js` | Pure rules for drag and drop: moving an item between slots, tap-to-place, and detection of ordering questions. |
 | `flags.js` | Flag kinds and labels, text limit, validation of a flag and of a maintainer's answer to a flag. |
 | `grading.js` | Expected answers per type, an empty response, whether a response counts as answered, and the grade `{ correct, total }`. |
 | `pagesLabel.js` | "p. 12", "pp. 12-14" or "pp. 4, 7-8" from a list of page numbers. |
-| `questionTypes.js` | Labels and descriptions of the question types, context labels; an ordering is labelled "Ordering". |
+| `StatusChips.jsx` | `StatusChip`: the Verified (green) or Unverified (red) chip of a question. |
+| `questionTypes.js` | Labels and descriptions of the question types, context and case study / scenario (`PANEL_KIND_LABELS`) labels; an ordering is labelled "Ordering". |
 | `similarity.js` | Logic for the duplicate search of the editor: the request body, a stable key, thresholds, match bands and the reducer of the search state. |
-| `renderers/` | One component per question type plus `Template` and `AnswerSelect`, and `renderers.js`, the type-to-component map. |
+| `renderers/` | One component per question type plus `Template`, `AnswerRows` and `AnswerSelect`, and `renderers.js`, the type-to-component map. |
 
 ## How it works
 

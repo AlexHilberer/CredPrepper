@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { browseRequest, migrateKind, presetOf, rowQuestion, searchHint, visiblePresets } from './browse.js';
+import {
+  browseRequest,
+  emptyText,
+  migrateKind,
+  presetOf,
+  rowQuestion,
+  searchHint,
+  verifierCounts,
+  verifierStateOf,
+  visiblePresets,
+} from './browse.js';
 
 const params = text => new URLSearchParams(text);
 const request = text => {
@@ -12,6 +22,11 @@ describe('presetOf', () => {
     expect(presetOf('retired')).toBe('retired');
     expect(presetOf('nope')).toBe('unverified');
     expect(presetOf('')).toBe('unverified');
+  });
+  it('maps the old verifier presets and the verifier itself to the verifier', () => {
+    expect(presetOf('unchecked')).toBe('verifier');
+    expect(presetOf('findings')).toBe('verifier');
+    expect(presetOf('verifier')).toBe('verifier');
   });
 });
 
@@ -26,9 +41,34 @@ describe('visiblePresets', () => {
     ]);
   });
   it('offers them for a checkable exam, for counts above 0 or while one is open', () => {
-    expect(visiblePresets({ unchecked: 0, findings: 0 }, { checkable: true }, 'all')).toHaveLength(6);
-    expect(visiblePresets({ unchecked: 4, findings: 0 }, null, 'all')).toHaveLength(6);
-    expect(ids(visiblePresets({ unchecked: 0, findings: 0 }, null, 'findings'))).toContain('findings');
+    expect(visiblePresets({ unchecked: 0, findings: 0 }, { checkable: true }, 'all')).toHaveLength(5);
+    expect(visiblePresets({ unchecked: 4, findings: 0 }, null, 'all')).toHaveLength(5);
+    expect(ids(visiblePresets({ unchecked: 0, findings: 0 }, null, 'verifier'))).toContain('verifier');
+  });
+});
+
+describe('verifierStateOf', () => {
+  it('reads old preset links, the check param and falls back to needs a look', () => {
+    expect(verifierStateOf('unchecked', '')).toBe('unchecked');
+    expect(verifierStateOf('findings', 'ok')).toBe('findings');
+    expect(verifierStateOf('verifier', 'ok')).toBe('ok');
+    expect(verifierStateOf('verifier', 'nope')).toBe('findings');
+    expect(verifierStateOf('', '')).toBe('findings');
+  });
+});
+
+describe('emptyText', () => {
+  it('has a line for every preset and verifier state', () => {
+    expect(emptyText('retired', 'findings')).toBe('No retired questions.');
+    expect(emptyText('verifier', 'unchecked')).toBe('Every question is checked.');
+    expect(emptyText('verifier', 'ok')).toMatch(/still correct/);
+  });
+});
+
+describe('verifierCounts', () => {
+  it('takes the sizes from the two answers', () => {
+    const all = { count: 40, counts: { findings: 3, unchecked: 7 } };
+    expect(verifierCounts(all, { count: 25 })).toEqual({ findings: 3, unchecked: 7, ok: 25, all: 40 });
   });
 });
 
@@ -59,6 +99,22 @@ describe('browseRequest', () => {
     expect(found.q).toBe('');
     expect(found.area).toEqual([]);
   });
+  it('maps the verifier states onto the backend presets and verdicts', () => {
+    expect(request('preset=verifier')).toMatchObject({ preset: 'findings', verdict: [] });
+    expect(request('preset=verifier&check=unchecked&verdict=failed')).toMatchObject({
+      preset: 'unchecked',
+      verdict: ['failed'],
+    });
+    expect(request('preset=verifier&check=ok&verdict=failed')).toMatchObject({ preset: 'all', verdict: ['ok'] });
+    expect(request('preset=verifier&check=all&verdict=outdated')).toMatchObject({
+      preset: 'all',
+      verdict: ['outdated'],
+    });
+  });
+  it('keeps old preset links working', () => {
+    expect(request('preset=unchecked')).toMatchObject({ preset: 'unchecked' });
+    expect(request('preset=findings')).toMatchObject({ preset: 'findings' });
+  });
   it('sends the problem filter and its state only for the problems preset', () => {
     expect(request('preset=problems&problem=no_area&state=bogus')).toMatchObject({ problem: 'no_area', state: 'open' });
     expect(request('preset=all&problem=no_area')).not.toHaveProperty('problem');
@@ -84,7 +140,7 @@ describe('migrateKind', () => {
     expect(migrateKind(params('kind=problems&exam=az-900&state=all')).toString()).toBe(
       'kind=questions&exam=az-900&state=all&preset=problems',
     );
-    expect(migrateKind(params('kind=checks')).get('preset')).toBe('unchecked');
+    expect(migrateKind(params('kind=checks')).toString()).toBe('kind=questions&preset=verifier&check=unchecked');
     expect(migrateKind(params('kind=retired')).get('preset')).toBe('retired');
   });
   it('drops the preset for the default one and leaves other tabs alone', () => {

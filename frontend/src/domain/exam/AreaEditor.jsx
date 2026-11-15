@@ -3,6 +3,7 @@ import { api } from '../../shared/lib/api.js';
 import { addRow, isChanged, problemWith, questionsLeftWithoutArea, rowsFrom, toBody } from './areaDraft.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
+import { MoveButtons } from '../../shared/ui/FormBits.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -54,24 +55,12 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove =
             <span className="hint">
               {row.count} question{row.count === 1 ? '' : 's'}
             </span>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => edit(current => move(current, index, -1))}
-              disabled={index === 0}
-              aria-label={`Move ${row.name || 'area'} up`}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => edit(current => move(current, index, 1))}
-              disabled={index === rows.length - 1}
-              aria-label={`Move ${row.name || 'area'} down`}
-            >
-              ↓
-            </button>
+            <MoveButtons
+              index={index}
+              count={rows.length}
+              name={row.name || 'area'}
+              onMove={offset => edit(current => move(current, index, offset))}
+            />
             {canRemove && (
               <button
                 type="button"

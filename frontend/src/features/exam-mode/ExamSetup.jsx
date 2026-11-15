@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
 import { api } from '../../shared/lib/api.js';
+import useAction from '../../shared/hooks/useAction.js';
+import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../domain/exam/examMode.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
@@ -9,7 +11,7 @@ export default function ExamSetup({ exam, onStarted }) {
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
-  const [state, setState] = useState({ isStarting: false, error: null });
+  const starting = useAction();
   const isValid =
     Number.isInteger(count) &&
     count >= 1 &&
@@ -23,17 +25,14 @@ export default function ExamSetup({ exam, onStarted }) {
     if (Number.isInteger(value) && value >= 1) setMinutes(defaultMinutes(value));
   }
 
-  async function start(event) {
+  function start(event) {
     event.preventDefault();
-    setState({ isStarting: true, error: null });
-    try {
+    return starting.run(async () => {
       const body = { count, ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}) };
       const started = await api.startExam(exam.slug, body);
       analytics.trackEvent('exam_started', { questions: body.count ?? 0 });
       onStarted(started, minutes * 60);
-    } catch (startError) {
-      setState({ isStarting: false, error: startError.message });
-    }
+    });
   }
 
   return (
@@ -95,14 +94,10 @@ export default function ExamSetup({ exam, onStarted }) {
           </ul>
         </details>
       )}
-      {state.error && (
-        <p className="field-error" role="alert">
-          {state.error}
-        </p>
-      )}
+      <ErrorNote error={starting.error} />
       <div className="exam-actions">
-        <button type="submit" className="button button-primary" disabled={!isValid || state.isStarting}>
-          {state.isStarting ? (
+        <button type="submit" className="button button-primary" disabled={!isValid || starting.isBusy}>
+          {starting.isBusy ? (
             'Preparing…'
           ) : (
             <>

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { initialOpenKeys, withChoice } from './levels.js';
+import { safeStorage } from '../../shared/lib/storage.js';
 import ExamCard from './ExamCard.jsx';
+
+const storage = () => safeStorage(localStorage);
 
 function readRemembered(storageKey) {
   try {
-    return JSON.parse(localStorage.getItem(storageKey));
+    return JSON.parse(storage().get(storageKey));
   } catch {
     return null;
   }
@@ -22,11 +25,7 @@ export default function LevelAccordions({ groups, providerSlug, isSearching }) {
   function toggle(key) {
     const next = withChoice(choices, key, !openKeys.includes(key));
     setChoices(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // The choice is only a convenience; without storage it simply is not remembered.
-    }
+    storage().set(storageKey, JSON.stringify(next));
   }
 
   return (

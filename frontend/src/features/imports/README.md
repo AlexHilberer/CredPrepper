@@ -22,6 +22,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `Imports.jsx` | The upload page: drop zone, upload through `uploadPieces`, leave warning, example ZIP link, the list of the person's imports with delete. |
 | `DropZone.jsx` | Drop or choose a file; while sending it turns into a progress card with megabytes sent, "Keep this browser tab open" and Cancel. |
 | `uploadPieces.js` | Sends a file in pieces with retries (up to 6 tries, pauses of 1 to 16 s on network errors, 429 and 5xx) and progress. |
+| `DeleteImportDialog.jsx` | The confirmation for deleting an import, used by the list and the job page. |
 | `ImportJob.jsx` | One import: header with status, steps, warnings, polling every 3 s while running, retry for failed jobs, delete. |
 | `ImportSteps.jsx` | The step bar: Upload, Details, Processing, Review. |
 | `ImportDetails.jsx` | Step 2: exam (existing or new) and, for a PDF, the areas of a new exam; admins also get the options Approve every question automatically and Replace the questions of this exam, each confirmed in a dialog before the start request; starts processing. |
@@ -29,13 +30,13 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `ExamChoice.jsx` | Existing or new exam fields (`ExamFields`) and the areas list (`AreasField`). |
 | `examChoice.js` | Pure logic for those fields: form state from a job, readiness, request body, whether a change repoints the import. |
 | `AreaList.jsx` | Editable list of area names with reorder and remove. |
-| `ExamChangeDialog.jsx` | Admins change provider, code or exam of an import in review. |
+| `ExamChangeDialog.jsx` | (`FormDialog`) Admins change provider, code or exam of an import in review. |
 | `TaskProgress.jsx` | Spinner, text and progress bar for running work. |
-| `ImportReview.jsx` | Step 4: filter tabs, type, text and page-size filters, candidate list, bulk buttons, sticky commit bar. |
+| `ImportReview.jsx` | Step 4: filter tabs, type, text and page-size filters (URL state through `useUrlParams`; a changed filter or page hides the old candidates behind the spinner, a reload after a decision keeps them), candidate list, bulk buttons, sticky commit bar. |
 | `CandidateCard.jsx` | One candidate: preview, issue chips, closest existing questions and source pages beside it, Add, Edit, Discard, area picker. |
-| `CandidateEditDialog.jsx` | Fixes a candidate with the shared `QuestionForm` (compact, assistant inline), a Discard button and `editImportItem`; the candidate's case study or scenario stays as it was. |
+| `CandidateEditDialog.jsx` | (`FormDialog`) Fixes a candidate with the shared `QuestionForm` (compact, assistant inline), a Discard button and `editImportItem`; the candidate's case study or scenario stays as it was. |
 | `CompareDialog.jsx` | A candidate and one existing question side by side, built on `QuestionCompareDialog`. |
-| `importStatus.js` | Pure logic: the edit dialog's draft and submission (`candidateDraft`, `candidateSubmission`), status labels, filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, step of a job, upload wording. |
+| `importStatus.js` | Pure logic: the edit dialog's draft and submission (`candidateDraft`, `candidateSubmission`), status labels, the exam label (`examLabel`), filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, step of a job, upload wording. |
 
 ## How it works
 
@@ -61,6 +62,7 @@ Vitest tests next to the files: `examChoice.test.js`, `importStatus.test.js`, `s
 
 ## Gotchas
 
+- The page size in the address goes through `parsePageSize`, so `size=1` or `size=5` is accepted although the selector only offers 10, 25 and 50 (it then shows no option as chosen).
 - Do not use the generic slow-action banner for the upload: `useAction({ slowAfter: null })`, because an upload legitimately takes long.
 - A Static Web App request lasts at most 45 s, which is why files travel in pieces and commit and bulk are queued rather than awaited.
 - The edit dialog's body must scroll inside the window; it relies on a form directly inside `Dialog` being a flex column.

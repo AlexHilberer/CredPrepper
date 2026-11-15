@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import Chip from '../../shared/ui/Chip.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { summaryStates } from '../../domain/exam/exportOptions.js';
 import StateChip from '../../domain/exam/StateChip.jsx';
 import VariantTable from '../../domain/exam/VariantTable.jsx';
+import AdminSection from './AdminSection.jsx';
+import CollapsibleRow from './CollapsibleRow.jsx';
 import useRebuildQueue from './useRebuildQueue.js';
 import { finishedMessage } from './rebuildProgress.js';
 import { searchExams } from '../../shared/lib/search.js';
@@ -14,7 +17,7 @@ import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 function Summary({ variants }) {
   const states = summaryStates(variants);
   return states.length === 0 ? (
-    <span className="chip chip-success">All up to date</span>
+    <Chip tone="success">All up to date</Chip>
   ) : (
     states.map(([state, count]) => <StateChip key={state} state={state} count={count} />)
   );
@@ -22,41 +25,35 @@ function Summary({ variants }) {
 
 function ExamExports({ exam, isBusy, onRebuild, onBuildOne }) {
   return (
-    <details className="catalog-provider" open={exam.variants.some(variant => variant.state === 'failed') || undefined}>
-      <summary>
-        <span className="catalog-provider-name">
+    <CollapsibleRow
+      isOpen={exam.variants.some(variant => variant.state === 'failed') || undefined}
+      name={
+        <>
           <span className="exam-code">{exam.code}</span> <span className="catalog-title">{exam.title}</span>
-        </span>
-        <Summary variants={exam.variants} />
-        <span className="catalog-actions">
-          <button
-            type="button"
-            className="card-action"
-            disabled={isBusy}
-            onClick={event => {
-              event.preventDefault();
-              onRebuild('outdated', exam.slug);
-            }}
-          >
-            <Icon name="refresh" />
-            Build outdated
-          </button>
-          <button
-            type="button"
-            className="card-action"
-            disabled={isBusy}
-            onClick={event => {
-              event.preventDefault();
-              onRebuild('all', exam.slug);
-            }}
-          >
-            <Icon name="refresh" />
-            Rebuild all
-          </button>
-        </span>
-      </summary>
+        </>
+      }
+      meta={<Summary variants={exam.variants} />}
+      actions={[
+        ['outdated', 'Build outdated'],
+        ['all', 'Rebuild all'],
+      ].map(([scope, label]) => (
+        <button
+          key={scope}
+          type="button"
+          className="card-action"
+          disabled={isBusy}
+          onClick={event => {
+            event.preventDefault();
+            onRebuild(scope, exam.slug);
+          }}
+        >
+          <Icon name="refresh" />
+          {label}
+        </button>
+      ))}
+    >
       <VariantTable variants={exam.variants} onBuild={key => onBuildOne(exam.slug, key)} />
-    </details>
+    </CollapsibleRow>
   );
 }
 
@@ -100,29 +97,32 @@ export default function ExportsManager() {
   const variantTotal = rows.reduce((total, exam) => total + exam.variants.length, 0);
 
   return (
-    <section className="exam-panel admin-card">
-      <div className="catalog-head">
-        <h2 className="panel-title">PDF exports</h2>
-        <input
-          className="search"
-          type="search"
-          placeholder="Search exams"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
-          aria-label="Search exports"
-        />
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={() => rebuild('outdated')}
-          disabled={isBusy || !toBuild}
-        >
-          {isBusy ? 'Queuing…' : `Build ${toBuild || 'nothing'} outdated`}
-        </button>
-        <button type="button" className="button button-text" onClick={() => setIsConfirmingAll(true)} disabled={isBusy}>
-          Rebuild everything
-        </button>
-      </div>
+    <AdminSection
+      title="PDF exports"
+      search={search}
+      onSearch={setSearch}
+      searchLabel="Search exports"
+      actions={
+        <>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => rebuild('outdated')}
+            disabled={isBusy || !toBuild}
+          >
+            {isBusy ? 'Queuing…' : `Build ${toBuild || 'nothing'} outdated`}
+          </button>
+          <button
+            type="button"
+            className="button button-text"
+            onClick={() => setIsConfirmingAll(true)}
+            disabled={isBusy}
+          >
+            Rebuild everything
+          </button>
+        </>
+      }
+    >
       <p className="hint">
         Everything is rebuilt every Sunday. A PDF turns outdated when a question of its exam is added, edited, verified
         or deleted. {counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building}{' '}
@@ -151,6 +151,6 @@ export default function ExportsManager() {
           onClose={() => setIsConfirmingAll(false)}
         />
       )}
-    </section>
+    </AdminSection>
   );
 }

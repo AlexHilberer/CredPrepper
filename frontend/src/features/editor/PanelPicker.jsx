@@ -1,10 +1,9 @@
-import { CONTEXT_LABELS } from '../../domain/question/questionTypes.js';
+import { CONTEXT_LABELS, PANEL_KIND_LABELS } from '../../domain/question/questionTypes.js';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import { Field } from '../../shared/ui/FormBits.jsx';
 import MarkdownField from '../../shared/ui/MarkdownField.jsx';
 
 const MODES = { none: 'None', existing: 'Use existing', new: 'Write new' };
-const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
 export default function PanelPicker({ draft, update, panels, errors }) {
   const setNewPanel = patch => update({ newPanel: { ...draft.newPanel, ...patch } });
@@ -51,7 +50,7 @@ export default function PanelPicker({ draft, update, panels, errors }) {
                 value={draft.newPanel.kind}
                 onChange={event => setNewPanel({ kind: event.target.value })}
               >
-                {Object.entries(KIND_LABELS).map(([kind, label]) => (
+                {Object.entries(PANEL_KIND_LABELS).map(([kind, label]) => (
                   <option key={kind} value={kind}>
                     {label}
                   </option>

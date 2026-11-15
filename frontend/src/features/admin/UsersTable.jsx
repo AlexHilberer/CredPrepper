@@ -6,6 +6,7 @@ import { FieldError } from '../../shared/ui/FormBits.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatDateTime } from '../../shared/lib/format.js';
+import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { isUserChanged } from './userDraft.js';
 import MaintainedExamsField from './MaintainedExamsField.jsx';
@@ -16,19 +17,14 @@ function UserRow({ user: initialUser, exams, isSelf, onDeleted }) {
   const [user, setUser] = useState(initialUser);
   const [isDeleting, setIsDeleting] = useState(false);
   const [draft, setDraft] = useState({ role: user.role, maintained_exams: user.maintained_exams });
-  const [state, setState] = useState({ error: null, isSaved: false, isSaving: false });
+  const [isSaved, setIsSaved] = useState(false);
   const isChanged = isUserChanged(user, draft);
-  useEffect(() => setState(current => ({ ...current, isSaved: false })), [draft]);
-
-  async function save() {
-    setState({ error: null, isSaved: false, isSaving: true });
-    try {
-      setUser(await api.updateUser(user.id, draft));
-      setState({ error: null, isSaved: true, isSaving: false });
-    } catch (saveError) {
-      setState({ error: saveError.message, isSaved: false, isSaving: false });
-    }
-  }
+  useEffect(() => setIsSaved(false), [draft]);
+  const save = useAction(async () => {
+    setIsSaved(false);
+    setUser(await api.updateUser(user.id, draft));
+    setIsSaved(true);
+  });
 
   return (
     <tr>
@@ -63,12 +59,12 @@ function UserRow({ user: initialUser, exams, isSelf, onDeleted }) {
         ) : (
           <span className="hint">{draft.role === 'admin' ? 'Maintains every exam' : 'Can add questions'}</span>
         )}
-        <FieldError message={state.error} />
+        <FieldError message={save.error?.message} />
       </td>
       <td>
-        <button type="button" className="button button-text" onClick={save} disabled={!isChanged || state.isSaving}>
+        <button type="button" className="button button-text" onClick={save.run} disabled={!isChanged || save.isBusy}>
           <Icon name="check" />
-          {state.isSaving ? 'Saving…' : state.isSaved ? 'Saved ✓' : 'Save'}
+          {save.isBusy ? 'Saving…' : isSaved ? 'Saved ✓' : 'Save'}
         </button>
         <button
           type="button"

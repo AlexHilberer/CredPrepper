@@ -1,7 +1,6 @@
-import { answerState } from '../../domain/exam/examMode.js';
-import { emptyResponse } from '../../domain/question/grading.js';
 import { typeLabel } from '../../domain/question/questionTypes.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import { pluralize } from '../../shared/lib/format.js';
 
 const STATE_TEXT = {
   answered: ['Answered', 'success'],
@@ -10,10 +9,7 @@ const STATE_TEXT = {
   locked: ['Locked, cannot be reopened', 'muted'],
 };
 
-export default function Overview({ questions, responses, locked, reachable, onOpen, onBack, onFinish }) {
-  const states = questions.map(question =>
-    answerState(question, responses[question.number] ?? emptyResponse(question), locked.includes(question.number)),
-  );
+export default function Overview({ questions, states, reachable, onOpen, onBack, onFinish }) {
   const open = states.filter(state => state === 'open').length;
   return (
     <>
@@ -21,7 +17,7 @@ export default function Overview({ questions, responses, locked, reachable, onOp
       <p className="editor-intro">
         {open === 0
           ? 'Every question has an answer.'
-          : `${open} question${open === 1 ? ' has' : 's have'} no answer yet and will count as zero.`}{' '}
+          : `${pluralize(open, 'question', ['has', 'have'])} no answer yet and will count as zero.`}{' '}
         The clock is still running. Open a question to change your answer; scenario questions you already left stay
         locked.
       </p>

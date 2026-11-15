@@ -5,7 +5,7 @@ import useFetch from '../../shared/hooks/useFetch.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import CheckResult from './CheckResult.jsx';
-import usePollWhile from './usePollWhile.js';
+import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import { isNewCheck, MAX_QUESTION_POLLS, QUESTION_POLL_MS } from './checks.js';
 
 /** The Check action of one question and, once there is one, its verdict; nothing for a provider without a source. */

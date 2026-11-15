@@ -1,7 +1,7 @@
 /* Phone layout: overrides of the desktop rules, loaded after them (and before light.css). */
 @media (max-width: 640px) {
   /* the larger theme buttons make the app bar taller than the desktop 56px */
-  :root { --app-bar-height: 64px; }
+  :root { --app-bar-height: 64px; --user-clear: 64px; }
 
   /* tab bars and type switchers wrap instead of being cut off at the right edge */
   .segmented.review-tabs, .type-switcher .segmented { display: flex; flex-wrap: wrap; width: 100%; border-radius: 18px; }
@@ -41,7 +41,8 @@
   .runner-controls.exam-bar { position: sticky; top: var(--app-bar-height); z-index: var(--z-sticky); }
 
   /* the fixed user button covers the left edge of the bottom bars */
-  .catalog-savebar, .import-commit-bar { padding-left: 64px; }
+  .editor-footer, .import-commit-bar, .catalog-savebar { padding-left: var(--user-clear); }
+  .editor-footer-group:first-child { padding-left: 0; }
 
   .theme-toggle button { padding: 8px 14px; min-height: 36px; }
   .segmented label, .review-tabs button { padding: 10px 14px; }
@@ -56,8 +57,8 @@
 /* touch screens: tap targets of at least 40px, wrapping instead of overflowing in tight rows */
 @media (pointer: coarse) {
   .card-action, .add-button, .link-button, .markdown-toolbar button, .markdown-format, .footer-chip, .help-tip-button,
-  .page-button, .icon-button, .correct-toggle { min-height: 40px; min-width: 40px; padding-inline: 10px; }
+  .page-button, .icon-button, .correct-toggle { min-height: var(--tap); min-width: var(--tap); padding-inline: 10px; }
   .card-action, .add-button, .link-button { display: inline-flex; align-items: center; justify-content: center; }
-  .dialog-header .row-remove { width: 40px; height: 40px; }
+  .dialog-header .row-remove { width: var(--tap); height: var(--tap); }
   .markdown-toolbar { gap: 4px; }
 }

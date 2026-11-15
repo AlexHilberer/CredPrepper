@@ -3,7 +3,7 @@ import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import { Field } from '../../shared/ui/FormBits.jsx';
+import { DialogFooter, Field } from '../../shared/ui/FormBits.jsx';
 
 /** Retires a question, optionally with the reason users will see. */
 export default function RetireDialog({ question, onRetired, onClose }) {
@@ -38,14 +38,7 @@ export default function RetireDialog({ question, onRetired, onClose }) {
           </Field>
           <ErrorNote error={retire.error} />
         </div>
-        <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-text" onClick={onClose} disabled={retire.isBusy}>
-            Cancel
-          </button>
-          <button type="submit" className="button button-primary" disabled={retire.isBusy}>
-            {retire.isBusy ? 'Retiring…' : 'Retire'}
-          </button>
-        </footer>
+        <DialogFooter onClose={onClose} isBusy={retire.isBusy} submitLabel="Retire" busyLabel="Retiring…" />
       </form>
     </Dialog>
   );

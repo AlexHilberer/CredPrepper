@@ -6,6 +6,25 @@ import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 
+function ShuffleSetting({ name, label, help, againLabel, value, onShuffle }) {
+  return (
+    <>
+      <div className="setting-row">
+        <Switch checked={Boolean(value)} onChange={isOn => onShuffle(name, isOn)}>
+          {label}
+        </Switch>
+        <HelpTip label={label}>{help}</HelpTip>
+      </div>
+      {value && (
+        <button type="button" className="button button-text settings-again" onClick={() => onShuffle(name, true, true)}>
+          <Icon name="swap" />
+          {againLabel}
+        </button>
+      )}
+    </>
+  );
+}
+
 /**
  * One menu for everything that shapes the practice list: filter, retired, verified, solutions, and
  * the two shuffles (question order, answer options).
@@ -86,44 +105,22 @@ export default function PracticeOptions({
           </section>
           <section className="settings-group" aria-label="Order">
             <h4 className="settings-group-title">Order</h4>
-            <div className="setting-row">
-              <Switch checked={Boolean(random)} onChange={isOn => shuffle('random', isOn)}>
-                Random question order
-              </Switch>
-              <HelpTip label="Random question order">
-                Go through the questions in a random order instead of by number. The order stays the same while you
-                page, until you shuffle again.
-              </HelpTip>
-            </div>
-            {random && (
-              <button
-                type="button"
-                className="button button-text settings-again"
-                onClick={() => shuffle('random', true, true)}
-              >
-                <Icon name="swap" />
-                Shuffle again
-              </button>
-            )}
-            <div className="setting-row">
-              <Switch checked={Boolean(mix)} onChange={isOn => shuffle('mix', isOn)}>
-                Mix answer options
-              </Switch>
-              <HelpTip label="Mix answer options">
-                Shuffle the answer options of each question where their order means nothing, so you learn the answer and
-                not its position. Your answers are still saved, by the option you picked, not by its position.
-              </HelpTip>
-            </div>
-            {mix && (
-              <button
-                type="button"
-                className="button button-text settings-again"
-                onClick={() => shuffle('mix', true, true)}
-              >
-                <Icon name="swap" />
-                Mix again
-              </button>
-            )}
+            <ShuffleSetting
+              name="random"
+              label="Random question order"
+              help="Go through the questions in a random order instead of by number. The order stays the same while you page, until you shuffle again."
+              againLabel="Shuffle again"
+              value={random}
+              onShuffle={shuffle}
+            />
+            <ShuffleSetting
+              name="mix"
+              label="Mix answer options"
+              help="Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. Your answers are still saved, by the option you picked, not by its position."
+              againLabel="Mix again"
+              value={mix}
+              onShuffle={shuffle}
+            />
           </section>
           <section className="settings-group" aria-label="Answers">
             <h4 className="settings-group-title">Answers</h4>

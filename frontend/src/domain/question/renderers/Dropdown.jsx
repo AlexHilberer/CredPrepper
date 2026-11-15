@@ -1,5 +1,5 @@
 import AnswerSelect from './AnswerSelect.jsx';
-import RichText from '../../../shared/ui/RichText.jsx';
+import AnswerRows from './AnswerRows.jsx';
 import Template from './Template.jsx';
 
 export default function Dropdown({ question, response, onChange, isRevealed }) {
@@ -22,18 +22,17 @@ export default function Dropdown({ question, response, onChange, isRevealed }) {
       <Template
         template={template}
         mode={templateMode}
-        renderBlank={id => (blanksById[id] ? renderBlank(blanksById[id], blanks.indexOf(blanksById[id])) : `{{${id}}}`)}
+        renderBlank={id => blanksById[id] && renderBlank(blanksById[id], blanks.indexOf(blanksById[id]))}
       />
     );
   }
   return (
-    <div className="answer-rows">
-      {blanks.map((blank, index) => (
-        <div className="answer-row" key={blank.id}>
-          <RichText markdown={blank.label || `Answer ${index + 1}`} className="answer-row-label" />
-          {renderBlank(blank, index)}
-        </div>
-      ))}
-    </div>
+    <AnswerRows
+      rows={blanks.map((blank, index) => ({
+        key: blank.id,
+        label: blank.label || `Answer ${index + 1}`,
+        control: renderBlank(blank, index),
+      }))}
+    />
   );
 }

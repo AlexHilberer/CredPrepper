@@ -20,10 +20,11 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 | File | What it does |
 |------|--------------|
 | `ExamMaintenance.jsx` | The page: tabs Questions, Flags, Cases & scenarios, Areas kept in the URL (`kind`, `exam`); old `kind=unverified|problems|retired|checks` links are rewritten to the Questions tab with the matching preset (`migrateKind`). The Flags tab shows the open count. |
-| `QuestionsTab.jsx` | The Questions tab: exam picker (empty is All exams), search, preset chips with live counts, problem selectors, filters, verdict summary of the chosen exam, admin selection and "Check selected", the list and its footer. |
+| `QuestionsTab.jsx` | The Questions tab: exam picker (empty is All exams), search, preset chips (with live counts, a one-line description under the chosen one; Verifier opens a second row with its states), problem selectors, filters, verdict summary of the chosen exam, admin selection and "Check selected", the list and its footer. |
+| `useVerifierCounts.js` | The sizes behind the verifier switch (needs a look, not checked, still correct, all) for the current exam, search, area and type, read only while the Verifier preset is open. |
 | `BrowseFilters.jsx` | The Filters disclosure (areas of the chosen exam, question types, check results as checkbox groups); open at first on wide screens only. |
 | `ReviewQuestionItem.jsx` | One row: the question text and chips (exam, number, type, area, status, problems, verdict) and Verify while closed; opened, the problem actions, check, earlier-version note, source pages and the whole `QuestionCard` with Edit, Retire or Reactivate and Delete as the question's flags allow. |
-| `browse.js` | Presets, filter constants, how the URL becomes the request (`browseRequest`), `rowQuestion`, the 3-character cross-exam search rule and `migrateKind`. |
+| `browse.js` | Presets and verifier states, filter constants, how the URL becomes the request (`browseRequest`, which maps the verifier states onto the backend presets), `rowQuestion`, the 3-character cross-exam search rule and `migrateKind`. |
 | `useCheckRun.js` | The admin's selection of questions to check and the run it starts, with progress polling. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
 | `MyFlags.jsx` | A person's own flags with the maintainer's answer, withdraw, and marking answers as seen. |
@@ -37,7 +38,7 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 
 ## How it works
 
-- The Questions tab reads `GET /api/questions/browse/` (`usePagedList` keeps `exam`, `q`, `preset`, `area`, `type`, `verdict`, `problem`, `state`, `page` in the URL). Without an exam it covers every exam the person maintains; `preset` is one of unverified (default, "Needs review"), problems, retired, unchecked, findings, all. The chips show `counts` of the current scope; Not checked and Needs a look appear only when something in the scope is checkable. A search across all exams needs 3 characters and runs on Enter or Search, because it reads the documents. Areas can be filtered only inside one exam.
+- The Questions tab reads `GET /api/questions/browse/` (`usePagedList` keeps `exam`, `q`, `preset`, `area`, `type`, `verdict`, `problem`, `state`, `page` in the URL). Without an exam it covers every exam the person maintains; `preset` is one of unverified (default, "Needs review"), problems ("Missing area or type"), retired, verifier, all. The chips show `counts` of the current scope; Verifier appears only when something in the scope is checkable. With Verifier a second row switches the state (`check` param): Needs a look (default, backend `findings`), Not checked (`unchecked`), Still correct (`all` with `verdict=ok`) and All (`all`, which also lists questions of exams that cannot be checked, as the server cannot narrow it). Their counts come from two extra requests. Old links with `preset=unchecked` or `preset=findings` and `kind=checks` open the matching state. A search across all exams needs 3 characters and runs on Enter or Search, because it reads the documents. Areas can be filtered only inside one exam.
 - Roles: a maintainer sees only their exams and the results of checks; only admins get checkboxes, "Select all (N)" (the server sends the ids of up to 300 matches, "the first 300 of M" beyond that), "Check selected (n)" and the per-question Check button. Verify, Edit, Retire and Delete follow the question's `can_verify`, `can_edit` and `can_delete`.
 - Verifying, accepting a problem, setting an area, retiring and deleting leave the list at once (`optimistically`) and come back if the call fails. Every write sends the question's `version` as `If-Match`; a 409 means someone changed it first.
 - Flags: an accept needs no note, a denial needs one and settles every open flag of that kind on the question; accepting a retired flag can retire the question. The person who flagged sees the answer in My flags and a badge until they open it.
@@ -55,6 +56,8 @@ Calls `GET /api/questions/browse/`, `GET /api/review/?kind=flags` (the Flags cou
 
 ## Gotchas
 
+- A new filter, search, preset or page hides the old rows behind the spinner (`usePagedList().isSwitching`); a reload after verify, retire, delete or restore keeps them in place.
+- The verifier states Still correct and All use `preset=all`, so the Check result filter is hidden for Still correct (the state is a verdict filter itself).
 - What maintainers can do belongs here, not in the admin feature; the admin page has only what needs the admin role.
 - The question list is a server page: after a change the page is re-clamped (`useClampedPage` inside `usePagedList`), so deleting the last row of a page does not leave an empty page.
 - A search over all exams reads every exam's documents and can take many seconds; the list dims while it loads.

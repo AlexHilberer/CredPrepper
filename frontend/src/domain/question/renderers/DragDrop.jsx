@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import RichText from '../../../shared/ui/RichText.jsx';
+import AnswerRows from './AnswerRows.jsx';
 import Template from './Template.jsx';
 import { isOrdering, moveItem, tapAction } from '../dragDrop.js';
 
@@ -152,7 +152,7 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
         <Template
           template={template}
           mode={templateMode}
-          renderBlank={id => (slotsById[id] ? renderSlot(slotsById[id]) : `{{${id}}}`)}
+          renderBlank={id => slotsById[id] && renderSlot(slotsById[id])}
         />
       )}
       {ordered && (
@@ -168,14 +168,13 @@ export default function DragDrop({ question, response, onChange, isRevealed }) {
         </ol>
       )}
       {!ordered && rowSlots.length > 0 && (
-        <div className="answer-rows">
-          {rowSlots.map(slot => (
-            <div className="answer-row" key={slot.id}>
-              <RichText markdown={slot.label || `Target ${slot.index + 1}`} className="answer-row-label" />
-              {renderSlot(slot)}
-            </div>
-          ))}
-        </div>
+        <AnswerRows
+          rows={rowSlots.map(slot => ({
+            key: slot.id,
+            label: slot.label || `Target ${slot.index + 1}`,
+            control: renderSlot(slot),
+          }))}
+        />
       )}
     </div>
   );

@@ -2,15 +2,16 @@ import { useRef, useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
-import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import DeleteImportDialog from './DeleteImportDialog.jsx';
 import DropZone from './DropZone.jsx';
 import useLeaveWarning from '../../shared/hooks/useLeaveWarning.js';
-import { isRunning, listedStatus, progressText } from './importStatus.js';
+import { examLabel, isRunning, listedStatus, progressText } from './importStatus.js';
 import { uploadPieces } from './uploadPieces.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
@@ -100,11 +101,7 @@ export default function Imports() {
                 <span className="import-text">
                   <span className="import-name">{job.filename || job.id}</span>
                   <span className="hint">
-                    {job.exam
-                      ? `Exam ${job.exam}`
-                      : job.new_exam?.code
-                        ? `New exam ${job.new_exam.code}`
-                        : 'No exam chosen yet'}
+                    {examLabel(job)}
                     {job.counts?.total ? ` · ${job.counts.total} questions` : ''}
                     {job.counts?.pending > 0 && !isRunning(job) ? ` · ${job.counts.pending} to review` : ''} ·{' '}
                     {formatDateTime(job.created_at)}
@@ -112,7 +109,7 @@ export default function Imports() {
                   </span>
                 </span>
               </Link>
-              <span className={`chip chip-${status.tone}`}>{status.label}</span>
+              <Chip tone={status.tone}>{status.label}</Chip>
               <button
                 type="button"
                 className="card-action is-danger"
@@ -135,19 +132,7 @@ export default function Imports() {
           );
         })}
       </ul>
-      {deleting && (
-        <ConfirmDialog
-          title="Delete this import?"
-          message="The file and the unreviewed questions are removed. Questions already added to an exam stay."
-          actionLabel="Deleting the import"
-          successMessage="Import deleted. Its files are removed in the background."
-          onConfirm={async () => {
-            await api.deleteImport(deleting.id);
-            jobs.reload();
-          }}
-          onClose={() => setDeleting(null)}
-        />
-      )}
+      {deleting && <DeleteImportDialog jobId={deleting.id} onDeleted={jobs.reload} onClose={() => setDeleting(null)} />}
     </div>
   );
 }

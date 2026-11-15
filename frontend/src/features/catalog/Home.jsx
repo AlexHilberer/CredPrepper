@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import NewProviderDialog from '../../domain/exam/NewProviderDialog.jsx';
+import Notice from '../../shared/ui/Notice.jsx';
 import ExamSearch from './ExamSearch.jsx';
 import PinnedExams from './PinnedExams.jsx';
 import QuickActions from './QuickActions.jsx';
@@ -15,18 +16,13 @@ export default function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
-  const notice = useLocation().state?.notice;
   const providers = useFetch(api.providers, []);
   const exams = useFetch(api.allExams, []);
   const questionTotal = providers.data?.reduce((total, provider) => total + provider.question_count, 0);
 
   return (
     <>
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
+      <Notice />
       <section className="hero">
         <h1>Find your exam</h1>
         <p>Search every provider, or pick one below</p>

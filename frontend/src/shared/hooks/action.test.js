@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attempt, errorMessage } from './action.js';
+import { attempt, errorMessage, fieldsOf } from './action.js';
 
 describe('errorMessage', () => {
   it('uses the message, with a fallback for empty ones', () => {
@@ -29,5 +29,17 @@ describe('attempt', () => {
     });
     expect(result.ok).toBe(false);
     expect(result.error.message).toMatch(/went wrong/);
+  });
+});
+
+describe('fields', () => {
+  it('keeps the field messages of a failure and falls back to a form message', async () => {
+    const failure = Object.assign(new Error('Bad'), { fields: { code: 'Taken' } });
+    const result = await attempt(async () => {
+      throw failure;
+    });
+    expect(fieldsOf(result.error)).toEqual({ code: 'Taken' });
+    expect(fieldsOf(new Error('Down'))).toEqual({ form: 'Down' });
+    expect(fieldsOf(null)).toEqual({});
   });
 });

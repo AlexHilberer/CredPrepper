@@ -15,6 +15,7 @@ import {
   candidateQuestion,
   candidateSubmission,
   commitLabel,
+  examLabel,
   filterCounts,
   firstFilterWithItems,
   issueChips,
@@ -415,5 +416,18 @@ describe('incomplete questions', () => {
       text: 'Discarded: The answer is missing.',
       tone: 'warning',
     });
+  });
+});
+
+describe('examLabel', () => {
+  it('names the chosen exam, the proposed one or none', () => {
+    expect(examLabel({ exam: 'az-900' })).toBe('Exam az-900');
+    expect(examLabel({ exam: '', new_exam: { code: 'XYZ-1' } })).toBe('New exam XYZ-1');
+    expect(examLabel({ exam: '' })).toBe('No exam chosen yet');
+  });
+  it('adds the new provider only when asked', () => {
+    const job = { exam: '', new_exam: { code: 'XYZ-1', provider_name: 'Acme' } };
+    expect(examLabel(job)).toBe('New exam XYZ-1');
+    expect(examLabel(job, { withProvider: true })).toBe('New exam XYZ-1 (new provider Acme)');
   });
 });

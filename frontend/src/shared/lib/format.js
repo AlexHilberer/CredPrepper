@@ -22,3 +22,9 @@ export function formatShortDay(isoDay) {
   const date = parse(`${isoDay}T00:00:00`);
   return date ? date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : '';
 }
+
+/** "1 question" or "3 questions"; `verbs` ([singular, plural], such as ['is', 'are']) are appended to the count. */
+export function pluralize(count, noun, verbs) {
+  const text = `${count} ${noun}${count === 1 ? '' : 's'}`;
+  return verbs ? `${text} ${verbs[count === 1 ? 0 : 1]}` : text;
+}

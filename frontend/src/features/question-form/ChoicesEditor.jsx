@@ -1,6 +1,7 @@
 import { LETTERS } from '../../domain/question/draftConvert.js';
 import { removeAt, replaceAt } from '../../shared/lib/listOps.js';
-import { AddButton, FieldError, RemoveButton } from '../../shared/ui/FormBits.jsx';
+import { AddButton, FieldError } from '../../shared/ui/FormBits.jsx';
+import EditorRow from './EditorRow.jsx';
 import { activeExampleIds } from './optionExamples.js';
 import OptionExamples from './OptionExamples.jsx';
 
@@ -17,8 +18,9 @@ export default function ChoicesEditor({ draft, update, errors }) {
         update={update}
       />
       {choices.map((choice, index) => (
-        <div key={index}>
-          <div className="editor-row">
+        <EditorRow
+          key={index}
+          lead={
             <label className="correct-toggle" title="Correct answer">
               <input
                 type="checkbox"
@@ -29,23 +31,18 @@ export default function ChoicesEditor({ draft, update, errors }) {
               />
               <span>{LETTERS[index]}</span>
             </label>
-            <input
-              className="editor-input"
-              id={`editor-choice-${index}`}
-              aria-invalid={Boolean(errors[`payload.choices.${index}.text`])}
-              value={choice.text}
-              placeholder={`Choice ${LETTERS[index]}`}
-              aria-label={`Choice ${LETTERS[index]}`}
-              onChange={event => setChoice(index, { text: event.target.value })}
-            />
-            <RemoveButton
-              label={`Remove choice ${LETTERS[index]}`}
-              onClick={() => update({ choices: removeAt(choices, index) })}
-              isDisabled={choices.length <= 2}
-            />
-          </div>
-          <FieldError message={errors[`payload.choices.${index}.text`]} />
-        </div>
+          }
+          id={`editor-choice-${index}`}
+          isInvalid={Boolean(errors[`payload.choices.${index}.text`])}
+          value={choice.text}
+          placeholder={`Choice ${LETTERS[index]}`}
+          label={`Choice ${LETTERS[index]}`}
+          onChange={text => setChoice(index, { text })}
+          removeLabel={`Remove choice ${LETTERS[index]}`}
+          onRemove={() => update({ choices: removeAt(choices, index) })}
+          isRemoveDisabled={choices.length <= 2}
+          error={errors[`payload.choices.${index}.text`]}
+        />
       ))}
       <AddButton
         onClick={() => update({ choices: [...choices, { text: '', isCorrect: false }] })}

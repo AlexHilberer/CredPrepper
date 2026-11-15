@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Dialog from '../../shared/ui/Dialog.jsx';
-import { FieldError } from '../../shared/ui/FormBits.jsx';
+import useAction from '../../shared/hooks/useAction.js';
+import ErrorNote from '../../shared/ui/ErrorNote.jsx';
+import { DialogFooter } from '../../shared/ui/FormBits.jsx';
 
 /**
  * Asks the admin to type `confirmText` before running `onConfirm`; `warning` says what happens,
@@ -16,23 +18,17 @@ export default function ConfirmDeleteDialog({
   actionLabel = 'Delete',
 }) {
   const [typed, setTyped] = useState('');
-  const [error, setError] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setIsDeleting(true);
-    try {
-      await onConfirm();
-    } catch (deleteError) {
-      setError(deleteError.message);
-      setIsDeleting(false);
-    }
-  }
+  const remove = useAction(onConfirm);
 
   return (
-    <Dialog title={title} onClose={onClose} isBusy={isDeleting}>
-      <form className="dialog-form" onSubmit={handleSubmit}>
+    <Dialog title={title} onClose={onClose} isBusy={remove.isBusy}>
+      <form
+        className="dialog-form"
+        onSubmit={event => {
+          event.preventDefault();
+          remove.run();
+        }}
+      >
         <div className="dialog-body">
           <div className="delete-warning">
             {children}
@@ -51,16 +47,15 @@ export default function ConfirmDeleteDialog({
               autoComplete="off"
             />
           </label>
-          <FieldError message={error} />
+          <ErrorNote error={remove.error} />
         </div>
-        <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-text" onClick={onClose} disabled={isDeleting}>
-            Cancel
-          </button>
-          <button type="submit" className="button button-danger" disabled={isDeleting || typed.trim() !== confirmText}>
-            {isDeleting ? 'Working…' : actionLabel}
-          </button>
-        </footer>
+        <DialogFooter
+          onClose={onClose}
+          isBusy={remove.isBusy}
+          submitLabel={actionLabel}
+          tone="danger"
+          isDisabled={typed.trim() !== confirmText}
+        />
       </form>
     </Dialog>
   );

@@ -1,17 +1,4 @@
-import { questionToDraft } from '../../../domain/question/draftConvert.js';
-
-const EMPTY_PAYLOAD = {
-  choices: [],
-  answers: [],
-  blanks: [],
-  statements: [],
-  columns: [],
-  slots: [],
-  items: [],
-  template: '',
-  templateMode: '',
-  reuse: false,
-};
+import { EMPTY_PAYLOAD, questionToDraft } from '../../../domain/question/draftConvert.js';
 
 /** The draft with the assistant's proposed question in it; the case study or scenario and, without a new area, the area stay. */
 export function applyProposal(draft, question) {

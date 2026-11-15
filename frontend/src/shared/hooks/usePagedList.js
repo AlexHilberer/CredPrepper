@@ -1,47 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { withId, withoutId } from '../lib/optimistic.js';
 import { parsePage } from '../lib/pagination.js';
 import useClampedPage from './useClampedPage.js';
 import useFetch from './useFetch.js';
+import useIsStale from './useIsStale.js';
+import useUrlParams from './useUrlParams.js';
+
+/** The number of pages for `count` items, at least 1. */
+export const pageCountOf = (count, pageSize) => Math.max(1, Math.ceil((count ?? 0) / pageSize));
 
 /**
  * A server-paged list whose state lives in the query string. `load({ get, getAll, page })` reads the
  * page; `update(changes)` sets params (arrays repeat a key, empty values drop it) and returns to page 1
  * unless `page` is given. `hide(id)` takes an item off the list at once and `restore(id)` brings it back;
  * the page is read again when every item on it was hidden. `search` is the text box for the `q` param:
- * it applies on `submit`, or after `searchDelay` ms without typing.
+ * it applies on `submit`, or after `searchDelay` ms without typing. `isSwitching` is true while the old
+ * rows answer another filter, search or page (`items` is empty then); `reload` keeps them in place.
  */
 export default function usePagedList({ load, pageSize = 10, searchKey = 'q', searchDelay = null }) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { searchParams, get, getAll, update, search } = useUrlParams({ searchKey, searchDelay });
   const page = parsePage(searchParams.get('page'));
-  const get = key => searchParams.get(key) ?? '';
-  const getAll = key => searchParams.getAll(key);
   const found = useFetch(() => load({ get, getAll, page }), [searchParams.toString()]);
-
-  const update = useCallback(
-    (changes, options) =>
-      setSearchParams(previous => {
-        const next = new URLSearchParams(previous);
-        for (const [key, value] of Object.entries({ page: 1, ...changes })) {
-          next.delete(key);
-          for (const item of [].concat(value ?? []))
-            if (item !== '' && !(key === 'page' && item === 1)) next.append(key, String(item));
-        }
-        return next;
-      }, options),
-    [setSearchParams],
-  );
-
-  const query = get(searchKey);
-  const [text, setText] = useState(query);
-  useEffect(() => setText(query), [query]);
-  const submit = () => update({ [searchKey]: text.trim() });
-  useEffect(() => {
-    if (searchDelay === null || text.trim() === query) return undefined;
-    const timer = setTimeout(submit, searchDelay);
-    return () => clearTimeout(timer);
-  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isSwitching = useIsStale(found.data, searchParams.toString());
 
   const [hidden, setHidden] = useState(() => new Set());
   const results = found.data?.results ?? [];
@@ -55,11 +35,11 @@ export default function usePagedList({ load, pageSize = 10, searchKey = 'q', sea
     found.reload();
   };
 
-  const pageCount = Math.max(1, Math.ceil((found.data?.count ?? 0) / pageSize));
+  const pageCount = pageCountOf(found.data?.count, pageSize);
   useClampedPage({
     page,
     pageCount,
-    isLoaded: Boolean(found.data),
+    isLoaded: Boolean(found.data) && !isSwitching,
     goTo: next => update({ page: next }, { replace: true }),
   });
 
@@ -70,11 +50,12 @@ export default function usePagedList({ load, pageSize = 10, searchKey = 'q', sea
     update,
     page,
     pageCount,
-    items: results.filter(item => !hidden.has(item.id)),
+    isSwitching,
+    items: isSwitching ? [] : results.filter(item => !hidden.has(item.id)),
     remaining: found.data ? found.data.count - hidden.size : 0,
     hiddenCount: hidden.size,
     hide,
     restore,
-    search: { text, setText, submit, query },
+    search,
   };
 }

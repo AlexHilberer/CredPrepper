@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import useMediaQuery from './useMediaQuery.js';
 import { LIGHT_QUERY, readChoice, resolveTheme, THEME_EVENT, writeChoice } from '../lib/theme.js';
 
 /**
@@ -7,14 +8,7 @@ import { LIGHT_QUERY, readChoice, resolveTheme, THEME_EVENT, writeChoice } from 
  */
 export default function useTheme() {
   const [choice, setChoice] = useState(() => readChoice(localStorage));
-  const [prefersLight, setPrefersLight] = useState(() => window.matchMedia(LIGHT_QUERY).matches);
-
-  useEffect(() => {
-    const query = window.matchMedia(LIGHT_QUERY);
-    const follow = () => setPrefersLight(query.matches);
-    query.addEventListener('change', follow);
-    return () => query.removeEventListener('change', follow);
-  }, []);
+  const prefersLight = useMediaQuery(LIGHT_QUERY);
 
   useEffect(() => {
     const reread = () => setChoice(readChoice(localStorage));

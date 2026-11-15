@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { pagesLabel } from './pagesLabel.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
+import { DialogFooter } from '../../shared/ui/FormBits.jsx';
 
 /** The page entries of an import candidate: its page numbers with the URLs the import serves them at. */
 export const importPages = (jobId, numbers) =>
@@ -39,7 +40,7 @@ export default function SourcePages({ pages, file }) {
           <div className="dialog-body">
             <img className="import-page-full" src={urlOf(viewed)} alt={`Page ${viewed} of the PDF`} />
           </div>
-          <div className="dialog-footer dialog-footer-end">
+          <DialogFooter onClose={() => setViewed(null)}>
             <button
               type="button"
               className="button button-text"
@@ -56,10 +57,7 @@ export default function SourcePages({ pages, file }) {
             >
               Next page
             </button>
-            <button type="button" className="button button-text" onClick={() => setViewed(null)}>
-              Close
-            </button>
-          </div>
+          </DialogFooter>
         </Dialog>
       )}
     </aside>

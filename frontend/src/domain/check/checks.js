@@ -1,3 +1,5 @@
+import { preview } from '../../shared/lib/textPreview.js';
+
 export const VERDICT_LABELS = {
   ok: 'Still correct',
   outdated: 'Outdated',
@@ -37,14 +39,7 @@ export function sortFindings(findings) {
 }
 
 /** A short plain-text preview of question text: pictures and tags become short markers. */
-export function excerpt(text, length = 160) {
-  const plain = String(text ?? '')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '[picture]')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return plain.length > length ? `${plain.slice(0, length).trimEnd()}…` : plain;
-}
+export const excerpt = (text, length = 160) => preview(text, length, { stripHtml: true, imageMarker: '[picture]' });
 
 /** Model-supplied links are opened only when they are plain web addresses. */
 export function safeUrl(url) {

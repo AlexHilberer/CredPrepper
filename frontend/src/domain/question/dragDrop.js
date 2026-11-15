@@ -46,11 +46,5 @@ export const hasStepLabels = slots =>
 export function isOrdering(payload) {
   const { slots = [], template = '', reuse = false } = payload ?? {};
   const answers = slots.map(slot => slot.answer);
-  return (
-    slots.length > 0 &&
-    !template.trim() &&
-    !reuse &&
-    slots.every(slot => STEP_LABEL.test((slot.label ?? '').trim())) &&
-    new Set(answers).size === answers.length
-  );
+  return hasStepLabels(slots) && !template.trim() && !reuse && new Set(answers).size === answers.length;
 }

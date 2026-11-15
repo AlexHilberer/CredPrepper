@@ -9,6 +9,11 @@ export async function attempt(task) {
   try {
     return { ok: true, value: await task() };
   } catch (failure) {
-    return { ok: false, error: new Error(errorMessage(failure), { cause: failure }) };
+    const error = new Error(errorMessage(failure), { cause: failure });
+    if (failure?.fields) error.fields = failure.fields;
+    return { ok: false, error };
   }
 }
+
+/** The per-field messages of a failure, or `{ form: message }` when it is not about a field ({} without one). */
+export const fieldsOf = error => (error ? (error.fields ?? { form: errorMessage(error) }) : {});

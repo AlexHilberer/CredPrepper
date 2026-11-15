@@ -14,8 +14,7 @@ Part of `domain/`: it imports `shared/` only. Used by the editor (the check of t
 |------|--------------|
 | `QuestionCheck.jsx` | The Check action of one question (admins only) and its verdict (maintainers see it); nothing when the provider has no documentation source. |
 | `CheckResult.jsx` | A verdict chip with a collapsible explanation, proposed answer and sources; shows a stale hint. |
-| `usePollWhile.js` | Re-export of `shared/hooks/usePollWhile.js`. |
-| `checks.js` | Verdict labels and chip classes, summary rows, previews of question text (`excerpt`), safe source links and the polling stop rules (`startRun`, `nextRun`). |
+| `checks.js` | Verdict labels and chip classes, summary rows, previews of question text (`excerpt`, `shared/lib/textPreview.js` with HTML stripped), safe source links and the polling stop rules (`startRun`, `nextRun`). |
 
 ## Gotchas
 

@@ -1,18 +1,18 @@
 .app-bar {
   position: sticky; top: 0; z-index: var(--z-bar);
   display: flex; align-items: center; justify-content: space-between; height: var(--app-bar-height); padding: 0 max(24px, calc((100vw - var(--page-width)) / 2));
-  background: var(--color-app-bar); backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-border);
+  background: var(--color-app-bar); backdrop-filter: blur(10px); border-bottom: var(--border);
 }
 
 .brand { color: var(--color-text); font: 600 0.88rem var(--font-mono); text-decoration: none; }
 
-.brand::after { content: ':~$'; margin-left: 1px; color: var(--color-primary); }
+.brand::after { content: var(--deco-prompt); margin-left: 1px; color: var(--color-primary); }
 
 .brand:hover { color: var(--color-primary); }
 
-.theme-toggle { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--color-surface-3); font: 500 0.8rem var(--font); }
+.theme-toggle { display: flex; gap: 2px; padding: 3px; border-radius: var(--pill); background: var(--color-surface-3); font: 500 0.8rem var(--font); }
 
-.theme-toggle button { padding: 4px 12px; border: none; border-radius: 999px; background: none; color: var(--color-text-muted); font: inherit; text-transform: capitalize; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.theme-toggle button { padding: 4px 12px; border: none; border-radius: var(--pill); background: none; color: var(--color-text-muted); font: inherit; text-transform: capitalize; cursor: pointer; transition: background 0.2s, color 0.2s; }
 
 .theme-toggle button.is-active { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-soft); }
 
@@ -28,7 +28,7 @@
 
 .user-button {
   display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; max-width: 240px;
-  border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); box-shadow: var(--shadow);
+  border: var(--border); border-radius: var(--pill); background: var(--color-surface); box-shadow: var(--shadow);
   color: var(--color-text); cursor: pointer;
 }
 
@@ -47,10 +47,10 @@
 
 .user-menu-panel {
   position: absolute; left: 0; bottom: calc(100% + 10px); display: flex; flex-direction: column; min-width: 230px; padding: 6px;
-  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
+  border: var(--border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
 }
 
-.user-menu-identity { display: flex; flex-direction: column; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--color-border); }
+.user-menu-identity { display: flex; flex-direction: column; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: var(--border); }
 
 .user-menu-identity span { color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
@@ -63,8 +63,6 @@
 
 .user-menu-item.is-danger { color: var(--color-danger); }
 
-.user-menu-badge { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font: 600 0.72rem var(--font-mono); text-align: center; }
-
 @media (max-width: 640px) {
   .user-menu { left: 12px; bottom: 12px; }
   .user-button { padding: 4px; }
@@ -73,7 +71,7 @@
 
 .banners { position: fixed; top: calc(var(--app-bar-height, 56px) + 10px); left: 50%; transform: translateX(-50%); z-index: var(--z-toast); width: min(640px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 
-.banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); pointer-events: auto; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: var(--border); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow); pointer-events: auto; }
 
 .banner p { flex: 1; margin: 0; overflow-wrap: anywhere; }
 

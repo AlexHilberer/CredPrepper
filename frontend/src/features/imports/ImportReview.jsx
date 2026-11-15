@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { analytics } from '../../shared/lib/analytics.js';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useIsStale from '../../shared/hooks/useIsStale.js';
+import { pageCountOf } from '../../shared/hooks/usePagedList.js';
+import useUrlParams from '../../shared/hooks/useUrlParams.js';
 import TaskProgress from './TaskProgress.jsx';
 import {
   applyBulk,
@@ -24,7 +27,7 @@ import {
 } from './importStatus.js';
 import { optimistically } from '../../shared/lib/optimistic.js';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
-import { parsePage } from '../../shared/lib/pagination.js';
+import { parsePage, parsePageSize } from '../../shared/lib/pagination.js';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
@@ -33,20 +36,22 @@ import CandidateEditDialog from './CandidateEditDialog.jsx';
 import ExamChangeDialog from './ExamChangeDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 
+const SEARCH_DELAY_MS = 350;
+
 /** Step 4: decide per question, then add the accepted ones. */
 export default function ImportReview({ job, reloadJob, onDelete }) {
   const { user, refreshUser } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { searchParams, update, search } = useUrlParams({ searchDelay: SEARCH_DELAY_MS });
   const filter = FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? firstFilterWithItems(job.counts);
   const page = parsePage(searchParams.get('page'));
   const type = Object.hasOwn(TYPE_LABELS, searchParams.get('type')) ? searchParams.get('type') : '';
   const query = searchParams.get('q') ?? '';
-  const pageSize = PAGE_SIZES.find(size => String(size) === searchParams.get('size')) ?? PAGE_SIZES[0];
-  const [search, setSearch] = useState(query);
+  const pageSize = parsePageSize(searchParams.get('size'));
   const items = useFetch(
     () => api.importItems(job.id, { filter, page, pageSize, type, q: query }),
     [job.id, filter, page, pageSize, type, query],
   );
+  const isSwitching = useIsStale(items.data, [job.id, filter, page, pageSize, type, query].join('|'));
   const exam = useFetch(() => (job.exam ? api.exam(job.exam) : Promise.resolve(null)), [job.exam]);
   const [editing, setEditing] = useState(null);
   const [isChangingExam, setIsChangingExam] = useState(false);
@@ -70,30 +75,13 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
     ? exam.data.areas.filter(area => area.id !== 'none')
     : (job.new_exam?.areas ?? []).map((name, position) => ({ id: position + 1, name }));
   const counts = filterCounts(jobCounts);
-  const pageCount = Math.max(1, Math.ceil((items.data?.count ?? 0) / pageSize));
+  const pageCount = pageCountOf(items.data?.count, pageSize);
   const isDone = job.status === 'done';
   const examCode = job.exam ?? job.new_exam?.code;
-  const update = (changes, { replace = false } = {}) =>
-    setSearchParams(
-      previous => {
-        const next = new URLSearchParams(previous);
-        Object.entries({ page: 1, ...changes }).forEach(([key, value]) =>
-          value ? next.set(key, String(value)) : next.delete(key),
-        );
-        return next;
-      },
-      { replace },
-    );
   const show = (nextFilter, nextPage = 1) => {
     update({ filter: nextFilter, page: nextPage });
     reloadJob();
   };
-  useEffect(() => setSearch(query), [query]);
-  useEffect(() => {
-    if (search.trim() === query) return undefined;
-    const timer = setTimeout(() => update({ q: search.trim() }), 350);
-    return () => clearTimeout(timer);
-  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => {
     reloadJob();
     items.reload();
@@ -171,12 +159,18 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
   );
   const isBlockedByApproval = needsApproval(job) && !user.is_admin;
   // a candidate that was decided or moved to another category here leaves the tab it was listed in at once
-  const visible = (items.data?.results ?? [])
+  const visible = (isSwitching ? [] : (items.data?.results ?? []))
     .map(server => shownItem(server, decisions[server.index], areaChanges[server.index]))
     .filter(item => (!decisions[item.index] && !areaChanges[item.index]) || belongsToFilter(item, filter));
   useEffect(() => {
-    if (items.data?.results.length > 0 && visible.length === 0 && unsaved === 0) items.reload();
+    if (items.data?.results.length > 0 && visible.length === 0 && unsaved === 0 && !isSwitching) items.reload();
   }, [visible.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deleteButton = onDelete && (
+    <button type="button" className="button button-text commit-delete" onClick={onDelete}>
+      <Icon name="trash" />
+      Delete this import
+    </button>
+  );
   const isBulkRunning = job.status === 'review' && Boolean(job.stage);
   const isWorking = commit.isBusy || isCommitRequested;
   const busy = isWorking || unsaved > 0 || bulk.isBusy || isBulkRunning;
@@ -184,7 +178,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
   useClampedPage({
     page,
     pageCount,
-    isLoaded: Boolean(items.data),
+    isLoaded: Boolean(items.data) && !isSwitching,
     goTo: next => update({ filter, page: next }, { replace: true }),
   });
 
@@ -225,8 +219,8 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
         </label>
         <input
           type="search"
-          value={search}
-          onChange={event => setSearch(event.target.value)}
+          value={search.text}
+          onChange={event => search.setText(event.target.value)}
           placeholder="Search the question text"
           aria-label="Search the question text"
         />
@@ -273,8 +267,8 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
           </p>
         )}
 
-        <Status fetch={items} />
-        {items.data?.count === 0 && <p className="message">Nothing here.</p>}
+        <Status isLoading={(items.isLoading && !items.data) || isSwitching} error={items.error} />
+        {!isSwitching && items.data?.count === 0 && <p className="message">Nothing here.</p>}
         <div className={`question-list ${items.isLoading ? 'is-loading' : ''}`}>
           {visible.map(item => (
             <CandidateCard
@@ -290,7 +284,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
             />
           ))}
         </div>
-        {items.data?.count > 0 && (
+        {!isSwitching && items.data?.count > 0 && (
           <Pagination
             page={page}
             pageCount={pageCount}
@@ -318,12 +312,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
               Done: {jobCounts.added ?? 0} questions were added as unverified.{' '}
               <Link to={`/review?exam=${job.exam}`}>Open the questions to verify</Link>
             </p>
-            {onDelete && (
-              <button type="button" className="button button-text commit-delete" onClick={onDelete}>
-                <Icon name="trash" />
-                Delete this import
-              </button>
-            )}
+            {deleteButton}
           </>
         ) : (
           <>
@@ -332,12 +321,7 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
                 {jobCounts.added} added so far. <Link to={`/review?exam=${job.exam}`}>Open them to verify</Link>
               </p>
             )}
-            {onDelete && (
-              <button type="button" className="button button-text commit-delete" onClick={onDelete}>
-                <Icon name="trash" />
-                Delete this import
-              </button>
-            )}
+            {deleteButton}
             <button
               type="button"
               className="button button-primary"

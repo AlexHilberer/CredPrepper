@@ -5,9 +5,11 @@ import CheckResult from '../../domain/check/CheckResult.jsx';
 import { excerpt, verdictChipClass, verdictLabel } from '../../domain/check/checks.js';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import QuestionWithSource from '../../domain/question/QuestionWithSource.jsx';
+import { StatusChip } from '../../domain/question/StatusChips.jsx';
 import { typeLabel } from '../../domain/question/questionTypes.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { api } from '../../shared/lib/api.js';
+import Chip from '../../shared/ui/Chip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import { editUrl, rowQuestion } from './browse.js';
 import ProblemList from './ProblemList.jsx';
@@ -70,19 +72,15 @@ export default function ReviewQuestionItem({
           <span className="chip">#{question.number}</span>
           <span className="chip">{typeLabel(question)}</span>
           {question.area && <span className="chip">{question.area}</span>}
-          {question.retired && <span className="chip chip-warning">Retired</span>}
-          {question.status && (
-            <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>
-              {question.status}
-            </span>
-          )}
+          {question.retired && <Chip tone="warning">Retired</Chip>}
+          {question.status && <StatusChip status={question.status} />}
           {openProblems.map(problem => (
-            <span key={problem.id} className="chip chip-danger">
+            <Chip key={problem.id} tone="danger">
               {problem.label}
-            </span>
+            </Chip>
           ))}
           {check && <span className={verdictChipClass(check.verdict)}>{verdictLabel(check.verdict)}</span>}
-          {question.previous && <span className="chip chip-warning">Changed by the verifier</span>}
+          {question.previous && <Chip tone="warning">Changed by the verifier</Chip>}
           {question.can_verify && question.status !== 'Verified' && !question.retired && (
             <button type="button" className="button button-primary review-verify" onClick={() => onVerify(question)}>
               <Icon name="verify" />

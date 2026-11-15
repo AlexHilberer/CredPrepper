@@ -30,6 +30,9 @@ flowchart TD
 | `DropdownEditor.jsx` | Dropdown questions: blanks with options and one correct option, in rows or inside a template. |
 | `DragDropEditor.jsx` | Drag and drop: items, drop targets, correct item per target, reuse switch, rows or template layout. |
 | `StatementsEditor.jsx` | Statements: one row per statement with a Yes or No answer picker. |
+| `EditorRow.jsx` | One list row: an input with its remove button and error; extra controls before or after the input. |
+| `PlaceholderCardHeader.jsx` | The header of a dropdown or target card: label input in rows layout, else the `{{id}}` code, and Remove. |
+| `useTemplatedList.js` | Edits blanks or targets that can also sit in a template: layout change, add, remove with placeholder, template wiring. |
 | `TemplateField.jsx` | The layout picker (rows or template) and the template text with placeholder insertion. |
 | `OptionExamples.jsx` | One example accordion per answer option, with a preview and a "Use this example" button. |
 | `optionExamples.js` | The example data per type, which examples apply to the current draft (`activeExampleIds`) and how an example fills the draft. |

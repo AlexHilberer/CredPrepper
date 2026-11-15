@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import usePopover from '../../shared/hooks/usePopover.js';
+import CheckGroup from '../../shared/ui/CheckGroup.jsx';
 import { searchExams } from '../../shared/lib/search.js';
 
 const MAX_CODE_LENGTH = 12;
@@ -25,8 +26,6 @@ export default function MaintainedExamsField({ exams, selected, onChange, label 
   const { isOpen, toggle: togglePanel, container } = usePopover();
   const [search, setSearch] = useState('');
   const visible = search.trim() ? searchExams(exams, search) : exams;
-  const toggle = slug =>
-    onChange(selected.includes(slug) ? selected.filter(item => item !== slug) : [...selected, slug]);
 
   return (
     <div className="filter-menu exam-picker" ref={container}>
@@ -56,22 +55,25 @@ export default function MaintainedExamsField({ exams, selected, onChange, label 
           />
           <div className="exam-picker-list">
             {groupByProvider(visible).map(([provider, providerExams]) => (
-              <fieldset key={provider} className="filter-group">
-                <legend>{provider}</legend>
-                {providerExams.map(exam => (
-                  <label key={exam.slug} className="filter-option">
-                    <input type="checkbox" checked={selected.includes(exam.slug)} onChange={() => toggle(exam.slug)} />
-                    <span className="filter-label">
+              <CheckGroup
+                key={provider}
+                title={provider}
+                options={providerExams.map(exam => ({
+                  value: exam.slug,
+                  label: (
+                    <>
                       {hasShortCode(exam) && (
                         <>
                           <span className="exam-code">{exam.code}</span>{' '}
                         </>
                       )}
                       {exam.title}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
+                    </>
+                  ),
+                }))}
+                selected={selected}
+                onChange={onChange}
+              />
             ))}
             {visible.length === 0 && <p className="hint">No exams match “{search}”.</p>}
           </div>

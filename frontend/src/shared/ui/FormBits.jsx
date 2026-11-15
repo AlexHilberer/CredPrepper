@@ -68,3 +68,68 @@ export function RemoveButton({ onClick, isDisabled = false, label }) {
     </button>
   );
 }
+
+/**
+ * Up and down buttons for a row of a list; `className` picks the look and `name` makes the labels
+ * specific ("Move <name> up").
+ */
+export function MoveButtons({ index, count, onMove, name = '', className = 'icon-button' }) {
+  const subject = name ? `${name} ` : '';
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        onClick={() => onMove(-1)}
+        disabled={index === 0}
+        aria-label={`Move ${subject}up`}
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        className={className}
+        onClick={() => onMove(1)}
+        disabled={index === count - 1}
+        aria-label={`Move ${subject}down`}
+      >
+        ↓
+      </button>
+    </>
+  );
+}
+
+/**
+ * The footer of a dialog. With `submitLabel` it is Cancel plus a submit button (`tone` is the
+ * button look; `onSubmit` makes it a plain button for dialogs without a form), without it a
+ * single Close button; `children` come first as extra buttons.
+ */
+export function DialogFooter({
+  onClose,
+  isBusy = false,
+  submitLabel,
+  busyLabel = 'Working…',
+  tone = 'primary',
+  onSubmit,
+  isDisabled = false,
+  children,
+}) {
+  return (
+    <footer className="dialog-footer dialog-footer-end">
+      {children}
+      <button type="button" className="button button-text" onClick={onClose} disabled={isBusy}>
+        {submitLabel ? 'Cancel' : 'Close'}
+      </button>
+      {submitLabel && (
+        <button
+          type={onSubmit ? 'button' : 'submit'}
+          className={`button button-${tone}`}
+          onClick={onSubmit}
+          disabled={isBusy || isDisabled}
+        >
+          {isBusy ? busyLabel : submitLabel}
+        </button>
+      )}
+    </footer>
+  );
+}

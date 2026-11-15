@@ -5,6 +5,7 @@ import { api } from '../../shared/lib/api.js';
 import Status from '../../shared/ui/Status.jsx';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useIsStale from '../../shared/hooks/useIsStale.js';
 
 const KIND_LABELS = Object.fromEntries(ACTIVITY_KINDS.map(kind => [kind.id, kind.label]));
 
@@ -20,7 +21,9 @@ export default function ActivityLog() {
     setKinds(next);
     setLimit(PAGE);
   };
-  const entries = log.data?.results ?? [];
+  const isSwitching = useIsStale(log.data, kinds.join(','));
+  const data = isSwitching ? null : log.data;
+  const entries = data?.results ?? [];
 
   return (
     <section className="exam-panel admin-card">
@@ -60,10 +63,10 @@ export default function ActivityLog() {
         </div>
       </fieldset>
       <p className="hint" role="status">
-        {log.data ? `${log.data.count} ${log.data.count === 1 ? 'entry' : 'entries'}` : ''}
+        {data ? `${data.count} ${data.count === 1 ? 'entry' : 'entries'}` : ''}
       </p>
-      <Status isLoading={log.isLoading && !log.data} error={log.error} />
-      {log.data && entries.length === 0 && <p className="message">Nothing happened yet.</p>}
+      <Status isLoading={(log.isLoading && !log.data) || isSwitching} error={log.error} />
+      {data && entries.length === 0 && <p className="message">Nothing happened yet.</p>}
       <ul className="activity-list">
         {entries.map(entry => (
           <li key={entry.id}>
@@ -75,10 +78,10 @@ export default function ActivityLog() {
           </li>
         ))}
       </ul>
-      {log.data && log.data.count > entries.length && (
+      {data && data.count > entries.length && (
         <div>
           <button type="button" className="button button-text" onClick={() => setLimit(limit + PAGE)}>
-            Show more ({log.data.count - entries.length} older)
+            Show more ({data.count - entries.length} older)
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 const RETRY_MS = 4000;
 const BUILD_TIMEOUT_MS = 15 * 60 * 1000;
+export const WAKE_TIMEOUT_MS = 60_000;
+export const WAKE_RETRY_MS = 3000;
 
 /** Calls `check` until it returns something, or gives up (timeout, or the caller no longer cares). */
 export async function pollUntil(

@@ -4,6 +4,20 @@ const COLUMNS = ['Yes', 'No'];
 export const newBlank = id => ({ id, label: '', options: ['', ''], answerIndex: null });
 export const newSlot = id => ({ id, label: '', answerIndex: null });
 
+/** Every payload field of a question with its empty value. */
+export const EMPTY_PAYLOAD = {
+  choices: [],
+  answers: [],
+  blanks: [],
+  statements: [],
+  columns: [],
+  slots: [],
+  items: [],
+  template: '',
+  templateMode: '',
+  reuse: false,
+};
+
 export function emptyDraft() {
   return {
     type: 'multiple_choice',
@@ -136,19 +150,7 @@ export function questionToDraft(question) {
 
 /** Build the same question shape the API returns, so QuestionCard can render a live preview. */
 export function draftToQuestion(draft, exam) {
-  const payload = {
-    choices: [],
-    answers: [],
-    blanks: [],
-    statements: [],
-    columns: [],
-    slots: [],
-    items: [],
-    template: '',
-    templateMode: '',
-    reuse: false,
-    ...draftPayload(draft),
-  };
+  const payload = { ...EMPTY_PAYLOAD, ...draftPayload(draft) };
   payload.choices = payload.choices.map((choice, index) => ({ label: LETTERS[index], text: choice.text }));
   payload.slots = payload.slots.map((slot, index) => ({ ...slot, group: '', index }));
   const existingPanel = exam?.panels.find(panel => String(panel.id) === String(draft.panelId));

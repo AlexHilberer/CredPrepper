@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import useAction from '../../shared/hooks/useAction.js';
 import { api } from '../../shared/lib/api.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
-import { AddButton, Field, FieldError, RemoveButton } from '../../shared/ui/FormBits.jsx';
+import { AddButton, DialogFooter, Field, FieldError, MoveButtons, RemoveButton } from '../../shared/ui/FormBits.jsx';
 import MarkdownField from '../../shared/ui/MarkdownField.jsx';
 import { move, removeAt, replaceAt } from '../../shared/lib/listOps.js';
 
@@ -9,26 +10,24 @@ const EMPTY_EXAM = { code: '', title: '', official_url: '', description: '', are
 
 export default function NewExamDialog({ provider, onClose, onCreated }) {
   const [exam, setExam] = useState(EMPTY_EXAM);
-  const [errors, setErrors] = useState({});
-  const [isSaving, setIsSaving] = useState(false);
   const update = patch => setExam(current => ({ ...current, ...patch }));
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setIsSaving(true);
-    try {
-      onCreated(
-        await api.createExam({ ...exam, provider: provider.slug, areas: exam.areas.filter(area => area.trim()) }),
-      );
-    } catch (saveError) {
-      setErrors(saveError.fields ?? { form: saveError.message });
-      setIsSaving(false);
-    }
-  }
+  const save = useAction(async () =>
+    onCreated(
+      await api.createExam({ ...exam, provider: provider.slug, areas: exam.areas.filter(area => area.trim()) }),
+    ),
+  );
+  const errors = save.fields;
 
   return (
-    <Dialog title={`New ${provider.name} exam`} onClose={onClose} isBusy={isSaving}>
-      <form className="dialog-form" onSubmit={handleSubmit} noValidate>
+    <Dialog title={`New ${provider.name} exam`} onClose={onClose} isBusy={save.isBusy}>
+      <form
+        className="dialog-form"
+        onSubmit={event => {
+          event.preventDefault();
+          save.run();
+        }}
+        noValidate
+      >
         <div className="dialog-body">
           <div className="form-row">
             <Field label="Code" error={errors.code} isRequired>
@@ -88,24 +87,12 @@ export default function NewExamDialog({ provider, onClose, onCreated }) {
                   aria-label={`Area ${index + 1}`}
                   placeholder={`Area ${index + 1}`}
                 />
-                <button
-                  type="button"
+                <MoveButtons
+                  index={index}
+                  count={exam.areas.length}
                   className="row-remove"
-                  onClick={() => update({ areas: move(exam.areas, index, -1) })}
-                  disabled={index === 0}
-                  aria-label="Move up"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className="row-remove"
-                  onClick={() => update({ areas: move(exam.areas, index, 1) })}
-                  disabled={index === exam.areas.length - 1}
-                  aria-label="Move down"
-                >
-                  ↓
-                </button>
+                  onMove={offset => update({ areas: move(exam.areas, index, offset) })}
+                />
                 <RemoveButton
                   label="Remove area"
                   onClick={() => update({ areas: removeAt(exam.areas, index) })}
@@ -117,14 +104,7 @@ export default function NewExamDialog({ provider, onClose, onCreated }) {
           </Field>
           <FieldError message={errors.provider ?? errors.form} />
         </div>
-        <footer className="dialog-footer dialog-footer-end">
-          <button type="button" className="button button-text" onClick={onClose} disabled={isSaving}>
-            Cancel
-          </button>
-          <button type="submit" className="button button-primary" disabled={isSaving}>
-            {isSaving ? 'Creating…' : 'Create exam'}
-          </button>
-        </footer>
+        <DialogFooter onClose={onClose} isBusy={save.isBusy} submitLabel="Create exam" busyLabel="Creating…" />
       </form>
     </Dialog>
   );

@@ -16,11 +16,11 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .data-table, .users-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 
-.data-table th, .users-table th { padding: 6px 10px; border-bottom: 1px solid var(--color-border); text-align: left; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
+.data-table th, .users-table th { padding: 6px 10px; border-bottom: var(--border); text-align: left; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
-.data-table td { padding: 8px 10px; border-bottom: 1px dashed var(--color-border); }
+.data-table td { padding: 8px 10px; border-bottom: var(--border-dashed); vertical-align: middle; }
 
-.users-table td { padding: 10px; border-bottom: 1px dashed var(--color-border); vertical-align: top; }
+.users-table td { padding: 10px; border-bottom: var(--border-dashed); vertical-align: top; }
 
 .data-table .number { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -68,7 +68,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .chart-tooltip {
   position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; gap: 4px; min-width: 150px; padding: 10px 12px;
-  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); font-size: 0.82rem; pointer-events: none;
+  border: var(--border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); font-size: 0.82rem; pointer-events: none;
 }
 
 .chart-tooltip b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
@@ -94,14 +94,14 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
   .users-table thead { display: none; }
   .users-table tr, .users-table td { display: block; }
   .users-table td { border-bottom: none; padding: 6px 0; min-width: 0; }
-  .users-table tr { padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
+  .users-table tr { padding: 8px 0; border-bottom: var(--border-dashed); }
 }
 
 .icon-button.is-danger:hover:not(:disabled) { background: var(--color-danger-soft); color: var(--color-danger); }
 
 .exam-delete { margin-left: auto; }
 
-.delete-warning { padding: 12px 14px; border-left: 3px solid var(--color-danger); background: var(--color-danger-soft); }
+.delete-warning { padding: 12px 14px; }
 
 .delete-warning p { margin: 0; }
 
@@ -113,7 +113,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .catalog-head select, .catalog-head .search { max-width: 100%; min-width: 0; }
 
-.catalog-provider { border-top: 1px solid var(--color-border); }
+.catalog-provider { border-top: var(--border); }
 
 .catalog-provider summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 4px; cursor: pointer; list-style: none; }
 
@@ -135,8 +135,6 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .data-table td.catalog-actions { display: table-cell; text-align: right; white-space: nowrap; }
 
-.data-table td { vertical-align: middle; }
-
 @media (max-width: 640px) {
   .data-table { position: relative; display: block; max-width: 100%; overflow-x: auto; }
   .data-table th, .data-table td { white-space: nowrap; }
@@ -151,12 +149,8 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .unsaved-mark { color: var(--color-primary); font-size: 0.78rem; }
 
 .catalog-savebar {
-  position: sticky; bottom: 16px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
-  padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
-}
-
-@media (max-width: 640px) {
-  .catalog-savebar { padding-left: 64px; }
+  bottom: 16px; z-index: 6; justify-content: flex-end;
+  border: 1px solid var(--color-primary); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow);
 }
 
 .catalog-savebar > span { margin-right: auto; font-weight: 600; }
@@ -171,7 +165,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .export-error pre { margin: 6px 0 0; padding: 8px 10px; max-width: 60ch; white-space: pre-wrap; word-break: break-word; border-radius: var(--radius-sm); background: var(--color-danger-soft); font: 0.75rem var(--font-code); user-select: text; }
 
-.levels-editor { margin: 10px 0 16px; padding: 12px 14px; border: 1px dashed var(--color-border); border-radius: var(--radius-sm); }
+.levels-editor { margin: 10px 0 16px; padding: 12px 14px; border: var(--border-dashed); border-radius: var(--radius-sm); }
 
 .levels-title { margin: 0 0 8px; font-size: 0.95rem; }
 
@@ -187,7 +181,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 
-.activity-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font-size: 0.9rem; cursor: pointer; }
+.activity-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: var(--border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font-size: 0.9rem; cursor: pointer; }
 
 .activity-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
@@ -203,7 +197,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 
-.activity-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
+.activity-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: var(--border-dashed); }
 
 .activity-list li:last-child { border-bottom: none; }
 

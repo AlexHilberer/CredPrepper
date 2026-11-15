@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { failureText, slowNotice } from '../lib/notifications.js';
 import { useNotify } from '../session/notify.jsx';
-import { attempt } from './action.js';
+import { attempt, fieldsOf } from './action.js';
 
 const callTask = task => task();
 
 /**
  * Wraps an async function (default: `run(task)` calls a task) so a failure becomes `error` instead
- * of an unhandled rejection; `run` resolves to true when it worked.
+ * of an unhandled rejection (`fields` are its messages per form field, or `{ form }`); `run` resolves
+ * to true when it worked.
  * `useAction(options, action)` also reports in a banner: `label` names what is being done (a
  * failure says "<label> failed: <reason>", a slow action says so after `slowAfter` ms, with
  * `slowText` as its wording or `slowAfter: null` for no notice) and `success` is the text (or a
@@ -44,5 +45,5 @@ export default function useAction(...args) {
     return result.ok;
   }, []);
   const clearError = useCallback(() => setState(current => ({ ...current, error: null })), []);
-  return { run, clearError, ...state };
+  return { run, clearError, ...state, fields: fieldsOf(state.error) };
 }

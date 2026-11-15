@@ -3,8 +3,7 @@ import { api } from '../../shared/lib/api.js';
 import { validateDraft } from '../question-form/draftValidate.js';
 import useAction from '../../shared/hooks/useAction.js';
 import { candidateDraft, candidateSubmission } from './importStatus.js';
-import Dialog from '../../shared/ui/Dialog.jsx';
-import ErrorNote from '../../shared/ui/ErrorNote.jsx';
+import FormDialog from '../../shared/ui/FormDialog.jsx';
 import QuestionForm from '../question-form/QuestionForm.jsx';
 import useDraftHelper from '../question-form/useDraftHelper.js';
 import Icon from '../../shared/ui/Icon.jsx';
@@ -46,27 +45,16 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
   });
 
   return (
-    <Dialog title={`Edit question ${item.index + 1}`} className="is-wide" onClose={onClose} isBusy={busy}>
-      <form
-        onSubmit={event => {
-          event.preventDefault();
-          save.run();
-        }}
-        noValidate
-      >
-        <div className="dialog-body">
-          <QuestionForm
-            draft={draft}
-            update={update}
-            errors={errors}
-            areas={areas}
-            isCompact
-            helper={hasAssistant ? helper : null}
-            isAssistantUnavailable={!hasAssistant}
-          />
-          <ErrorNote error={save.error ?? discard.error} />
-        </div>
-        <footer className="dialog-footer dialog-footer-end">
+    <FormDialog
+      title={`Edit question ${item.index + 1}`}
+      className="is-wide"
+      onClose={onClose}
+      onSubmit={save.run}
+      isBusy={busy}
+      error={save.error ?? discard.error}
+      submitLabel="Save changes"
+      footerExtra={
+        <>
           <button
             type="button"
             className="button button-danger"
@@ -78,14 +66,18 @@ export default function CandidateEditDialog({ job, item, areas, onSaved, onClose
             {discard.isBusy ? 'Discarding…' : 'Discard question'}
           </button>
           <span className="spacer" />
-          <button type="button" className="button button-text" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" className="button button-primary" disabled={busy}>
-            {save.isBusy ? 'Saving…' : 'Save changes'}
-          </button>
-        </footer>
-      </form>
-    </Dialog>
+        </>
+      }
+    >
+      <QuestionForm
+        draft={draft}
+        update={update}
+        errors={errors}
+        areas={areas}
+        isCompact
+        helper={hasAssistant ? helper : null}
+        isAssistantUnavailable={!hasAssistant}
+      />
+    </FormDialog>
   );
 }

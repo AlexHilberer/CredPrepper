@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { StatusChip } from '../../domain/question/StatusChips.jsx';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
 import { compareChoices, matchBand, matchLabel } from '../../domain/question/similarity.js';
 import { preview } from '../../shared/lib/textPreview.js';
 import QuestionCompare from '../../domain/question/QuestionCompare.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
 
 const MESSAGES = {
   idle: 'Start typing the question text to check for similar questions.',
@@ -11,25 +13,21 @@ const MESSAGES = {
   disabled: 'Similar-question search is not set up.',
 };
 
+const matchTone = (score, thresholds) => (matchBand(score, thresholds) === 'strong' ? 'danger' : 'warning');
+
 export function MatchCard({ match, thresholds, onView }) {
   const { question, score } = match;
   const area = question.area?.name ?? question.area;
   return (
     <li className="similar-card">
-      <span className={`chip ${matchBand(score, thresholds) === 'strong' ? 'chip-danger' : 'chip-warning'}`}>
-        {matchLabel(score, thresholds)}
-      </span>
+      <Chip tone={matchTone(score, thresholds)}>{matchLabel(score, thresholds)}</Chip>
       <p className="similar-stem">{preview(question.stem ?? '', 200)}</p>
       <div className="similar-chips">
         <span className="chip">#{question.number}</span>
         <span className="chip">{TYPE_LABELS[question.type] ?? question.type}</span>
         {area && <span className="chip">{area}</span>}
-        {question.status && (
-          <span className={`chip ${question.status === 'Verified' ? 'chip-success' : 'chip-danger'}`}>
-            {question.status}
-          </span>
-        )}
-        {question.retired && <span className="chip chip-warning">Retired</span>}
+        {question.status && <StatusChip status={question.status} />}
+        {question.retired && <Chip tone="warning">Retired</Chip>}
         <button type="button" className="button button-text similar-view" onClick={() => onView(match)}>
           View
         </button>
@@ -74,11 +72,7 @@ export default function SimilarPanel({ similar, examCode, draft }) {
                 onClick={() => setSelectedId(match.question.id)}
               >
                 <span>#{match.question.number}</span>
-                <span
-                  className={`chip ${matchBand(match.score, thresholds) === 'strong' ? 'chip-danger' : 'chip-warning'}`}
-                >
-                  {matchLabel(match.score, thresholds)}
-                </span>
+                <Chip tone={matchTone(match.score, thresholds)}>{matchLabel(match.score, thresholds)}</Chip>
               </button>
             ))}
           </div>

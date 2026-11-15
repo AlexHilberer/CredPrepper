@@ -1,5 +1,5 @@
-import { move } from '../../shared/lib/listOps.js';
-import { AddButton, RemoveButton } from '../../shared/ui/FormBits.jsx';
+import { move, removeAt, replaceAt } from '../../shared/lib/listOps.js';
+import { AddButton, MoveButtons, RemoveButton } from '../../shared/ui/FormBits.jsx';
 
 const EXAMPLE = [
   'Describe cloud concepts',
@@ -22,35 +22,21 @@ export default function AreaList({ value, onChange, isRequired = false }) {
             <input
               className="editor-input"
               value={name}
-              onChange={event =>
-                onChange(rows.map((item, position) => (position === index ? event.target.value : item)))
-              }
+              onChange={event => onChange(replaceAt(rows, index, event.target.value))}
               aria-label={`Area ${index + 1} name`}
               placeholder={EXAMPLE[index] ?? 'Area name'}
               maxLength={255}
               required={isRequired && index === 0}
             />
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => onChange(move(rows, index, -1))}
-              disabled={index === 0}
-              aria-label={`Move area ${index + 1} up`}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => onChange(move(rows, index, 1))}
-              disabled={index === rows.length - 1}
-              aria-label={`Move area ${index + 1} down`}
-            >
-              ↓
-            </button>
+            <MoveButtons
+              index={index}
+              count={rows.length}
+              onMove={offset => onChange(move(rows, index, offset))}
+              name={`area ${index + 1}`}
+            />
             <RemoveButton
               label={`Remove area ${index + 1}`}
-              onClick={() => onChange(rows.filter((_, position) => position !== index))}
+              onClick={() => onChange(removeAt(rows, index))}
               isDisabled={rows.length === 1 && !name}
             />
           </li>

@@ -1,11 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, AUTH_EXPIRED_EVENT } from '../lib/api.js';
 import { currentUserOrNull } from '../lib/authStart.js';
-import { pause, pollUntil } from '../lib/polling.js';
+import { pause, pollUntil, WAKE_RETRY_MS, WAKE_TIMEOUT_MS } from '../lib/polling.js';
 import { nameFromPrincipal, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
-
-const WAKE_TIMEOUT_MS = 60_000;
-const WAKE_RETRY_MS = 3000;
 
 const AuthContext = createContext(null);
 

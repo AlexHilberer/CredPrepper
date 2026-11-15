@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answeredCount,
   answerQuestion,
+  answerStates,
   backFromOverview,
   finishSession,
   goTo,
@@ -77,6 +79,13 @@ describe('answers', () => {
     const session = begin([ordinary(1), ordinary(2), reveal]);
     expect(unansweredCount(session)).toBe(2);
     expect(unansweredCount(answerQuestion(session, ordinary(1), ['A']))).toBe(1);
+  });
+
+  it('counts the answered questions and gives each question its state', () => {
+    const session = answerQuestion(begin([ordinary(1), ordinary(2), reveal]), ordinary(1), ['A']);
+    expect(answeredCount(session)).toBe(1);
+    expect(answerStates(session)).toEqual(['answered', 'open', 'selfcheck']);
+    expect(answerStates({ ...session, locked: [2] })[1]).toBe('locked');
   });
 });
 

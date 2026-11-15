@@ -163,7 +163,7 @@ export default function VoicePractice() {
       </p>
       <Status fetch={exams} />
       {missing.length > 0 && (
-        <p className="error" role="alert">
+        <p className="message message-error" role="alert">
           This browser cannot {missing.includes('listens') ? 'listen' : 'speak'}. Use Chrome on Android.
         </p>
       )}
@@ -203,7 +203,7 @@ export default function VoicePractice() {
             </div>
           )}
           {error && (
-            <p className="error" role="alert">
+            <p className="message message-error" role="alert">
               {error}
             </p>
           )}

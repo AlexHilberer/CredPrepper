@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
-import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import Chip from '../../shared/ui/Chip.jsx';
+import DeleteImportDialog from './DeleteImportDialog.jsx';
 import ImportDetails from './ImportDetails.jsx';
 import ImportReview from './ImportReview.jsx';
 import TaskProgress from './TaskProgress.jsx';
@@ -10,7 +11,7 @@ import Status from '../../shared/ui/Status.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import { isRunning, progressText, STATUS_LABELS, STATUS_TONES } from './importStatus.js';
+import { examLabel, isRunning, progressText, STATUS_LABELS, STATUS_TONES } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 
@@ -48,15 +49,9 @@ export default function ImportJob() {
       {data && (
         <>
           <div className="import-meta">
-            <span className={`chip chip-${STATUS_TONES[data.status] ?? 'neutral'}`}>
-              {STATUS_LABELS[data.status] ?? data.status}
-            </span>
+            <Chip tone={STATUS_TONES[data.status]}>{STATUS_LABELS[data.status] ?? data.status}</Chip>
             <span className="hint">
-              {data.exam
-                ? `Exam ${data.exam}`
-                : data.new_exam?.code
-                  ? `New exam ${data.new_exam.code}${data.new_exam.provider_name ? ` (new provider ${data.new_exam.provider_name})` : ''}`
-                  : 'No exam chosen yet'}
+              {examLabel(data, { withProvider: true })}
               {data.user ? ` · ${data.user}` : ''}
             </span>
           </div>
@@ -112,17 +107,7 @@ export default function ImportJob() {
         </>
       )}
       {isDeleting && (
-        <ConfirmDialog
-          title="Delete this import?"
-          message="The file and the unreviewed questions are removed. Questions already added to an exam stay."
-          actionLabel="Deleting the import"
-          successMessage="Import deleted. Its files are removed in the background."
-          onConfirm={async () => {
-            await api.deleteImport(jobId);
-            navigate('/import');
-          }}
-          onClose={() => setIsDeleting(false)}
-        />
+        <DeleteImportDialog jobId={jobId} onDeleted={() => navigate('/import')} onClose={() => setIsDeleting(false)} />
       )}
     </div>
   );

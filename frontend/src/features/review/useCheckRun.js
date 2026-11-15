@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
+import { withId, withoutId } from '../../shared/lib/optimistic.js';
 import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import { EXAM_POLL_MS, nextRun, startRun } from '../../domain/check/checks.js';
 
@@ -16,12 +17,7 @@ export default function useCheckRun({ scopeKey, onFinished }) {
     setPicked(new Set());
   }, [scopeKey]);
 
-  const toggle = id =>
-    setPicked(current => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = id => setPicked(current => (current.has(id) ? withoutId(current, id) : withId(current, id)));
   const start = useAction({ label: 'Queuing the checks' }, async () => {
     const ids = [...picked];
     const { queued, since } = await api.checkSelected(ids);

@@ -6,7 +6,7 @@ The browsing part of the app: the home page with the provider cards and the exam
 
 ## Where it fits
 
-A feature folder of the frontend. It imports only `shared/` (api, auth session, `useFetch`, `useAction`, `Status`, `Breadcrumbs`, `ConfirmDialog`, `MarkdownField`, `RichText`, `Icon`, search and format helpers) and `domain/` (`NewProviderDialog`, `NewExamDialog`, `ConfirmDeleteDialog`, `ExportDialog`, `examSession`, `examMode`, `questionTypes`). It imports no other feature. Routes (declared in `app/App.jsx`):
+A feature folder of the frontend. It imports only `shared/` (api, auth session, `useFetch`, `useIsStale`, `useAction`, `Status`, `Notice`, `Breadcrumbs`, `ConfirmDialog`, `MarkdownField`, `RichText`, `Icon`, search and format helpers) and `domain/` (`NewProviderDialog`, `NewExamDialog`, `ConfirmDeleteDialog`, `ExportDialog`, `examSession`, `examMode`, `questionTypes`). It imports no other feature. Routes (declared in `app/App.jsx`):
 
 | Route | Component |
 |-------|-----------|
@@ -55,4 +55,5 @@ Vitest tests sit next to the file they test: `levels.test.js` and `progress.test
 ## Gotchas
 
 - Provider logos are picked up by `import.meta.glob` at build time, so a new `assets/providers/<slug>.svg` needs a Vite restart or rebuild.
-- The remembered accordion choices are only a convenience; reading and writing `localStorage` is wrapped in try/catch.
+- The remembered accordion choices are only a convenience; they go through `safeStorage`, so blocked storage means they are simply not remembered.
+- `ExamList` hides the exams of the previous provider while another provider's list loads (`useIsStale`), so a spinner shows instead.

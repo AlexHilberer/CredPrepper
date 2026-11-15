@@ -6,7 +6,7 @@ A timed mock exam for one exam: the person chooses how many questions and how mu
 
 ## Where it fits
 
-A feature folder of the frontend. It imports only `shared/` (`api`, `auth`, `Breadcrumbs`, `Status`, `ConfirmDialog`, `ErrorNote`, `RichText`, `Icon`, `useAction`, `useFetch`, `analytics`) and `domain/` (`examMode`, `examSession`, `grading`, `questionTypes`, `QuestionCard`, `ContextPanel`, question `renderers`). It imports no other feature. It is routed at `/:providerSlug/:examSlug/exam` (`ExamMode`, in `app/App.jsx`), reached from the exam landing page of the catalog feature, which also lists the attempts this feature saves.
+A feature folder of the frontend. It imports only `shared/` (`api`, `auth`, `Breadcrumbs`, `Status`, `ConfirmDialog`, `ErrorNote`, `RichText`, `Icon`, `useAction`, `useFetch`, `format`, `analytics`) and `domain/` (`examMode`, `examSession`, `grading`, `questionTypes`, `QuestionCard`, `ContextPanel`, question `renderers`). It imports no other feature. It is routed at `/:providerSlug/:examSlug/exam` (`ExamMode`, in `app/App.jsx`), reached from the exam landing page of the catalog feature, which also lists the attempts this feature saves.
 
 ## Files
 
@@ -14,7 +14,7 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `auth`, `Bre
 |------|--------------|
 | `ExamMode.jsx` | Page that picks the phase screen: setup, running or overview, self-check, result. |
 | `useExamSession.js` | Hook that holds the session: `localStorage` persistence, one-second timer against a stored deadline, saving the attempt at the end. |
-| `examFlow.js` | Pure session transitions: start, answer, go to a question, overview, finish, scenario acknowledgement, unanswered count. |
+| `examFlow.js` | Pure session transitions: start, answer, go to a question, overview, finish, scenario acknowledgement, `answeredCount`, `unansweredCount` and `answerStates` (one state per question for the overview and the question buttons). |
 | `ExamSetup.jsx` | Setup form: question count, minutes, optional weights per area; starts the exam through the API. |
 | `ExamRunning.jsx` | The running screen: clock, question, navigation, finish and abandon confirmations. |
 | `ExamQuestion.jsx` | One question with its case study or scenario panel and the answer renderer for its type. |

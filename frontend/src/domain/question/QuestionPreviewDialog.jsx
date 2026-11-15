@@ -1,4 +1,5 @@
 import Dialog from '../../shared/ui/Dialog.jsx';
+import { DialogFooter } from '../../shared/ui/FormBits.jsx';
 import QuestionCard from './QuestionCard.jsx';
 import { readOnlyQuestion } from './readOnly.js';
 
@@ -9,12 +10,7 @@ export default function QuestionPreviewDialog({ question, title, onClose, childr
       <div className="dialog-body">
         <QuestionCard question={readOnlyQuestion(question)} isRevealedByDefault />
       </div>
-      <div className="dialog-footer dialog-footer-end">
-        {children}
-        <button type="button" className="button button-text" onClick={onClose}>
-          Close
-        </button>
-      </div>
+      <DialogFooter onClose={onClose}>{children}</DialogFooter>
     </Dialog>
   );
 }

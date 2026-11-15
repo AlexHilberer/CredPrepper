@@ -1,38 +1,27 @@
 import { newSlot } from '../../domain/question/draftConvert.js';
-import { insertAt, nextId, removeAt, removePlaceholder, replaceAt } from '../../shared/lib/listOps.js';
+import { removeAt, replaceAt, shiftAnswer } from '../../shared/lib/listOps.js';
 import Switch from '../../shared/ui/Switch.jsx';
-import { AddButton, FieldError, RemoveButton } from '../../shared/ui/FormBits.jsx';
+import { AddButton, FieldError } from '../../shared/ui/FormBits.jsx';
+import EditorRow from './EditorRow.jsx';
 import { activeExampleIds } from './optionExamples.js';
 import OptionExamples from './OptionExamples.jsx';
+import PlaceholderCardHeader from './PlaceholderCardHeader.jsx';
 import { LayoutPicker, TemplateField } from './TemplateField.jsx';
-
-function shiftAnswer(answerIndex, removedIndex) {
-  if (answerIndex === removedIndex) return null;
-  return answerIndex > removedIndex ? answerIndex - 1 : answerIndex;
-}
+import useTemplatedList from './useTemplatedList.js';
 
 export default function DragDropEditor({ draft, update, errors }) {
-  const { dragDrop } = draft;
   const active = activeExampleIds('drag_drop', draft);
-  const { items, slots, layout, template, reuse } = dragDrop;
-  const setDragDrop = patch => update({ dragDrop: { ...dragDrop, ...patch } });
-  const setSlot = (index, patch) => setDragDrop({ slots: replaceAt(slots, index, { ...slots[index], ...patch }) });
-
-  function changeLayout(nextLayout) {
-    const needsTemplate = nextLayout !== 'rows' && !template.trim();
-    setDragDrop({
-      layout: nextLayout,
-      ...(needsTemplate ? { template: slots.map(slot => `{{${slot.id}}}`).join(' ') } : {}),
-    });
-  }
-
-  function addSlot(position) {
-    const id = nextId('target', slots);
-    setDragDrop({
-      slots: [...slots, newSlot(id)],
-      ...(position === undefined ? {} : { template: insertAt(template, position, `{{${id}}}`) }),
-    });
-  }
+  const {
+    list: slots,
+    layout,
+    set: setDragDrop,
+    setItem: setSlot,
+    changeLayout,
+    add: addSlot,
+    removeAt: removeSlot,
+    templateProps,
+  } = useTemplatedList({ draft, update, draftKey: 'dragDrop', listKey: 'slots', prefix: 'target', factory: newSlot });
+  const { items, reuse } = draft.dragDrop;
 
   function removeItem(index) {
     setDragDrop({
@@ -56,18 +45,18 @@ export default function DragDropEditor({ draft, update, errors }) {
           Items <span className="required">*</span>
         </span>
         {items.map((item, index) => (
-          <div key={index} className="editor-row">
-            <input
-              className="editor-input"
-              id={`editor-item-${index}`}
-              aria-invalid={Boolean(errors['payload.items'])}
-              value={item}
-              placeholder={`Item ${index + 1}`}
-              aria-label={`Item ${index + 1}`}
-              onChange={event => setDragDrop({ items: replaceAt(items, index, event.target.value) })}
-            />
-            <RemoveButton label="Remove item" onClick={() => removeItem(index)} isDisabled={items.length <= 2} />
-          </div>
+          <EditorRow
+            key={index}
+            id={`editor-item-${index}`}
+            isInvalid={Boolean(errors['payload.items'])}
+            value={item}
+            placeholder={`Item ${index + 1}`}
+            label={`Item ${index + 1}`}
+            onChange={text => setDragDrop({ items: replaceAt(items, index, text) })}
+            removeLabel="Remove item"
+            onRemove={() => removeItem(index)}
+            isRemoveDisabled={items.length <= 2}
+          />
         ))}
         <AddButton onClick={() => setDragDrop({ items: [...items, ''] })}>Item</AddButton>
         <FieldError message={errors['payload.items']} />
@@ -77,41 +66,24 @@ export default function DragDropEditor({ draft, update, errors }) {
       </Switch>
       <OptionExamples type="drag_drop" ids={active.filter(id => id === 'reuse')} draft={draft} update={update} />
       {layout !== 'rows' && (
-        <TemplateField
-          layout={layout}
-          value={template}
-          onChange={value => setDragDrop({ template: value })}
-          onInsert={addSlot}
-          insertLabel="target"
-          error={errors['payload.template']}
-        />
+        <TemplateField {...templateProps} insertLabel="target" error={errors['payload.template']} />
       )}
       {slots.map((slot, index) => {
         const path = `payload.slots.${index}`;
         return (
           <div key={slot.id} className="editor-card">
-            <div className="editor-card-header">
-              {layout === 'rows' ? (
-                <input
-                  className="editor-input"
-                  id={`editor-slot-${index}-label`}
-                  aria-invalid={Boolean(errors[`${path}.label`] ?? errors[`${path}.id`])}
-                  value={slot.label}
-                  placeholder="Target label"
-                  aria-label={`Target ${index + 1} label`}
-                  onChange={event => setSlot(index, { label: event.target.value })}
-                />
-              ) : (
-                <code className="placeholder-id">{`{{${slot.id}}}`}</code>
-              )}
-              <RemoveButton
-                label="Remove target"
-                onClick={() =>
-                  setDragDrop({ slots: removeAt(slots, index), template: removePlaceholder(template, slot.id) })
-                }
-                isDisabled={slots.length <= 1}
-              />
-            </div>
+            <PlaceholderCardHeader
+              layout={layout}
+              item={slot}
+              index={index}
+              noun="Target"
+              idPrefix="slot"
+              labelPlaceholder="Target label"
+              isInvalid={Boolean(errors[`${path}.label`] ?? errors[`${path}.id`])}
+              onLabel={label => setSlot(index, { label })}
+              onRemove={() => removeSlot(index)}
+              isRemoveDisabled={slots.length <= 1}
+            />
             <div className="editor-row">
               <span className="hint">Correct item</span>
               <select

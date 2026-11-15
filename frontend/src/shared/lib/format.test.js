@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatNumber, formatShortDay } from './format.js';
+import { formatDate, formatDateTime, formatNumber, formatShortDay, pluralize } from './format.js';
 
 describe('format', () => {
   it('groups thousands', () => {
@@ -17,5 +17,12 @@ describe('format', () => {
     expect(formatDateTime('')).toBe('');
     expect(formatDateTime('nonsense')).toBe('');
     expect(formatShortDay('nonsense')).toBe('');
+  });
+
+  it('pluralizes a count with an optional verb', () => {
+    expect(pluralize(1, 'question')).toBe('1 question');
+    expect(pluralize(0, 'question')).toBe('0 questions');
+    expect(pluralize(1, 'question', ['is', 'are'])).toBe('1 question is');
+    expect(pluralize(3, 'question', ['has', 'have'])).toBe('3 questions have');
   });
 });
