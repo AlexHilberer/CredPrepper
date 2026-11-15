@@ -11,6 +11,7 @@ The middle layer. It may import `shared/` and other files of `domain/`; it never
 | Folder | Contents |
 |--------|----------|
 | [question/](question/README.md) | `QuestionCard`, the renderers per type, grading, drag and drop rules, flag and retire pieces, the editor's draft conversion, similar-question logic, source pages of PDF imports. |
+| [check/](check/README.md) | The question check pieces shared by the editor and the review tabs: `QuestionCheck`, `CheckResult`, polling and the helpers. |
 | [exam/](exam/README.md) | Exam scoring and clock, the stored exam session, PDF export dialog, area editor, and the dialogs for new exams, providers and deletion. |
 
 ## How it works

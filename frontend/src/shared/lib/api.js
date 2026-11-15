@@ -87,11 +87,14 @@ export const api = {
     request(`/api/questions/${id}/restore/`, { method: 'POST', headers: seen(version) }),
   questionCheck: id => request(`/api/questions/${id}/check/`),
   checkQuestion: id => request(`/api/questions/${id}/check/`, { method: 'POST' }),
-  examChecks: (examSlug, since) =>
-    request(`/api/exams/${examSlug}/checks/${since ? `?since=${encodeURIComponent(since)}` : ''}`),
-  examCheckQuestions: (examSlug, { show, page }) =>
-    request(`/api/exams/${examSlug}/checks/questions/?show=${show}&page=${page}`),
-  checkExam: (examSlug, numbers) => request(`/api/exams/${examSlug}/checks/`, { method: 'POST', body: { numbers } }),
+  examChecks: examSlug => request(`/api/exams/${examSlug}/checks/`),
+  checkQuestions: ({ exam, q, show, page }) =>
+    request(
+      `/api/checks/questions/?${new URLSearchParams({ show, page, ...(exam ? { exam } : {}), ...(q ? { q } : {}) })}`,
+    ),
+  checkSelected: ids => request('/api/checks/selected/', { method: 'POST', body: { questions: ids } }),
+  checkProgress: (ids, since) =>
+    request(`/api/checks/selected/?${new URLSearchParams({ since, questions: ids.join(',') })}`),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
   review: ({ kind, exam, problem, state, page }) =>

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from exams.questions import (
+    check_list_views,
     check_views,
     flag_views,
     panel_views,
@@ -23,7 +24,8 @@ urlpatterns = [
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),
     path("questions/<str:pk>/check/", check_views.QuestionCheck.as_view()),
     path("exams/<slug:slug>/checks/", check_views.ExamChecks.as_view()),
-    path("exams/<slug:slug>/checks/questions/", check_views.ExamCheckQuestions.as_view()),
+    path("checks/questions/", check_list_views.CheckQuestions.as_view()),
+    path("checks/selected/", check_list_views.CheckSelected.as_view()),
     path("questions/<str:pk>/flags/", flag_views.QuestionFlags.as_view()),
     path("flags/mine/", flag_views.MyFlags.as_view()),
     path("flags/seen/", flag_views.FlagsSeen.as_view()),

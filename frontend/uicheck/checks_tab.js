@@ -18,7 +18,7 @@ const check = (name, ok, extra = '') => {
     await page.fill('input[type=password]', process.env.P);
     await page.click('button[type=submit]');
     await page.waitForSelector('.user-button', { timeout: 20000 });
-    await page.goto(base + '/review?kind=checks&exam=az-900');
+    await page.goto(base + '/review?kind=checks');
     await page.waitForSelector('.check-row', { timeout: 20000 });
     const report = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
@@ -45,6 +45,24 @@ const check = (name, ok, extra = '') => {
       picked.boxes > 0 && !picked.disabled,
       JSON.stringify(picked),
     );
+    await page.click('.check-title');
+    const open = await page.evaluate(() => ({
+      expanded: document.querySelector('.check-title').getAttribute('aria-expanded'),
+      card: Boolean(document.querySelector('.check-row .question-card, .check-row article')),
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    check(
+      `${width}px: a row opens to the whole question without widening the page`,
+      open.expanded === 'true' && open.card && open.over <= 0,
+      JSON.stringify(open),
+    );
+    await page.fill('input[aria-label="Search the question text"]', 'zzzqqqxxx');
+    await page.click('button:has-text("Search")');
+    const started = Date.now();
+    await page.waitForSelector('text=No questions here.', { timeout: 60000 }).catch(() => {});
+    const seconds = Math.round((Date.now() - started) / 100) / 10;
+    const found = await page.evaluate(() => document.querySelectorAll('.check-row').length);
+    check(`${width}px: a search with no match over all exams lists nothing`, found === 0, `${found} rows after ${seconds}s`);
     await context.close();
   }
   await browser.close();

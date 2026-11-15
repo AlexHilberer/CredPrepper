@@ -71,20 +71,27 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .chart-tooltip b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
 
-.exam-picker { min-width: 280px; }
+.exam-picker { min-width: min(280px, 100%); max-width: 100%; }
+
+.exam-picker-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .exam-picker .filter-button { width: 100%; justify-content: space-between; }
 
-.exam-picker-panel { display: flex; flex-direction: column; gap: 8px; width: 380px; max-width: 80vw; max-height: none; overflow: visible; }
+.exam-picker-panel { display: flex; flex-direction: column; gap: 8px; width: 380px; max-width: calc(100vw - 32px); max-height: none; overflow: visible; }
 
 .exam-picker-list { max-height: 320px; overflow-y: auto; }
+
+@media (max-width: 640px) {
+  .exam-picker-panel { position: fixed; top: auto; left: 16px; right: 16px; bottom: 68px; width: auto; max-width: none; max-height: 70vh; overflow-y: auto; z-index: var(--z-user-menu); }
+}
 
 .admin-users { margin-bottom: 380px; }
 
 @media (max-width: 700px) {
+  .users-table, .users-table tbody { display: block; }
   .users-table thead { display: none; }
   .users-table tr, .users-table td { display: block; }
-  .users-table td { border-bottom: none; padding: 6px 0; }
+  .users-table td { border-bottom: none; padding: 6px 0; min-width: 0; }
   .users-table tr { padding: 8px 0; border-bottom: 1px dashed var(--color-border); }
 }
 

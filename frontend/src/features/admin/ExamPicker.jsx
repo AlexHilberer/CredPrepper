@@ -38,7 +38,7 @@ export default function ExamPicker({ exams, selected, onChange, label }) {
         aria-haspopup="true"
         aria-label={label}
       >
-        {summarize(exams, selected)}
+        <span className="exam-picker-summary">{summarize(exams, selected)}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 10l5 5 5-5z" />
         </svg>

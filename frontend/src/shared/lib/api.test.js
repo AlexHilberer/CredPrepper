@@ -188,11 +188,12 @@ describe('question checks', () => {
     const fetch = vi.fn(async () => reply(202, { queued: 1 }));
     vi.stubGlobal('fetch', fetch);
     await api.checkQuestion('az-900.7');
-    await api.checkExam('az-900', [5, 6]);
+    await api.checkSelected(['az-900.5', 'az-900.6']);
     const [question, exam] = fetch.mock.calls;
     expect(question[0]).toBe('/api/questions/az-900.7/check/');
     expect(question[1].method).toBe('POST');
-    expect(JSON.parse(exam[1].body)).toEqual({ numbers: [5, 6] });
+    expect(exam[0]).toBe('/api/checks/selected/');
+    expect(JSON.parse(exam[1].body)).toEqual({ questions: ['az-900.5', 'az-900.6'] });
   });
 
   it('reads the check of a question and the checks of an exam with GET', async () => {

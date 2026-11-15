@@ -74,8 +74,18 @@
 
 .check-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 
-.check-excerpt { margin: 6px 0 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.check-excerpt { margin: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .check-row { padding: 12px; gap: 8px; }
 }
+
+.check-title { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+
+.check-title .check-excerpt { margin: 0; color: inherit; }
+
+.check-title::before { content: '▸ '; color: var(--color-text-muted); }
+
+.check-title[aria-expanded='true']::before { content: '▾ '; }
+
+.check-row-head { margin: 6px 0; }
