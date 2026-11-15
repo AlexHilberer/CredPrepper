@@ -104,7 +104,9 @@ export default function Imports() {
                       : job.new_exam?.code
                         ? `New exam ${job.new_exam.code}`
                         : 'No exam chosen yet'}
-                    {job.counts?.total ? ` · ${job.counts.total} questions` : ''} · {formatDateTime(job.created_at)}
+                    {job.counts?.total ? ` · ${job.counts.total} questions` : ''}
+                    {job.counts?.pending > 0 && !isRunning(job) ? ` · ${job.counts.pending} to review` : ''} ·{' '}
+                    {formatDateTime(job.created_at)}
                     {job.user ? ` · ${job.user}` : ''}
                   </span>
                 </span>

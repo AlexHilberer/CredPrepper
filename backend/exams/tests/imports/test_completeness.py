@@ -64,6 +64,14 @@ class CompletenessTests(StorageTestCase):
         self.assertEqual(items[0].check, "")
         self.assertEqual(imports.summary("j1")["incomplete"], 1)
 
+    def test_the_duplicate_check_warning_is_only_for_jobs_that_wanted_the_check(self):
+        with mock.patch.object(processing, "find_matches", return_value=None):
+            self.process(["Fine"])
+            self.assertIn("Duplicate check was not available.", imports.get_job("j1").warnings)
+            imports.delete_job("j1")
+            self.process(["Fine"], no_match=True)
+        self.assertNotIn("Duplicate check was not available.", imports.get_job("j1").warnings)
+
     def test_a_failing_model_flags_nothing(self):
         def broken(system, parts, schema):
             raise llm.LlmError("down")

@@ -138,7 +138,7 @@ def stage_candidates(
     def finish(stored):
         stored.status, stored.counts, stored.stage = "review", counts, ""
         stored.warnings = list(warnings) + (
-            [] if matches is not None or not stored.exam else ["Duplicate check was not available."]
+            [] if matches is not None or job.no_match or not stored.exam else ["Duplicate check was not available."]
         )
         if not stored.exam:
             stored.new_exam = {
