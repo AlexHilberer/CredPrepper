@@ -27,7 +27,16 @@ class ProgressTests(StorageTestCase):
 
     def test_a_new_user_has_no_progress(self):
         self.assertEqual(
-            self.get(), {"enabled": True, "total": 11, "answered": 0, "correct": 0, "last_number": 0, "resume_page": 1}
+            self.get(),
+            {
+                "enabled": True,
+                "total": 11,
+                "answered": 0,
+                "correct": 0,
+                "last_number": 0,
+                "resume_number": 1,
+                "resume_page": 1,
+            },
         )
 
     def test_checked_answers_are_counted_and_partial_ones_are_not_correct(self):
@@ -37,12 +46,30 @@ class ProgressTests(StorageTestCase):
         body = self.get()
         self.assertEqual((body["answered"], body["correct"], body["last_number"]), (2, 1, 1))
 
-    def test_continue_opens_the_page_after_the_last_checked_question(self):
+    def test_continue_opens_the_page_of_the_first_unanswered_question(self):
+        for number in (1, 2, 3):
+            self.record(number)
+        body = self.get("?size=2")
+        self.assertEqual((body["resume_number"], body["resume_page"]), (4, 2))
+        self.record(5)
+        self.assertEqual(self.get("?size=2")["resume_number"], 4)
         self.record(4)
-        self.assertEqual(self.get("?size=2")["resume_page"], 3)
-        self.record(11)
-        self.assertEqual(self.get("?size=5")["resume_page"], 3)
-        self.assertEqual(self.get("?size=5&verified_only=1")["resume_page"], 2)
+        self.assertEqual(self.get("?size=2")["resume_number"], 6)
+
+    def test_continue_goes_back_to_a_question_that_was_skipped(self):
+        self.record(4)
+        body = self.get("?size=2")
+        self.assertEqual((body["resume_number"], body["resume_page"]), (1, 1))
+
+    def test_with_everything_answered_continue_opens_the_last_page(self):
+        for number in range(1, 12):
+            self.record(number)
+        body = self.get("?size=5")
+        self.assertEqual((body["resume_number"], body["resume_page"]), (None, 3))
+
+    def test_continue_counts_only_the_verified_questions_when_asked(self):
+        self.record(1)
+        self.assertEqual(self.get("?size=5&verified_only=1")["resume_page"], 1)
 
     def test_verified_only_scopes_the_counts(self):
         self.record(11)

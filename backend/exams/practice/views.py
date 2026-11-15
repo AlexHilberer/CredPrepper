@@ -42,11 +42,15 @@ def clean_response(response):
     return response
 
 
-def resume_page(numbers, last_number, size):
-    """The page holding the first question after the one answered last (the last page when none is left)."""
+def first_unanswered(numbers, answered):
+    """The first question, in exam order, that has no stored result; None when every one is answered."""
+    return next((number for number in numbers if str(number) not in answered), None)
+
+
+def resume_page(numbers, unanswered, size):
+    """The page holding the first unanswered question (the last page when none is left)."""
     pages = max(1, ceil(len(numbers) / size))
-    after = next((index for index, number in enumerate(numbers) if number > last_number), None)
-    return pages if after is None else after // size + 1
+    return pages if unanswered is None else numbers.index(unanswered) // size + 1
 
 
 class ProgressAnswersView(APIView):
@@ -70,6 +74,7 @@ class ProgressView(APIView):
         numbers = [row["number"] for row in rows]
         saved = progress_store.get_progress(request.user.id, slug)
         results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
+        unanswered = first_unanswered(numbers, saved.results)
         return Response(
             {
                 "enabled": is_tracking(request.user),
@@ -77,7 +82,8 @@ class ProgressView(APIView):
                 "answered": len(results),
                 "correct": sum(correct == possible for correct, possible in results),
                 "last_number": saved.last_number,
-                "resume_page": resume_page(numbers, saved.last_number, size),
+                "resume_number": unanswered,
+                "resume_page": resume_page(numbers, unanswered, size),
             }
         )
 
