@@ -7,10 +7,14 @@ export const VERDICT_LABELS = {
   failed: 'Check failed',
 };
 
-const TONES = { ok: 'chip-success', outdated: 'chip-warning', answer_differs: 'chip-danger', ambiguous: 'chip-warning' };
+const TONES = {
+  ok: 'chip-success',
+  outdated: 'chip-warning',
+  answer_differs: 'chip-danger',
+  ambiguous: 'chip-warning',
+};
 const SEVERITY = ['answer_differs', 'outdated', 'ambiguous'];
 
-export const DEFAULT_LIMIT = 25;
 export const EXAM_POLL_MS = 10_000;
 export const QUESTION_POLL_MS = 5000;
 export const MAX_IDLE_POLLS = 6;
@@ -32,10 +36,14 @@ export function sortFindings(findings) {
   return [...findings].sort((a, b) => rank(a.verdict) - rank(b.verdict) || a.number - b.number);
 }
 
-/** A whole number of at least 1, or null. */
-export function parseLimit(text) {
-  const value = String(text).trim();
-  return /^[1-9]\d*$/.test(value) ? Number(value) : null;
+/** A short plain-text preview of question text: pictures and tags become short markers. */
+export function excerpt(text, length = 160) {
+  const plain = String(text ?? '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '[picture]')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > length ? `${plain.slice(0, length).trimEnd()}…` : plain;
 }
 
 /** Model-supplied links are opened only when they are plain web addresses. */
@@ -47,19 +55,13 @@ export function safeUrl(url) {
   }
 }
 
-export const startRun = (queued, data) => ({
-  queued,
-  startChecked: data.checked,
-  key: `${data.checked}:${data.pending}`,
-  idle: 0,
-  status: 'running',
-});
+export const startRun = (queued, since) => ({ queued, since, key: 0, idle: 0, status: 'running' });
 
-/** The run after one more answer: done when nothing is pending or all queued are checked, stalled after too many unchanged answers. */
+/** The run after one more answer: done when every queued question has a new check, stalled after too many unchanged answers. */
 export function nextRun(run, data, maxIdle = MAX_IDLE_POLLS) {
-  const key = `${data.checked}:${data.pending}`;
+  const key = data.checked_since;
   const idle = key === run.key ? run.idle + 1 : 0;
-  const isDone = data.pending === 0 || data.checked - run.startChecked >= run.queued;
+  const isDone = key >= run.queued;
   return { ...run, key, idle, status: isDone ? 'done' : idle >= maxIdle ? 'stalled' : 'running' };
 }
 

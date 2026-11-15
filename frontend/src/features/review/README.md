@@ -21,7 +21,7 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 |------|--------------|
 | `ExamMaintenance.jsx` | The page: tabs (To verify, Problems, Flags, Cases & scenarios, Questions, Areas, Checks, Retired) kept in the URL (`kind`, `exam`, `problem`, `state`, `page`), the list of the open kind with Verify and edit actions, exam filter. |
 | `QuestionBrowser.jsx` | The Questions tab: exam picker, search by number or words, every question of the exam including retired ones, verify and delete. |
-| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, "Check unchecked questions" (admins only: limit, confirm), progress while a run polls, and the findings list. |
+| `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, a filter (not checked, needs a look, all), a paged list of questions with a short preview and their check, and for admins a checkbox per question plus select all and "Check selected" (confirm, progress while a run polls). |
 | `QuestionCheck.jsx` | The Check action of one question in the Questions tab (admins only) and its verdict (maintainers see it); nothing when the provider has no source. |
 | `CheckResult.jsx` | A verdict chip with a collapsible explanation, proposed answer and sources; shows a stale hint. |
 | `usePollWhile.js` | Calls a function every interval while a flag is on. |
@@ -45,7 +45,7 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 - Retired questions are inactive for users but not deleted; the Retire and Reactivate buttons live here (through `QuestionCard`'s flag actions), and the Retired tab lists them.
 - Problems are of two kinds: a question without an area (`no_area`) and a reveal-only question whose answer is not written out (`reveal_only`); a maintainer can accept one as fine.
 
-- Checks are made asynchronously by an agent. After queuing, the exam tab asks `GET /api/exams/<slug>/checks/` every 10 s and shows done of queued; it stops when nothing is pending, all queued are checked, or the numbers did not change for 6 answers (a minute). A single question polls every 5 s for up to 2 minutes until a newer `checked_at` shows. Leaving the tab stops polling. Source links from the model are shown only when they are http or https.
+- Checks are made asynchronously by an agent. After queuing, the exam tab asks `GET /api/exams/<slug>/checks/` every 10 s and shows done of queued; it passes `since` (the moment the run was queued) and stops when every queued question has a newer check (`checked_since`), or the numbers did not change for 6 answers (a minute). A single question polls every 5 s for up to 2 minutes until a newer `checked_at` shows. Leaving the tab stops polling. Source links from the model are shown only when they are http or https.
 
 ## Interfaces
 

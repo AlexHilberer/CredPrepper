@@ -1,33 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
+import { DEFAULT_PAGE_SIZE } from '../../shared/lib/pagination.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import useAction from '../../shared/hooks/useAction.js';
+import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
+import Pagination from '../../shared/ui/Pagination.jsx';
+import Segmented from '../../shared/ui/Segmented.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import CheckResult from './CheckResult.jsx';
 import ExamPicker from './ExamPicker.jsx';
 import usePollWhile from './usePollWhile.js';
-import {
-  DEFAULT_LIMIT,
-  EXAM_POLL_MS,
-  nextRun,
-  parseLimit,
-  sortFindings,
-  startRun,
-  summaryRows,
-  verdictChipClass,
-  verdictLabel,
-} from './checks.js';
+import { EXAM_POLL_MS, excerpt, nextRun, startRun, summaryRows, verdictChipClass, verdictLabel } from './checks.js';
 
 const STOPPED = {
   done: 'Finished.',
   stalled: 'Nothing changed for a while, so this page stopped waiting. The checks may still be running; reload later.',
 };
+const FINDING_VERDICTS = ['outdated', 'answer_differs', 'ambiguous'];
 
-/** Checks the questions of an exam against its provider's documentation and lists the ones that need a look. */
+/** Checks the questions of an exam against its provider's documentation: pick questions, see what the check found. */
 export default function ChecksTab({ exam, onExamChange }) {
   const { user } = useAuth();
   const exams = useFetch(api.allExams, []);
@@ -36,35 +31,55 @@ export default function ChecksTab({ exam, onExamChange }) {
     [exams.data, user],
   );
   const provider = (exams.data ?? []).find(item => item.slug === exam)?.provider;
-  const loaded = useFetch(() => (exam ? api.examChecks(exam) : Promise.resolve(null)), [exam]);
+  const [version, setVersion] = useState(0);
+  const [show, setShow] = useState('unchecked');
+  const [page, setPage] = useState(1);
+  const [picked, setPicked] = useState(() => new Set());
   const [live, setLive] = useState(null);
   const [run, setRun] = useState(null);
-  const [limitText, setLimitText] = useState(String(DEFAULT_LIMIT));
   const [isAsking, setIsAsking] = useState(false);
+  const loaded = useFetch(() => (exam ? api.examChecks(exam) : Promise.resolve(null)), [exam, version]);
+  const list = useFetch(
+    () => (exam ? api.examCheckQuestions(exam, { show, page }) : Promise.resolve(null)),
+    [exam, show, page, version],
+  );
   useEffect(() => {
     setLive(null);
     setRun(null);
-  }, [exam]);
+    setPicked(new Set());
+    setPage(1);
+  }, [exam, show]);
   useEffect(() => setLive(null), [loaded.data]);
   const data = live ?? loaded.data;
-  const limit = parseLimit(limitText);
+  const pageCount = Math.max(1, Math.ceil((list.data?.count ?? 0) / DEFAULT_PAGE_SIZE));
+  useClampedPage({ page, pageCount, isLoaded: Boolean(list.data), goTo: setPage });
+  const findingCount = FINDING_VERDICTS.reduce((sum, verdict) => sum + (data?.summary?.[verdict] ?? 0), 0);
+  const allNumbers = list.data?.all_numbers ?? [];
+  const isAllPicked = allNumbers.length > 0 && allNumbers.every(number => picked.has(number));
 
+  const toggle = number =>
+    setPicked(current => {
+      const next = new Set(current);
+      if (next.has(number)) next.delete(number);
+      else next.add(number);
+      return next;
+    });
   const start = useAction({ label: 'Queuing the checks' }, async () => {
-    const { queued } = await api.checkExam(exam, limit);
-    if (queued > 0) setRun(startRun(queued, data));
-    else setRun({ status: 'done', queued: 0 });
+    const { queued, since } = await api.checkExam(exam, [...picked]);
+    setRun(queued > 0 ? startRun(queued, since) : { status: 'done', queued: 0 });
+    setPicked(new Set());
   });
   usePollWhile(
     run?.status === 'running',
     async () => {
-      const next = await api.examChecks(exam);
+      const next = await api.examChecks(exam, run.since);
       setLive(next);
-      setRun(nextRun(run, next));
+      const following = nextRun(run, next);
+      setRun(following);
+      if (following.status !== 'running') setVersion(current => current + 1);
     },
     EXAM_POLL_MS,
   );
-  const done = run && data ? Math.max(0, data.checked - (run.startChecked ?? data.checked)) : 0;
-  const findings = sortFindings(data?.findings ?? []);
 
   return (
     <section className="checks-tab">
@@ -96,33 +111,43 @@ export default function ChecksTab({ exam, onExamChange }) {
                   ))}
                 </ul>
               )}
+              <Segmented
+                label="Show questions"
+                value={show}
+                onChange={setShow}
+                options={[
+                  ['unchecked', `Not checked (${data.pending})`],
+                  ['findings', `Needs a look (${findingCount})`],
+                  ['all', 'All'],
+                ]}
+              />
               {user.is_admin && (
-                <div className="toolbar">
-                  <label className="field">
-                    How many
+                <div className="check-actions">
+                  <label className="check-select-all">
                     <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={limitText}
-                      onChange={event => setLimitText(event.target.value)}
-                      aria-invalid={limit === null}
+                      type="checkbox"
+                      checked={isAllPicked}
+                      disabled={allNumbers.length === 0}
+                      onChange={() => setPicked(isAllPicked ? new Set() : new Set(allNumbers))}
                     />
+                    {(list.data?.count ?? 0) > allNumbers.length
+                      ? `Select the first ${allNumbers.length} of ${list.data.count}`
+                      : `Select all (${allNumbers.length})`}
                   </label>
                   <button
                     type="button"
                     className="button button-primary"
                     onClick={() => setIsAsking(true)}
-                    disabled={limit === null || data.pending === 0 || start.isBusy || run?.status === 'running'}
+                    disabled={picked.size === 0 || start.isBusy || run?.status === 'running'}
                   >
                     <Icon name="verify" />
-                    Check unchecked questions
+                    Check selected ({picked.size})
                   </button>
                 </div>
               )}
               {run?.status === 'running' && (
                 <p className="hint" role="status">
-                  Checking: {done} of {run.queued} done…
+                  Checking {run.queued} questions, {Math.min(run.key, run.queued)} done…
                 </p>
               )}
               {run && run.status !== 'running' && (
@@ -130,17 +155,34 @@ export default function ChecksTab({ exam, onExamChange }) {
                   {run.queued === 0 ? 'Nothing to check.' : STOPPED[run.status]}
                 </p>
               )}
-              {findings.length === 0 && data.checked > 0 && <p className="message">No question needs a look.</p>}
-              <ul className="check-findings">
-                {findings.map(finding => (
-                  <li key={finding.number} className="check-finding">
-                    <Link to={`/${provider}/${exam}/questions/${exam}.${finding.number}/edit?review=1`}>
-                      Question #{finding.number}
-                    </Link>
-                    <CheckResult check={finding} />
+              <Status isLoading={list.isLoading && !list.data} error={list.error} />
+              {list.data && list.data.results.length === 0 && <p className="message">No questions here.</p>}
+              <ul className="check-list">
+                {(list.data?.results ?? []).map(row => (
+                  <li key={row.number} className="check-row">
+                    {user.is_admin && (
+                      <input
+                        type="checkbox"
+                        className="check-pick"
+                        aria-label={`Select question ${row.number}`}
+                        checked={picked.has(row.number)}
+                        onChange={() => toggle(row.number)}
+                      />
+                    )}
+                    <div className="check-row-body">
+                      <div className="check-row-head">
+                        <Link to={`/${provider}/${exam}/questions/${exam}.${row.number}/edit?review=1`}>
+                          Question #{row.number}
+                        </Link>
+                        <span className="chip">{row.question.type}</span>
+                      </div>
+                      <p className="check-excerpt">{excerpt(row.question.stem)}</p>
+                      {row.check && <CheckResult check={row.check} isStale={row.check.stale} />}
+                    </div>
                   </li>
                 ))}
               </ul>
+              {pageCount > 1 && <Pagination page={page} pageCount={pageCount} onChange={setPage} />}
             </>
           )}
         </>
@@ -148,7 +190,7 @@ export default function ChecksTab({ exam, onExamChange }) {
       {isAsking && (
         <ConfirmDialog
           title="Check questions?"
-          message={`Up to ${limit} unchecked questions are sent to the model, about 8 seconds each and 3 at a time. This costs model time.`}
+          message={`${picked.size} selected questions are sent to the model, about 3 at a time. This costs model time.`}
           confirmLabel="Start checking"
           onConfirm={start.run}
           onClose={() => setIsAsking(false)}

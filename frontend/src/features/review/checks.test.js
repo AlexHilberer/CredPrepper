@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isNewCheck,
   nextRun,
-  parseLimit,
+  excerpt,
   safeUrl,
   sortFindings,
   startRun,
@@ -45,10 +45,13 @@ describe('sortFindings', () => {
   });
 });
 
-describe('parseLimit', () => {
-  it('accepts whole numbers of at least 1 only', () => {
-    expect(parseLimit(' 25 ')).toBe(25);
-    for (const bad of ['', '0', '-3', '2.5', 'abc', '1e3']) expect(parseLimit(bad)).toBeNull();
+describe('excerpt', () => {
+  it('shortens plain text and replaces pictures and tags', () => {
+    expect(excerpt('Which  service?\n\n![exhibit](images/a.png) <b>Pick</b> one')).toBe(
+      'Which service? [picture] Pick one',
+    );
+    expect(excerpt('x'.repeat(200), 10)).toBe(`${'x'.repeat(10)}…`);
+    expect(excerpt(null)).toBe('');
   });
 });
 
@@ -61,25 +64,21 @@ describe('safeUrl', () => {
 });
 
 describe('polling a run', () => {
-  const data = (checked, pending) => ({ checked, pending });
+  const data = checkedSince => ({ checked_since: checkedSince });
 
-  it('keeps running while the numbers move and finishes when nothing is pending', () => {
-    let run = startRun(10, data(5, 20));
-    run = nextRun(run, data(8, 17));
+  it('keeps running while checks arrive and finishes when every queued question has one', () => {
+    let run = startRun(10, 'since');
+    run = nextRun(run, data(4));
     expect(run).toMatchObject({ status: 'running', idle: 0 });
-    expect(nextRun(run, data(15, 0)).status).toBe('done');
-  });
-
-  it('finishes when every queued question is checked', () => {
-    expect(nextRun(startRun(3, data(5, 20)), data(8, 17)).status).toBe('done');
+    expect(nextRun(run, data(10)).status).toBe('done');
   });
 
   it('stalls after too many unchanged answers and resets on progress', () => {
-    let run = startRun(10, data(0, 10));
-    for (let i = 0; i < 2; i += 1) run = nextRun(run, data(0, 10), 3);
+    let run = startRun(10, 'since');
+    for (let i = 0; i < 2; i += 1) run = nextRun(run, data(0), 3);
     expect(run.status).toBe('running');
-    expect(nextRun(run, data(0, 10), 3).status).toBe('stalled');
-    expect(nextRun(run, data(1, 9), 3)).toMatchObject({ status: 'running', idle: 0 });
+    expect(nextRun(run, data(0), 3).status).toBe('stalled');
+    expect(nextRun(run, data(1), 3)).toMatchObject({ status: 'running', idle: 0 });
   });
 });
 

@@ -57,3 +57,25 @@
 .check-findings { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
 
 .check-finding { padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+
+.check-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
+
+.check-select-all { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+
+.check-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+
+.check-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+
+.check-pick, .check-select-all input { flex: none; width: 22px; height: 22px; margin: 11px 0 0; }
+
+.check-select-all input { margin: 0; }
+
+.check-row-body { flex: 1; min-width: 0; }
+
+.check-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
+.check-excerpt { margin: 6px 0 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .check-row { padding: 12px; gap: 8px; }
+}
