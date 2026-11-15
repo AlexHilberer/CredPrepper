@@ -13,3 +13,7 @@ export function acceptNotice(question, problemId, isAccepted) {
  */
 export const leavesOpenList = (question, problemId) =>
   question.problems.every(problem => problem.accepted || problem.id === problemId);
+
+/** Whether the chosen problem filter shows nothing and can go; `problem_kinds` counts open problems only. */
+export const isProblemFilterEmpty = (problem, state, kinds) =>
+  Boolean(problem) && state === 'open' && Boolean(kinds) && !kinds[problem];

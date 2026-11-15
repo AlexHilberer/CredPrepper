@@ -14,6 +14,7 @@ import { isRunning, listedStatus, progressText } from './importStatus.js';
 import { uploadPieces } from './uploadPieces.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
+import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
 export default function Imports() {
   const navigate = useNavigate();
@@ -127,17 +128,7 @@ export default function Imports() {
                     {progressText(job)}
                     {job.progress?.total > 0 ? ` · ${job.progress.done} of ${job.progress.total}` : ''}
                   </span>
-                  {job.progress?.total > 0 && (
-                    <div
-                      className="progress-bar"
-                      role="progressbar"
-                      aria-valuenow={job.progress.done}
-                      aria-valuemin="0"
-                      aria-valuemax={job.progress.total}
-                    >
-                      <span style={{ width: `${Math.round((job.progress.done / job.progress.total) * 100)}%` }} />
-                    </div>
-                  )}
+                  {job.progress?.total > 0 && <ProgressBar done={job.progress.done} total={job.progress.total} />}
                 </div>
               )}
             </li>

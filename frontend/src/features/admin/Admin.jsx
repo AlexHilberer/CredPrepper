@@ -1,19 +1,21 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ADMIN_TABS, tabFromParams } from './adminTabs.js';
 import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
 import useCounter from './useCounter.js';
 import ActivityLog from './ActivityLog.jsx';
-import AreasManager from './AreasManager.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import DeletedItems from './DeletedItems.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import Overview from './Overview.jsx';
 import UsersTable from './UsersTable.jsx';
+import AreasPanel from '../../domain/exam/AreasPanel.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 
 export default function Admin() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [version, changed] = useCounter();
+  const [areasExam, setAreasExam] = useState('');
   const tab = tabFromParams(searchParams);
 
   return (
@@ -33,7 +35,14 @@ export default function Admin() {
         {tab === 'catalog' && (
           <>
             <CatalogManager onChanged={changed} />
-            <AreasManager onChanged={changed} />
+            <section className="exam-panel admin-card">
+              <h2 className="panel-title">Exam areas</h2>
+              <p className="hint">
+                Rename, add, reorder or remove the areas of an exam. Questions without an area are listed under Exam
+                maintenance, where they can be fixed one by one.
+              </p>
+              <AreasPanel exam={areasExam} onExamChange={setAreasExam} onChanged={changed} />
+            </section>
           </>
         )}
         {tab === 'pdfs' && <ExportsManager />}

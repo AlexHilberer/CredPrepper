@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
@@ -7,6 +7,7 @@ import useAction from '../../shared/hooks/useAction.js';
 import { findVariant, STATE_LABELS } from './exportOptions.js';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
 const POLL_MS = 5000;
@@ -53,11 +54,7 @@ export default function ExportDialog({ exam, onClose }) {
   );
   const error = build.error ?? list.error;
 
-  useEffect(() => {
-    if (!isBuilding) return undefined;
-    const timer = setTimeout(list.reload, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [isBuilding, list.data, list.error]);
+  usePollWhile(isBuilding, list.reload, POLL_MS);
 
   return (
     <Dialog title={`Download ${exam.code} as PDF`} onClose={onClose}>

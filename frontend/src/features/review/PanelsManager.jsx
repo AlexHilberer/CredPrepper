@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
-import { useAuth } from '../../shared/session/auth.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
-import ExamPicker from './ExamPicker.jsx';
+import ExamScopedTab from '../../domain/exam/ExamScopedTab.jsx';
+import useMaintainedExams from '../../shared/hooks/useMaintainedExams.js';
 import RichText from '../../shared/ui/RichText.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import PanelEditDialog from './PanelEditDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 
+const hasPanels = exam => exam.has_panels;
 const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
 
 /**
@@ -16,30 +17,22 @@ const KIND_LABELS = { case_study: 'Case study', scenario: 'Scenario' };
  * correct; the questions that use one stay linked.
  */
 export default function PanelsManager({ exam, onExamChange }) {
-  const { user } = useAuth();
   const [editing, setEditing] = useState(null);
-  const exams = useFetch(api.allExams, []);
+  const scope = useMaintainedExams({ filter: hasPanels });
   const panels = useFetch(() => (exam ? api.examPanels(exam) : Promise.resolve([])), [exam]);
-  const mine = useMemo(
-    () =>
-      (exams.data ?? []).filter(
-        item => item.has_panels && (user.is_admin || user.maintained_exams?.includes(item.slug)),
-      ),
-    [exams.data, user],
-  );
-  const provider = (exams.data ?? []).find(item => item.slug === exam)?.provider;
+  const provider = scope.all.find(item => item.slug === exam)?.provider;
 
   return (
-    <section className="panels-manager">
-      <div className="toolbar">
-        <ExamPicker exams={mine} exam={exam} onChange={onExamChange} searchLabel="Search exams for case studies" />
-      </div>
-      <Status fetch={exams} />
-      {exam && <Status fetch={panels} />}
-      {exam && panels.data?.length === 0 && <p className="message">This exam has no case studies or scenarios.</p>}
-      {!exam && exams.data && mine.length === 0 && (
-        <p className="message">None of your exams has case studies or scenarios.</p>
-      )}
+    <ExamScopedTab
+      className="panels-manager"
+      scope={scope}
+      exam={exam}
+      onExamChange={onExamChange}
+      searchLabel="Search exams for case studies"
+      noneMessage="None of your exams has case studies or scenarios."
+    >
+      <Status fetch={panels} />
+      {panels.data?.length === 0 && <p className="message">This exam has no case studies or scenarios.</p>}
       <ul className="panel-admin-list">
         {panels.data?.map(panel => (
           <li key={panel.id} className="card panel-admin-item">
@@ -91,6 +84,6 @@ export default function PanelsManager({ exam, onExamChange }) {
       {editing && (
         <PanelEditDialog exam={exam} panel={editing} onSaved={panels.reload} onClose={() => setEditing(null)} />
       )}
-    </section>
+    </ExamScopedTab>
   );
 }

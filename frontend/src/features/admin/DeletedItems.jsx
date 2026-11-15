@@ -140,6 +140,11 @@ export default function DeletedItems({ onChanged }) {
       {data?.questions.length > 0 && (
         <>
           <h3>Questions</h3>
+          {data.questions_total > data.questions.length && (
+            <p className="hint">
+              Showing the newest {data.questions.length} of {data.questions_total}.
+            </p>
+          )}
           <table className="data-table">
             <tbody>
               {data.questions.map(question => (

@@ -54,7 +54,7 @@ export default function Dialog({ title, onClose, isBusy = false, className = '',
   return createPortal(
     <div
       className={`dialog-backdrop ${className}`}
-      onMouseDown={event => event.target === event.currentTarget && !isBusy && onClose()}
+      onPointerDown={event => event.target === event.currentTarget && !isBusy && onClose()}
     >
       <section
         className="dialog"

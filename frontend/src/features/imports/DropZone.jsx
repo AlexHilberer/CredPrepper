@@ -1,5 +1,6 @@
 import { megabytesText } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
 const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
 
@@ -17,16 +18,7 @@ export default function DropZone({ isDragging, onDraggingChange, onFiles, upload
           <strong className="upload-card-name">{progress.name}</strong>
           <span className="upload-card-percent">{percent}%</span>
         </div>
-        <div
-          className="progress-bar"
-          role="progressbar"
-          aria-label="Upload progress"
-          aria-valuenow={percent}
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <span style={{ width: `${percent}%` }} />
-        </div>
+        <ProgressBar done={progress.sent} total={progress.total} label="Upload progress" />
         <p className="upload-card-size">{megabytesText(progress.sent, progress.total)} sent</p>
         <p className="upload-card-note">
           <strong>Keep this browser tab open until the upload has finished.</strong>

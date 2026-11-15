@@ -174,6 +174,24 @@ describe('cache', () => {
   });
 });
 
+describe('forgetReads', () => {
+  it('makes the next cached read go to the server', async () => {
+    api.forgetReads();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(200, [{ slug: 'old' }])),
+    );
+    await api.allExams();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(200, [{ slug: 'new' }])),
+    );
+    expect(await api.allExams()).toEqual([{ slug: 'old' }]);
+    api.forgetReads();
+    expect(await api.allExams()).toEqual([{ slug: 'new' }]);
+  });
+});
+
 describe('isSessionExpired', () => {
   it('only counts 401 and not-signed-in 403', () => {
     expect(isSessionExpired(401)).toBe(true);

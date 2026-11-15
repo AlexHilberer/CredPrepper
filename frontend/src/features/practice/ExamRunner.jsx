@@ -13,6 +13,7 @@ import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useRunnerParams from './useRunnerParams.js';
 import { withId, withoutId } from '../../shared/lib/optimistic.js';
+import { useNotify } from '../../shared/session/notify.jsx';
 import { PAGE_SIZES } from '../../shared/lib/pagination.js';
 import { fromStoredResponse, shuffleQuestion, toStoredResponse } from './shuffleOptions.js';
 import Icon from '../../shared/ui/Icon.jsx';
@@ -31,6 +32,7 @@ export default function ExamRunner() {
     goTo,
     preferences,
   } = useRunnerParams();
+  const banners = useNotify();
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
   const [flagging, setFlagging] = useState(null);
@@ -86,7 +88,9 @@ export default function ExamRunner() {
     savedAnswers.current[question.number] = stored;
     api
       .saveProgress(examSlug, question.number, result, stored)
-      .catch(error => console.warn('Progress was not saved', error));
+      .catch(() =>
+        banners.show({ id: 'progress-not-saved', tone: 'error', text: 'Your progress could not be saved.' }),
+      );
   }
 
   const pagination = <Pagination page={page} pageCount={pageCount} onChange={nextPage => goTo({ page: nextPage })} />;

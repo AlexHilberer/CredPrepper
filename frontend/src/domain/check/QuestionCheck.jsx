@@ -26,7 +26,10 @@ export default function QuestionCheck({ questionId }) {
     async () => {
       const next = await api.questionCheck(questionId);
       const isDone = isNewCheck(wait.before, next.check);
-      if (isDone) setLive(next);
+      if (isDone) {
+        setLive(next);
+        api.forgetReads();
+      }
       setWait(isDone || wait.polls + 1 >= MAX_QUESTION_POLLS ? null : { ...wait, polls: wait.polls + 1 });
     },
     QUESTION_POLL_MS,

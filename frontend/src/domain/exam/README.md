@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Exam-level building blocks shared by several screens: scoring and the clock of exam mode, the exam in progress kept in the browser, the PDF export dialog, the area editor, and the dialogs that create a provider or an exam or ask for a typed confirmation before a deletion.
+Exam-level building blocks shared by several screens: scoring and the clock of exam mode, the exam in progress kept in the browser, the PDF export dialog, the area editor and its panel, the exam picker, and the dialogs that create a provider or an exam or ask for a typed confirmation before a deletion.
 
 ## Where it fits
 
@@ -13,6 +13,9 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 | File | What it does |
 |------|--------------|
 | `AreaEditor.jsx` | Edits the areas of one exam (rename, add, reorder, remove) and saves them in one call; reports unsaved changes through `onDirtyChange`. |
+| `AreasPanel.jsx` | Exam picker plus `AreaEditor` with a discard-changes dialog when switching exams; used by Exam maintenance and Admin, only `canRemove` follows the role (admins). |
+| `ExamPicker.jsx` | Search box that narrows a single-select of exams; optional per-exam `counts`. |
+| `ExamScopedTab.jsx` | The picker with loading, error and empty states for the exams a person maintains (`useMaintainedExams`); children show once an exam is chosen. |
 | `ConfirmDeleteDialog.jsx` | Asks an admin to type a confirmation text before running `onConfirm`; shows a warning and the error of a failed deletion. |
 | `ExportDialog.jsx` | Choose the content and placement of an exam PDF; shows the matching pre-built file, its state and a download link, and lets the allowed person queue a build. |
 | `PinButton.jsx` | Pins or unpins an exam for the signed-in person (stored in the preference `pinned_exams`); a text button or, with `isIconOnly`, an icon button. |

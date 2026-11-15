@@ -21,7 +21,7 @@
 
 .card:hover::before { opacity: 1; }
 
-.card-title { display: block; font-weight: 600; font-size: 0.95rem; line-height: 1.4; }
+.card-title { display: block; overflow-wrap: anywhere; font-weight: 600; font-size: 0.95rem; line-height: 1.4; }
 
 .card-subtitle { display: block; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
 

@@ -6,6 +6,7 @@ import { continueUrl, describeProgress } from './progress.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
+import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
 export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -21,16 +22,7 @@ export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
         <p className="hint">
           {data.answered} of {data.total} questions checked · {percentCorrect}% answered correctly
         </p>
-        <div
-          className="progress-bar"
-          role="progressbar"
-          aria-label="Questions checked"
-          aria-valuenow={percentDone}
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <span style={{ width: `${percentDone}%` }} />
-        </div>
+        <ProgressBar done={percentDone} total={100} label="Questions checked" />
       </div>
       <div className="progress-actions">
         <Link to={continueUrl(questionsUrl, data)} className="button button-primary">

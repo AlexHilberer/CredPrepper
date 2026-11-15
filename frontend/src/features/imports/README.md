@@ -34,7 +34,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `ImportReview.jsx` | Step 4: filter tabs, type, text and page-size filters, candidate list, bulk buttons, sticky commit bar. |
 | `CandidateCard.jsx` | One candidate: preview, issue chips, closest existing questions and source pages beside it, Add, Edit, Discard, area picker. |
 | `CandidateEditDialog.jsx` | Fixes a candidate with the editor's form parts and the assistant; the candidate's case study or scenario stays as it was. |
-| `CompareDialog.jsx` | A candidate and one existing question side by side. |
+| `CompareDialog.jsx` | A candidate and one existing question side by side, built on `QuestionCompareDialog`. |
 | `importStatus.js` | Pure logic: status labels, filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, step of a job, upload wording. |
 
 ## How it works

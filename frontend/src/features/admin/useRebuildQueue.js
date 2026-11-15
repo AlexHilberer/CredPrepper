@@ -3,6 +3,7 @@ import { api } from '../../shared/lib/api.js';
 import { countStates } from '../../domain/exam/exportOptions.js';
 import { examsToQueue, initialRebuild, rebuildProgress, rebuildReducer } from './rebuildProgress.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import usePollWhile from '../../shared/hooks/usePollWhile.js';
 
 const POLL_MS = 8000;
 
@@ -16,10 +17,8 @@ export default function useRebuildQueue() {
 
   useEffect(() => {
     if (exams.data) dispatch({ type: 'refetched', building: counts.building, failed: counts.failed });
-    if (!exams.data || !counts.building) return undefined;
-    const timer = setTimeout(exams.reload, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [exams.data, exams.error]);
+  }, [exams.data]);
+  usePollWhile(Boolean(exams.data) && counts.building > 0, exams.reload, POLL_MS);
 
   async function rebuild(mode, onlySlug = null) {
     const targets = examsToQueue(rows, mode, onlySlug);

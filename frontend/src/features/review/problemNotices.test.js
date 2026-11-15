@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptNotice, areaNotice, leavesOpenList } from './problemNotices.js';
+import { acceptNotice, areaNotice, isProblemFilterEmpty, leavesOpenList } from './problemNotices.js';
 
 const question = { number: 7, exam_code: 'AZ-104', problems: [{ id: 'no_area', label: 'No area' }] };
 
@@ -37,5 +37,15 @@ describe('leavesOpenList', () => {
         'no_area',
       ),
     ).toBe(true);
+  });
+});
+
+describe('isProblemFilterEmpty', () => {
+  it('only empties the filter of the open list', () => {
+    expect(isProblemFilterEmpty('no_area', 'open', { other: 2 })).toBe(true);
+    expect(isProblemFilterEmpty('no_area', 'accepted', { other: 2 })).toBe(false);
+    expect(isProblemFilterEmpty('no_area', 'open', { no_area: 1 })).toBe(false);
+    expect(isProblemFilterEmpty('', 'open', {})).toBe(false);
+    expect(isProblemFilterEmpty('no_area', 'open', undefined)).toBe(false);
   });
 });

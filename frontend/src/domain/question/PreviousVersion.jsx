@@ -35,6 +35,7 @@ export default function PreviousVersion({ question, onRestored }) {
           after={question}
           beforeTitle="Earlier version"
           afterTitle="Current version (unverified)"
+          showChanges
           onClose={() => setIsOpen(false)}
         >
           {question.can_verify && onRestored && (

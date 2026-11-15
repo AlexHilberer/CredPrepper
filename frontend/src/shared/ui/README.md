@@ -24,7 +24,8 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 | `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs. |
 | `PageTitle.jsx` | The heading of a menu page with a close link back to `/`. |
 | `Pagination.jsx` | Page number buttons with gaps, previous and next. |
-| `RichText.jsx` | Renders Markdown (or ready HTML) sanitised with DOMPurify; links open in a new tab. |
+| `ProgressBar.jsx` | A bar with `role="progressbar"` for `done` of `total`; moves back and forth when the total is unknown. |
+| `RichText.jsx` | Renders Markdown (or ready HTML) sanitised with DOMPurify (forms, styles and embeds are forbidden; only `/api/` and `data:image/` images stay); links open in a new tab. |
 | `Segmented.jsx` | Pill-shaped radio group; options are `[value, label]` pairs or `{ value, label, isDisabled }`. |
 | `Status.jsx` | Spinner and error line for a request (pass a `useFetch` result as `fetch`, or `isLoading` and `error`); a "waking up" hint appears after 15 seconds. |
 | `Switch.jsx` | A labelled on/off switch; extra props go to the checkbox. |

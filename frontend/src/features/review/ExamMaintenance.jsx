@@ -19,7 +19,7 @@ import useFetch from '../../shared/hooks/useFetch.js';
 import useProblemActions from './useProblemActions.js';
 import { optimistically, withId, withoutId } from '../../shared/lib/optimistic.js';
 import { parsePage } from '../../shared/lib/pagination.js';
-import { leavesOpenList } from './problemNotices.js';
+import { isProblemFilterEmpty, leavesOpenList } from './problemNotices.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 
@@ -156,7 +156,7 @@ export default function ExamMaintenance() {
     Boolean(exam) &&
     Boolean(review.data) &&
     !review.data.exams.some(item => item.slug === exam);
-  const isProblemEmpty = Boolean(problem) && Boolean(review.data) && !review.data.problem_kinds[problem];
+  const isProblemEmpty = isProblemFilterEmpty(problem, state, review.data?.problem_kinds);
 
   useEffect(() => {
     const keepState = state !== 'open' ? { state } : {};

@@ -16,7 +16,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Users, Deleted) and reading the tab from the URL. |
 | `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |
 | `Overview.jsx` | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers. |
-| `ActivityChart.jsx` | The weekly activity chart drawn as SVG. |
+| `ActivityChart.jsx` | The weekly activity chart drawn as SVG; it scrolls sideways below 640px, the tooltip also opens on touch and stays inside the chart. |
 | `chartScale.js` | Rounds an axis maximum to 1, 2 or 5 times a power of ten. |
 | `ActivityLog.jsx` | The activity log with kind checkboxes shown as chips (plus Select all and Reset), an entry count and "show more"; entries link to where they can be handled. |
 | `activityKinds.js` | The kinds (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling. |
@@ -24,14 +24,13 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `ExamRow.jsx` | One exam row: level select, retired switch, delete. |
 | `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
 | `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
-| `AreasManager.jsx` | Exam areas for any exam, with the shared `AreaEditor`. |
-| `ExamPicker.jsx` | The exam picker (search and select) used by the areas manager. |
+| `MaintainedExamsField.jsx` | Multi-select popover that picks the exams a maintainer looks after (Users page). |
 | `ExportsManager.jsx` | PDF exports per exam: state chips, build outdated or all, one variant, failure reasons. |
 | `useRebuildQueue.js` | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building. |
 | `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
 | `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |
 | `userDraft.js` | Whether the role or the maintained exams differ from the saved user. |
-| `DeletedItems.jsx` | Deleted questions, exams and providers with Restore and Delete for good (typed confirmation), and a preview of a deleted question. |
+| `DeletedItems.jsx` | Deleted questions, exams and providers with Restore and Delete for good (typed confirmation), and a preview of a deleted question (the list holds the newest 200 and says so). |
 
 ## How it works
 

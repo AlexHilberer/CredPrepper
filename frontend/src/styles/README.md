@@ -26,7 +26,7 @@ All CSS of the app, written by hand as plain CSS (no preprocessor, no CSS-in-JS,
 | `shared/` | `controls.css` | Chips, buttons, inputs, switches, segmented controls, messages, spinners, pagination, help tips, rich text. |
 | `shared/` | `tabs.css` | Tab strip. |
 | `shared/` | `dialog.css` | Dialogs and the crop editor. |
-| `shared/` | `mobile.css` | Phone overrides (`max-width: 640px`) for several shared rules; loaded after the desktop rules. |
+| `shared/` | `mobile.css` | Phone overrides (`max-width: 640px`, including a taller `--app-bar-height` and the sticky exam bar) and the `pointer: coarse` tap targets (40px); loaded after the desktop rules. |
 | `shared/` | `light.css` | The light theme: its token block and the overrides of terminal decorations and shadows. Loaded last. |
 | `app/` | `shell.css` | App bar, user menu, banners, theme toggle. |
 | `domain/` | `question.css`, `exam.css` | Question card, answer renderers, source pages and context panels; exam and export dialogs. |
@@ -49,5 +49,7 @@ None; layout is checked in a browser with the `uicheck` scripts, for example `mo
 ## Gotchas
 
 - Docker Desktop's file sharing can serve a stale copy of a file that was replaced (a new inode). Write CSS files in place (edit them, do not move a new file over them); Vite polls for changes for the same reason. If a change does not show, compare `md5sum` on the host and in the container.
+- Heights use `dvh` with a `vh` line before it as fallback, so sheets stay above the mobile keyboard and the browser bars.
+- The phone app bar is taller than 56px (bigger theme buttons); `--app-bar-height` is raised to 64px in `mobile.css`, so sticky bars below it must use the variable.
 - Class names are global. Before renaming a class used in JSX, search all style files, including `shared/mobile.css` and `shared/light.css`, which may override it.
 - `base.css` also holds some layout, not only tokens (page container, breadcrumbs, page title).

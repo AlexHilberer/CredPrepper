@@ -8,7 +8,7 @@ import Status from '../../shared/ui/Status.jsx';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { isUserChanged } from './userDraft.js';
-import ExamPicker from './ExamPicker.jsx';
+import MaintainedExamsField from './MaintainedExamsField.jsx';
 
 const ROLES = ['user', 'maintainer', 'admin'];
 
@@ -54,7 +54,7 @@ function UserRow({ user: initialUser, exams, isSelf, onDeleted }) {
       <td>{user.last_seen_at ? formatDateTime(user.last_seen_at) : <span className="hint">Never</span>}</td>
       <td>
         {draft.role === 'maintainer' ? (
-          <ExamPicker
+          <MaintainedExamsField
             exams={exams}
             selected={draft.maintained_exams}
             onChange={slugs => setDraft({ ...draft, maintained_exams: slugs })}

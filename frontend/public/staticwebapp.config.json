@@ -12,6 +12,17 @@
   },
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/api/*", "/.auth/*", "/assets/*", "*.{css,js,png,jpg,jpeg,svg,ico,webp,gif,woff,woff2,json,map}"]
+    "exclude": [
+      "/api/*",
+      "/.auth/*",
+      "/assets/*",
+      "*.{css,js,png,jpg,jpeg,svg,ico,webp,gif,woff,woff2,json,map}"
+    ]
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)"
   }
 }

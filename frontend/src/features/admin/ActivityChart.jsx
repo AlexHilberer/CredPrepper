@@ -62,72 +62,78 @@ export default function ActivityChart({ weeks }) {
           </tbody>
         </table>
       ) : (
-        <div className="chart-frame" onMouseLeave={() => setHovered(null)}>
-          <svg
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            role="img"
-            aria-label="Questions submitted and verified per week over the last 12 weeks"
-          >
-            {ticks.map(tick => (
-              <g key={tick}>
-                <line className="chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} />
-                <text className="chart-axis" x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">
-                  {tick}
-                </text>
-              </g>
-            ))}
-            {weeks.map(
-              (week, index) =>
-                (weeks.length - 1 - index) % 2 === 0 && (
-                  <text key={week.week} className="chart-axis" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
-                    {formatShortDay(week.week)}
+        <div className="chart-scroll">
+          <div className="chart-frame" onMouseLeave={() => setHovered(null)}>
+            <svg
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label="Questions submitted and verified per week over the last 12 weeks"
+            >
+              {ticks.map(tick => (
+                <g key={tick}>
+                  <line className="chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} />
+                  <text className="chart-axis" x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">
+                    {tick}
                   </text>
-                ),
-            )}
-            {hovered !== null && (
-              <line
-                className="chart-crosshair"
-                x1={x(hovered)}
-                x2={x(hovered)}
-                y1={PAD.top}
-                y2={PAD.top + PLOT_HEIGHT}
-              />
-            )}
-            {SERIES.map(series => (
-              <g key={series.key} className={`series-${series.key}`}>
-                <polyline
-                  className="chart-line"
-                  points={weeks.map((week, index) => `${x(index)},${y(week[series.key])}`).join(' ')}
-                />
-                {hovered !== null && (
-                  <circle className="chart-dot" cx={x(hovered)} cy={y(weeks[hovered][series.key])} r="5" />
-                )}
-              </g>
-            ))}
-            {weeks.map((week, index) => (
-              <rect
-                key={week.week}
-                className="chart-hit"
-                x={x(index) - slot / 2}
-                y={PAD.top}
-                width={slot}
-                height={PLOT_HEIGHT}
-                onMouseEnter={() => setHovered(index)}
-              />
-            ))}
-          </svg>
-          {hovered !== null && (
-            <div className="chart-tooltip" style={{ left: `${(x(hovered) / WIDTH) * 100}%` }}>
-              <strong>Week of {formatShortDay(weeks[hovered].week)}</strong>
-              {SERIES.map(series => (
-                <span key={series.key}>
-                  <span className={`legend-swatch series-${series.key}`} />
-                  {series.label}
-                  <b>{weeks[hovered][series.key]}</b>
-                </span>
+                </g>
               ))}
-            </div>
-          )}
+              {weeks.map(
+                (week, index) =>
+                  (weeks.length - 1 - index) % 2 === 0 && (
+                    <text key={week.week} className="chart-axis" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
+                      {formatShortDay(week.week)}
+                    </text>
+                  ),
+              )}
+              {hovered !== null && (
+                <line
+                  className="chart-crosshair"
+                  x1={x(hovered)}
+                  x2={x(hovered)}
+                  y1={PAD.top}
+                  y2={PAD.top + PLOT_HEIGHT}
+                />
+              )}
+              {SERIES.map(series => (
+                <g key={series.key} className={`series-${series.key}`}>
+                  <polyline
+                    className="chart-line"
+                    points={weeks.map((week, index) => `${x(index)},${y(week[series.key])}`).join(' ')}
+                  />
+                  {hovered !== null && (
+                    <circle className="chart-dot" cx={x(hovered)} cy={y(weeks[hovered][series.key])} r="5" />
+                  )}
+                </g>
+              ))}
+              {weeks.map((week, index) => (
+                <rect
+                  key={week.week}
+                  className="chart-hit"
+                  x={x(index) - slot / 2}
+                  y={PAD.top}
+                  width={slot}
+                  height={PLOT_HEIGHT}
+                  onMouseEnter={() => setHovered(index)}
+                  onPointerDown={() => setHovered(index)}
+                />
+              ))}
+            </svg>
+            {hovered !== null && (
+              <div
+                className="chart-tooltip"
+                style={{ left: `clamp(75px, ${(x(hovered) / WIDTH) * 100}%, calc(100% - 75px))` }}
+              >
+                <strong>Week of {formatShortDay(weeks[hovered].week)}</strong>
+                {SERIES.map(series => (
+                  <span key={series.key}>
+                    <span className={`legend-swatch series-${series.key}`} />
+                    {series.label}
+                    <b>{weeks[hovered][series.key]}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

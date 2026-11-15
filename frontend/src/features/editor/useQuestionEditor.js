@@ -1,9 +1,10 @@
 import useLeaveWarning from '../../shared/hooks/useLeaveWarning.js';
 import { analytics } from '../../shared/lib/analytics.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { draftToSubmission, emptyDraft, questionToDraft } from '../../domain/question/draftConvert.js';
+import { saveEdit } from './saveEdit.js';
 import { isDirty } from './draftDirty.js';
 import { problemList } from '../question-form/editorProblems.js';
 import { validateDraft } from '../question-form/draftValidate.js';
@@ -20,6 +21,7 @@ export default function useQuestionEditor() {
   const location = useLocation();
   const isFromReview = useSearchParams()[0].get('review') === '1';
   const exam = useFetch(() => api.exam(examSlug), [examSlug]);
+  const knownVersion = useRef(null);
   const existing = useFetch(() => (questionId ? api.question(questionId) : Promise.resolve(null)), [questionId]);
   const [initial, setInitial] = useState(emptyDraft);
   const [draft, setDraft] = useState(emptyDraft);
@@ -39,6 +41,7 @@ export default function useQuestionEditor() {
 
   useEffect(() => {
     if (!existing.data) return;
+    knownVersion.current = null;
     const loaded = questionToDraft(existing.data);
     setInitial(loaded);
     setDraft(loaded);
@@ -73,8 +76,8 @@ export default function useQuestionEditor() {
         });
         return;
       }
-      const question = await api.updateQuestion(questionId, draftToSubmission(draft), existing.data?.version);
-      if (andVerify) await api.verifyQuestion(questionId, question.version);
+      knownVersion.current ??= { version: existing.data?.version };
+      const question = await saveEdit(api, questionId, draftToSubmission(draft), knownVersion.current, andVerify);
       analytics.trackEvent('question_edited', { verified: Boolean(andVerify) });
       const outcome = andVerify ? 'saved and verified' : 'saved; it is back in review';
       setIsSaved(true);

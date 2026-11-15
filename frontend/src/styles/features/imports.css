@@ -20,7 +20,7 @@
 .import-commit-bar p { margin: 0; margin-right: auto; }
 
 @media (max-width: 640px) {
-  .import-commit-bar { padding-left: 56px; }
+  .import-commit-bar { padding-left: 64px; }
   .import-item-actions { width: 100%; margin-left: 0; }
 }
 
@@ -58,7 +58,7 @@
 
 .import-item-body.has-side { grid-template-columns: minmax(0, 1fr) minmax(240px, 36%); }
 
-.import-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: calc(var(--app-bar-height) + 8px); max-height: calc(100vh - var(--app-bar-height) - 24px); overflow-y: auto; }
+.import-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: calc(var(--app-bar-height) + 8px); max-height: calc(100vh - var(--app-bar-height) - 24px); max-height: calc(100dvh - var(--app-bar-height) - 24px); overflow-y: auto; }
 
 .import-pages { padding: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
 

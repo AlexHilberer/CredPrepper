@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
 import { compareChoices, matchBand, matchLabel } from '../../domain/question/similarity.js';
 import { preview } from '../../shared/lib/textPreview.js';
-import QuestionCard from '../../domain/question/QuestionCard.jsx';
+import QuestionCompare from '../../domain/question/QuestionCompare.jsx';
 
 const MESSAGES = {
   idle: 'Start typing the question text to check for similar questions.',
@@ -82,24 +82,14 @@ export default function SimilarPanel({ similar, examCode, draft }) {
               </button>
             ))}
           </div>
-          <div className="compare-grid">
-            <section className="compare-side" aria-label="Your draft">
-              <h3 className="compare-title">Your draft</h3>
-              <QuestionCard key={draft.type} question={draft} isRevealedByDefault isExplanationOpen />
-            </section>
-            <section className="compare-side" aria-label={`Existing question ${selected.question.number}`}>
-              <h3 className="compare-title">
-                {examCode} #{selected.question.number} · {selected.question.status}
-                {selected.question.retired ? ' · Retired' : ''}
-              </h3>
-              <QuestionCard
-                key={selected.question.id}
-                question={{ ...selected.question, can_edit: false, can_delete: false, can_verify: false }}
-                isRevealedByDefault
-                isExplanationOpen
-              />
-            </section>
-          </div>
+          <QuestionCompare
+            key={`${draft.type}:${selected.question.id}`}
+            before={draft}
+            after={selected.question}
+            beforeTitle="Your draft"
+            afterTitle={`${examCode} #${selected.question.number} · ${selected.question.status}${selected.question.retired ? ' · Retired' : ''}`}
+            afterLabel={`Existing question ${selected.question.number}`}
+          />
         </>
       )}
     </div>

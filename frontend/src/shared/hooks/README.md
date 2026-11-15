@@ -16,13 +16,16 @@ Part of `shared/`; it imports only `shared/` (`lib/`, `session/`) and React. Use
 | `debounce.js` | `createDebouncer`: calls a callback with the last value once calls have been quiet for a delay; `cancel` drops a pending call. |
 | `fetchState.js` | The three states of `useFetch`: loading, succeeded, failed (a failure keeps the previous data). |
 | `latest.js` | `createLatest`: hands out a check per request that turns false once a newer request started or `cancel` was called. |
+| `maintained.js` | `maintainedExams`: the exams a person maintains (admins: all), narrowed by an optional predicate. |
 | `useAction.js` | Wraps an async function so a failure becomes `error` instead of an unhandled rejection, with optional banners. |
 | `useClampedPage.js` | Moves to the last page once the data shows the current page is past the end. |
 | `useDebouncedValue.js` | A value as it was `delay` ms ago without a newer change. |
 | `useFetch.js` | Runs a loader when its dependencies change or `reload()` is called. |
 | `useLeaveWarning.js` | While active, closing or reloading the tab asks for confirmation. |
+| `useMaintainedExams.js` | `{ mine, all, isLoading, error, isLoaded }` from `api.allExams`; `mine` is what the person maintains, narrowed by `filter`. |
 | `useMediaQuery.js` | Whether a CSS media query currently matches, live. |
-| `usePopover.js` | Open state for a dropdown: closes on an outside click and on Escape, focus returns to the trigger. |
+| `usePopover.js` | Open state for a dropdown: closes on an outside pointer press and on Escape, focus returns to the trigger. |
+| `usePollWhile.js` | Calls a function every interval while a flag is on, waiting for it to finish; a failed call is tried again next round. |
 | `useTheme.js` | The colour theme: the person's choice (`auto`, `dark`, `light`) and the theme it resolves to; all users of the hook stay in step. |
 
 ## How it works
@@ -34,7 +37,7 @@ Part of `shared/`; it imports only `shared/` (`lib/`, `session/`) and React. Use
 
 ## Tests
 
-Tests sit next to the pure helpers (`action.test.js`, `debounce.test.js`, `fetchState.test.js`, `latest.test.js`); the hooks themselves are exercised through the screens and the `uicheck` scripts. Run `docker compose exec frontend npm test`.
+Tests sit next to the pure helpers (`action.test.js`, `debounce.test.js`, `fetchState.test.js`, `latest.test.js`, `maintained.test.js`); the hooks themselves are exercised through the screens and the `uicheck` scripts. Run `docker compose exec frontend npm test`.
 
 ## Gotchas
 

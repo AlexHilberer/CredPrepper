@@ -43,7 +43,7 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 
 ### Read cache (`requestCache.js`)
 
-GET answers for providers, exam lists, exam details and question pages are kept in memory for 5 minutes (copies in and out). Any write clears the cache, except harmless ones (auth reads, progress, attempts, exam start, exports, checks, similar-question search, flags, import start/bulk/items, flag seen, users). Your own edits show at once; other people's changes after at most 5 minutes. A read that began before a clear is not stored (generation counter). Review, admin, progress and auth reads are never cached.
+GET answers for providers, exam lists, exam details and question pages are kept in memory for 5 minutes (copies in and out). Any write clears the cache, except harmless ones (auth reads, progress, attempts, exam start, exports, checks, similar-question search, flags, import start/bulk/items, flag seen, users). Your own edits show at once; other people's changes after at most 5 minutes. A read that began before a clear is not stored (generation counter). Review, admin, progress and auth reads are never cached. `api.forgetReads()` clears the cache by hand (a finished question check calls it, since the verifier may have changed questions).
 
 ### Optimistic updates (`optimistic.js`)
 

@@ -23,10 +23,10 @@ export default function usePopover({ onKeyDown } = {}) {
         keyHandler.current?.(event, container.current);
       }
     }
-    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('pointerdown', closeOnOutsideClick);
     document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
       document.removeEventListener('keydown', handleKey);
     };
   }, [isOpen]);

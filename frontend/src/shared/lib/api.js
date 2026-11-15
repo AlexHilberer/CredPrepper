@@ -53,6 +53,8 @@ async function request(path, { method = 'GET', body, headers: extraHeaders = {} 
 }
 
 export const api = {
+  /** Drops cached reads; a check that finished may have changed questions on its own. */
+  forgetReads: () => cache.clear(),
   authConfig: () => request('/api/auth/config/'),
   csrf: () => request('/api/auth/csrf/'),
   me: () => request('/api/auth/me/'),

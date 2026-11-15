@@ -34,7 +34,7 @@ export default function ImportJob() {
     if (!data || !isRunning(data)) return undefined;
     const timer = setTimeout(job.reload, POLL_MS);
     return () => clearTimeout(timer);
-  }, [data, job.reload]);
+  }, [data, job.error, job.reload]);
 
   const isReviewing = data?.status === 'review' || data?.status === 'done';
 

@@ -21,7 +21,7 @@ function groupByProvider(exams) {
   return [...groups].sort(([first], [second]) => first.localeCompare(second));
 }
 
-export default function ExamPicker({ exams, selected, onChange, label }) {
+export default function MaintainedExamsField({ exams, selected, onChange, label }) {
   const { isOpen, toggle: togglePanel, container } = usePopover();
   const [search, setSearch] = useState('');
   const visible = search.trim() ? searchExams(exams, search) : exams;

@@ -8,6 +8,7 @@ import useRebuildQueue from './useRebuildQueue.js';
 import { finishedMessage } from './rebuildProgress.js';
 import { searchExams } from '../../shared/lib/search.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
 const CHIP = { ready: 'success', failed: 'danger', outdated: 'primary' };
 const CONTENT_LABELS = { questions: 'Questions only', solutions: 'With solutions', explained: 'With explanations' };
@@ -109,16 +110,7 @@ function ProgressBanner({ queue, progress }) {
         <strong>
           Queuing exams {queue.done} of {queue.total}…
         </strong>
-        <div
-          className="progress-bar"
-          role="progressbar"
-          aria-label="Queuing exams"
-          aria-valuenow={queue.done}
-          aria-valuemin="0"
-          aria-valuemax={queue.total}
-        >
-          <span style={{ width: `${Math.round((queue.done / queue.total) * 100)}%` }} />
-        </div>
+        <ProgressBar done={queue.done} total={queue.total} label="Queuing exams" />
       </div>
     );
   }
@@ -128,16 +120,7 @@ function ProgressBanner({ queue, progress }) {
         <strong>
           Building {progress.done} of {progress.total} PDFs…
         </strong>
-        <div
-          className="progress-bar"
-          role="progressbar"
-          aria-label="Building PDFs"
-          aria-valuenow={progress.percent}
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <span style={{ width: `${progress.percent}%` }} />
-        </div>
+        <ProgressBar done={progress.done} total={progress.total} label="Building PDFs" />
         <span className="hint">You can leave this page; the worker keeps going.</span>
       </div>
     );

@@ -23,16 +23,16 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 | `QuestionBrowser.jsx` | The Questions tab: exam picker, search by number or words, every question of the exam including retired ones, verify and delete. |
 | `CheckRow.jsx` | One row of the Checks list: the question text as a title that opens the whole question, its check and the verifier's earlier-version note. |
 | `ChecksTab.jsx` | The Checks tab: source note, counts per verdict, a filter (not checked, needs a look, all), a paged list of questions with a short preview and their check, and for admins a checkbox per question plus select all and "Check selected" (confirm, progress while a run polls). |
-| `ExamPicker.jsx` | A search box that narrows a select of exams. |
+| `ExamPicker.jsx` | Re-export of `domain/exam/ExamPicker.jsx`, kept so the tabs compile. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
 | `MyFlags.jsx` | A person's own flags with the maintainer's answer, withdraw, and marking answers as seen. |
 | `PanelsManager.jsx` | The Cases & scenarios tab: every panel of an exam with its questions, read and edit. |
 | `PanelEditDialog.jsx` | Edits a panel's title, kind and text; its id stays, so questions stay linked. |
-| `AreasTab.jsx` | The Areas tab: renames, adds and reorders areas (admins may also remove one) using the shared `AreaEditor`. |
+| `AreasTab.jsx` | Re-export of `domain/exam/AreasPanel.jsx`, the Areas tab (the Admin page uses the same panel). |
 | `AreaPicker.jsx` | A select that assigns an area to a question. |
 | `ProblemList.jsx` | The open problems of one question (no area, reveal only) with the action for each. |
 | `useProblemActions.js` | Set-area and accept or reopen actions for problems, with optimistic removal from the list. |
-| `problemNotices.js` | Notice texts for those actions and whether an action takes the question out of the open list. |
+| `problemNotices.js` | Notice texts for those actions and whether an action takes the question out of the open list, and whether the problem filter is empty (open list only). |
 
 ## How it works
 
