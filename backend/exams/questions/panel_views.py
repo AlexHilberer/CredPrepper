@@ -101,7 +101,15 @@ class ExamPanelDetail(APIView):
             errors["kind"] = "Choose case study or scenario."
         if errors:
             raise ValidationError(errors)
+        old_kind = panel.kind
         panel.title, panel.kind, panel.markdown, panel.html = title.strip(), kind, text, ""
         panels.save_panel(panel)
+        if kind != old_kind:
+            linked = questions.fetch(
+                (slug, row["number"]) for row in questions.scan(slug, True, "show") if row["panel_id"] == panel.id
+            )
+            for question in linked.values():
+                question.panel_kind = kind
+            questions.save_questions(linked.values())
         lifecycle.recount(slug)  # the PDFs show the panels, so they are outdated now
         return Response(panel_data(panel, question_lists(exam)))

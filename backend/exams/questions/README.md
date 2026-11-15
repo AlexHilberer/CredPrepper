@@ -30,7 +30,7 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 | `similar_views.py` | `POST .../questions/similar/`: the closest existing questions to a draft. |
 | `source_pages.py` | Copies, links and releases the PDF page images a reviewer sees beside an imported question. |
 | `model_shapes.py` | The six strict JSON shapes the model is asked for when converting a question, and `problems_of`, the check that its answer is a valid question. |
-| `trash.py` | The deleted-items bin: list, restore and purge (with cascades) of questions, exams and providers. |
+| `trash.py` | The deleted-items bin (the list shows the newest 200 deleted questions and `questions_total`): list, restore and purge (with cascades) of questions, exams and providers. |
 | `trash_views.py` | The admin-only endpoints over `trash.py`. |
 
 The public question format lives in [schema/](schema/README.md), which has its own README.
@@ -49,7 +49,7 @@ Question ids are `<exam-slug>.<number>`; numbers are never reused (a deleted que
 
 **Retired questions** stay in the table. List endpoints take `retired=hide|show|only` (default `hide`); `POST .../retire/ {retired, reason?}` is maintainer-only.
 
-**Panels.** `GET /api/exams/<slug>/panels/` lists every case study and scenario with the questions that use it (id, number, status, area, retired, a 140-character preview); `PATCH .../panels/<id>/ {title, text, kind}` edits one and keeps its id, so questions stay linked. Both need an admin or the exam's maintainer. A new panel is written together with a question submission.
+**Panels.** `GET /api/exams/<slug>/panels/` lists every case study and scenario with the questions that use it (id, number, status, area, retired, a 140-character preview); `PATCH .../panels/<id>/ {title, text, kind}` edits one and keeps its id, so questions stay linked (a changed `kind` is copied to their `panel_kind`). Both need an admin or the exam's maintainer. A new panel is written together with a question submission.
 
 **Source pages.** When an import commits a PDF question, `copy_pages` copies its page renders to `uploads/sources/<exam>/<number>/p<page>.jpg`; `question_data` shows `source_pages` and `source_file` only to maintainers. Verifying or deleting the question calls `release`, so nothing outlives the review. Questions committed before this feature have none.
 

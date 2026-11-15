@@ -15,9 +15,11 @@ class DeletedItems(APIView):
     permission_classes = [IsAuthenticated, IsAppAdmin]
 
     def get(self, request):
+        listed, total = trash.deleted_questions()
         return Response(
             {
-                "questions": trash.deleted_questions(),
+                "questions": listed,
+                "questions_total": total,
                 "exams": trash.deleted_exams(),
                 "providers": trash.deleted_providers(),
             }

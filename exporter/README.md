@@ -51,7 +51,7 @@ flowchart LR
 
 - A queue message is `{exam, provider, key, options}`; `key` is the `sha1` of the normalized options (the site computes it). Options: `solutions`, `explanations`, `unverified`, `area`, `context`, `type`, `order` (`area` or `random`), `case_studies` and `scenarios` (`appendix` or `inline`).
 - The record is the site's JSON document in the `exports` table (partition exam, row key), spread over `d00`, `d01`, ... properties; `update_record` reads it, merges changes and writes with the ETag, retrying five times.
-- `process` handles errors: `BackendError`, `CompileError`, `ConvertError` and `NoQuestions` become `failed` with the message (cut to 2,000 characters); anything else becomes `Unexpected error: ...`.
+- `process` handles errors: `BackendError`, `CompileError`, `ConvertError` and `NoQuestions` become `failed` with the message (cut to 2,000 characters); anything else becomes a generic "Unexpected error" (the detail goes to the log).
 - A malformed message is dropped. A message is deleted only after the record and PDF are stored. A message delivered more than 3 times (`dequeue_count`) is marked failed and dropped. The visibility timeout is 70 minutes, longer than the worst build (pandoc 300 s plus two LuaLaTeX runs of up to 900 s).
 - The PDF goes to `<provider>/<exam>/<key>.pdf` in the `exports` container; the record keeps `source_version` (the exam version it was built from), size and time.
 - Only verified questions are fetched unless `unverified` is set. Every payload key is filled in (`payload_of`), because older stored questions may lack some.
@@ -67,7 +67,7 @@ Environment: `BACKEND_URL`, `EXPORT_SERVICE_TOKEN` (required), `STORAGE_CONNECTI
 
 ## Gotchas
 
-- Raw TeX is disabled in pandoc and `$` math is off, so content can never inject LaTeX; every plain string is escaped. The TeX and pandoc subprocesses get only a minimal environment, so the service token and Azure identity never reach them. Writes stay in the working directory (`openout_any=p`, no shell escape); reads cannot be restricted because luaotfload reads its font cache by absolute path.
+- Pandoc runs with `--sandbox`; any image whose file we did not download is replaced by a placeholder. Raw TeX is disabled in pandoc and `$` math is off, so content can never inject LaTeX; every plain string is escaped. The TeX and pandoc subprocesses get only a minimal environment, so the service token and Azure identity never reach them. Writes stay in the working directory (`openout_any=p`, no shell escape); reads cannot be restricted because luaotfload reads its font cache by absolute path.
 - No verbatim anywhere: question bodies are captured and typeset twice, so code becomes the `codetext` box.
 - A first run with `-draftmode` collects page references and writes no PDF; only the second run writes it.
 - The templates have their own pitfalls (delimiters, conditionals after a label, placement units): see the README in `app/templates/`.

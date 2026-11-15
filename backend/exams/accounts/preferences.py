@@ -2,6 +2,8 @@ import re
 
 from rest_framework.exceptions import ValidationError
 
+from exams.store import catalog
+
 # Allowed values per preference; the first entry of each is the default.
 CHOICES = {
     "page_size": [25, 1, 5, 10, 50],
@@ -11,7 +13,7 @@ CHOICES = {
 }
 # Preferences that are a list of exam slugs, with the most they may hold.
 SLUG_LISTS = {"pinned_exams": 50}
-SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,99}$")
+SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,119}$")
 DEFAULT_PREFERENCES = {**{key: values[0] for key, values in CHOICES.items()}, **{key: [] for key in SLUG_LISTS}}
 
 
@@ -22,14 +24,18 @@ def preferences_of(user):
 
 
 def validate_slug_list(key, value):
+    """(the slugs without those of exams that no longer exist, an error message or None)."""
     if (
         not isinstance(value, list)
-        or len(value) > SLUG_LISTS[key]
         or len(set(value)) != len(value)
         or not all(isinstance(item, str) and SLUG.match(item) for item in value)
     ):
-        return f"Send a list of at most {SLUG_LISTS[key]} different exam slugs."
-    return None
+        return value, f"Send a list of different exam slugs, at most {SLUG_LISTS[key]}."
+    live = {exam.slug for exam in catalog.list_exams()}
+    kept = [item for item in value if item in live]
+    if len(kept) > SLUG_LISTS[key]:
+        return kept, f"Send a list of different exam slugs, at most {SLUG_LISTS[key]}."
+    return kept, None
 
 
 def validate_preferences(changes):
@@ -38,7 +44,7 @@ def validate_preferences(changes):
     errors = {}
     for key, value in changes.items():
         if key in SLUG_LISTS:
-            message = validate_slug_list(key, value)
+            changes[key], message = validate_slug_list(key, value)
             if message:
                 errors[key] = message
         elif key not in CHOICES:

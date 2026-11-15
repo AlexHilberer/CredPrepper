@@ -119,11 +119,26 @@ class ImportStart(APIView):
         return Response(job_data(imports.get_job(job.id)), status=202)
 
 
+def restart_commit(job):
+    """A commit whose worker is gone is queued again; the commit skips what it already added."""
+
+    def guarded(stored):
+        if stored.status != "committing" or not is_stalled(stored):
+            raise ValidationError({"status": "This import is not stalled."})
+        stored.stage, stored.error = WAITING, ""
+
+    imports.update_job(job.id, guarded)
+    imports.enqueue(job.id, "commit")
+    return Response(job_data(imports.get_job(job.id)), status=202)
+
+
 class ImportRetry(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
-        if job.status != "failed" and not (job.status == "processing" and is_stalled(job)):
+        if job.status != "failed" and not (job.status in ("processing", "committing") and is_stalled(job)):
             raise ValidationError({"status": "Only a failed import can be tried again."})
+        if job.status == "committing":
+            return restart_commit(job)
         if files.size_of("imports", source_name(job.id)) is None or not (job.exam or job.new_exam):
             raise ValidationError(
                 {"status": "The file or the exam is missing; delete this import and upload it again."}

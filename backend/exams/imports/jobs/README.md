@@ -13,6 +13,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | File | What it does |
 |------|--------------|
 | `access.py` | Who may see a job (`load_job`: owner or admin, deleting jobs look missing), stalled and abandoned detection, `start_deleting`, the per-person limit (`check_capacity`) and the JSON shape of a job (`job_data`). |
+| `areas.py` | `merged_areas`: the areas a replace load ends with (the file's names in the file's order; an exam area with the same name keeps its id, new names get new ids). Validation of a replace job uses them and the commit gives the exam that list after clearing it. |
 | `area_stage.py` | `fill_missing`: the shared area stage; a JSON or ZIP question that names no area gets the exam's area the model picks (same call as the PDF sort), noted as "Area suggested"; a model failure leaves it without an area. |
 | `auto_approve.py` | `run`: admin-only auto-approve; after processing it accepts every candidate without errors, discards the invalid ones, creates a proposed exam and queues the commit as the admin. |
 | `bulk.py` | `run_bulk`: the worker's bulk decisions ("accept every clean candidate", "discard very likely duplicates") with progress. |
@@ -56,12 +57,12 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 ## Tests
 
-`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_area_stage.py`, `test_completeness.py`, `test_panel_rescue.py`, `test_exam_block.py`, `test_html_panels.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
+`backend/exams/tests/imports/` (`test_bulk_api.py`, `test_bulk_pieces.py`, `test_bulk_processing.py`, `test_bulk_commit.py`, `test_bulk_modes.py`, `test_area_stage.py`, `test_replace_areas.py`, `test_completeness.py`, `test_panel_rescue.py`, `test_exam_block.py`, `test_html_panels.py`, `test_process_imports.py`). Run `docker compose exec backend python manage.py test exams.tests.imports --parallel 4`.
 
 ## Gotchas
 
 - Commit and bulk exclude each other through the job's `stage`; keep that check when adding a new worker step.
 - `mode=replace` and `auto_approve` are accepted only from admins (`ImportStart`); replace clears the exam only when no item is `added` yet, so a resumed commit never clears twice. Pictures of the deleted questions stay in the uploads container (alpha rule).
 - Commit must stay repeatable: every step (reserve number, create panel, mark item) is written so a rerun after a crash continues instead of duplicating.
-- `job_data` reports a stalled running job as `failed`; `ImportRetry` only accepts a failed job or a stalled `processing` job.
+- `job_data` reports a stalled running job as `failed`; `ImportRetry` accepts a failed job, a stalled `processing` job (processed again) or a stalled `committing` job (the commit is queued again; it skips what was added). Item edits and decisions are refused unless the job is in `review` (or `done` without a stage).
 - A listing never fails because of clean-up: abandoned uploads are deleted best-effort inside `visible_jobs`.

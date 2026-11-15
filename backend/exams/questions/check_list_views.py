@@ -4,11 +4,11 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.accounts.permissions import Permissions
+from exams.accounts.permissions import Permissions, require_admin
 from exams.core.inputs import body
 from exams.core.pagination import paginate
 from exams.questions import verification
-from exams.questions.check_views import FINDINGS, require_admin
+from exams.questions.check_views import FINDINGS
 from exams.questions.lookups import panels_for
 from exams.questions.question_views import text_filter
 from exams.questions.serializers import question_data
@@ -23,8 +23,7 @@ MIN_SEARCH = 3
 
 def checkable_exams(permissions):
     """The exams the user maintains whose provider has a documentation source, by slug."""
-    if not permissions.is_admin and not permissions.maintained_slugs:
-        raise PermissionDenied("Only maintainers can see checks.")
+    permissions.require_any_maintained("Only maintainers can see checks.")
     return {exam.slug: exam for exam in permissions.maintained_exams() if verification.checkable(exam)}
 
 

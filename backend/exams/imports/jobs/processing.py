@@ -14,6 +14,7 @@ from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
 from exams.imports.jobs import area_stage, completeness, panel_rescue
+from exams.imports.jobs.areas import merged_areas
 from exams.imports.matching import duplicates, panel_match
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
@@ -57,7 +58,9 @@ def exam_areas(job, meta, area_names, raw):
     """
     if job.exam:
         exam = catalog.get_exam(job.exam)
-        return exam.areas if exam else None
+        if exam is None:
+            return None
+        return merged_areas(exam.areas, area_names) if job.mode == "replace" and area_names else exam.areas
     names = area_names or sorted(
         {
             name
@@ -140,6 +143,8 @@ def stage_candidates(
         stored.warnings = list(warnings) + (
             [] if matches is not None or job.no_match or not stored.exam else ["Duplicate check was not available."]
         )
+        if stored.exam and job.mode == "replace" and area_names:
+            stored.replace_areas = [area["name"] for area in areas]
         if not stored.exam:
             stored.new_exam = {
                 **{key: value for key, value in meta.items() if key not in ("provider", "provider_name")},

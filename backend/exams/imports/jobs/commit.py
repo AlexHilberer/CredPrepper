@@ -15,6 +15,7 @@ from exams.core import boilerplate
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.jobs import processing
+from exams.imports.jobs.areas import merged_areas
 from exams.imports.jobs.processing import claim, image_prefix
 from exams.imports.matching import panel_match
 from exams.questions import source_pages
@@ -233,9 +234,9 @@ def run_commit(job_id):
         if user is None:
             raise ValueError("The person who started adding these questions no longer exists.")
         commit(job.id, user)
-    except Exception as error:
+    except Exception:
         logger.exception("Adding the questions of import %s failed", job_id)
-        message = f"Adding the questions failed ({error}); try again."
+        message = "Adding the questions failed; try again."
         imports.update_job(
             job_id,
             lambda stored: (
@@ -257,6 +258,9 @@ def commit(job_id, user):
     if job.mode == "replace" and not job.cleared and any(row["decision"] == "accepted" for row in rows):
         clear_exam(exam.slug)
         imports.update_job(job_id, lambda stored: setattr(stored, "cleared", True))
+    if job.mode == "replace" and job.replace_areas:
+        exam.areas = merged_areas(exam.areas, job.replace_areas)  # the file's areas, now that the old questions are gone
+        catalog.save_exam(exam)
     created = add_accepted(
         job,
         exam,

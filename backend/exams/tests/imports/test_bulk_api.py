@@ -158,18 +158,34 @@ class ImportApiTests(StorageTestCase):
             self.assertEqual(self.client.get("/api/imports/").json(), [])
         self.assertEqual(imports.get_job(job.id).status, "deleting")
 
-    def test_a_busy_import_cannot_be_deleted_and_a_stalled_commit_cannot_be_retried(self):
+    def test_a_busy_import_cannot_be_deleted_and_a_stalled_commit_is_queued_again(self):
         _, job_id = self.upload()
         post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
         self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 400)
         imports.update_job(
             job_id,
-            lambda stored: (
-                setattr(stored, "status", "committing"),
-                setattr(stored, "updated_at", "2020-01-01T00:00:00+00:00"),
-            ),
+            lambda stored: setattr(stored, "status", "committing"),
         )
-        self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 400)
+        with mock.patch.object(access, "STALE_HOURS", 0):
+            self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["status"], "failed")
+        with mock.patch.object(access, "STALE_HOURS", 0), mock.patch.object(views.imports, "enqueue") as enqueue:
+            response = post(self.client, f"/api/imports/{job_id}/retry/", {})
+        self.assertEqual((response.status_code, imports.get_job(job_id).status), (202, "committing"))
+        enqueue.assert_called_once_with(job_id, "commit")
+        with mock.patch.object(views.imports, "enqueue") as enqueue:
+            self.assertEqual(post(self.client, f"/api/imports/{job_id}/retry/", {}).status_code, 400)
+        enqueue.assert_not_called()
+
+    def test_decisions_and_edits_are_refused_unless_the_import_is_in_review(self):
+        job_id = self.ready("dp-700")
+        imports.update_job(job_id, lambda stored: setattr(stored, "status", "committing"))
+        self.assertEqual(
+            post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).status_code, 400
+        )
+        self.assertEqual(
+            self.client.patch(f"/api/imports/{job_id}/items/0/", "{}", content_type="application/json").status_code, 400
+        )
+        self.assertEqual(imports.get_item(job_id, 0).decision, "pending")
 
     def test_a_person_has_a_few_imports_in_flight_at_most(self):
         for _ in range(3):
@@ -325,7 +341,7 @@ class ImportApiTests(StorageTestCase):
         job_id = self.ready("dp-700")
         self.bulk(job_id, "accept_clean")
         response = post(self.client, f"/api/imports/{job_id}/commit/")
-        self.assertEqual((response.status_code, response.json()["status"]), (202, "committing"))
+        self.assertEqual((response.status_code, imports.get_job(job_id).status), (202, "committing"))
         work_off_commit(job_id)
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["status"], "done")
         self.assertEqual(sorted(questions.get_question("dp-700", n).number for n in range(2, 17)), list(range(2, 17)))
@@ -352,7 +368,7 @@ class ImportApiTests(StorageTestCase):
             work_off_commit(job_id)
         job = imports.get_job(job_id)
         self.assertEqual(job.status, "review")
-        self.assertIn("storage is down", job.error)
+        self.assertEqual(job.error, "Adding the questions failed; try again.")
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 0})
 
     def test_a_code_held_by_a_deleted_exam_says_so_and_names_the_way_out(self):

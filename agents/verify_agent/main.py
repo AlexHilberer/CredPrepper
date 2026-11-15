@@ -101,7 +101,10 @@ async def check_one(agent, exam, number, run_id, model):
         question = await asyncio.to_thread(questions.get_question, exam.slug, number)
         if question is None:
             return "missing"
-        saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, seconds, False)
+        try:
+            saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, seconds, False)
+        except questions.QuestionChanged:  # edited again: skip, it is queued again later
+            return "changed"
     return saved.verdict
 
 

@@ -3,6 +3,7 @@ import re
 from django.http import Http404, StreamingHttpResponse
 
 from exams.accounts.identity import login_required
+from exams.accounts.permissions import Permissions
 from exams.exports import variants as exports
 from exams.store import catalog, files, imports
 from exams.store import exports as export_store
@@ -45,8 +46,21 @@ def serve_export(request, provider, exam, key):
     return response
 
 
+def may_read_upload(user, path):
+    """Source page renders and crop records are for maintainers only (of that exam for pages)."""
+    permissions = Permissions(user)
+    segments = path.split("/")
+    if segments[0] == "sources":
+        return len(segments) > 1 and permissions.can_maintain(segments[1])
+    if path.endswith(".crop.json"):
+        return permissions.is_admin or bool(permissions.maintained_slugs)
+    return True
+
+
 @login_required
 def serve_upload(request, path):
+    if not may_read_upload(request.user, path):
+        raise Http404
     return stream("uploads", path)
 
 

@@ -17,7 +17,7 @@ Third layer of `backend/exams/`, beside `ai`. It may import `core` and `store` o
 | `entra.py` | Server-side Microsoft sign-in with msal (login redirect and callback), registering or updating the user. |
 | `identity.py` | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`. |
 | `local_auth.py` | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session. |
-| `permissions.py` | `Permissions` (the rules), `require_maintainer`, `IsAppAdmin`, `AdminOnlyForWrites`. |
+| `permissions.py` | `Permissions` (the rules, incl. `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`. |
 | `preferences.py` | The allowed preferences and their defaults, and validation of changes. |
 | `swa.py` | Reads the Static Web Apps identity header and turns it into a user. |
 | `urls.py` | The routes of this area (`auth/...` and `users/...`). |
@@ -33,6 +33,7 @@ Third layer of `backend/exams/`, beside `ai`. It may import `core` and `store` o
   - `both`: the two above side by side.
   - `swa`: Azure. The Static Web App signs people in and passes the base64 `x-ms-client-principal` header; `swa.swa_user` accepts only the `aad` provider with a user id and email, registers the first sign-in as `user` (id `swa-<userId>`), promotes `ENTRA_ADMIN_EMAILS`, and records activity. The header is trusted only because the Function accepts requests from the Static Web App alone. Static Web Apps drops `Set-Cookie` from API responses, so there are no cookies: unsafe requests must carry `X-Requested-With: CertPrepper` (a cross-site form cannot send it) instead of a CSRF token. The header has no name, so the frontend reads it from `/.auth/me` and calls `PATCH /api/auth/profile/`.
 - **Roles and rules** (`Permissions`, one object per user). Roles are `user`, `maintainer`, `admin`.
+  - Saving `pinned_exams` drops slugs of exams that no longer exist before the cap of 50 is checked.
   - Admins maintain every exam; a maintainer maintains the slugs in `User.maintained_exams`; `can_maintain(exam)` is that test.
   - `can_edit_question`: a maintainer of the exam, or the creator (by username) while the question is Unverified.
   - `require_maintainer` raises 403; `IsAppAdmin` guards admin-only endpoints; `AdminOnlyForWrites` leaves list views open and makes POST admin-only.

@@ -62,6 +62,13 @@ class PanelAdminTests(StorageTestCase):
         answer = patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso 2", "text": "New text"}).json()
         self.assertEqual([item["number"] for item in answer["question_list"]], [1, 2])
 
+    def test_changing_the_kind_of_a_panel_updates_its_questions(self):
+        self.change_question("dp-700", 1, panel_kind="case_study")
+        patch(self.client, "/api/exams/dp-700/panels/p1/", {"title": "Contoso", "text": "Text", "kind": "scenario"})
+        self.assertEqual(questions.get_question("dp-700", 1).panel_kind, "scenario")
+        self.assertEqual(questions.get_question("dp-700", 2).panel_kind, "scenario")
+        self.assertEqual(catalog.get_exam("dp-700").counts["scenario"], 2)
+
     def test_the_exam_list_says_which_exams_have_case_studies_or_scenarios(self):
         self.change_question("dp-700", 1, panel_kind="case_study")
         self.add_exam("plain-100", areas=["One"])

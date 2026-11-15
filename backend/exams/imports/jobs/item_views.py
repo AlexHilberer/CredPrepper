@@ -116,6 +116,8 @@ class ImportItems(APIView):
 
 def load_item(request, job_id, index):
     job = load_job(request, job_id)
+    if not (job.status == "review" or (job.status == "done" and not job.stage)):
+        raise ValidationError({"status": "This import is not in review; open it again."})
     number = parse_int(index)
     item = imports.get_item(job.id, number) if number is not None else None
     if item is None:

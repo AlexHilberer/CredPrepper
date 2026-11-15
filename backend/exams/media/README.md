@@ -33,7 +33,7 @@ All under `/api/`:
 | `POST uploads/` | `uploads` | any signed-in user |
 | `GET crop-source/?url=` | `uploads`, `imports` | signed in; import records only for the import's owner or an admin |
 | `GET media/<path>` | `media` (exam source images, logos) | signed in |
-| `GET uploads/<path>` | `uploads` (user pictures, source page copies) | signed in |
+| `GET uploads/<path>` | `uploads` (user pictures, source page copies) | signed in; `sources/<exam>/...` pages need that exam's maintainer or an admin, `*.crop.json` any maintainer or an admin (else 404) |
 | `GET imports/<job>/images/<name>` | `imports` | owner of the import or admin |
 | `GET imports/<job>/pages/<n>/` | `imports` (PDF page render, jpg) | owner of the import or admin |
 | `GET exports/<provider>/<exam>/<key>.pdf` | `exports` | signed in; filename `<code>_<variant>_<date>.pdf` |

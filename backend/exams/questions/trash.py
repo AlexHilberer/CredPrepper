@@ -9,16 +9,16 @@ LISTED_QUESTIONS = 200
 
 
 def deleted_questions():
-    """Questions deleted on their own (those of a deleted exam go with the exam), newest first."""
+    """The newest deleted questions and how many there are (those of a deleted exam go with the exam)."""
     exams = {exam.slug: exam for exam in catalog.list_exams(include_deleted=True)}
-    rows = questions.scan(deleted_only=True)
     rows = sorted(
-        (row for row in rows if row["exam"] in exams and not exams[row["exam"]].deleted_at),
+        (row for row in questions.scan(deleted_only=True) if row["exam"] in exams and not exams[row["exam"]].deleted_at),
         key=lambda row: row["deleted_at"],
         reverse=True,
-    )[:LISTED_QUESTIONS]
+    )
+    total, rows = len(rows), rows[:LISTED_QUESTIONS]
     full = questions.fetch((row["exam"], row["number"]) for row in rows)
-    return [
+    listed = [
         {
             "id": f"{row['exam']}.{row['number']}",
             "number": row["number"],
@@ -32,6 +32,7 @@ def deleted_questions():
         }
         for row in rows
     ]
+    return listed, total
 
 
 def deleted_exams():

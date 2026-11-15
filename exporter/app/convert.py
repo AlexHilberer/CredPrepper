@@ -7,13 +7,15 @@ from .latex import code_block
 
 LUA_FILTER = Path(__file__).with_name("fragments.lua")
 FRAGMENT = re.compile(r"%%FRAGMENT-START (frag\d+)\n(.*?)%%FRAGMENT-END \1", re.S)
-MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-HTML_IMAGE = re.compile(r"<img\b[^>]*?\bsrc=\"([^\"]+)\"[^>]*>", re.I)
+MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
+HTML_IMAGE = re.compile(r"<img\b[^>]*>", re.I)
+HTML_SRC = re.compile(r"""\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 MISSING_IMAGE_MARKDOWN = "*[image not available]*"
 MISSING_IMAGE_HTML = "<em>[image not available]</em>"
 LONGTABLE = re.compile(r"\\begin\{longtable\}\[\]\{([^\n]*)\}\n(.*?)\\end\{longtable\}", re.S)
 TABLE_REPEATS = re.compile(r"\\end(first)?head|\\end(last)?foot")
 LAST_FOOT_RULE = re.compile(r"\\bottomrule(\\noalign\{\})?\s*\\endlastfoot")
+INCLUDE_GRAPHICS = re.compile(r"\\includegraphics(\[[^\]]*\])?\{([^}]*)\}")
 IMAGE_COMMAND = re.compile(r"\\includegraphics(\[[^\]]*\])?\{")
 HEADING = re.compile(r"\\(?:(?:sub)*section|paragraph|subparagraph)\*?\{")
 VERBATIM = re.compile(r"\\begin\{verbatim\}\n(.*?)\n?\\end\{verbatim\}", re.S)
@@ -36,7 +38,8 @@ def localize_images(text, images, source_format):
         return MARKDOWN_IMAGE.sub(replace, text)
 
     def replace_html(match):
-        local = images.get(match.group(1))
+        src = HTML_SRC.search(match.group(0))
+        local = images.get(next(group for group in src.groups() if group is not None)) if src else None
         return f'<img src="{local}">' if local else MISSING_IMAGE_HTML
 
     return HTML_IMAGE.sub(replace_html, text)
@@ -55,9 +58,18 @@ def tabularize(latex):
     return LONGTABLE.sub(replace, latex)
 
 
-def tidy(latex):
+def keep_known_images(latex, allowed):
+    """Removes every image command whose file was not downloaded by us, whatever the markup that produced it."""
+
+    def replace(match):
+        return match.group(0) if match.group(2) in allowed else "[image not available]"
+
+    return INCLUDE_GRAPHICS.sub(replace, latex)
+
+
+def tidy(latex, allowed=frozenset()):
     """Adapt pandoc output to the booklet: bounded images, boxed tables, quiet headings, plain-text code."""
-    latex = IMAGE_COMMAND.sub(r"\\examimage{", tabularize(latex))
+    latex = IMAGE_COMMAND.sub(r"\\examimage{", tabularize(keep_known_images(latex, allowed)))
     latex = HEADING.sub(r"\\minisec{", latex)
     # Floats are not allowed inside boxes, so figures become plain centred blocks.
     latex = FIGURE.sub(lambda match: f"\\{match.group(1)}{{center}}", latex).replace("\\caption{", "\\examcaption{")
@@ -72,6 +84,7 @@ def to_latex(fragments, source_format, images=None):
     """Convert {key: text} from markdown or html to {key: latex} in a single pandoc run."""
     if not fragments:
         return {}
+    allowed = set((images or {}).values())
     keys = {f"frag{index}": key for index, key in enumerate(fragments)}
     texts = {name: localize_images(fragments[key] or "", images or {}, source_format) for name, key in keys.items()}
     if source_format == "markdown":
@@ -86,6 +99,7 @@ def to_latex(fragments, source_format, images=None):
                 FORMATS[source_format],
                 "-t",
                 "latex",
+                "--sandbox",
                 "--wrap=preserve",
                 "--no-highlight",
                 "--lua-filter",
@@ -104,5 +118,5 @@ def to_latex(fragments, source_format, images=None):
         ) from error
     except subprocess.TimeoutExpired as error:
         raise ConvertError(f"Converting the {source_format} text took longer than 5 minutes.") from error
-    converted = {name: tidy(body) for name, body in FRAGMENT.findall(result.stdout)}
+    converted = {name: tidy(body, allowed) for name, body in FRAGMENT.findall(result.stdout)}
     return {key: converted.get(name, "") for name, key in keys.items()}

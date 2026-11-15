@@ -30,6 +30,37 @@ class BlobPathTests(StorageTestCase):
             self.assertEqual(self.client.get(url).status_code, 404, url)
 
 
+class RestrictedUploadTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        files.put("uploads", "sources/demo-100/1/p0001.jpg", b"page", "image/jpeg")
+        files.put("uploads", "questions/a.png.crop.json", b"{}", "application/json")
+        files.put("uploads", "questions/a.png", b"x", "image/png")
+
+    def status(self, user, path):
+        self.logout()
+        self.login(user)
+        return self.client.get(f"/api/uploads/{path}").status_code
+
+    def test_source_pages_and_crop_records_are_hidden_from_plain_users(self):
+        user = self.make_user("reader")
+        self.assertEqual(self.status(user, "questions/a.png"), 200)
+        self.assertEqual(self.status(user, "sources/demo-100/1/p0001.jpg"), 404)
+        self.assertEqual(self.status(user, "questions/a.png.crop.json"), 404)
+
+    def test_source_pages_need_the_exams_maintainer_or_an_admin(self):
+        path = "sources/demo-100/1/p0001.jpg"
+        self.assertEqual(self.status(self.make_user("keeper", "maintainer", maintained=["demo-100"]), path), 200)
+        self.assertEqual(self.status(self.make_user("other", "maintainer", maintained=["x"]), path), 404)
+        self.assertEqual(self.status(self.make_user("boss", "admin"), path), 200)
+
+    def test_crop_records_need_a_maintainer_or_an_admin(self):
+        self.assertEqual(
+            self.status(self.make_user("keeper", "maintainer", maintained=["x"]), "questions/a.png.crop.json"), 200
+        )
+        self.assertEqual(self.status(self.make_user("boss", "admin"), "questions/a.png.crop.json"), 200)
+
+
 class SettingsTests(SimpleTestCase):
     def run_settings(self, **env):
         base = {"PATH": os.environ["PATH"], "STORAGE_CONNECTION_STRING": "x"}

@@ -6,6 +6,8 @@ class PreferenceTests(StorageTestCase):
     def setUp(self):
         super().setUp()
         self.login(self.make_user("tester"))
+        for slug in ("az-900", "dp-700", "ai_900-a"):
+            self.add_exam(slug, areas=["One"])
 
     def patch(self, body):
         return self.client.patch("/api/auth/preferences/", body, content_type="application/json")
@@ -35,8 +37,21 @@ class PreferenceTests(StorageTestCase):
         self.assertEqual(self.patch({"pinned_exams": []}).json()["pinned_exams"], [])
 
     def test_pinned_exams_must_be_a_short_list_of_different_slugs(self):
-        for bad in ("az-900", ["az-900", "az-900"], ["Az 900"], [1], ["x"] * 51, ["../etc"]):
+        for bad in ("az-900", ["az-900", "az-900"], ["Az 900"], [1], ["../etc"], ["a" * 121]):
             self.assertIn("pinned_exams", self.patch({"pinned_exams": bad}).json(), bad)
+
+    def test_slugs_with_underscores_are_allowed_and_the_cap_is_50(self):
+        self.assertEqual(self.patch({"pinned_exams": ["ai_900-a"]}).json()["pinned_exams"], ["ai_900-a"])
+        for number in range(51):
+            self.add_exam(f"e{number}", areas=["One"])
+        self.assertIn("pinned_exams", self.patch({"pinned_exams": [f"e{n}" for n in range(51)]}).json())
+
+    def test_deleted_exams_are_dropped_and_do_not_count_toward_the_cap(self):
+        for number in range(50):
+            self.add_exam(f"e{number}", areas=["One"])
+        self.assertEqual(self.patch({"pinned_exams": ["az-900", "gone-1", "dp-700"]}).json()["pinned_exams"], ["az-900", "dp-700"])
+        pinned = [f"e{n}" for n in range(50)] + ["gone-2"]
+        self.assertEqual(self.patch({"pinned_exams": pinned}).json()["pinned_exams"], pinned[:50])
 
     def test_anonymous_users_cannot_change_preferences(self):
         self.logout()

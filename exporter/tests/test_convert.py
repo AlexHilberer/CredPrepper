@@ -1,4 +1,5 @@
-from app.convert import tabularize, to_latex
+from app import convert
+from app.convert import tabularize, tidy, to_latex
 from app.latex import latex_escape
 
 
@@ -28,6 +29,41 @@ def test_images_point_to_downloaded_files_or_are_dropped():
     assert r"\examimage{img/0000.png}" in result["ok"]
     assert "image not available" in result["gone"] and "image not available" in result["remote"]
     assert "examimage" not in result["remote"]
+
+
+def test_images_in_other_spellings_are_localized_or_dropped():
+    images = {"/media/a.png": "img/0000.png"}
+    markdown = to_latex(
+        {"titled": "![a](/media/a.png 'title')", "remote": "![a](/etc/passwd 'title')", "dq": '![a](/media/a.png "t")'},
+        "markdown",
+        images,
+    )
+    assert r"\examimage{img/0000.png}" in markdown["titled"] and r"\examimage{img/0000.png}" in markdown["dq"]
+    assert "passwd" not in markdown["remote"] and "image not available" in markdown["remote"]
+    html = to_latex(
+        {
+            "single": "<p><img src='/media/a.png'></p>",
+            "evil": "<img src='/etc/passwd'>",
+            "bare": "<img src=/etc/hosts>",
+        },
+        "html",
+        images,
+    )
+    assert r"\examimage{img/0000.png}" in html["single"]
+    assert all("passwd" not in html[key] and "hosts" not in html[key] for key in ("evil", "bare"))
+
+
+def test_image_commands_for_files_we_did_not_download_are_removed():
+    assert "includegraphics" not in tidy(r"\includegraphics{/etc/passwd}")
+    assert "examimage{img/1.png}" in tidy(r"\includegraphics[width=1cm]{img/1.png}", {"img/1.png"})
+
+
+def test_pandoc_runs_sandboxed(monkeypatch):
+    seen = []
+    real = convert.subprocess.run
+    monkeypatch.setattr(convert.subprocess, "run", lambda command, **kw: seen.append(command) or real(command, **kw))
+    to_latex({"a": "x"}, "markdown")
+    assert "--sandbox" in seen[0]
 
 
 def test_html_case_studies_get_quiet_headings_and_boxed_tables():

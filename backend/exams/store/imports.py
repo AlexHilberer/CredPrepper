@@ -47,6 +47,7 @@ class ImportJob(Record):
         False  # questions the exam already has (found by the duplicate check) are skipped, the rest are added
     )
     cleared: bool = False  # a replace commit has emptied the exam, so a resumed commit must not do it again
+    replace_areas: list = field(default_factory=list)  # a replace load gives the exam these area names (the file's)
     auto_approve: bool = False  # admins only: every valid candidate is accepted and committed without review
     done: int = 0  # progress of the current step, 0 of 0 while it has no countable parts
     total: int = 0

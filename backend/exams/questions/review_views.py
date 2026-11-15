@@ -1,4 +1,4 @@
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,8 +21,7 @@ class ReviewList(APIView):
 
     def get(self, request):
         permissions = Permissions(request.user)
-        if not permissions.is_admin and not permissions.maintained_slugs:
-            raise PermissionDenied("Only maintainers can review questions.")
+        permissions.require_any_maintained("Only maintainers can review questions.")
         kind = request.query_params.get("kind", "unverified")
         if kind not in REVIEW_KINDS:
             raise ValidationError({"kind": f"Choose one of {list(REVIEW_KINDS)}."})

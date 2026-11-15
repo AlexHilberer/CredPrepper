@@ -2,6 +2,7 @@
 
 from rest_framework.exceptions import ValidationError
 
+from exams.imports.jobs.areas import merged_areas
 from exams.imports.jobs.candidate import AreasOnly
 from exams.questions.question_validation import validate_submission
 from exams.store.records import full_payload
@@ -9,7 +10,7 @@ from exams.store.records import full_payload
 
 def areas_of(job, exam):
     if exam:
-        return exam.areas
+        return merged_areas(exam.areas, job.replace_areas) if job.mode == "replace" and job.replace_areas else exam.areas
     return [{"id": position, "name": name} for position, name in enumerate(job.new_exam.get("areas", []), 1)]
 
 

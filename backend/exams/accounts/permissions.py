@@ -19,6 +19,10 @@ class Permissions:
     def can_maintain(self, exam_slug):
         return self.is_admin or exam_slug in self.maintained_slugs
 
+    def require_any_maintained(self, message):
+        if not self.is_admin and not self.maintained_slugs:
+            raise PermissionDenied(message)
+
     def maintained_exams(self):
         if self._maintained_exams is None:
             exams = catalog.list_exams() if self.is_admin or self.maintained_slugs else []
@@ -38,6 +42,12 @@ class Permissions:
 
 def require_maintainer(permissions, exam_slug, message):
     if not permissions.can_maintain(exam_slug):
+        raise PermissionDenied(message)
+
+
+def require_admin(request_or_user, message="Only admins can run checks, they cost model time."):
+    user = getattr(request_or_user, "user", request_or_user)
+    if not user.is_admin:
         raise PermissionDenied(message)
 
 

@@ -1,8 +1,8 @@
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.accounts.permissions import Permissions, require_maintainer
+from exams.accounts.permissions import Permissions, require_admin, require_maintainer
 from exams.core.inputs import body, is_whole
 from exams.questions import verification
 from exams.questions.lookups import load_question
@@ -17,11 +17,6 @@ def exam_for(slug, permissions):
         raise NotFound("Exam not found.")
     require_maintainer(permissions, exam.slug, "Only maintainers of this exam can run checks.")
     return exam
-
-
-def require_admin(request):
-    if not request.user.is_admin:
-        raise PermissionDenied("Only admins can run checks, they cost model time.")
 
 
 def require_checkable(exam):

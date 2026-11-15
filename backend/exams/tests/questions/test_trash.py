@@ -1,5 +1,8 @@
+from unittest import mock
+
 from django.core.files.uploadedfile import SimpleUploadedFile
 
+from exams.questions import trash
 from exams.store import attempts as attempt_store
 from exams.store import catalog, files, questions
 from exams.store import panels as panel_store
@@ -100,6 +103,14 @@ class TrashTests(StorageTestCase):
             self.assertEqual(self.client.get("/api/admin/deleted/").status_code, 403)
             self.assertEqual(self.post("restore", "question", "demo-100.2").status_code, 403)
             self.assertEqual(self.post("purge", "question", "demo-100.2").status_code, 403)
+
+    def test_a_long_deleted_list_says_how_many_there_are(self):
+        for number in (1, 2, 3):
+            self.client.delete(f"/api/questions/demo-100.{number}/")
+        self.assertEqual(self.listing()["questions_total"], 3)
+        with mock.patch.object(trash, "LISTED_QUESTIONS", 2):
+            body = self.listing()
+        self.assertEqual((len(body["questions"]), body["questions_total"]), (2, 3))
 
     def test_a_question_can_be_restored(self):
         self.client.delete("/api/questions/demo-100.2/")

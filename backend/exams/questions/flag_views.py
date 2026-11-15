@@ -117,8 +117,7 @@ class ReviewFlags(APIView):
 
     def get(self, request):
         permissions = Permissions(request.user)
-        if not permissions.is_admin and not permissions.maintained_slugs:
-            raise PermissionDenied("Only maintainers can review flags.")
+        permissions.require_any_maintained("Only maintainers can review flags.")
         exams = {exam.slug: exam for exam in permissions.maintained_exams()}
         wanted = request.query_params.get("exam")
         groups = flags.open_groups(

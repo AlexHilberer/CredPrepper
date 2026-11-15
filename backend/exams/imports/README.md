@@ -100,7 +100,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - Embed messages share the queue with imports and are handled first come first served. Queueing one per question once put about 2,000 messages in front of a PDF upload for hours. Bulk operations must refresh embeddings in batches (`embeddings.refresh_exam`), and one worker run now works through up to `embed_messages_per_run` embed messages in a row.
 - A Static Web App request is cut at 45 s whatever the Function allows. That is why uploads are pieces and commit, bulk, delete and process only queue a message.
 - A message handed out twice is dropped, never retried (processing is not safe to repeat blindly). The worker deletes a message only after the work, so a running job still counts for the autoscaler.
-- A job in `processing` or `committing` that nobody touched for `stale_hours` is shown as `failed` (its worker is gone). Only a stalled `processing` job can be retried; a stalled `committing` job can only be deleted.
+- A job in `processing` or `committing` that nobody touched for `stale_hours` is shown as `failed` (its worker is gone). A stalled `processing` or `committing` job can be retried (the commit is queued again and skips what was added) or deleted.
 - An upload that received no piece for 30 minutes (another person's: 24 hours) is sent for deletion the next time imports are listed.
 - A failed deletion shows the job again as failed so it can be deleted again.
 - Commit and bulk are mutually exclusive: a job whose stage is set refuses the other until the stage clears.

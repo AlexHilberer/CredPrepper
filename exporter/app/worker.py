@@ -33,8 +33,8 @@ def process(storage, client, request):
     except (BackendError, CompileError, ConvertError, NoQuestions) as error:
         storage.update_record(exam, key, status="failed", error=str(error)[:ERROR_LIMIT])
         log.warning("Export %s/%s %s failed: %s", provider, exam, key, error)
-    except Exception as error:  # noqa: BLE001 - one bad request must not stop the worker
-        storage.update_record(exam, key, status="failed", error=f"Unexpected error: {error}"[:ERROR_LIMIT])
+    except Exception:  # noqa: BLE001 - one bad request must not stop the worker
+        storage.update_record(exam, key, status="failed", error="Unexpected error; see the exporter log.")
         log.exception("Export %s/%s %s crashed", provider, exam, key)
 
 
