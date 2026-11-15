@@ -6,6 +6,7 @@ from django.http import Http404, HttpResponseRedirect
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
+from exams.accounts.admin_promotion import promotes_to_admin
 from exams.accounts.local_auth import login
 from exams.store import users as user_store
 from exams.store.records import User
@@ -45,7 +46,7 @@ def register_or_update(claims):
     if user is None:
         user = User(id=oid, username=unique_username(email, oid), entra_oid=oid)
     user.email, user.display_name = email, name
-    if email and email in settings.ENTRA_ADMIN_EMAILS:
+    if promotes_to_admin(oid, email):
         user.role = "admin"
     user_store.save_user(user)
     return user

@@ -41,7 +41,7 @@ flowchart LR
 
 ## Interfaces
 
-All under `/api/`, signed in:
+All under `/api/`, signed in. A build request by a non-admin counts against the daily `export_builds` quota (429 when used up):
 
 - `GET exams/<slug>/exports/` (`?unverified=1`): `{variants: [{key, content, label, case_studies, scenarios, state, options, error, generated_at, size, url}]}`
 - `POST exams/<slug>/exports/` `{key}`: queues one build, 202

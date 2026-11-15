@@ -1,7 +1,10 @@
+import logging
+
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from exams.accounts.quota import consume
 from exams.accounts.permissions import IsAppAdmin
 from exams.ai.llm import LlmError
 from exams.assistants.history import is_chat_turn
@@ -9,6 +12,7 @@ from exams.assistants.mcp_data import service
 from exams.assistants.voice import turn as voice
 from exams.core.inputs import body
 
+logger = logging.getLogger(__name__)
 MAX_UTTERANCE = 1000
 MAX_HISTORY = 12
 MAX_HISTORY_CHARS = 1500
@@ -41,6 +45,7 @@ class VoiceTurn(APIView):
             raise ValidationError({"exam": "Send the exam code."})
         if len(utterance) > MAX_UTTERANCE or command not in ("", *voice.COMMANDS):
             raise ValidationError({"utterance": f"Send at most {MAX_UTTERANCE} characters and a known command."})
+        consume(request.user, "voice_turns")
         try:
             return Response(
                 voice.turn(request.user, exam, token, utterance.strip(), command, clean_history(data.get("history")))
@@ -48,4 +53,5 @@ class VoiceTurn(APIView):
         except service.AssistantError as error:
             raise ValidationError({"detail": str(error)}) from error
         except LlmError as error:
-            raise ModelUnavailable(str(error)) from error
+            logger.warning("The voice model could not answer: %r", error)
+            raise ModelUnavailable() from error

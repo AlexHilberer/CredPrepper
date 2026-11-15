@@ -75,6 +75,14 @@ class EntraLoginTests(StorageTestCase):
             self.sign_in({"oid": "oid-2", "preferred_username": "boss@example.com"})
         self.assertEqual(user_store.get_user("oid-2").role, "admin")
 
+    def test_admin_oid_list_is_authoritative_and_ignores_emails(self):
+        with self.settings(ENTRA_ADMIN_OIDS=["oid-9"]):
+            self.sign_in({"oid": "oid-2", "preferred_username": "boss@example.com"})
+            self.assertEqual(user_store.get_user("oid-2").role, "user")
+            self.client.post("/api/auth/logout/", content_type="application/json")
+            self.sign_in({"oid": "OID-9", "preferred_username": "someone@example.com"})
+            self.assertEqual(user_store.get_user("OID-9").role, "admin")
+
     def test_username_clash_falls_back_to_the_object_id(self):
         create_local_user("Ada@Example.com", "x")
         self.sign_in()

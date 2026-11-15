@@ -2,9 +2,8 @@ import base64
 import binascii
 import json
 
-from django.conf import settings
-
 from exams.accounts.activity import mark_seen
+from exams.accounts.admin_promotion import promotes_to_admin
 from exams.store import users as user_store
 from exams.store.records import User
 
@@ -37,7 +36,7 @@ def swa_user(request):
     is_new = user is None
     if is_new:
         user = User(id=user_id, username=email if user_store.find_user(email) is None else user_id)
-    is_promoted = email in settings.ENTRA_ADMIN_EMAILS and user.role != "admin"
+    is_promoted = user.role != "admin" and promotes_to_admin(principal["userId"], email)
     if mark_seen(user) | (is_new or user.email != email) | is_promoted:
         last_seen_at = user.last_seen_at
 

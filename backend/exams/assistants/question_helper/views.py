@@ -5,6 +5,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from exams.accounts.quota import consume
 from exams.ai import llm
 from exams.assistants.question_helper import turn as question_helper
 from exams.catalog.lookups import load_exam
@@ -49,6 +50,7 @@ class QuestionHelperTurn(APIView):
             raise ValidationError({"images": f"Attach at most {question_helper.MAX_IMAGES} pictures."})
         if not message.strip() and not links:
             raise ValidationError({"message": "Write a message or attach a picture."})
+        consume(request.user, "helper_turns")
         try:
             return Response(question_helper.turn(exam, message, links, draft, history))
         except llm.LlmError as error:

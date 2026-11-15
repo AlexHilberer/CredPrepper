@@ -103,7 +103,10 @@ leader_count = 5
 chat_tokens_per_minute = 300000  # the pace one worker keeps against the model deployment (env also FOUNDRY_CHAT_TOKENS_PER_MINUTE)
 
 [backup]
-keep = 8                    # backups kept by a backup run (older ones are removed; the shared images are never removed)
+keep = 8                    # backups kept by a backup run (older archives are removed)
+request_stale_seconds = 7200       # a queued or running backup request older than this no longer blocks a new one
+request_visibility_seconds = 3600  # how long a backup request stays hidden while a worker handles it
+request_max_attempts = 3           # a request handed out more often than this is dropped as failed
 
 [assistant]  # the MCP server that lets an AI assistant practise with a person
 access_token_seconds = 3600       # an assistant's access token
@@ -112,8 +115,18 @@ refresh_token_days = 30           # a connection that is not used for this long 
 sign_in_minutes = 15              # the time a person has to finish signing in and answer the consent page
 code_seconds = 300                # an authorisation code can be exchanged for tokens for this long, once
 max_clients = 500                 # assistants (apps) that may register; the limit keeps registration from filling the table
+registrations_per_ip_per_hour = 20  # apps one address may register
+registrations_per_day = 100       # apps all addresses together may register
 max_pictures = 4                  # pictures of a question passed on to the assistant
 max_picture_kb = 1536             # larger pictures are only mentioned
+
+[quotas]  # per person and UTC day; admins are exempt, maintainers count like users; 0 blocks the action
+helper_turns = 300          # question assistant messages (model cost)
+voice_turns = 300           # spoken turns (model cost)
+submissions = 200           # questions submitted
+uploads = 300               # pictures uploaded
+import_starts = 20          # imports started (model cost)
+export_builds = 20          # PDFs with unverified questions built on request
 
 [progress]
 max_response_chars = 2000   # size of one stored answer

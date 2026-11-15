@@ -128,4 +128,5 @@ class VoiceTurnTests(StorageTestCase):
         self.assertEqual(self.turn(exam="nope").status_code, 400)
         self.assertEqual(self.turn(token="forged", utterance="answer a").status_code, 400)
         with mock.patch.object(llm, "FAKE_HANDLER", None):
-            self.assertEqual(self.turn(token=self.start()["token"], utterance="answer a").status_code, 502)
+            failed = self.turn(token=self.start()["token"], utterance="answer a")
+        self.assertEqual((failed.status_code, failed.json()["detail"]), (502, "The voice model did not answer. Try again."))

@@ -22,7 +22,7 @@ Not part of the `backend/exams/` layers. `exams` modules read it (`from config.s
 
 - **Settings.** There is no relational database (`DATABASES = {}`); data lives in Azure Table and Blob Storage, users in a table, sessions in signed cookies. The only installed apps are `rest_framework` and `exams`. The middleware is Django's security, session, common and CSRF middleware, then `exams.accounts.identity.UserMiddleware`, then clickjacking protection. DRF is set to JSON only, `UserAuthentication`, `Anonymous` for unauthenticated users, `IsAuthenticated` by default, and the error handler of `exams.core.exceptions`. With `DEBUG` off the session and CSRF cookies are secure-only and the proxy header `X-Forwarded-Proto` is trusted. `DATA_UPLOAD_MAX_MEMORY_SIZE` is 9 MB because upload pieces arrive as raw bodies of up to 8 MB.
 - **Tunables.** `setting("pdf", "max_pages")` returns `[pdf] max_pages` of `system.toml`. The environment variable `CERTPREPPER_<SECTION>_<KEY>` (upper case, for example `CERTPREPPER_PDF_WINDOW_PAGES=10`) overrides it and is converted to the type of the value in the file; a bad value raises a `ValueError` naming the variable, an unknown section or key a `KeyError`. Modules call `setting` once at import time and keep the result in a constant of their own, so a change needs a restart.
-- **Sections of `system.toml`:** `similarity`, `duplicates`, `boilerplate`, `pdf`, `imports`, `helper`, `activity`, `exam_mode`, `pagination`, `stats`, `llm`, `backup`, `assistant`, `progress`, `voice`. Read the file for each key and its comment.
+- **Sections of `system.toml`:** `similarity`, `duplicates`, `boilerplate`, `pdf`, `imports`, `helper`, `activity`, `exam_mode`, `pagination`, `stats`, `llm`, `backup`, `quotas`, `assistant`, `progress`, `voice`. Read the file for each key and its comment.
 - **Three older variables** override a value directly, before the generic rule: `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` and `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (their defaults still come from `system.toml`).
 
 ## Interfaces
@@ -42,7 +42,7 @@ Environment variables read in `settings.py`:
 | `PUBLIC_URL` | Public address of the site (default `http://localhost:5173`); also the trusted CSRF origin and the Entra callback base. |
 | `EXPORT_SERVICE_TOKEN` | Bearer token of the PDF workers. |
 | `MCP_PUBLIC_URL` | Public address of the MCP server. |
-| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_EMAILS` | Microsoft sign-in; the first three are required for `entra` and `both`. |
+| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS`, `ENTRA_ADMIN_EMAILS` | Microsoft sign-in; the first three are required for `entra` and `both`. |
 | `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT` (default `pdf`), `FOUNDRY_ASSISTANT_DEPLOYMENT` (default `assistant`), `FOUNDRY_CHAT_TOKENS_PER_MINUTE` | The hosted models; see the `ai` README. |
 | `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` | Duplicate thresholds. |
 | `CERTPREPPER_<SECTION>_<KEY>` | Any key of `system.toml`. |

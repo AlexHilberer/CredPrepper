@@ -48,6 +48,7 @@ BACKUP_STORAGE_ACCOUNT_NAME = os.environ.get(
     "BACKUP_STORAGE_ACCOUNT_NAME", ""
 )  # another account for backups, reached with the managed identity
 BACKUP_STORAGE_CONNECTION_STRING = os.environ.get("BACKUP_STORAGE_CONNECTION_STRING", "")
+BACKUP_SCHEDULE_TEXT = os.environ.get("BACKUP_SCHEDULE_TEXT", "Saturdays at 03:00 UTC")
 if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
     raise ImproperlyConfigured(
         "Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)"
@@ -71,6 +72,7 @@ MCP_PUBLIC_URL = os.environ.get("MCP_PUBLIC_URL", "").rstrip("/")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")
 ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_BACKEND_CLIENT_SECRET", "")
+ENTRA_ADMIN_OIDS = [oid.strip().lower() for oid in os.environ.get("ENTRA_ADMIN_OIDS", "").split(",") if oid.strip()]
 ENTRA_ADMIN_EMAILS = [
     email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()
 ]

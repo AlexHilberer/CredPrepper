@@ -42,6 +42,8 @@ button {
 button.allow { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { button.allow { color: #111; } }
 .error { color: var(--danger); }
+p.host { padding: 12px; border: 2px solid var(--accent); border-radius: 8px; color: var(--fg); }
+p.host code { font-size: 1.1rem; font-weight: 700; }
 code { font: 0.9em ui-monospace, monospace; word-break: break-all; }
 </style>
 """
@@ -87,7 +89,8 @@ def consent(person, client_name, redirect_host, consent_token, nonce_cookie):
 <p>This app will be able to
 <strong>list exams, show you questions, check your answers and save your practice progress</strong>
 as you. It cannot change or delete anything else.</p>
-<p>It will be sent back to <code>{html.escape(redirect_host)}</code>. Only allow apps you started yourself.</p>
+<p class=host>After you allow, this app is sent to<br><code>{html.escape(redirect_host)}</code></p>
+<p>Only allow apps you started yourself, and only if that address is the one you expect.</p>
 <div class=row>
 <form method=post action="/oauth/consent">
 <input type=hidden name=consent value="{token}"><input type=hidden name=decision value=allow>

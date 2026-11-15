@@ -16,7 +16,7 @@ from exams.ai.repair import repair_request
 from exams.ai.schema import STR, array_of, strict
 from exams.assistants.history import is_chat_turn
 from exams.core.images import CONTENT_TYPES, MAX_IMAGE_BYTES, image_extension
-from exams.questions.model_shapes import CONVERT_SYSTEM, QUESTION_SHAPES, problems_of
+from exams.questions.model_shapes import CONVERT_SYSTEM, QUESTION_SHAPES, shape_problems
 from exams.questions.schema import from_internal, to_internal
 from exams.questions.schema.strict import compact
 from exams.store import files
@@ -100,7 +100,7 @@ def proposal(result):
     if not result["updates"]:
         return None, {}
     question = result["updates"][0]
-    return question, problems_of({"question": question})
+    return question, shape_problems({"question": question})
 
 
 def problem_text(problems):

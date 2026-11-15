@@ -71,6 +71,19 @@ class SwaAuthTests(StorageTestCase):
         with self.settings(ENTRA_ADMIN_EMAILS=[]):
             self.assertEqual(self.me(**principal("boss1", "Boss@example.com")).json()["role"], "admin")
 
+    def test_admin_oids_promote_by_user_id_and_override_the_email_list(self):
+        with self.settings(ENTRA_ADMIN_OIDS=["abc123"]):
+            self.assertEqual(self.me(**principal("boss1", "boss@example.com")).json()["role"], "user")
+            self.assertEqual(self.me(**principal("abc123", "ada@example.com")).json()["role"], "admin")
+
+    def test_the_email_list_warns_that_it_is_weaker(self):
+        from exams.accounts import admin_promotion
+
+        admin_promotion._warned.clear()
+        with self.assertLogs("exams.accounts.admin_promotion", "WARNING") as logs:
+            self.me(**principal("boss1", "boss@example.com"))
+        self.assertIn("weaker", logs.output[0])
+
     def test_a_clashing_username_falls_back_to_the_user_id(self):
         self.make_user("ada@example.com")
         self.me(**principal())
