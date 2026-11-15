@@ -1,4 +1,4 @@
-import { useAuth } from '../shared/session/auth.jsx';
+import { useAuth } from './auth.jsx';
 import { readBadges } from './badges.js';
 
 /** The review and "My flags" counts, refreshed by `refreshUser()`. */

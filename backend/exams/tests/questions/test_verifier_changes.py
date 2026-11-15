@@ -82,3 +82,19 @@ class VerifierChangeTests(StorageTestCase):
         self.assertEqual((body["stem"], body["payload"]["answers"], body["status"]), ("Which service?", ["A"], "Verified"))
         self.assertNotIn("previous", body)
         self.assertEqual(self.client.post("/api/questions/dp-700.1/restore/").status_code, 400)
+
+    def test_a_question_edited_by_a_person_after_the_verifier_cannot_be_restored(self):
+        self.run_check(corrected_stem="New?")
+        self.change_question("dp-700", 1, stem="Fixed by hand?", updated_by="keeper")
+        self.login(self.keeper)
+        response = self.client.post("/api/questions/dp-700.1/restore/")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(questions.get_question("dp-700", 1).stem, "Fixed by hand?")
+
+    def test_a_check_saved_after_the_question_changed_underneath_it_does_not_apply_its_proposal(self):
+        question = questions.get_question("dp-700", 1)
+        record = verification.save_result(
+            question, self.verdict(corrected_stem="New?"), run_id="r1", model="m", seconds=1, may_apply=False
+        )
+        self.assertFalse(record.applied)
+        self.assertEqual(questions.get_question("dp-700", 1).stem, "Which service?")

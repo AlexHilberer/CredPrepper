@@ -83,7 +83,7 @@ export default function QuestionCard({
   }
 
   return (
-    <article className="question-card">
+    <article className="question-card" id={`question-${question.number}`}>
       <header className="question-header">
         <span className="question-number">Question {question.number}</span>
         <span className="chip">{typeLabel(question)}</span>

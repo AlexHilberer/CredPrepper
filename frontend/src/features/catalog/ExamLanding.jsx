@@ -10,6 +10,8 @@ import Status from '../../shared/ui/Status.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
 import AttemptHistory from './AttemptHistory.jsx';
 import ProgressPanel from './ProgressPanel.jsx';
+import { continueUrl } from './progress.js';
+import PinButton from '../../domain/exam/PinButton.jsx';
 import { loadSession } from '../../domain/exam/examSession.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
@@ -72,7 +74,7 @@ export default function ExamLanding() {
 
           <div className="exam-actions">
             <Link
-              to={hasProgress ? `${questionsUrl}?page=${progress.data.resume_page}` : questionsUrl}
+              to={hasProgress ? continueUrl(questionsUrl, progress.data) : questionsUrl}
               className="button button-primary"
             >
               <>
@@ -89,6 +91,7 @@ export default function ExamLanding() {
               <Icon name="plus" />
               Add a question
             </Link>
+            <PinButton examSlug={examSlug} />
             <button type="button" className="button button-text" onClick={() => setIsExportOpen(true)}>
               <Icon name="download" />
               Export PDF

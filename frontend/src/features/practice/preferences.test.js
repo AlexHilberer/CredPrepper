@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { activeOptionCount, newSeed, parseRetired, parseSeed, runnerQuery, runnerSettings } from './preferences.js';
+import {
+  activeOptionCount,
+  newSeed,
+  parseFocus,
+  parseRetired,
+  parseSeed,
+  runnerQuery,
+  runnerSettings,
+} from './preferences.js';
 
 const PREFERENCES = { page_size: 10, verified_only: false, reveal_solutions: true };
 
@@ -118,5 +126,14 @@ describe('activeOptionCount', () => {
         filters: { area: ['1'], context: [] },
       }),
     ).toBe(6);
+  });
+});
+
+describe('parseFocus', () => {
+  it('accepts a question number only', () => {
+    expect(parseFocus('4')).toBe(4);
+    expect(parseFocus('0x4')).toBeNull();
+    expect(parseFocus('-1')).toBeNull();
+    expect(parseFocus(null)).toBeNull();
   });
 });

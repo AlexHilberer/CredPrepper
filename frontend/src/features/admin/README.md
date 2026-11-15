@@ -18,7 +18,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `Overview.jsx` | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers. |
 | `ActivityChart.jsx` | The weekly activity chart drawn as SVG. |
 | `chartScale.js` | Rounds an axis maximum to 1, 2 or 5 times a power of ten. |
-| `ActivityLog.jsx` | The activity log with kind filters and "show more"; entries link to where they can be handled. |
+| `ActivityLog.jsx` | The activity log with kind checkboxes shown as chips (plus Select all and Reset), an entry count and "show more"; entries link to where they can be handled. |
 | `activityKinds.js` | The kinds (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling. |
 | `CatalogManager.jsx` | Providers and exams: level and retired switch per exam, unsaved changes saved together, new and delete dialogs. |
 | `ExamRow.jsx` | One exam row: level select, retired switch, delete. |
@@ -47,7 +47,7 @@ Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/a
 
 ## Tests
 
-Vitest tests next to the files: `activityKinds.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
+Vitest tests next to the files: `activityKinds.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
 
 ## Gotchas
 

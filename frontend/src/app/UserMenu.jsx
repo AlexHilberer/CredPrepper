@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/session/auth.jsx';
 import useAction from '../shared/hooks/useAction.js';
-import useBadges from './useBadges.js';
 import usePopover from '../shared/hooks/usePopover.js';
 import ErrorNote from '../shared/ui/ErrorNote.jsx';
 
@@ -27,12 +26,9 @@ function moveFocus(event, container) {
 
 export default function UserMenu() {
   const { user, logout } = useAuth();
-  const { flagReviewCount, unseenFlags } = useBadges();
   const { isOpen, toggle, close, container } = usePopover({ onKeyDown: moveFocus });
   const signOut = useAction(logout);
   const location = useLocation();
-  const canReview = user.is_admin || user.maintained_exams.length > 0;
-  const reviewTotal = (user.review_count ?? 0) + flagReviewCount;
 
   useEffect(close, [location.pathname]);
 
@@ -52,22 +48,6 @@ export default function UserMenu() {
           <Link to="/settings" role="menuitem" className="user-menu-item">
             Settings
           </Link>
-          <Link to="/import" role="menuitem" className="user-menu-item">
-            Import questions
-          </Link>
-          <Link to="/flags" role="menuitem" className="user-menu-item">
-            My flags
-            {unseenFlags > 0 && (
-              <span className="user-menu-badge" title="New answers">
-                {unseenFlags}
-              </span>
-            )}
-          </Link>
-          {canReview && (
-            <Link to="/review" role="menuitem" className="user-menu-item">
-              Exam maintenance{reviewTotal > 0 && <span className="user-menu-badge">{reviewTotal}</span>}
-            </Link>
-          )}
           {user.is_admin && (
             <Link to="/voice" role="menuitem" className="user-menu-item">
               Voice practice

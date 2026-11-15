@@ -173,3 +173,22 @@ class CheckViewTests(StorageTestCase):
         url = "/api/checks/selected/?questions=dp-700.1,dp-700.2&since="
         self.assertEqual(self.client.get(url + "2000-01-01T00:00:00").json()["checked_since"], 1)
         self.assertEqual(self.client.get(url + "2999-01-01T00:00:00").json()["checked_since"], 0)
+
+    def test_odd_digits_in_ids_and_numbers_do_not_break_the_requests(self):
+        self.as_user(self.boss)
+        self.assertEqual(self.client.get("/api/checks/selected/?questions=dp-700.²&since=x").status_code, 200)
+        response = self.client.post("/api/checks/selected/", {"questions": ["dp-700.②"]}, content_type="application/json")
+        self.assertEqual((response.status_code, response.json()["queued"]), (200, 0))
+        self.assertEqual(self.client.get("/api/checks/questions/?exam=dp-700&show=all&q=%C2%B2").status_code, 200)
+
+    def test_searching_all_exams_needs_a_few_characters(self):
+        self.as_user(self.boss)
+        self.assertEqual(self.client.get("/api/checks/questions/?show=all&q=ab").status_code, 400)
+        self.assertEqual(self.client.get("/api/checks/questions/?exam=dp-700&show=all&q=ab").status_code, 200)
+
+    def test_a_question_whose_check_failed_is_listed_as_not_checked(self):
+        self.store_check(1, "failed")
+        self.store_check(2, "ok")
+        self.as_user(self.keeper)
+        body = self.client.get("/api/checks/questions/?exam=dp-700").json()
+        self.assertEqual(body["all_ids"], ["dp-700.1", "dp-700.3"])

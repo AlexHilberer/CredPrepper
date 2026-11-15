@@ -65,15 +65,19 @@ def filtered(request, rows):
     return rows
 
 
+MAX_SEARCH_CHARS = 200
+
+
 def text_filter(request, slug, rows):
     """`?q=` keeps the questions whose number is the query (`123`, `#123`) or whose text (stem,
     answers; not the explanation) contains every word of it; this reads the documents.
     """
-    text = request.query_params.get("q", "").strip()
+    text = request.query_params.get("q", "").strip()[:MAX_SEARCH_CHARS]
     words = clean(text).split()
     if not words:
         return rows
-    number = int(text.lstrip("#")) if text.lstrip("#").isdigit() else None
+    digits = text.lstrip("#")
+    number = int(digits) if digits.isascii() and digits.isdigit() else None
     kept = []
     for start in range(0, len(rows), questions.FETCH_SIZE):
         chunk = rows[start : start + questions.FETCH_SIZE]
@@ -180,6 +184,8 @@ class QuestionRestore(APIView):
         require_maintainer(permissions, exam.slug, "Only maintainers of this exam can restore questions.")
         if not question.previous:
             raise ValidationError({"previous": "This question has no earlier version to restore."})
+        if question.updated_by != "verifier":
+            raise ValidationError({"previous": "Someone edited this question after the verifier, so it cannot be restored."})
         restore_previous(question)
         return Response(question_data(question, exam, panels_of(exam.slug, [question]), permissions))
 

@@ -18,6 +18,7 @@ from exams.store.records import now_iso
 SHOWS = ("unchecked", "findings", "all")
 MAX_SELECTED = 300
 SEARCH_THREADS = 8
+MIN_SEARCH = 3
 
 
 def checkable_exams(permissions):
@@ -32,7 +33,7 @@ def split_ids(ids, exams):
     found = {}
     for question_id in ids:
         slug, _, number = str(question_id).rpartition(".")
-        if slug in exams and number.isdigit():
+        if slug in exams and number.isascii() and number.isdigit():
             found.setdefault(slug, set()).add(int(number))
     return {slug: sorted(numbers) for slug, numbers in found.items()}
 
@@ -53,13 +54,15 @@ class CheckQuestions(APIView):
         show = request.query_params.get("show", "unchecked")
         if show not in SHOWS:
             raise ValidationError({"show": f"Choose one of {list(SHOWS)}."})
+        if request.query_params.get("q", "").strip() and not slug and len(request.query_params["q"].strip()) < MIN_SEARCH:
+            raise ValidationError({"q": f"Type at least {MIN_SEARCH} characters to search all exams."})
         stored = {slug: {check.number: check for check in checks.list_checks(slug)} for slug in exams}
         rows = {
             slug: [
                 row
                 for row in questions.scan(slug)
                 if show == "all"
-                or (show == "unchecked" and row["number"] not in stored[slug])
+                or (show == "unchecked" and getattr(stored[slug].get(row["number"]), "verdict", "failed") == "failed")
                 or (show == "findings" and getattr(stored[slug].get(row["number"]), "verdict", "") in FINDINGS)
             ]
             for slug in exams

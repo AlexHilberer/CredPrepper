@@ -33,6 +33,7 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 
 ## How it works
 
+- The card's `<article>` has `id="question-<number>"`, the anchor the runner scrolls to.
 - `QuestionCard` keeps the response in state (`emptyResponse` by type) and picks `RENDERERS[question.type]`. "Check answer" reveals the result (`gradeQuestion`) once something is answered; a single-choice question reveals as soon as one choice is picked. `onChecked(question, result, response)` reports a graded check, but not for a response restored from saved progress. `isRevealedByDefault` reveals all cards (maintenance views); the explanation is a native `<details>`, open only when `isExplanationOpen` is set (practice and exam results keep it closed for small screens, maintenance, flags, import and editor views open it).
 - Editing: when the question allows it (`can_edit`, `can_delete`), the card shows an edit link (`editUrl`) and a delete button; delete is optimistic (`onDeleting`, `onDeleteFailed`, `onDeleted`) and sends the question's `version` so a changed question answers 409.
 - Renderers: `MultipleChoice` (radio or checkbox group), `Dropdown` and `DragDrop` (both can render a `Template` with `{{id}}` placeholders replaced by selects or drop zones), `Statements` (a Yes/No grid), `AnswerReveal` (the person works it out, then shows the solution; self-graded in exam mode). Drag and drop works by dragging, by tapping an item and then a target, or with the keyboard (`dragDrop.tapAction`). Text parts use `RichText`.

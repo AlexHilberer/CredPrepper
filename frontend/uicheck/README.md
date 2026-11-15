@@ -25,14 +25,17 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `checks_tab.js` | The Checks tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and checkboxes on every row, a row opens to the whole question, select all, search. |
 | `previous_version.js` | A question the verifier changed: the note, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
 | `users_picker.js` | Admin > Users with a maintainer who has many long-titled exams at 320 to 390 px: the table fits and the exam list opens inside the screen. Seed a user `uicheck-many` first (role maintainer, several google exams). |
+| `pins.js` | Pinning an exam: the pin button on the exam page, the pinned section and the shortcuts on the start page at 320, 390 and 1280 px in light and dark, unpinning. |
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
+| `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
 | `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |
 | `import_dialog.js` | The import review's edit dialog: it scrolls, stays inside the window and shows the assistant (existing exam and new exam). |
 | `crop.js` | Picture crop in question text fields. |
 | `crop_import.js` | Picture crop inside the import review's edit dialog, for a PDF import with staged pictures. |
 | `format.js` | The formatting buttons above question text fields. |
+| `continue.js` | At 390 px: after answering az-900 questions 1-3, Continue on the landing page lands on question 4 and `focus` leaves the URL. |
 
 ## How it works
 

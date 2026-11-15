@@ -27,6 +27,7 @@ export default function ExamRunner() {
     retired,
     random,
     mix,
+    focus,
     goTo,
     preferences,
   } = useRunnerParams();
@@ -67,6 +68,18 @@ export default function ExamRunner() {
     isLoaded: Boolean(questions.data),
     goTo: nextPage => goTo({ page: nextPage }, { replace: true, scroll: false }),
   });
+
+  const isListShown = Boolean(questions.data && (answers.data || answers.error));
+  useEffect(() => {
+    if (focus === null || !isListShown || questions.isLoading) return;
+    const card = document.getElementById(`question-${focus}`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.classList.add('is-focused');
+      setTimeout(() => card.classList.remove('is-focused'), 2500);
+    }
+    goTo({}, { replace: true, scroll: false });
+  }, [focus, isListShown, questions.isLoading]);
 
   function saveProgress(question, result, response) {
     const stored = toStoredResponse(question, response);
@@ -146,7 +159,7 @@ export default function ExamRunner() {
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status fetch={questions} />
       <Status fetch={answers} />
-      {questions.data && (answers.data || answers.error) && (
+      {isListShown && (
         <div className={`question-list ${questions.isLoading ? 'is-loading' : ''}`}>
           {questions.data.results
             .filter(source => !hidden.has(source.id))

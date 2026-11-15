@@ -4,6 +4,8 @@ import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import NewProviderDialog from '../../domain/exam/NewProviderDialog.jsx';
 import ExamSearch from './ExamSearch.jsx';
+import PinnedExams from './PinnedExams.jsx';
+import QuickActions from './QuickActions.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatNumber } from '../../shared/lib/format.js';
@@ -29,7 +31,10 @@ export default function Home() {
         <h1>Find your exam</h1>
         <p>Search every provider, or pick one below</p>
         <ExamSearch exams={exams.data} />
+        <QuickActions />
       </section>
+
+      <PinnedExams exams={exams.data} />
 
       <Status isLoading={false} error={exams.error} />
       {providers.data && (

@@ -13,6 +13,8 @@ Part of `shared/`, so it imports only from `shared/` (`lib/` and itself). `main.
 | File | What it does |
 |------|--------------|
 | `auth.jsx` | `AuthProvider` and `useAuth`: the signed-in user, badge counts, sign-in method and the actions around them. |
+| `badges.js` | `readBadges`: the review and unseen-flag counts, taken from the badges answer, else from the user object (there is a test next to it). |
+| `useBadges.js` | Hook that reads those counts from the session through `readBadges`; used by the user menu and the start page. |
 | `notify.jsx` | `NotifyProvider` and `useNotify`: the list of banners with `show`, `dismiss` and `newId`. |
 
 ## How it works

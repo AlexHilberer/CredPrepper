@@ -2,7 +2,7 @@ import { analytics } from '../../shared/lib/analytics.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
-import { describeProgress } from './progress.js';
+import { continueUrl, describeProgress } from './progress.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
@@ -33,7 +33,7 @@ export default function ProgressPanel({ examSlug, questionsUrl, progress }) {
         </div>
       </div>
       <div className="progress-actions">
-        <Link to={`${questionsUrl}?page=${data.resume_page}`} className="button button-primary">
+        <Link to={continueUrl(questionsUrl, data)} className="button button-primary">
           Continue
         </Link>
         <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>

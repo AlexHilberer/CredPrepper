@@ -29,6 +29,9 @@ export const parseRetired = text => (text === 'show' || text === 'only' ? text :
 /** A shuffle seed from the URL: whole digits only, else none. */
 export const parseSeed = text => (/^\d{1,9}$/.test(text ?? '') ? text : '');
 
+/** The question number to scroll to from the URL: whole digits only, else none. */
+export const parseFocus = text => (/^\d{1,9}$/.test(text ?? '') ? Number(text) : null);
+
 export const newSeed = () => String(Math.floor(Math.random() * 1e9));
 
 /** How many of the practice options are on, for the badge of the options button. */

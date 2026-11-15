@@ -147,9 +147,9 @@ def restore_previous(question):
     embeddings.refresh_later(question)
 
 
-def save_result(question, raw, run_id, model, seconds):
+def save_result(question, raw, run_id, model, seconds, may_apply=True):
     data = normalize(raw)
-    change = proposal_of(question, raw) if data["verdict"] in CHANGING else {}
+    change = proposal_of(question, raw) if may_apply and data["verdict"] in CHANGING else {}
     if change:
         apply_proposal(question, change, data["explanation"], run_id)
     record = QuestionCheck(

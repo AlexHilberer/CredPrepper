@@ -15,6 +15,7 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 | `AreaEditor.jsx` | Edits the areas of one exam (rename, add, reorder, remove) and saves them in one call; reports unsaved changes through `onDirtyChange`. |
 | `ConfirmDeleteDialog.jsx` | Asks an admin to type a confirmation text before running `onConfirm`; shows a warning and the error of a failed deletion. |
 | `ExportDialog.jsx` | Choose the content and placement of an exam PDF; shows the matching pre-built file, its state and a download link, and lets the allowed person queue a build. |
+| `PinButton.jsx` | Pins or unpins an exam for the signed-in person (stored in the preference `pinned_exams`); a text button or, with `isIconOnly`, an icon button. |
 | `NewExamDialog.jsx` | Form for a new exam of a provider (code, title, areas and so on); field errors from the server are shown next to the fields. |
 | `NewProviderDialog.jsx` | Form for a new provider. |
 | `areaDraft.js` | Pure helpers of the area editor: rows from the saved areas, adding a row, the request body, change detection, the first problem with the names, and how many questions would be left without an area. |

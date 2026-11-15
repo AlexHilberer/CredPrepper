@@ -94,7 +94,14 @@ async def check_one(agent, exam, number, run_id, model):
             log.exception("Check of %s.%s failed", exam.slug, number)
             raw = {"verdict": "failed", "explanation": f"The check failed: {error}"[:500]}
         span.set_attribute("certprepper.verdict", raw.get("verdict", ""))
-    saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, time.monotonic() - started)
+    seconds = time.monotonic() - started
+    try:
+        saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, seconds)
+    except questions.QuestionChanged:  # someone edited it while the model worked: judge the new text, do not change it
+        question = await asyncio.to_thread(questions.get_question, exam.slug, number)
+        if question is None:
+            return "missing"
+        saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, seconds, False)
     return saved.verdict
 
 

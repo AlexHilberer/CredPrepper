@@ -243,9 +243,8 @@ def within_file(drafts):
         for row, line in enumerate(scores):
             own = start + row
             earlier = line[:own]
-            for best in numpy.argsort(-earlier):
-                if earlier[best] < settings.SIMILARITY_STRONG:
-                    break
+            strong = numpy.nonzero(earlier >= settings.SIMILARITY_STRONG)[0]
+            for best in strong[numpy.argsort(-earlier[strong])]:
                 if own in tails and best in tails and float(tails[own] @ tails[best]) < settings.SIMILARITY_STRONG:
                     continue
                 twins[positions[own]] = (positions[best], round(float(earlier[best]), 4))
@@ -263,7 +262,11 @@ def tail_checked(exam_slug, drafts, results):
         if own:
             pairs += [(index, match["number"], own) for match in matches if match["score"] >= settings.SIMILARITY_THRESHOLD]
     stored = questions.fetch([(exam_slug, number) for _, number, _ in pairs])
-    checks = [(index, number, own, tail_of(stored[(exam_slug, number)].stem)) for index, number, own in pairs]
+    checks = [
+        (index, number, own, tail_of(stored[(exam_slug, number)].stem))
+        for index, number, own in pairs
+        if (exam_slug, number) in stored
+    ]
     checks = [check for check in checks if check[3]]
     if not checks:
         return results

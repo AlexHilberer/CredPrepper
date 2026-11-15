@@ -16,28 +16,52 @@ export default function ActivityLog() {
   const [kinds, setKinds] = useState(DEFAULT_ACTIVITY_KINDS);
   const [limit, setLimit] = useState(PAGE);
   const log = useFetch(() => api.activity({ kinds, limit }), [kinds.join(','), limit]);
+  const change = next => {
+    setKinds(next);
+    setLimit(PAGE);
+  };
   const entries = log.data?.results ?? [];
 
   return (
     <section className="exam-panel admin-card">
       <h2 className="panel-title">Activity</h2>
       <p className="hint">Who added, verified, imported and flagged what. Open an entry to look at it.</p>
-      <div className="activity-filters" role="group" aria-label="What to show">
-        {ACTIVITY_KINDS.map(kind => (
+      <fieldset className="activity-filters">
+        <legend>Show</legend>
+        <div className="activity-chips">
+          {ACTIVITY_KINDS.map(kind => (
+            <label key={kind.id} className="activity-chip">
+              <input
+                type="checkbox"
+                checked={kinds.includes(kind.id)}
+                onChange={() => change(toggleKind(kinds, kind.id))}
+              />
+              <span>{kind.label}</span>
+            </label>
+          ))}
+        </div>
+        <div className="activity-filter-actions">
           <button
-            key={kind.id}
             type="button"
-            className={`filter-button ${kinds.includes(kind.id) ? 'is-active' : ''}`}
-            aria-pressed={kinds.includes(kind.id)}
-            onClick={() => {
-              setKinds(toggleKind(kinds, kind.id));
-              setLimit(PAGE);
-            }}
+            className="button button-text"
+            disabled={kinds.length === ACTIVITY_KINDS.length}
+            onClick={() => change(ACTIVITY_KINDS.map(kind => kind.id))}
           >
-            {kind.label}
+            Select all
           </button>
-        ))}
-      </div>
+          <button
+            type="button"
+            className="button button-text"
+            disabled={kinds.join(',') === DEFAULT_ACTIVITY_KINDS.join(',')}
+            onClick={() => change(DEFAULT_ACTIVITY_KINDS)}
+          >
+            Reset
+          </button>
+        </div>
+      </fieldset>
+      <p className="hint" role="status">
+        {log.data ? `${log.data.count} ${log.data.count === 1 ? 'entry' : 'entries'}` : ''}
+      </p>
       <Status isLoading={log.isLoading && !log.data} error={log.error} />
       {log.data && entries.length === 0 && <p className="message">Nothing happened yet.</p>}
       <ul className="activity-list">
