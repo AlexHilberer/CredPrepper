@@ -27,6 +27,12 @@ variable "entra_admin_emails" {
   default     = []
 }
 
+variable "entra_admin_oids" {
+  description = "Entra object ids that become admin when they sign in; when set, it replaces the weaker match by email"
+  type        = list(string)
+  default     = []
+}
+
 variable "image_tag" {
   description = "Tag of the exporter image the Container Apps jobs run"
   type        = string
@@ -58,9 +64,32 @@ variable "backup_storage_account_id" {
 }
 
 variable "scheduled_jobs" {
-  description = "Whether the weekly PDF rebuild and the weekly backup jobs exist; turn off for a temporary deployment"
+  description = "Whether the weekly PDF rebuild job exists; turn off for a temporary deployment (before backup_enabled existed this also switched off the backup job)"
   type        = bool
   default     = true
+}
+
+variable "backup_enabled" {
+  description = "Whether the weekly backup job exists, independent of scheduled_jobs; false removes it"
+  type        = bool
+  default     = true
+}
+
+variable "create_backup_account" {
+  description = "Create a separate storage account for the backups (see backup_account.tf); ignored when backup_storage_account_id is set"
+  type        = bool
+  default     = false
+}
+
+variable "backup_account_replication" {
+  description = "Replication of the separate backup account (GRS or ZRS)"
+  type        = string
+  default     = "GRS"
+
+  validation {
+    condition     = contains(["GRS", "ZRS"], var.backup_account_replication)
+    error_message = "backup_account_replication must be GRS or ZRS."
+  }
 }
 
 variable "backup_schedule" {
@@ -85,4 +114,37 @@ variable "verify_agent_url" {
   description = "Responses endpoint of the question verifier hosted agent (printed by deploy.sh agents verify); empty switches the dispatcher off"
   type        = string
   default     = ""
+}
+
+variable "backup_cool_after_days" {
+  description = "Days after creation until a backup archive moves to the Cool tier; 0 disables this step"
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.backup_cool_after_days >= 0 && var.backup_cool_after_days == floor(var.backup_cool_after_days)
+    error_message = "backup_cool_after_days must be a whole number, 0 or more."
+  }
+}
+
+variable "backup_archive_after_days" {
+  description = "Days after creation until a backup archive moves to the Archive tier (it must be rehydrated before a restore); 0 disables this step"
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = var.backup_archive_after_days >= 0 && var.backup_archive_after_days == floor(var.backup_archive_after_days)
+    error_message = "backup_archive_after_days must be a whole number, 0 or more."
+  }
+}
+
+variable "backup_delete_after_days" {
+  description = "Days after creation until a backup archive is deleted; 0 disables this step"
+  type        = number
+  default     = 365
+
+  validation {
+    condition     = var.backup_delete_after_days >= 0 && var.backup_delete_after_days == floor(var.backup_delete_after_days)
+    error_message = "backup_delete_after_days must be a whole number, 0 or more."
+  }
 }

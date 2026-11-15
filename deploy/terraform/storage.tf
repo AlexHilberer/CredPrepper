@@ -24,7 +24,7 @@ resource "azurerm_storage_account" "main" {
 
 # Tables and the queue go through the Azure resource API only, so Terraform never needs data-plane access (shared keys are off).
 resource "azapi_resource" "tables" {
-  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings", "qchecks", "imports", "importitems", "mcpclients", "mcpstates", "mcpcodes", "mcptokens"])
+  for_each  = toset(["providers", "exams", "panels", "questions", "users", "exports", "progress", "attempts", "flags", "embeddings", "qchecks", "imports", "importitems", "mcpclients", "mcpstates", "mcpcodes", "mcptokens", "backuprequests", "quotas"])
   type      = "Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/tableServices/default"
   name      = each.key
@@ -40,7 +40,7 @@ resource "azurerm_storage_container" "containers" {
 
 # One queue per kind of work, so a flood of one never waits behind another.
 resource "azapi_resource" "queues" {
-  for_each  = toset(["export-requests", "verify-requests", "import-jobs", "import-commit", "import-embed"])
+  for_each  = toset(["export-requests", "verify-requests", "import-jobs", "import-commit", "import-embed", "backup-requests"])
   type      = "Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01"
   parent_id = "${azurerm_storage_account.main.id}/queueServices/default"
   name      = each.key
@@ -99,6 +99,22 @@ resource "azurerm_storage_management_policy" "imports" {
     actions {
       base_blob {
         delete_after_days_since_modification_greater_than = 14
+      }
+    }
+  }
+
+  rule {
+    name    = "age-backups"
+    enabled = true
+    filters {
+      prefix_match = ["backups/certprepper-"]
+      blob_types   = ["blockBlob"]
+    }
+    actions {
+      base_blob {
+        tier_to_cool_after_days_since_modification_greater_than    = var.backup_cool_after_days > 0 ? var.backup_cool_after_days : null
+        tier_to_archive_after_days_since_modification_greater_than = var.backup_archive_after_days > 0 ? var.backup_archive_after_days : null
+        delete_after_days_since_modification_greater_than          = var.backup_delete_after_days > 0 ? var.backup_delete_after_days : null
       }
     }
   }

@@ -17,16 +17,16 @@ acr_build() {
   az acr build --registry "$(output registry_name)" --image "$image" --file "deploy/$dockerfile" ${extra[@]+"${extra[@]}"} "$TMP"
 }
 
-# poll tries seconds command...: runs the command until it succeeds; exit status 1 means it never did, any other status from the command stops the polling and is returned.
+# poll tries seconds command...: runs the command until it succeeds (its own variables are poll_-prefixed because bash scoping would let the command overwrite them); exit status 1 means it never did, any other status from the command stops the polling and is returned.
 poll() {
-  local tries="$1" seconds="$2" attempt status
+  local poll_tries="$1" poll_seconds="$2" poll_attempt poll_rc
   shift 2
-  for ((attempt = 1; attempt <= tries; attempt++)); do
-    status=0
-    "$@" || status=$?
-    [ "$status" -eq 0 ] && return 0
-    [ "$status" -ne 1 ] && return "$status"
-    sleep "$seconds"
+  for ((poll_attempt = 1; poll_attempt <= poll_tries; poll_attempt++)); do
+    poll_rc=0
+    "$@" || poll_rc=$?
+    [ "$poll_rc" -eq 0 ] && return 0
+    [ "$poll_rc" -ne 1 ] && return "$poll_rc"
+    sleep "$poll_seconds"
   done
   return 1
 }

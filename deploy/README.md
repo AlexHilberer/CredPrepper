@@ -6,7 +6,7 @@ Everything needed to put CertPrepper on Azure and to run maintenance jobs agains
 
 ## Where it fits
 
-The Azure layout: a Static Web App serves the frontend and signs people in with Entra ID, and links to a Flex Consumption Function that runs the Django API. Data lives in one storage account that accepts only Entra identities (tables for data, blobs for images, uploads, PDFs and backups, queues for work). Container Apps jobs do background work (imports and question checks run as Foundry hosted agents instead): PDFs (exporter image), maintenance commands (importer image), weekly PDF rebuild and weekly backup. An MCP server runs as a Container App. All of it is in one resource group.
+The Azure layout: a Static Web App serves the frontend and signs people in with Entra ID, and links to a Flex Consumption Function that runs the Django API. Data lives in one storage account that accepts only Entra identities (tables for data, blobs for images, uploads, PDFs and backups, queues for work). Container Apps jobs do background work (imports and question checks run as Foundry hosted agents instead): PDFs (exporter image), maintenance commands (importer image), weekly PDF rebuild, weekly backup and backups requested by admins in the app (a queue-triggered job). An MCP server runs as a Container App. All of it is in one resource group.
 
 ```mermaid
 flowchart LR
@@ -27,8 +27,9 @@ flowchart LR
 | File | What it does |
 |------|--------------|
 | `deploy.sh` | The deployment command; subcommands below. Loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az` (image builds in the registry, Function and job calls), npm and the Static Web Apps CLI. |
+| `data.sh` | Manage commands in the importer job (`run_manage_command`, `run_import_job`, `build_importer`) and the backup steps built on them: `snapshot`, `snapshot_before_change`, `restore_check`, `bank_export`, and the `BANK` choice (`deployment_is_fresh`, `bank_choice`, `load_bank`; `load_bank` lists the `certprepper-<stamp>.zip` blobs of the backup container to find the newest or check a named one). |
 | `lib.sh` | Helpers `deploy.sh` sources: `acr_build` (copies the named folders and a Dockerfile to a temporary context and runs `az acr build`), `poll tries seconds command...` (retry loop; status 1 from the command means retry, any other status stops), `page_has url pattern`, and the temporary-folder cleanup. |
-| `tests/` | `test_lib.sh`: runs the `lib.sh` helpers against stub `az`, `curl` and `sleep` commands that record their arguments. |
+| `tests/` | `test_lib.sh` runs the `lib.sh` helpers and `test_data.sh` the `data.sh` steps, against stub `az`, `curl`, `terraform`, `python3` and `sleep` commands that record their arguments. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `agent.Dockerfile` | The model-driven hosted agents (`agents/import_agent/`, `agents/verify_agent/`, chosen by the build argument `AGENT`): backend, `agents/common`, poppler and the pinned Agent Framework hosting packages; listens on port 8088. |
 | `importer.Dockerfile` | The backend without the question banks; its default command is `manage.py check`; also used for every manage command run by `deploy.sh` and by the backup job. |
@@ -47,7 +48,7 @@ flowchart LR
 |---------|--------------|
 | `plan` | `terraform plan`; needs `IMAGE_TAG` (the tag already in the registry). |
 | `apply` | `terraform apply`; needs `IMAGE_TAG`. |
-| `up` | Full infrastructure deployment, order below. |
+| `up` | Full infrastructure deployment, order below; takes a snapshot first when the importer job already exists (`SKIP_SNAPSHOT=1` skips it, a failed snapshot stops `up`). |
 | `api` | Zips `backend/` (without tests and bytecode) with a build id in `exams/build_info.py`, deploys it to the Function with a remote build, and waits until `/api/health/` reports that build id. |
 | `frontend` | `npm ci`, builds with the Application Insights connection string from Terraform, writes the tenant id into `staticwebapp.config.json`, deploys with `swa deploy`, waits until the site and `/api/health/` answer. |
 | `static` | `api` then `frontend`. |
@@ -58,9 +59,23 @@ flowchart LR
 | `images [args]` | Runs `convert_images` (pictures that are only text become Markdown; `--dry-run`, `--revert`, `--exam`, `--limit`). |
 | `archive` | Runs `archive_pdfs` (copies the PDFs of existing imports to the archive). |
 | `backup [args]`, `restore [args]` | Run `backup_data` or `restore_data` in the importer image. |
-| `redeploy` | `up`, then `restore_data`: rebuilds the stack and restores the data. |
+| `snapshot` | `backup_data` in the importer job, then `restore_data --verify` (reads the newest backup completely, writes nothing); fails loudly when either fails. |
+| `restore-check [stamp]` | `restore_data --verify` for the latest or the named backup. |
+| `bank-export [dir] [args]` | Runs `manage.py export_packages` on your machine (needs Python with `backend/requirements.txt` and the blob and table data roles); `STORAGE_ACCOUNT_NAME` defaults to the Terraform output. `dir` defaults to `exam_questions_backup`; the other arguments (`--exam`, `--provider`, `--zip`, `--only-verified`, `--include-retired`) go to the command. Without Django it prints the command to run. |
+| `redeploy [restore_data args]` | `up` with `BANK=latest` unless `BANK` is set: rebuilds the stack and restores the newest backup (see below). |
 | `all` | `up`, then prints the site URL. |
 | `destroy` | `terraform destroy`. |
+
+### The question bank on `up` and `redeploy`
+
+`BANK` says what happens to the data after the apply and the code deployment; `up` prints the choice before it starts.
+
+| `BANK` | Effect |
+|---|---|
+| `latest` | Restores the newest backup of `backup_location` with `restore_data` (no `--overwrite`: a system that holds data refuses; extra arguments to `redeploy` go to `restore_data`). Default for `redeploy` and for `up` on a fresh deployment (no importer job in the Terraform state before the apply). With no archive in the container it says so and leaves the instance empty. |
+| `<stamp>` such as `20261103T020000Z` | Restores `certprepper-<stamp>.zip`; fails with "Backup <stamp> does not exist" when that archive is not in the container (for example deleted). |
+| `packages:<dir>` | `upload_packages <dir> --auto-approve --no-match --max-parallel 3` from your machine (like `bank-export`, needs Python with the backend requirements and the data roles); the import agent then processes the packages. |
+| `none` | No bank. Default for `up` on an existing deployment, which keeps its data (it only snapshots first). |
 
 ### Order of `up`
 
@@ -79,17 +94,18 @@ flowchart TD
 
 ### Details
 
+- `export_packages` writes to a local folder only, and a job cannot hand a folder to your machine, so `bank-export` runs on the owner's machine like `upload_packages` does; there is no job-side export.
 - The manage commands go through `run_manage_command`: it reads the importer job's image and environment, then starts the job with `--command sh --args run_manage.sh` and the command in `MANAGE_ARGS`. Container Apps rejects arguments that start with a dash, so `--check` could not be passed as an argument; `backend/run_manage.sh` runs `python manage.py $MANAGE_ARGS`. The script waits up to two hours and exits non-zero when the execution fails.
 - The importer image is tagged `import` and is rebuilt by each command that uses it; the exporter and MCP images use the build tag. `prune_images` keeps the three newest tags of each.
 - `scripts/entra_redirect.sh add|remove <client-id> <uri>` appends or removes a single redirect URI on the shared app registration without touching the others (it reads the list, never replaces it), and turns on ID token issuance, which the Static Web App's hybrid flow needs. Terraform calls it for the Static Web App and MCP callbacks.
 
 ## Interfaces
 
-Environment read by `deploy.sh`: `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ARM_SUBSCRIPTION_ID`, `IMAGE_TAG`, `AUTO_APPROVE`. Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|data|edits|report|embed|similar|images|archive|backup|restore|redeploy|all|destroy`.
+Environment read by `deploy.sh`: `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ARM_SUBSCRIPTION_ID`, `IMAGE_TAG`, `AUTO_APPROVE`, `SKIP_SNAPSHOT`, `PYTHON` (interpreter for `bank-export` and `BANK=packages:`), `BANK`, `BANK_ARGS` (set by `redeploy`). Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
 
 ## Tests
 
-`bash deploy/tests/test_lib.sh` checks the `lib.sh` helpers with stub `az`, `curl` and `sleep` (nothing touches Azure); `deploy.sh` itself has no test. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
+`bash deploy/tests/test_lib.sh` checks the `lib.sh` helpers and `bash deploy/tests/test_data.sh` the snapshot, restore-check, bank-export and `BANK` steps, with stub `az`, `curl`, `terraform`, `python3` and `sleep` (nothing touches Azure); `deploy.sh` itself has no test. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
 
 ## Gotchas
 
@@ -108,4 +124,8 @@ Environment read by `deploy.sh`: `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `
 - **Model quotas are per subscription and model.** Check them with `az cognitiveservices usage list -l <region>` before an apply: the Terra (`pdf`) deployment is set to 1000K tokens a minute and the Luna (`assistant`) one to 250K, the limits of the subscription it was written for. A deployment asking for more than the quota fails the apply.
 - **After importing, embed.** Pictures are read as text by the import pipeline itself; `deploy.sh images` is only for banks loaded without it. `deploy.sh images --dry-run` shows what the Terra model would convert; `deploy.sh images` converts. Because one importer job reads 6 pictures at a time, a full run is faster as several jobs started with `az containerapp job start` over groups of exams (about 220 picture calls a minute with six jobs). `deploy.sh embed` then fills in what is missing. Importing many exams in parallel with the model service switched off is much faster than with it on, because the embeddings model rate-limits (429) quickly.
 - **The bank is not in an image.** Packages are loaded from your own machine: set `STORAGE_ACCOUNT_NAME` (you need the blob, queue and table data roles on the account), then run `manage.py upload_packages exam_questions --auto-approve --no-match --max-parallel 3`. It queues one import job per package; the import agent does the work and the jobs show in the app. A full load calls the model for pictures, the completeness check and the area stage, so watch the Foundry quota.
-- Set `scheduled_jobs = false` in `terraform.tfvars` for a temporary deployment, so no weekly rebuild or backup job is created.
+- Set `scheduled_jobs = false` in `terraform.tfvars` for a temporary deployment, so no weekly PDF rebuild is created; the weekly backup job stays unless `backup_enabled = false`.
+
+## Backups
+
+The weekly backup job (`backup_enabled`), `snapshot`, `restore-check` and `bank-export` are described above; what a backup holds, where it lives and how to recover a new instance, the bank only or one exam is in [`docs/runbook-recovery.md`](../docs/runbook-recovery.md).

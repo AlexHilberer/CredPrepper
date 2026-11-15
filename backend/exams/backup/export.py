@@ -1,82 +1,77 @@
-"""Writes a backup: every table as a compressed file of JSON lines, the images once (shared by all
-backups), and a manifest.
-"""
+"""Writes a backup: one zip archive holding every table as JSON lines, the images and a manifest."""
 
-import gzip
 import json
 import os
+import zipfile
 
 from config.system_config import setting
-from exams.backup import layout
+from exams.backup import archives, layout, tables
 from exams.store import clients
 
 
-def upload_json(target, name, data):
-    target.upload_blob(name, json.dumps(data, ensure_ascii=False, indent=1).encode(), overwrite=True)
+def write_table(archive, name):
+    """Writes one table as `tables/<name>.parquet`; returns its row count, size and mixed-type columns."""
+    with layout.scratch_file(".parquet") as path:
+        info = tables.write_file(path, name)
+        archive.write(path, f"tables/{name}.parquet", compress_type=zipfile.ZIP_STORED)
+        return {"rows": info["rows"], "bytes": os.path.getsize(path), "tagged_columns": info["tagged"]}
 
 
-def write_table(target, stamp, name):
-    """Uploads one table as `<stamp>/tables/<name>.jsonl.gz`; returns its row count and compressed size."""
-    rows = 0
-    with layout.scratch_file(".jsonl.gz") as path:
-        with gzip.open(path, "wt", encoding="utf-8") as out:
-            for entity in clients.table(name).query_entities("PartitionKey ne ''"):
-                out.write(layout.entity_line(entity) + "\n")
-                rows += 1
-        size = os.path.getsize(path)
-        with open(path, "rb") as source:
-            target.upload_blob(f"{stamp}/tables/{name}.jsonl.gz", source, overwrite=True)
-    return {"rows": rows, "bytes": size}
-
-
-def copy_images(target, container_name, say):
-    """Copies the images of one container that the backup area does not hold yet (same name and size);
-    returns [{name, size}] of all of them.
-    """
-    prefix = f"blobs/{container_name}/"
-    held = {blob.name.removeprefix(prefix): blob.size for blob in target.list_blobs(name_starts_with=prefix)}
+def write_images(archive, container_name, say):
+    """Streams every image of one container into `images/<container>/`; returns [{name, size}]."""
     source = clients.container(container_name)
-    listed = [{"name": blob.name, "size": blob.size} for blob in source.list_blobs()]
-    layout.sync_blobs(
-        listed,
-        held,
-        lambda name: target.upload_blob(prefix + name, source.download_blob(name).chunks(), overwrite=True),
-        say,
-        container_name,
-    )
+    listed = []
+    for blob in source.list_blobs():
+        size = 0
+        with archive.open(f"images/{container_name}/{blob.name}", "w", force_zip64=True) as out:
+            for chunk in source.download_blob(blob.name).chunks():
+                out.write(chunk)
+                size += len(chunk)
+        listed.append({"name": blob.name, "size": size})
+    say(f"  {container_name}: {len(listed)} files")
     return listed
 
 
 def prune(target, keep, say):
-    """Removes the oldest backups beyond `keep` (their tables and manifests; the shared images stay)."""
-    stamps = sorted(
-        {blob.name.split("/", 1)[0] for blob in target.list_blobs() if layout.is_stamp(blob.name.split("/", 1)[0])}
-    )
-    for stamp in stamps[:-keep] if keep else []:
-        for blob in list(target.list_blobs(name_starts_with=f"{stamp}/")):
-            target.delete_blob(blob.name)
-        say(f"  removed the old backup {stamp}")
+    """Removes the oldest archives beyond `keep`."""
+    for blob in archives.list_archives(target)[keep:] if keep else []:
+        target.delete_blob(blob.name)
+        say(f"  removed the old backup {layout.stamp_of(blob.name)}")
 
 
 def backup(target, keep=None, include_exports=False, say=print):
-    """Writes a new backup into `target` (a container client) and returns its manifest."""
+    """Writes a new backup archive into `target` (a container client) and returns its stamp."""
     keep = setting("backup", "keep") if keep is None else keep
     stamp = layout.new_stamp()
     say(f"Backup {stamp}")
-    tables = {}
-    for name in layout.tables_of(include_exports):
-        tables[name] = write_table(target, stamp, name)
-        say(f"  {name}: {tables[name]['rows']} rows")
-    images = {name: copy_images(target, name, say) for name in layout.containers_of(include_exports)}
-    manifest = {
-        "format": layout.FORMAT,
-        "stamp": stamp,
-        "includes_exports": include_exports,
-        "tables": tables,
-        "images": images,
-    }
-    upload_json(target, f"{stamp}/manifest.json", manifest)
-    upload_json(target, "latest.json", {"backup": stamp})
+    written = {}
+    with layout.scratch_file(".zip") as path:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+            for name in layout.tables_of(include_exports):
+                written[name] = write_table(archive, name)
+                say(f"  {name}: {written[name]['rows']} rows")
+            images = {name: write_images(archive, name, say) for name in layout.containers_of(include_exports)}
+            manifest = {
+                "format": layout.FORMAT,
+                "stamp": stamp,
+                "includes_exports": include_exports,
+                "tables": written,
+                "images": images,
+            }
+            archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
+        metadata = {
+            "rows": sum(table["rows"] for table in written.values()),
+            "tables": len(written),
+            "images": sum(len(listed) for listed in images.values()),
+            "bytes": sum(table["bytes"] for table in written.values())
+            + sum(image["size"] for listed in images.values() for image in listed),
+            "includes_exports": "1" if include_exports else "0",
+            "format": layout.FORMAT,
+        }
+        with open(path, "rb") as source:
+            target.upload_blob(
+                layout.archive_name(stamp), source, overwrite=True, metadata={k: str(v) for k, v in metadata.items()}
+            )
     prune(target, keep, say)
     say(f"Backup {stamp} is complete.")
-    return manifest
+    return stamp

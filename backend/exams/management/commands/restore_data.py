@@ -17,9 +17,19 @@ class Command(BaseCommand):
             "--overwrite", action="store_true", help="write the backup over a system that already holds data"
         )
 
-    def handle(self, source_account="", container=DEFAULT_CONTAINER, backup="latest", overwrite=False, **options):
+        parser.add_argument(
+            "--verify", action="store_true", help="only read the whole backup and check it; writes nothing"
+        )
+
+    def handle(
+        self, source_account="", container=DEFAULT_CONTAINER, backup="latest", overwrite=False, verify=False, **options
+    ):
         source = backup_container(source_account, settings.BACKUP_STORAGE_CONNECTION_STRING, container)
         try:
+            if verify:
+                if restore.verify(source, backup, say=self.stdout.write):
+                    raise CommandError("The backup has problems; it would not restore cleanly.")
+                return
             restore.restore(source, backup, overwrite, say=self.stdout.write)
         except restore.RestoreRefused as refusal:
             raise CommandError(str(refusal)) from refusal

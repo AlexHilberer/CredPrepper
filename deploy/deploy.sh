@@ -16,9 +16,15 @@ approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
 output() { $terraform output -raw "$1"; }
 source deploy/lib.sh
+source deploy/data.sh
 
+# BANK picks the question bank: latest (default for a fresh deployment and for redeploy), a backup name, packages:<dir> or none (default for an existing deployment); BANK_ARGS go to restore_data.
 up() {
+  local fresh=""
   $terraform init -input=false >/dev/null
+  deployment_is_fresh && fresh=1
+  bank_choice "${fresh:+latest}" || exit 2
+  snapshot_before_change
   # A first deployment needs the registry before the images, and the images before the apps that run them.
   if ! $terraform state list 2>/dev/null | grep -qx azurerm_container_registry.main; then
     $terraform apply -target=azurerm_container_registry.main $approve
@@ -31,6 +37,7 @@ up() {
   drop_stray_webjobs_setting
   prune_images "$registry"
   static
+  load_bank ${BANK_ARGS[@]+"${BANK_ARGS[@]}"}
 }
 
 # Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deploy/README.md
@@ -128,6 +135,7 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
   done
   grant "Cognitive Services OpenAI User" "$foundry"
   version="$(agent_call POST "agents/$name/versions" --body "$(agent_body "$client")" --query version -o tsv)"
+  local status=""
   version_active() {
     status="$(agent_call GET "agents/$name/versions/$version" --query status -o tsv 2>/dev/null || true)"
     [ "$status" = "failed" ] && { echo "The agent version failed" >&2; return 2; }
@@ -146,38 +154,6 @@ agents() {
 }
 
 
-# The maintenance image runs manage commands in Azure (report, backup_data, restore_data); the question bank is not part of it.
-build_importer() { acr_build certprepper-importer:import importer.Dockerfile backend; }
-
-run_import_job() {
-  local group job execution state
-  group="$(output resource_group_name)"
-  job="$(output importer_job_name)"
-  execution="$(az containerapp job start --resource-group "$group" --name "$job" "$@" --query name -o tsv)"
-  test -n "$execution" || { echo "The import job did not return an execution name" >&2; exit 1; }
-  job_finished() {
-    state="$(az containerapp job execution show --resource-group "$group" --name "$job" --job-execution-name "$execution" --query properties.status -o tsv)"
-    case "$state" in
-      Succeeded) echo "Job completed: $execution" ;;
-      Failed|Stopped|Degraded) echo "Job $state: $execution" >&2; return 2 ;;
-      *) return 1 ;;
-    esac
-  }
-  poll 480 15 job_finished || { [ $? -ne 1 ] || echo "Job $execution did not finish within two hours" >&2; exit 1; }
-}
-
-# Runs a manage.py command in the importer image; an override needs the image and replaces the job's environment, so both are passed on.
-run_manage_command() {
-  local group job image env
-  group="$(output resource_group_name)"
-  job="$(output importer_job_name)"
-  image="$(az containerapp job show --resource-group "$group" --name "$job" --query 'properties.template.containers[0].image' -o tsv)"
-  env="$(az containerapp job show --resource-group "$group" --name "$job" --query "properties.template.containers[0].env[].join('=', [name, secretRef && join('', ['secretref:', secretRef]) || value])" -o tsv | tr '\n' ' ')"
-  # shellcheck disable=SC2086
-  # Workaround: az passes no argument that starts with a dash, so the flags travel in MANAGE_ARGS to run_manage.sh. See deploy/README.md
-  run_import_job --container-name importer --image "$image" --env-vars $env "MANAGE_ARGS=$*" --command sh --args run_manage.sh
-}
-
 case "${1:-}" in
   plan) : "${IMAGE_TAG:?set IMAGE_TAG to the tag of the images already in the registry}"; $terraform init -input=false >/dev/null && TF_VAR_image_tag="$tag" $terraform plan ;;
   up) up ;;
@@ -190,11 +166,14 @@ case "${1:-}" in
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
   backup) build_importer; run_manage_command backup_data "${@:2}" ;;
   restore) build_importer; run_manage_command restore_data "${@:2}" ;;
-  redeploy) up; run_manage_command restore_data "${@:2}" ;;
+  snapshot) snapshot ;;
+  restore-check) restore_check "${2:-}" ;;
+  bank-export) bank_export "${@:2}" ;;
+  redeploy) BANK="${BANK:-latest}"; BANK_ARGS=("${@:2}"); up ;;
   similar) build_importer; run_manage_command similar_report "${@:2}" ;;
   images) build_importer; run_manage_command convert_images "${@:2}" ;;
   archive) build_importer; run_manage_command archive_pdfs ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|redeploy|all|destroy" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
 esac

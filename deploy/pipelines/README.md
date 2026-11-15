@@ -8,7 +8,7 @@ Holds the pull-request check pipeline as a starting point, and records what a pi
 
 ## Where it fits
 
-`deploy/deploy.sh` is the working deployment path and stays the manual escape hatch; a pipeline would call the same steps. The checks mirror what runs by hand today: `ruff`, the backend suite against Azurite, the frontend tests and build, the README checker, and `terraform fmt` and `validate`.
+`deploy/deploy.sh` is the working deployment path and stays the manual escape hatch; a pipeline would call the same steps. The checks mirror what runs by hand today: `ruff`, the backend suite against Azurite (with `requirements-backup.txt` for the Parquet backup tests), the frontend tests and build, the README checker, and `terraform fmt` and `validate`.
 
 ## Files
 
@@ -29,6 +29,10 @@ Holds the pull-request check pipeline as a starting point, and records what a pi
 1. Registry first, then image builds (exporter, MCP, maintenance importer) and the Terraform apply.
 2. The API zip, then the frontend (the linked `/api` only answers once an app is deployed, so the frontend goes before the health check on a new site).
 3. The hosted agents (`deploy.sh agents`): build, create a version through the Foundry REST API, wait until active, grant the agent identity its roles; the deployer needs Foundry Project Manager and the grants can take minutes.
+
+## Backup pipeline (to be built in the gitops phase)
+
+Not built. A scheduled pipeline (weekly, after the backup job's Saturday run, or in place of it) would run `deploy/deploy.sh snapshot` (backup, then complete read-back) and fail the run when it fails, then run `deploy/deploy.sh bank-export <folder>` on the agent and publish the folder as a pipeline artifact (the bank as v2 packages, readable without the app and loadable with `upload_packages`). The pipeline identity needs the storage data roles and, for `snapshot`, rights to start the importer job. `deploy.sh up` already snapshots first, so a deploy stage needs no extra step; a deploy stage to a new instance restores the latest backup by default, and `BANK=none` (or `BANK=<stamp>`, `BANK=packages:<dir>`) changes that. See [`docs/runbook-recovery.md`](../../docs/runbook-recovery.md).
 
 ## Gotchas
 

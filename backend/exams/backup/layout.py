@@ -11,9 +11,9 @@ from azure.data.tables import EdmType, EntityProperty
 
 from exams.store.clients import TABLES
 
-FORMAT = "certprepper-backup/v1"
+FORMAT = "certprepper-backup/v2"
 # Working data of imports is not backed up; PDF state (table and files) is only backed up together.
-SKIPPED_TABLES = ("imports", "importitems", "exports", "mcpclients", "mcpstates", "mcpcodes", "mcptokens")
+SKIPPED_TABLES = ("imports", "importitems", "exports", "mcpclients", "mcpstates", "mcpcodes", "mcptokens", "backuprequests")
 IMAGE_CONTAINERS = ("media", "uploads")
 EXPORT_CONTAINER = "exports"
 STAMP = "%Y%m%dT%H%M%SZ"
@@ -39,6 +39,16 @@ def is_stamp(text):
         return False
 
 
+def archive_name(stamp):
+    return f"certprepper-{stamp}.zip"
+
+
+def stamp_of(name):
+    """The stamp of a backup archive's blob name, or None when the name is not one."""
+    stamp = name.removeprefix("certprepper-").removesuffix(".zip")
+    return stamp if name == archive_name(stamp) and is_stamp(stamp) else None
+
+
 @contextmanager
 def scratch_file(suffix):
     """The path of an empty temporary file, removed afterwards."""
@@ -48,17 +58,6 @@ def scratch_file(suffix):
         yield path
     finally:
         os.unlink(path)
-
-
-def sync_blobs(listed, held, upload, say, label):
-    """Calls `upload(name)` for each {name, size} of `listed` that `held` ({name: size}) lacks; returns the count."""
-    copied = 0
-    for blob in listed:
-        if held.get(blob["name"]) != blob["size"]:
-            upload(blob["name"])
-            copied += 1
-    say(f"  {label}: {len(listed)} files, {copied} copied")
-    return copied
 
 
 def encode_value(value):
@@ -80,13 +79,3 @@ def decode_value(value):
         if "$i64" in value:
             return EntityProperty(value["$i64"], EdmType.INT64)
     return value
-
-
-def entity_line(entity):
-    return json.dumps(
-        {key: encode_value(value) for key, value in entity.items()}, ensure_ascii=False, separators=(",", ":")
-    )
-
-
-def entity_of_line(line):
-    return {key: decode_value(value) for key, value in json.loads(line).items()}

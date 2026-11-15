@@ -142,6 +142,10 @@ export const api = {
     request(`/api/exams/${examSlug}/exports/${queryString({ unverified: unverified && 1 })}`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
   adminExports: () => request('/api/admin/exports/'),
+  adminBackups: () => request('/api/admin/backups/'),
+  startBackup: (body = {}) => request('/api/admin/backups/', { method: 'POST', body }),
+  deleteBackup: stamp => request(`/api/admin/backups/${encodeURIComponent(stamp)}/`, { method: 'DELETE' }),
+  backupDownloadUrl: stamp => `/api/admin/backups/${encodeURIComponent(stamp)}/download/`,
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, { verifiedOnly = false } = {}) =>
     request(`/api/exams/${examSlug}/${queryString({ verified_only: verifiedOnly && 1 })}`),

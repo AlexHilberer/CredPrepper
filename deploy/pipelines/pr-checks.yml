@@ -26,7 +26,7 @@ jobs:
     steps:
       - task: UsePythonVersion@0
         inputs: {versionSpec: "3.12"}
-      - script: pip install -r backend/requirements.txt ruff
+      - script: pip install -r backend/requirements.txt -r backend/requirements-backup.txt ruff
       - script: ruff check backend agents && ruff format --check backend agents
       - script: python backend/manage.py test --parallel 4 --noinput
         workingDirectory: backend

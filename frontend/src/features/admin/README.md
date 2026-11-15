@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The admin page, for people with the admin role: statistics, the activity log, the catalog (providers, exams, levels, areas), the PDF exports, users and roles, and the list of deleted items. What maintainers may do for their own exams (verifying, flags, case studies, areas) lives in the review feature, not here.
+The admin page, for people with the admin role: statistics, the activity log, the catalog (providers, exams, levels, areas), the PDF exports, the backups, users and roles, and the list of deleted items. What maintainers may do for their own exams (verifying, flags, case studies, areas) lives in the review feature, not here.
 
 ## Where it fits
 
@@ -13,8 +13,8 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | File | What it does |
 |------|--------------|
 | `Admin.jsx` | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change. |
-| `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Users, Deleted) and reading the tab from the URL. |
-| `adminHelp.js` | The texts behind the "?" tips: roles, unsaved catalog changes, PDF variants, the trash, activity filters. |
+| `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Backups, Users, Deleted) and reading the tab from the URL. |
+| `adminHelp.js` | The texts behind the "?" tips: roles, unsaved catalog changes, PDF variants, backups, the trash, activity filters. |
 | `AdminSection.jsx` | An admin card with a heading row (title, search box, main buttons); used by Catalog and PDFs. |
 | `CollapsibleRow.jsx` | A `details` row for a provider or exam: name, meta and actions in the summary. |
 | `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |
@@ -31,6 +31,8 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `ExportsManager.jsx` | PDF exports per exam: summary chips, build outdated or all; the variant rows come from `domain/exam/VariantTable` (state chips, failure reasons, build one). |
 | `useRebuildQueue.js` | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building. |
 | `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
+| `Backups.jsx` | The Backups tab: intro with schedule and target, Back up now (confirm), the request status (polled every 5 s while queued or running), the archive table (date, size, rows, pictures, tier, Download, Delete) with the newest marked. |
+| `backupFormat.js` | `sizeLabel` (bytes as KB/MB/GB), `stampLabel`, `ageLabel` and `requestStatus` (text, tone, active) for the backups. |
 | `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |
 | `userDraft.js` | Whether the role or the maintained exams differ from the saved user. |
 | `DeletedItems.jsx` | Deleted questions, exams and providers (one `DeletedTable` each) with Restore and Delete for good (`PurgeDialog`: typed confirmation for exams and providers), and a preview of a deleted question (the list holds the newest 200 and says so). |
@@ -40,16 +42,17 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 - Overview reads `GET /api/admin/stats/`. Activity reads `GET /api/admin/activity/?kind=&limit=`; PDF builds are off at first because the weekly rebuild produces many.
 - Catalog changes to exams (level, retired) collect in `pending` and are saved together through `PATCH /api/exams/<slug>/`. Levels go through `PATCH /api/providers/<slug>/` `{levels: [{name, was?}]}`.
 - PDFs: the list comes from `GET /api/admin/exports/`; a rebuild is `POST /api/admin/exports/refresh/` with `{mode: outdated|all, exam?}`, sent one exam per request so the 45-second request limit is never hit.
+- Backups: `GET /api/admin/backups/` returns the archives (newest first), the latest request, the schedule and target (and `error` when the store cannot be read); `POST` queues one (409 while one is queued or running), `DELETE .../<stamp>/` removes one (a 404 counts as done), `.../<stamp>/download/` is a plain link, not offered for the Archive tier.
 - Users: `PATCH /api/users/<id>/` `{role, maintained_exams}`; `DELETE /api/users/<id>/` removes the account, progress, attempts and MCP tokens but keeps questions, flags, panels and finished imports; the server refuses it for yourself and while the person has an import in progress.
 - Deleted: everything is a soft delete; restoring and deleting for good are admin only (`/api/admin/deleted/`, `.../restore/`, `.../purge/`).
 
 ## Interfaces
 
-Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/api/admin/exports/refresh/`, `/api/admin/deleted/*`, `/api/users/`, `/api/providers/`, `/api/exams/`, `/api/exams/<slug>/areas/`. No browser storage.
+Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/api/admin/exports/refresh/`, `/api/admin/deleted/*`, `/api/admin/backups/*`, `/api/users/`, `/api/providers/`, `/api/exams/`, `/api/exams/<slug>/areas/`. No browser storage.
 
 ## Tests
 
-Vitest tests next to the files: `activityKinds.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
+Vitest tests next to the files: `activityKinds.test.js`, `backupFormat.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `backups` (Backups tab with mocked endpoints), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
 
 ## Gotchas
 

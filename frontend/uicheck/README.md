@@ -32,6 +32,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |
+| `backups.js` | Admin > Backups at 320 and 1280 px with mocked endpoints: list, Newest mark, sizes, Archive row without download, Back up now (confirm, queued, done), Delete, a 409 message, 40px buttons, no overflow. Screenshots `backups-*.png`. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
 | `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
 | `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |

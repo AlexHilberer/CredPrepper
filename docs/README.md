@@ -22,6 +22,10 @@ Check the READMEs after changing files: `python3 docs/check_readmes.py`.
 
 - [`plans/azure-sql-and-hosted-agents.md`](plans/azure-sql-and-hosted-agents.md): the record of moving the model-heavy jobs to Foundry hosted agents (the import agent is built) and of the Azure SQL attempt that was measured and dropped.
 
+## Runbooks
+
+- [`runbook-recovery.md`](runbook-recovery.md): what is backed up, the single backup archive, how to inspect, check and rehydrate it (`deploy.sh restore-check`, `snapshot`) and how to bring back a new instance, the bank only, or one exam.
+
 ## Index
 
 The root [`README.md`](../README.md) explains the whole project; each folder below explains itself.

@@ -73,12 +73,13 @@ resource "azurerm_function_app_flex_consumption" "api" {
     application_insights_connection_string = azurerm_application_insights.api.connection_string
   }
 
-  app_settings = {
+  app_settings = merge({
     DEBUG                                          = "0"
     ALLOWED_HOSTS                                  = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
     AUTH_MODE                                      = "swa"
     MCP_PUBLIC_URL                                 = local.mcp_url
     ENTRA_ADMIN_EMAILS                             = join(",", var.entra_admin_emails)
+    ENTRA_ADMIN_OIDS                               = join(",", var.entra_admin_oids)
     STORAGE_ACCOUNT_NAME                           = azurerm_storage_account.main.name
     AZURE_CLIENT_ID                                = azurerm_user_assigned_identity.api.client_id
     AzureWebJobsStorage__accountName               = azurerm_storage_account.main.name
@@ -97,7 +98,8 @@ resource "azurerm_function_app_flex_consumption" "api" {
     "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_agent_url == "" ? "true" : "false"
     "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_agent_url == "" ? "true" : "false"
     "AzureWebJobs.dispatch_import_embed.Disabled"  = var.import_agent_url == "" ? "true" : "false"
-  }
+    BACKUP_SCHEDULE_TEXT                           = local.backup_schedule_text
+  }, local.backup_account == "" ? {} : { BACKUP_STORAGE_ACCOUNT_NAME = local.backup_account })
 
   depends_on = [azurerm_role_assignment.storage]
 

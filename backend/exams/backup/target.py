@@ -20,9 +20,9 @@ def add_location_arguments(parser, role, verb):
     parser.add_argument("--container", default=DEFAULT_CONTAINER)
 
 
-def backup_container(account="", connection="", name=DEFAULT_CONTAINER):
+def backup_container(account="", connection="", name=DEFAULT_CONTAINER, create=True):
     """The container client; `account` (managed identity) or `connection` (a connection string) name
-    another storage account, else this one.
+    another storage account, else this one; `create=False` (reads) never makes the container.
     """
     account = account or settings.BACKUP_STORAGE_ACCOUNT_NAME
     connection = connection or settings.BACKUP_STORAGE_CONNECTION_STRING
@@ -34,10 +34,11 @@ def backup_container(account="", connection="", name=DEFAULT_CONTAINER):
         ).get_container_client(name)
     else:
         container = clients.container(name)
-    try:
-        container.create_container()
-    except ResourceExistsError:
-        pass
-    except HttpResponseError:
-        pass  # the container may exist while this identity may not create containers
+    if create:
+        try:
+            container.create_container()
+        except ResourceExistsError:
+            pass
+        except HttpResponseError:
+            pass  # the container may exist while this identity may not create containers
     return container

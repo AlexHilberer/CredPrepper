@@ -82,4 +82,12 @@ expect "curl -fsS https://site/api/health/"
 poll 6 30 az role assignment create --role R --scope S >/dev/null
 expect "az role assignment create --role R --scope S"
 
+# poll: a polled command may set a variable called status (the agent version check does) without breaking the loop
+: > "$LOG"
+status=""; tried=0
+sets_status() { tried=$((tried + 1)); status="active"; [ "$tried" -ge 2 ]; }
+poll 5 1 sets_status || fail "poll broke when the command set a variable called status"
+[ "$status" = "active" ] || fail "the command's status variable was lost"
+[ "$tried" -eq 2 ] || fail "expected two tries, got $tried"
+
 echo "all deploy/lib.sh tests passed"

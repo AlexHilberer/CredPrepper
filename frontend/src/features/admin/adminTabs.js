@@ -3,6 +3,7 @@ export const ADMIN_TABS = [
   { id: 'activity', label: 'Activity' },
   { id: 'catalog', label: 'Catalog' },
   { id: 'pdfs', label: 'PDFs' },
+  { id: 'backups', label: 'Backups' },
   { id: 'users', label: 'Users' },
   { id: 'deleted', label: 'Deleted' },
 ];

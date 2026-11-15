@@ -11,6 +11,11 @@ export const ADMIN_HELP = {
     'A variant is one PDF of an exam, for example with or without explanations. A PDF is outdated once its exam ' +
     'changed after it was built, so learners could get old questions; "Build outdated" rebuilds only those, and ' +
     'rebuilding everything is a force rebuild that takes hours.',
+  backups:
+    'A backup is one archive file with every exam, question and picture as they are now. It is made on the ' +
+    'schedule shown and whenever you press "Back up now". A redeploy restores the newest one unless told ' +
+    'otherwise. Deleting a backup removes only that archive. Archive-tier files must be rehydrated in Azure ' +
+    'before they can be downloaded.',
   deleted:
     'Deleted items are in the trash: hidden from everyone but restorable. "Delete for good" empties them from ' +
     'the trash, with everything that points at them, and cannot be undone.',

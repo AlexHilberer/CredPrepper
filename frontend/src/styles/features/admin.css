@@ -210,3 +210,16 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .users-table td:last-child { white-space: nowrap; }
 
 .users-table td:last-child .button + .button { margin-left: 8px; }
+
+.backup-status { display: flex; align-items: center; gap: 10px; margin: 0; }
+
+@media (max-width: 640px) {
+  .data-table.backup-table { overflow: visible; }
+  .backup-table thead { display: none; }
+  .backup-table tbody, .backup-table tr { display: block; }
+  .backup-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px 0; border-bottom: var(--border-dashed); }
+  .backup-table td { display: block; padding: 0; border: 0; }
+  .backup-table td:first-child { flex-basis: 100%; }
+  .backup-table td[data-label]::before { content: attr(data-label) ' '; color: var(--color-text-muted); }
+  .data-table.backup-table td.catalog-actions { display: flex; flex-basis: 100%; justify-content: flex-start; }
+}

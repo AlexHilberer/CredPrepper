@@ -14,6 +14,9 @@ locals {
     deployer_queue  = { role = "Storage Queue Data Contributor", scope = azurerm_storage_account.main.id, principal = data.azurerm_client_config.current.object_id }
     deployer_tables = { role = "Storage Table Data Contributor", scope = azurerm_storage_account.main.id, principal = data.azurerm_client_config.current.object_id }
 
+    # Lets the developer login read backups back (restore_data --verify, export_packages); the account-wide contributor role above covers it too, this one stays if that is narrowed.
+    deployer_backups_read = { role = "Storage Blob Data Reader", scope = azurerm_storage_container.containers["backups"].id, principal = data.azurerm_client_config.current.object_id }
+
     # Foundry roles alone cannot read traces.
     deployer_monitoring = { role = "Monitoring Reader", scope = azurerm_application_insights.api.id, principal = data.azurerm_client_config.current.object_id }
     deployer_logs       = { role = "Log Analytics Reader", scope = azurerm_application_insights.api.id, principal = data.azurerm_client_config.current.object_id }

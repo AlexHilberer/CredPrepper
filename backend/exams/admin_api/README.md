@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Read-only reports for the Admin page of the app: overall statistics and an activity log of what people did. Everything else an admin does (users, catalog, deleted items, PDFs, imports) is served by the area that owns the data and only requires the admin role there.
+Reports for the Admin page of the app (overall statistics, an activity log of what people did) and the backup list with a button that queues a backup. Everything else an admin does (users, catalog, deleted items, PDFs, imports) is served by the area that owns the data and only requires the admin role there.
 
 ## Where it fits
 
@@ -12,7 +12,8 @@ Layer `admin_api`, beside `practice`, `imports` and `exports`. It imports from `
 
 | File | What it does |
 |------|--------------|
-| `urls.py` | The two routes `admin/stats/` and `admin/activity/`. |
+| `urls.py` | The routes `admin/stats/`, `admin/activity/` and `admin/backups/`. |
+| `backups.py` | `GET /api/admin/backups/` lists the newest 50 archives from the blob listing (metadata only, nothing downloaded: `{stamp, created_at, size, rows, tables, images, bytes, includes_exports, tier}`), the newest request record (with `archive_missing` true when its stamp no longer exists), `schedule` (`BACKUP_SCHEDULE_TEXT`, default "Saturdays at 03:00 UTC") and `target` (`BACKUP_STORAGE_ACCOUNT_NAME` or "this storage account"); a missing container lists as empty (reads never create it); an unreadable one gives `backups: []` and an `error` text, never a 500. `DELETE /api/admin/backups/<stamp>/` removes an archive (204; 404 for a bad stamp or one that does not exist; 403 `This identity may not delete backups in that storage account.` when the identity lacks write access). `GET /api/admin/backups/<stamp>/download/` streams the zip (attachment, `application/zip`; 404 when missing; 409 `{"detail": "This backup is in the Archive tier and has to be rehydrated first."}` for the Archive tier). `POST` (body `{"include_exports": false}`) answers 409 while a request is queued or running and younger than `[backup] request_stale_seconds` (2 h); the check is an atomic claim of the table row `lock/open` (insert, or etag-guarded takeover of a finished or stale holder), so two simultaneous POSTs queue one message. Otherwise it stores a `queued` record and a message `{"id"}` in `backup-requests` and answers 202 `{request}`; `run_backup_request` does the work. |
 | `stats.py` | `GET /api/admin/stats/`: user counts by role, question totals, weekly activity, top contributors and reviewers, the review queue and the providers. |
 | `activity_log.py` | `GET /api/admin/activity/`: a feed of added and verified questions, imports, flags and PDF builds, newest first, each entry with a link to where it can be handled. |
 
@@ -28,6 +29,7 @@ Both endpoints need a signed-in admin (`IsAuthenticated` and `IsAppAdmin`):
 
 - `GET /api/admin/stats/`
 - `GET /api/admin/activity/?kind=added,verified&limit=60`
+- `GET`, `POST /api/admin/backups/`, `DELETE /api/admin/backups/<stamp>/`, `GET /api/admin/backups/<stamp>/download/`
 
 Settings in `backend/config/system.toml`: `[activity] group_gap_minutes, max_limit` and `[stats] weeks_of_activity, leader_count`.
 

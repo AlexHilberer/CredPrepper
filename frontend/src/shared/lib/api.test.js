@@ -231,3 +231,33 @@ describe('question checks', () => {
     ]);
   });
 });
+
+describe('backups', () => {
+  it('lists, starts and deletes backups and builds the download link', async () => {
+    const fetch = vi.fn(async () => reply(200, { backups: [] }));
+    vi.stubGlobal('fetch', fetch);
+    await api.adminBackups();
+    await api.startBackup();
+    await api.startBackup({ include_exports: false });
+    fetch.mockResolvedValueOnce(reply(204));
+    await api.deleteBackup('20261117T131800Z');
+    const [list, start, startWithout, remove] = fetch.mock.calls;
+    expect(list[0]).toBe('/api/admin/backups/');
+    expect(list[1].method).toBe('GET');
+    expect(start[1].method).toBe('POST');
+    expect(JSON.parse(start[1].body)).toEqual({});
+    expect(JSON.parse(startWithout[1].body)).toEqual({ include_exports: false });
+    expect(start[1].headers['X-Requested-With']).toBe('CertPrepper');
+    expect(remove[0]).toBe('/api/admin/backups/20261117T131800Z/');
+    expect(remove[1].method).toBe('DELETE');
+    expect(api.backupDownloadUrl('20261117T131800Z')).toBe('/api/admin/backups/20261117T131800Z/download/');
+  });
+
+  it('reports a backup that is already running with the server text', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => reply(409, { detail: 'A backup is already running.' })),
+    );
+    await expect(api.startBackup()).rejects.toThrow('A backup is already running.');
+  });
+});

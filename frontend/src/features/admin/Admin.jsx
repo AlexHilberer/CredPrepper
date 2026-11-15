@@ -4,6 +4,7 @@ import { ADMIN_TABS, tabFromParams } from './adminTabs.js';
 import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
 import useCounter from './useCounter.js';
 import ActivityLog from './ActivityLog.jsx';
+import Backups from './Backups.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import DeletedItems from './DeletedItems.jsx';
 import ExportsManager from './ExportsManager.jsx';
@@ -46,6 +47,7 @@ export default function Admin() {
           </>
         )}
         {tab === 'pdfs' && <ExportsManager />}
+        {tab === 'backups' && <Backups />}
         {tab === 'users' && <UsersTable examsVersion={version} />}
         {tab === 'deleted' && <DeletedItems onChanged={changed} />}
       </div>
