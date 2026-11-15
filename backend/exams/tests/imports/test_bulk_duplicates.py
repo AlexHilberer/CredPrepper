@@ -55,6 +55,17 @@ class ClosestTests(StorageTestCase):
         self.assertGreater(padded[0]["score"], 0.85)
         self.assertGreater(plain[0]["score"], 0.99)
 
+    def test_questions_that_share_a_pasted_case_study_do_not_match_each_other(self):
+        case = "\n\n".join(f"Requirement {n}: the company keeps records of every region in a single vault." for n in range(12))
+        stored = f"{case}\n\nYou need to meet the technical requirements for the vault.\n\nWhich object can you use to rotate keys"
+        self.add_question("demo", 4, type="multiple_choice", stem=stored, payload=PAYLOAD)
+        embeddings.refresh_question(questions.get_question("demo", 4))
+        sibling = f"{case}\n\nYou need to plan the cluster integration of the application.\n\nWhat should you configure for scaling pods"
+        (apart,) = duplicates.closest("demo", [draft(sibling)])
+        (same,) = duplicates.closest("demo", [draft(stored)])
+        self.assertLess(next((match["score"] for match in apart if match["number"] == 4), 0.0), 0.85)
+        self.assertGreater(same[0]["score"], 0.93)
+
     def test_a_short_stem_has_no_tail(self):
         self.assertIsNone(duplicates.tail_of("a short stem"))
         self.assertIsNone(duplicates.tail_of("long text " * 100))  # one paragraph: nothing to cut

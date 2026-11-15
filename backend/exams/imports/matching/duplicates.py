@@ -253,6 +253,29 @@ def within_file(drafts):
     return twins
 
 
+def tail_checked(exam_slug, drafts, results):
+    """Caps a strong match at the similarity of the question tails when both stems are long: questions of one
+    case study share its text and differ only at the end.
+    """
+    pairs = []
+    for index, matches in enumerate(results):
+        own = tail_of((drafts[index] or {}).get("stem") or "")
+        if own:
+            pairs += [(index, match["number"], own) for match in matches if match["score"] >= settings.SIMILARITY_THRESHOLD]
+    stored = questions.fetch([(exam_slug, number) for _, number, _ in pairs])
+    checks = [(index, number, own, tail_of(stored[(exam_slug, number)].stem)) for index, number, own in pairs]
+    checks = [check for check in checks if check[3]]
+    if not checks:
+        return results
+    vectors = embeddings.unit_vectors([text for check in checks for text in check[2:]])
+    for position, (index, number, _, _) in enumerate(checks):
+        similarity = sum(a * b for a, b in zip(vectors[2 * position], vectors[2 * position + 1]))
+        for match in results[index]:
+            if match["number"] == number:
+                match["score"] = round(min(match["score"], similarity), 4)
+    return [sorted(matches, key=lambda match: -match["score"]) for matches in results]
+
+
 def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
     """[[{number, score}]] parallel to `drafts`, best first; None when duplicate detection is off."""
     if not is_enabled():
@@ -268,7 +291,11 @@ def closest(exam_slug, drafts, k=MATCHES, case_studies=()):
     results = [[] for _ in drafts]
     for (index, _, _), matches in zip(queries, found):
         results[index] = merge(results[index], {match["number"]: match["score"] for match in matches}, k)
-    return [
-        merge(matches, same, k) if same else matches
-        for matches, same in zip(results, answer_matches(exam_slug, drafts))
-    ]
+    return tail_checked(
+        exam_slug,
+        drafts,
+        [
+            merge(matches, same, k) if same else matches
+            for matches, same in zip(results, answer_matches(exam_slug, drafts))
+        ],
+    )
