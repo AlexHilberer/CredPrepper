@@ -1,5 +1,6 @@
 from exams.store.clients import table
 from exams.store.concurrency import modify
+from exams.store.tables import delete_rows
 
 QUOTAS = "quotas"
 
@@ -21,3 +22,16 @@ def increment(owner, period, kind, limit):
         table(QUOTAS), owner, row, change, create=lambda: {"PartitionKey": owner, "RowKey": row, "count": 0}
     )
     return None if refused else stored["count"]
+
+
+def prune(owner, before_period):
+    """Deletes the owner's rows of periods that sort before `before_period` (a `YYYY-MM-DD` day)."""
+    keys = [
+        row["RowKey"]
+        for row in table(QUOTAS).query_entities(
+            "PartitionKey eq @owner and RowKey lt @before",
+            parameters={"owner": owner, "before": before_period},
+            select=["RowKey"],
+        )
+    ]
+    delete_rows(QUOTAS, owner, keys)

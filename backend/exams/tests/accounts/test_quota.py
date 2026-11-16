@@ -9,6 +9,7 @@ from exams.accounts import quota
 from exams.ai import llm
 from exams.exports import variants as exports
 from exams.store import catalog
+from exams.store.clients import table
 from exams.tests.assistants.test_question_helper import answer
 from exams.tests.support import StorageTestCase, example_zip, json_post
 
@@ -32,6 +33,26 @@ class ConsumeTests(StorageTestCase):
                 quota.consume(self.ann, "uploads")
             with mock.patch.object(quota, "utc_now", return_value=datetime(2030, 1, 2, tzinfo=timezone.utc)):
                 quota.consume(self.ann, "uploads")
+
+    def test_a_new_day_deletes_the_persons_rows_older_than_two_days(self):
+        def days(user):
+            return sorted(row["RowKey"] for row in table("quotas").query_entities(f"PartitionKey eq '{user.id}'"))
+
+        def on(day):
+            return mock.patch.object(quota, "utc_now", return_value=datetime(2030, 1, day, tzinfo=timezone.utc))
+
+        for user in (self.ann, self.bob):
+            for day in (1, 2, 3):
+                with on(day):
+                    quota.consume(user, "uploads")
+        with on(5):
+            quota.consume(self.ann, "uploads")
+        self.assertEqual(days(self.ann), ["2030-01-03:uploads", "2030-01-05:uploads"])
+        self.assertEqual(len(days(self.bob)), 3)
+
+    def test_a_failed_cleanup_never_fails_the_request(self):
+        with mock.patch.object(quota.quotas, "prune", side_effect=RuntimeError("down")):
+            quota.consume(self.ann, "uploads")
 
     def test_the_message_names_the_thing_and_the_limit(self):
         with limited("uploads"):

@@ -1,8 +1,13 @@
+import logging
+from datetime import timedelta
+
 from rest_framework.exceptions import Throttled
 
 from config.system_config import setting
 from exams.core.clock import utc_now
 from exams.store import quotas
+logger = logging.getLogger(__name__)
+KEEP_DAYS = 2
 
 LIMITS = {
     "helper_turns": setting("quotas", "helper_turns"),
@@ -27,6 +32,12 @@ def consume(user, kind):
     if user.is_admin:
         return
     limit = LIMITS[kind]
-    day = utc_now().strftime("%Y-%m-%d")
-    if quotas.increment(user.id, day, kind, limit) is None:
+    now = utc_now()
+    count = quotas.increment(user.id, now.strftime("%Y-%m-%d"), kind, limit)
+    if count is None:
         raise Throttled(detail=f"Daily limit for {THINGS[kind]} reached ({limit}). It resets at midnight UTC.")
+    if count == 1:
+        try:
+            quotas.prune(user.id, (now - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d"))
+        except Exception:
+            logger.warning("Could not delete old quota rows of %s", user.id, exc_info=True)

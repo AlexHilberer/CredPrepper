@@ -118,48 +118,6 @@ class PermissionTests(StorageTestCase):
         )
         self.assertEqual(bad_url.status_code, 400)
 
-    def test_review_queue_shows_unverified_questions_of_maintained_exams(self):
-        self.add_question("other", 1, status="Unverified")
-        self.login(self.user)
-        self.assertEqual(self.client.get("/api/review/").status_code, 403)
-        self.login(self.maintainer)
-        review = self.client.get("/api/review/").json()
-        self.assertEqual([(q["exam_slug"], q["number"]) for q in review["results"]], [("demo-100", 4)])
-        self.assertEqual(
-            [(item["slug"], item["code"], item["count"]) for item in review["exams"]], [("demo-100", "DEMO-100", 1)]
-        )
-        self.assertEqual(
-            (review["kind"], review["kinds"]),
-            ("unverified", {"unverified": 1, "problems": 2, "flags": 0, "retired": 0}),
-        )
-        self.login(self.admin)
-        self.assertEqual(self.client.get("/api/review/").json()["count"], 2)
-        self.assertEqual(self.client.get("/api/review/?exam=other").json()["count"], 1)
-
-    def test_problem_questions_are_listed_for_admins_everywhere_and_maintainers_in_their_exams(self):
-        self.add_question("other", 1)
-        self.add_question("other", 2, area_id=0)
-        self.add_question("demo-100", 9, area_id=0)
-        self.login(self.user)
-        self.assertEqual(self.client.get("/api/review/?kind=problems").status_code, 403)
-        self.login(self.maintainer)
-        mine = self.client.get("/api/review/?kind=problems").json()
-        self.assertEqual(
-            [(q["exam_slug"], q["number"]) for q in mine["results"]],
-            [("demo-100", 2), ("demo-100", 3), ("demo-100", 9)],
-        )
-        self.assertEqual(mine["kinds"]["problems"], 3)
-        self.assertEqual(mine["results"][0]["problems"], [{"id": "no_area", "label": "No area", "accepted": False}])
-        self.assertEqual([area["name"] for area in mine["exams"][0]["areas"]], ["Compute", "Storage"])
-        self.login(self.admin)
-        everything = self.client.get("/api/review/?kind=problems").json()
-        self.assertEqual(
-            [(q["exam_slug"], q["number"]) for q in everything["results"]],
-            [("demo-100", 2), ("demo-100", 3), ("demo-100", 9), ("other", 1), ("other", 2)],
-        )
-        self.assertEqual(self.client.get("/api/review/?kind=problems&exam=other").json()["count"], 2)
-        self.assertEqual(self.client.get("/api/review/?kind=weird").status_code, 400)
-
     def test_me_reports_role_and_maintained_exams(self):
         self.login(self.maintainer)
         me = self.client.get("/api/auth/me/").json()

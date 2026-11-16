@@ -7,7 +7,6 @@ from exams.questions import (
     flag_views,
     panel_views,
     question_views,
-    review_views,
     similar_views,
     trash_views,
 )
@@ -33,7 +32,6 @@ urlpatterns = [
     path("flags/<str:exam_slug>/<str:flag_id>/", flag_views.FlagDetail.as_view()),
     path("flags/<str:exam_slug>/<str:flag_id>/resolve/", flag_views.FlagResolve.as_view()),
     path("review/flags/", flag_views.ReviewFlags.as_view()),
-    path("review/", review_views.ReviewList.as_view()),
     path("admin/deleted/", trash_views.DeletedItems.as_view()),
     path("admin/deleted/questions/<str:question_id>/", trash_views.DeletedQuestion.as_view()),
     path("admin/deleted/restore/", trash_views.RestoreItem.as_view()),

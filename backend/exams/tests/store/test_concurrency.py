@@ -149,3 +149,15 @@ class FlagResolveTests(StorageTestCase):
         self.assertEqual(raised.exception.status_code, 409)
         self.assertFalse(questions.get_question("demo-100", 2).retired)
         self.assertEqual(flag_store.get_flag("demo-100", "2.abc").status, "denied")
+
+    def test_a_rival_denying_the_flag_between_read_and_settle_wins_alone(self):
+        stale = flag_store.get_flag("demo-100", "2.abc")
+        rival = lambda: flag_store.update_flag(stale, lambda stored: setattr(stored, "status", "denied"))
+        client = table("flags")
+        with rival_writes_after_read(client, rival), patch("exams.store.flags.table", return_value=client):
+            with self.assertRaises(APIException) as raised:
+                question = questions.get_question("demo-100", 2)
+                flags.resolve(stale, question, self.keeper, {"decision": "accept", "retire": True})
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(flag_store.get_flag("demo-100", "2.abc").status, "denied")
+        self.assertFalse(questions.get_question("demo-100", 2).retired)

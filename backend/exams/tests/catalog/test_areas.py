@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from exams.catalog import area_views
 from exams.store import catalog, questions
 from exams.tests.support import StorageTestCase
 
@@ -51,6 +54,31 @@ class AreaTests(StorageTestCase):
         self.assertEqual(questions.get_question("quiz-1", 2).area_id, 0)
         self.assertEqual(questions.get_question("quiz-1", 2).status, "Unverified")
         self.assertNotEqual(catalog.get_exam("quiz-1").version, before)
+
+    def racing_save(self, times):
+        real, left = questions.save_question, [times]
+
+        def save(question):
+            if left[0] > 0:
+                left[0] -= 1
+                rival = questions.get_question("quiz-1", 2)
+                rival.status = "Verified"
+                real(rival)
+            return real(question)
+
+        return patch.object(area_views.questions, "save_question", side_effect=save)
+
+    def test_a_question_edited_during_an_area_removal_keeps_the_edit_and_still_leaves_the_area(self):
+        with self.racing_save(1):
+            body = self.put([{"id": 1, "name": "Compute"}]).json()
+        saved = questions.get_question("quiz-1", 2)
+        self.assertEqual((saved.area_id, saved.status, "skipped" in body), (0, "Verified", False))
+
+    def test_a_question_that_keeps_changing_is_skipped_and_reported(self):
+        with self.racing_save(2):
+            body = self.put([{"id": 1, "name": "Compute"}]).json()
+        saved = questions.get_question("quiz-1", 2)
+        self.assertEqual((body["skipped"], saved.area_id, saved.status), ([2], 2, "Verified"))
 
     def test_bad_area_lists_are_rejected(self):
         for areas in (

@@ -97,7 +97,6 @@ export const api = {
   checkProgress: (ids, since) => request(`/api/checks/selected/${queryString({ since, questions: ids.join(',') })}`),
   deleteExam: examSlug => request(`/api/exams/${examSlug}/`, { method: 'DELETE' }),
   updateExam: (examSlug, body) => request(`/api/exams/${examSlug}/`, { method: 'PATCH', body }),
-  reviewCounts: () => request(`/api/review/${queryString({ kind: 'flags', page: 1, page_size: 1 })}`),
   similarQuestions: (examSlug, body) => request(`/api/exams/${examSlug}/questions/similar/`, { method: 'POST', body }),
   submitQuestion: (examSlug, body) => request(`/api/exams/${examSlug}/questions/`, { method: 'POST', body }),
   helperTurn: (examSlug, body) =>

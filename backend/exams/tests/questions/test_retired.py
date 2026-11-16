@@ -52,10 +52,10 @@ class RetiredQuestionTests(StorageTestCase):
     def test_the_review_menu_lists_retired_questions_for_their_maintainers(self):
         self.retire(self.keeper)
         self.as_user(self.keeper)
-        review = self.client.get("/api/review/?kind=retired").json()
-        self.assertEqual(([q["number"] for q in review["results"]], review["kinds"]["retired"]), ([2], 1))
+        review = self.client.get("/api/questions/browse/?preset=retired").json()
+        self.assertEqual(([q["question"]["number"] for q in review["results"]], review["counts"]["retired"]), ([2], 1))
         self.as_user(self.other)
-        self.assertEqual(self.client.get("/api/review/?kind=retired").json()["results"], [])
+        self.assertEqual(self.client.get("/api/questions/browse/?preset=retired").json()["results"], [])
 
     def test_a_retired_question_is_reactivated_and_the_reason_cleared(self):
         self.retire(self.keeper)

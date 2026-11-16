@@ -19,7 +19,7 @@ describe('isCacheable', () => {
     for (const path of [
       '/api/auth/me/',
       '/api/auth/config/',
-      '/api/review/?kind=problems',
+      '/api/questions/browse/?preset=problems',
       '/api/admin/stats/',
       '/api/users/',
       '/api/exams/az-900/exports/',

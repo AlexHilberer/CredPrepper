@@ -14,7 +14,7 @@ class DeletedExamsAreNotReviewedTests(StorageTestCase):
         self.login(self.make_user("boss", "admin"))
 
     def review(self, kind="unverified"):
-        return self.client.get(f"/api/review/?kind={kind}").json()
+        return self.client.get(f"/api/questions/browse/?preset={kind}").json()
 
     def test_a_deleted_exam_leaves_every_list_and_count(self):
         self.assertEqual((self.review()["count"], self.client.get("/api/auth/me/").json()["review_count"]), (2, 2))
@@ -23,10 +23,9 @@ class DeletedExamsAreNotReviewedTests(StorageTestCase):
         self.assertEqual(
             (
                 [q["exam_slug"] for q in listed["results"]],
-                [e["slug"] for e in listed["exams"]],
-                listed["kinds"]["unverified"],
+                listed["counts"]["unverified"],
             ),
-            (["kept"], ["kept"], 1),
+            (["kept"], 1),
         )
         self.assertEqual(self.review("problems")["count"], 1)
         self.assertEqual(self.client.get("/api/auth/me/").json()["review_count"], 1)

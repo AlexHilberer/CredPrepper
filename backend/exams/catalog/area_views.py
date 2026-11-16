@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions, require_maintainer
 from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import area_list
+from exams.core.errors import QuestionChanged
 from exams.core.inputs import body, is_whole
 from exams.core.tally import count_by, has_duplicates
 from exams.store import catalog, lifecycle, questions
@@ -49,6 +50,21 @@ def area_summary(exam):
     }
 
 
+def clear_area(slug, number, removed):
+    """Moves a question out of a removed area without overwriting a concurrent edit; False if it changed twice."""
+    for _ in range(2):
+        question = questions.get_question(slug, number)
+        if question is None or question.area_id not in removed:
+            return True
+        question.area_id = 0
+        try:
+            questions.save_question(question)
+            return True
+        except QuestionChanged:
+            pass
+    return False
+
+
 class ExamAreas(APIView):
     """Maintainers of the exam (and admins) rename, add and reorder its areas; only admins remove one,
     because its questions end up without an area.
@@ -68,18 +84,15 @@ class ExamAreas(APIView):
         if removed and not request.user.is_admin:
             raise PermissionDenied("Only admins can remove an area; rename it instead.")
         orphaned = [row["number"] for row in questions.scan(slug, include_deleted=True) if row["area_id"] in removed]
-        if orphaned:
-            full = questions.fetch((slug, number) for number in orphaned)
-            for question in full.values():
-                question.area_id = 0
-            questions.save_questions(list(full.values()))
+        skipped = [number for number in orphaned if not clear_area(slug, number, removed)]
 
         def change(stored):
             stored.last_area_id = max(stored.last_area_id, exam.last_area_id)  # ids handed out above
             stored.replace_areas(areas)
 
         catalog.update_exam(slug, change)
-        return Response(area_summary(lifecycle.recount(slug)))
+        summary = area_summary(lifecycle.recount(slug))
+        return Response({**summary, "skipped": skipped} if skipped else summary)
 
 
 class AssignArea(APIView):

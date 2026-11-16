@@ -49,7 +49,7 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 
 ## Interfaces
 
-Calls `GET /api/questions/browse/`, `GET /api/review/?kind=flags` (the Flags count), `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`, `GET` and `POST /api/checks/selected/`.
+Calls `GET /api/questions/browse/`, `GET /api/auth/badges/` (the Flags count), `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`, `GET` and `POST /api/checks/selected/`.
 
 ## Tests
 

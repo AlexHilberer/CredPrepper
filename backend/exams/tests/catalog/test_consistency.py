@@ -91,8 +91,8 @@ class DeletedQuestionFlagTests(StorageTestCase):
         self.login(self.keeper)
 
     def review_counts(self):
-        return self.client.get("/api/review/flags/").json()["count"], self.client.get("/api/review/").json()["kinds"][
-            "flags"
+        return self.client.get("/api/review/flags/").json()["count"], self.client.get("/api/auth/badges/").json()[
+            "flag_review_count"
         ]
 
     def test_flags_of_a_deleted_question_are_not_counted_as_open(self):

@@ -46,7 +46,7 @@ class SoftDeleteTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/questions/demo-100.2/").status_code, 404)
         self.assertEqual(catalog.get_exam("demo-100").counts["questions"], 2)
         self.assertEqual(self.client.get("/api/exams/demo-100/").json()["question_count"], 2)
-        self.assertNotIn(2, [q["number"] for q in self.client.get("/api/review/?kind=problems").json()["results"]])
+        self.assertNotIn(2, [q["question"]["number"] for q in self.client.get("/api/questions/browse/?preset=problems").json()["results"]])
         self.assertEqual(self.client.get("/api/exams/demo-100/progress/").json()["total"], 2)
         self.assertEqual(
             len(

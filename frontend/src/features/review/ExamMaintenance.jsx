@@ -49,7 +49,7 @@ export default function ExamMaintenance() {
   const exam = searchParams.get('exam') ?? '';
   const { user, refreshUser } = useAuth();
   const [notice, setNotice] = useState(useLocation().state?.notice ?? null);
-  const counts = useFetch(api.reviewCounts, []);
+  const counts = useFetch(api.badges, []);
   const current = KINDS.find(item => item.id === kind);
   const help = { ...REVIEW_HELP, areas: REVIEW_HELP.areasFor(user.is_admin) }[kind];
 
@@ -64,7 +64,7 @@ export default function ExamMaintenance() {
   };
   const showTab = (id, nextExam) => setSearchParams({ kind: id, ...(nextExam ? { exam: nextExam } : {}) });
   const tabLabel = item =>
-    item.id === 'flags' && counts.data ? `${item.label} (${counts.data.kinds.flags})` : item.label;
+    item.id === 'flags' && counts.data ? `${item.label} (${counts.data.flag_review_count})` : item.label;
 
   return (
     <>
