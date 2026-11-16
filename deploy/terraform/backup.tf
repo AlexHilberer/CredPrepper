@@ -90,7 +90,7 @@ resource "azurerm_role_assignment" "backup_remote_api" {
 resource "azapi_resource" "backup_request" {
   count                     = var.backup_enabled ? 1 : 0
   type                      = "Microsoft.App/jobs@2025-01-01"
-  name                      = "job-certprepper-backup-request-${local.suffix}"
+  name                      = "job-certprepper-bkreq-${local.suffix}"
   parent_id                 = azurerm_resource_group.main.id
   location                  = azurerm_resource_group.main.location
   tags                      = local.tags
