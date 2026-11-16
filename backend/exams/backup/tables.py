@@ -4,6 +4,7 @@ import itertools
 import json
 from datetime import datetime
 
+from azure.core.exceptions import ResourceNotFoundError
 from azure.data.tables import EdmType, EntityProperty
 
 from exams.backup import layout
@@ -47,10 +48,18 @@ def arrow_types():
     }
 
 
+def entities_of(name):
+    """The rows of a table; a table that Terraform has not created yet counts as empty."""
+    try:
+        yield from clients.table(name).query_entities("PartitionKey ne ''")
+    except ResourceNotFoundError:
+        return
+
+
 def column_kinds(name):
     """{property: set of kinds} over the whole table (one query that keeps only the kinds in memory)."""
     kinds = {key: {"str"} for key in KEYS}
-    for entity in clients.table(name).query_entities("PartitionKey ne ''"):
+    for entity in entities_of(name):
         for key, value in entity.items():
             if value is not None:
                 kinds.setdefault(key, set()).add(kind_of(value))
@@ -83,7 +92,7 @@ def write_file(path, name):
         ],
         metadata={METADATA_KEY: json.dumps({"tagged": tagged}).encode()},
     )
-    entities, rows = iter(clients.table(name).query_entities("PartitionKey ne ''")), 0
+    entities, rows = entities_of(name), 0
     with pq.ParquetWriter(path, schema, compression="zstd") as writer:
         while batch := list(itertools.islice(entities, ROW_GROUP)):
             arrays = [

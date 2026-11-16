@@ -58,6 +58,7 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 
 ## Gotchas
 
+- A table that does not exist yet (a new one before `terraform apply`) is backed up as an empty table, so a backup taken before the apply still works.
 - `source_url` is not stored on questions, so it is not exported; question notes are not stored either, only written. Only Markdown `![..](/api/...)` pictures are carried; an `<img>` inside case study HTML keeps its stored link.
 - A picture link whose blob is missing stays as it is and the export prints a warning.
 - Package export does not carry exam provider logos or website, flags, verifier checks or history; use `backup_data` for those.

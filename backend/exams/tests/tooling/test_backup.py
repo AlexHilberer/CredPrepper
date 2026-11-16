@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from io import StringIO
 from unittest import mock
 
+from azure.core.exceptions import ResourceNotFoundError
 from azure.data.tables import EdmType, EntityProperty
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase
@@ -306,6 +307,11 @@ class BackupTests(StorageTestCase):
             call_command("restore_data", "--backup", "20000101T000000Z", "--overwrite", stdout=out)
 
 
+class MissingTable:
+    def query_entities(self, *args, **kwargs):
+        raise ResourceNotFoundError("TableNotFound")
+
+
 class TableFileTests(StorageTestCase):
     def roundtrip(self, entities, name="questions"):
         table = clients.table(name)
@@ -322,6 +328,13 @@ class TableFileTests(StorageTestCase):
             groups = pq.ParquetFile(path).num_row_groups
         self.assertEqual((announced, info["rows"]), (len(entities), len(entities)))
         return rows, info, groups
+
+    def test_a_table_that_does_not_exist_yet_is_written_empty(self):
+        with layout.scratch_file(".parquet") as path:
+            with mock.patch.object(tables.clients, "table", side_effect=lambda name: MissingTable()):
+                info = tables.write_file(path, "quotas")
+            announced, rows = tables.read_file(path)
+            self.assertEqual((info["rows"], announced, list(rows)), (0, 0, []))
 
     def test_every_value_type_survives_exactly(self):
         aware = datetime(2026, 11, 3, 1, 2, 3, 456789, tzinfo=timezone.utc)
