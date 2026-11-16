@@ -182,6 +182,7 @@ def add_accepted(job, exam, user, on_progress=lambda done, total: None):
                 question.status, question.loaded_by = STATUS_VERIFIED, user.username
             else:
                 question.created_by = user.username
+            question.source_url = item.source_url or ""
             if item.pages:
                 question.source_pages, question.source_file = (
                     source_pages.links_for(exam.slug, number, item.pages),

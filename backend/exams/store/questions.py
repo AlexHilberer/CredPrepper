@@ -7,8 +7,17 @@ from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, Re
 from exams.core.errors import QuestionChanged
 from exams.store.clients import table
 from exams.store.documents import decode, encode
+from exams.store.question_text import SEARCH_CHARS, search_text
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
-from exams.store.tables import FETCH_SIZE, delete_row, delete_rows, number_key, query_by_rows, upsert_batched
+from exams.store.tables import (
+    BATCH_SIZE,
+    FETCH_SIZE,
+    delete_row,
+    delete_rows,
+    number_key,
+    query_by_rows,
+    upsert_batched,
+)
 
 QUESTIONS = "questions"
 UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
@@ -36,6 +45,7 @@ class QuestionNumberTaken(Exception):
 
 def entity_of(question):
     columns = {name: getattr(question, name) for name in LIGHT_COLUMNS}
+    columns["search"] = search_text(question)
     return encode(question.exam, number_key(question.number), question.to_dict(), columns)
 
 
@@ -67,6 +77,37 @@ def save_question(question):
 def save_questions(questions):
     """Upsert many questions of one exam, in transactions of at most 100 rows and about 3 MB."""
     upsert_batched(QUESTIONS, (entity_of(question) for question in questions))
+
+
+def search_texts(exam_slug=None):
+    """{(exam, number): text} of the `search` column; None for a row saved before the column existed."""
+    rows = table(QUESTIONS).query_entities(
+        "PartitionKey eq @exam" if exam_slug else "PartitionKey ne ''",
+        parameters={"exam": exam_slug} if exam_slug else None,
+        select=["PartitionKey", "RowKey", "search"],
+    )
+    return {(row["PartitionKey"], int(row["RowKey"])): row.get("search") for row in rows}
+
+
+def is_complete(text):
+    """Whether a stored search text holds the whole question (a cut one may miss a match beyond the cut)."""
+    return text is not None and len(text) < SEARCH_CHARS
+
+
+def index_search(exam_slug, numbers):
+    """Write only the `search` column of these questions of one exam, leaving the documents untouched."""
+    client = table(QUESTIONS)
+    updates = [
+        (
+            "update",
+            {"PartitionKey": exam_slug, "RowKey": number_key(number), "search": search_text(question)},
+            {"mode": "merge"},
+        )
+        for number, question in sorted(fetch_exam(exam_slug, numbers).items())
+    ]
+    for start in range(0, len(updates), BATCH_SIZE):
+        client.submit_transaction(updates[start : start + BATCH_SIZE])
+    return len(updates)
 
 
 def delete_question(exam_slug, number):

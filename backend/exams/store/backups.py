@@ -39,7 +39,9 @@ def is_open(record):
     """Queued or running and young enough that it may still be going on."""
     if record.status not in OPEN_STATUSES:
         return False
-    return utc_now() - datetime.fromisoformat(record.requested_at) < timedelta(seconds=setting("backup", "request_stale_seconds"))
+    return utc_now() - datetime.fromisoformat(record.requested_at) < timedelta(
+        seconds=setting("backup", "request_stale_seconds")
+    )
 
 
 def claim_lock(request_id):

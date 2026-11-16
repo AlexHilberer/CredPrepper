@@ -24,7 +24,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 | `repair.py` | `repair_request(answer, problems)`: the message that sends a model its own answer back to be fixed. |
 | `prompt_text.py` | `prompt(name)` reads `prompts/<name>.md` once and caches it. |
 | `schema.py` | Helpers for strict JSON schemas: `strict(properties)` (all keys required, no extras), `array_of` and the `STR`, `INT` and `BOOL` types. |
-| `similarity_text.py` | Builds the cleaned text a question is compared by, and its hash. |
+| `similarity_text.py` | Builds the cleaned text a question is compared by, and its hash (the text pieces themselves live in `store/question_text.py`). |
 | `prompts/` | The model prompts as Markdown files (listed below). |
 
 ## How it works

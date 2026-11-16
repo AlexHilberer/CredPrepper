@@ -53,6 +53,8 @@ def question_of(row, area_names, only_verified, include_retired):
     out = {**head, **out}
     if row.panel_id:
         out["case_study"] = row.panel_id
+    if row.source_url:
+        out["source_url"] = row.source_url
     if row.retired:
         out["retired"] = True
     if row.status != "Verified":

@@ -251,3 +251,35 @@ class ExportPackagesTests(StorageTestCase):
         self.assertEqual(files.get("uploads", png_link.removeprefix("/api/uploads/")), PNG)
         jpeg_link = new[3].explanation.split("(")[1].rstrip(")")
         self.assertEqual(files.get("uploads", jpeg_link.removeprefix("/api/uploads/")), JPEG)
+
+    def test_source_url_survives_the_round_trip_and_is_absent_without_one(self):
+        self.change_question("rt-1", 3, source_url="https://example.com/q/3")
+        self.export()
+        exported = {q["source_number"]: q for q in self.document()["questions"]}
+        self.assertEqual(exported[3]["source_url"], "https://example.com/q/3")
+        self.assertTrue(all("source_url" not in q for number, q in exported.items() if number != 3))
+        self.wipe("rt-1")
+        call_command(
+            "upload_packages",
+            str(self.root),
+            "--inline",
+            "--auto-approve",
+            "--no-match",
+            "--admin",
+            "boss",
+            stdout=StringIO(),
+        )
+        self.assertEqual(self.stored("rt-1")[3].source_url, "https://example.com/q/3")
+        self.assertEqual(self.stored("rt-1")[6].source_url, "")
+        again = Path(tempfile.mkdtemp()) / "bank"
+        call_command("export_packages", str(again), stdout=StringIO())
+        second = json.loads((again / "microsoft" / "rt-1" / "exam.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            {q["source_number"]: q.get("source_url") for q in second["questions"]},
+            {q["source_number"]: q.get("source_url") for q in self.document()["questions"]},
+        )
+
+    def test_a_stored_question_without_the_field_still_loads(self):
+        document = questions.get_question("rt-1", 3).to_dict()
+        del document["source_url"]
+        self.assertEqual(Question.from_dict(document).source_url, "")

@@ -124,6 +124,7 @@ class Question(Record):
         default_factory=list
     )  # [{page, url}]: PDF pages the question was read from, until a reviewer has checked it
     source_file: str = ""
+    source_url: str = ""  # where an import file said the question came from; exported, never shown
     previous: dict = field(
         default_factory=dict
     )  # the version before the verifier changed the question, until an admin accepts or restores it

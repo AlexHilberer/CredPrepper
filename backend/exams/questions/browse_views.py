@@ -46,9 +46,7 @@ class BrowseQuestions(APIView):
         }
         stored = browse.stored_checks(exams)
         lean = browse.lean_rows(exams)
-        rows = browse.rows_for(
-            preset, exams, stored, problem, state, loose=preset == "unchecked", lean=lean, **filters
-        )
+        rows = browse.rows_for(preset, exams, stored, problem, state, loose=preset == "unchecked", lean=lean, **filters)
         if preset == "unchecked":
             rows = browse.with_stale(rows, stored)
         rows = browse.search(request, rows)

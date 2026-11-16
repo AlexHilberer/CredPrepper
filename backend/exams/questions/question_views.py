@@ -74,7 +74,8 @@ MAX_SEARCH_CHARS = 200
 
 def text_filter(request, slug, rows):
     """`?q=` keeps the questions whose number is the query (`123`, `#123`) or whose text (stem,
-    answers; not the explanation) contains every word of it; this reads the documents.
+    answers; not the explanation) contains every word of it; the stored `search` text answers it, and only questions
+    without one are read from their documents.
     """
     text = request.query_params.get("q", "").strip()[:MAX_SEARCH_CHARS]
     words = clean(text).split()
@@ -82,14 +83,23 @@ def text_filter(request, slug, rows):
         return rows
     digits = text.lstrip("#")
     number = int(digits) if digits.isascii() and digits.isdigit() else None
-    kept = []
-    for row, question in fetch_rows(slug, rows):
+    stored = questions.search_texts(slug)
+    indexed = {key: text for key, text in stored.items() if questions.is_complete(text)}
+    kept = {
+        row["number"] for row in rows if row["number"] == number or matches(indexed.get((slug, row["number"])), words)
+    }
+    unknown = [row for row in rows if row["number"] not in kept and indexed.get((slug, row["number"])) is None]
+    for row, question in fetch_rows(slug, unknown) if unknown else ():
         haystack = clean(
             " ".join([question.stem, *similarity_parts(question.type, "", question.answer_text, question.payload)[1:]])
         )
-        if row["number"] == number or all(word in haystack for word in words):
-            kept.append(row)
-    return kept
+        if all(word in haystack for word in words):
+            kept.add(row["number"])
+    return [row for row in rows if row["number"] in kept]
+
+
+def matches(text, words):
+    return text is not None and all(word in text for word in words)
 
 
 def seeded_order(request, rows):

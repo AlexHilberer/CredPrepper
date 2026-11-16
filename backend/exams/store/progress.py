@@ -62,6 +62,7 @@ def delete_for_exam(exam_slug):
 def forget_question(exam_slug, number):
     """Drop one question from everybody's progress (rows are keyed by user, then exam)."""
     rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug})
+
     def change(saved):
         saved.results.pop(str(number), None)
         saved.responses.pop(str(number), None)
