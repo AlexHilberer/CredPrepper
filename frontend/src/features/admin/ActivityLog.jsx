@@ -29,7 +29,7 @@ export default function ActivityLog() {
 
   return (
     <section className="exam-panel admin-card">
-      <h2 className="panel-title">
+      <h2 className="panel-title with-tip">
         Activity
         <HelpTip label="the activity filters">{ADMIN_HELP.activity}</HelpTip>
       </h2>

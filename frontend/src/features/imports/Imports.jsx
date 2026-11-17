@@ -55,11 +55,10 @@ export default function Imports() {
 
   return (
     <div className="import-column">
-      <PageTitle>Import questions</PageTitle>
+      <PageTitle help={<HelpTip label="upload kinds">{IMPORT_HELP.kinds}</HelpTip>}>Import questions</PageTitle>
       <p className="editor-intro">
         Upload a PDF dump, a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked,
         compared with the exam's existing questions and reviewed by you before it is added as unverified.
-        <HelpTip label="upload kinds">{IMPORT_HELP.kinds}</HelpTip>
       </p>
       <DropZone
         isDragging={isDragging}

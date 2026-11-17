@@ -281,5 +281,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 /* Neighbouring tips keep their 40px tap areas apart. */
 .toolbar .help-tip + .help-tip, .check-actions .help-tip + .help-tip, .hint .help-tip + .help-tip, .editor-intro .help-tip + .help-tip, .list-summary .help-tip + .help-tip { margin-left: 22px; }
 
-/* A tip beside a card heading stays on the heading's line. */
-.panel-title .help-tip { margin: 0 0 0 8px; }
+/* A tip beside a heading sits level with its text. */
+.with-tip { display: flex; align-items: center; gap: 8px; }
+
+.with-tip .help-tip { margin: 0; }

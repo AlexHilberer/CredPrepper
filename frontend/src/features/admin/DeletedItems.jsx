@@ -111,7 +111,7 @@ export default function DeletedItems({ onChanged }) {
 
   return (
     <section className="exam-panel admin-card">
-      <h2 className="panel-title">
+      <h2 className="panel-title with-tip">
         Deleted items
         <HelpTip label="the trash">{ADMIN_HELP.deleted}</HelpTip>
       </h2>

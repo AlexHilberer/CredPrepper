@@ -90,7 +90,7 @@ export default function Backups() {
   return (
     <section className="exam-panel admin-card">
       <div className="catalog-head">
-        <h2 className="panel-title">
+        <h2 className="panel-title with-tip">
           Backups
           <HelpTip label="backups">{ADMIN_HELP.backups}</HelpTip>
         </h2>

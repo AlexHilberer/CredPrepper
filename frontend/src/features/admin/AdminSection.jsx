@@ -3,7 +3,7 @@ export default function AdminSection({ title, help, search, onSearch, searchLabe
   return (
     <section className="exam-panel admin-card">
       <div className="catalog-head">
-        <h2 className="panel-title">
+        <h2 className={`panel-title ${help ? 'with-tip' : ''}`}>
           {title}
           {help}
         </h2>

@@ -42,6 +42,24 @@ run(async () => {
     await page.waitForTimeout(4000);
     await OPEN_FIRST[path]?.(page).catch(() => {});
     await page.waitForTimeout(300);
+    const offsets = await page.evaluate(() =>
+      [...document.querySelectorAll('h1, h2')]
+        .filter(heading => heading.querySelector('.help-tip-button'))
+        .map(heading => {
+          const range = document.createRange();
+          range.selectNodeContents(
+            [...heading.childNodes].find(node => node.nodeType === 3 && node.textContent.trim()),
+          );
+          const text = range.getBoundingClientRect();
+          const tip = heading.querySelector('.help-tip-button').getBoundingClientRect();
+          return {
+            title: heading.innerText.trim().slice(0, 24),
+            diff: tip.top + tip.height / 2 - (text.top + text.height / 2),
+          };
+        }),
+    );
+    for (const { title, diff } of offsets)
+      check(`${path} "${title}": the ? is level with the heading`, Math.abs(diff) <= 2.5, `${diff.toFixed(1)}px off`);
     const total = await page.locator('.help-tip-button').count();
     for (let i = 0; i < total; i += 1) {
       const button = page.locator('.help-tip-button').nth(i);

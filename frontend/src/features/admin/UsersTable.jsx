@@ -114,7 +114,7 @@ export default function UsersTable({ examsVersion }) {
   const exams = useFetch(api.allExams, [examsVersion]);
   return (
     <section className="exam-panel admin-card admin-users">
-      <h2 className="panel-title">
+      <h2 className="panel-title with-tip">
         Users &amp; roles
         <HelpTip label="roles">{ADMIN_HELP.roles}</HelpTip>
       </h2>
