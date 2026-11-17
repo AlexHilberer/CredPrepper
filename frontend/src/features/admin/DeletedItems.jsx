@@ -111,11 +111,13 @@ export default function DeletedItems({ onChanged }) {
 
   return (
     <section className="exam-panel admin-card">
-      <h2 className="panel-title">Deleted items</h2>
+      <h2 className="panel-title">
+        Deleted items
+        <HelpTip label="the trash">{ADMIN_HELP.deleted}</HelpTip>
+      </h2>
       <p className="hint">
         Deleted questions, exams and providers are hidden from everyone. Restore them here, or delete them for good,
         which also removes everything that points at them.
-        <HelpTip label="the trash">{ADMIN_HELP.deleted}</HelpTip>
       </p>
       {message && (
         <p className="notice" role="status">

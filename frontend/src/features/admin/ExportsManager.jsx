@@ -101,6 +101,7 @@ export default function ExportsManager() {
   return (
     <AdminSection
       title="PDF exports"
+      help={<HelpTip label="PDF variants">{ADMIN_HELP.pdfs}</HelpTip>}
       search={search}
       onSearch={setSearch}
       searchLabel="Search exports"
@@ -129,7 +130,6 @@ export default function ExportsManager() {
         Everything is rebuilt every Sunday. A PDF turns outdated when a question of its exam is added, edited, verified
         or deleted. {counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building}{' '}
         building.
-        <HelpTip label="PDF variants">{ADMIN_HELP.pdfs}</HelpTip>
       </p>
       <ProgressBanner queue={queue} progress={progress} />
       {finished && (

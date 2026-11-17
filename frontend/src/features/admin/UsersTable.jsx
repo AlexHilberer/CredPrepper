@@ -114,11 +114,11 @@ export default function UsersTable({ examsVersion }) {
   const exams = useFetch(api.allExams, [examsVersion]);
   return (
     <section className="exam-panel admin-card admin-users">
-      <h2 className="panel-title">Users &amp; roles</h2>
-      <p className="hint">
-        Set what each person may do.
+      <h2 className="panel-title">
+        Users &amp; roles
         <HelpTip label="roles">{ADMIN_HELP.roles}</HelpTip>
-      </p>
+      </h2>
+      <p className="hint">Set what each person may do.</p>
       <Status isLoading={(users.isLoading || exams.isLoading) && !users.data} error={users.error ?? exams.error} />
       {users.data && exams.data && (
         <table className="users-table">

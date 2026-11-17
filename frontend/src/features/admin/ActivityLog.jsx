@@ -29,11 +29,11 @@ export default function ActivityLog() {
 
   return (
     <section className="exam-panel admin-card">
-      <h2 className="panel-title">Activity</h2>
-      <p className="hint">
-        Who added, verified, imported and flagged what. Open an entry to look at it.
+      <h2 className="panel-title">
+        Activity
         <HelpTip label="the activity filters">{ADMIN_HELP.activity}</HelpTip>
-      </p>
+      </h2>
+      <p className="hint">Who added, verified, imported and flagged what. Open an entry to look at it.</p>
       <fieldset className="activity-filters">
         <legend>Show</legend>
         <div className="activity-chips">

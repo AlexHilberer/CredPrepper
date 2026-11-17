@@ -90,7 +90,10 @@ export default function Backups() {
   return (
     <section className="exam-panel admin-card">
       <div className="catalog-head">
-        <h2 className="panel-title">Backups</h2>
+        <h2 className="panel-title">
+          Backups
+          <HelpTip label="backups">{ADMIN_HELP.backups}</HelpTip>
+        </h2>
         <button
           type="button"
           className="button button-primary"
@@ -105,7 +108,6 @@ export default function Backups() {
         A backup is one archive file of the whole question bank and its pictures.
         {data && ` One is made ${data.schedule}, stored in ${data.target}.`} A redeploy restores the newest one unless
         told otherwise.
-        <HelpTip label="backups">{ADMIN_HELP.backups}</HelpTip>
       </p>
       {status && (
         <p
