@@ -16,7 +16,7 @@ const PAGES = [
   '/admin?tab=users',
   '/admin?tab=catalog',
   '/admin?tab=activity',
-  '/admin?tab=exports',
+  '/admin?tab=pdfs',
   '/admin?tab=deleted',
   '/admin?tab=backups',
 ];

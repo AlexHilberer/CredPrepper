@@ -22,7 +22,7 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 | `ErrorNote.jsx` | One red error line (a `FieldError`) for an `Error`, nothing when there is none. |
 | `FormDialog.jsx` | A dialog around one form: fields as children, an error line, Cancel plus a submit button, optional extra footer buttons. |
 | `FormBits.jsx` | `Field` (label, hint and error tied to a control), `FieldError`, `AddButton`, `RemoveButton`, `MoveButtons` (up and down for a list row) and `DialogFooter` (Cancel + submit, or just Close with extra buttons). |
-| `HelpTip.jsx` | A "?" button with an explanation that opens on hover, tap or Enter, stays inside the screen (it flips above the button near the bottom edge and sits above the floating user button; 40px tap target on touch) and closes with Escape or a click elsewhere. |
+| `HelpTip.jsx` | A "?" button with an explanation that opens on hover, tap or Enter, stays inside the screen (it flips above the button near the bottom edge and sits above the floating user button; small circle with a 40px tap area on touch) and closes with Escape or a click elsewhere. |
 | `Icon.jsx` | Inline SVG line icons placed before button text; decorative (`aria-hidden`). `ICON_NAMES` lists the names. |
 | `ListFooter.jsx` | The bar under a long list: back to top and `Pagination` (a page change scrolls up). |
 | `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs. |

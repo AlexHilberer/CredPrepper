@@ -1,4 +1,4 @@
-// The "?" tips on a phone: 40px tap target, the popover opens on tap, stays on screen and closes on Escape and outside taps.
+// The "?" tips on a phone: a small "?" with a 40px tap area, the popover opens on tap, stays on screen and closes on Escape and outside taps.
 const { base, check, finish, run, open } = require('./lib');
 
 run(async () => {
@@ -15,7 +15,14 @@ run(async () => {
       const text = button.locator('xpath=following-sibling::*[@role="tooltip"]');
       const box = await text.boundingBox();
       const name = `${path} tip ${i + 1}`;
-      check(`${name}: tap size and opens`, size.width >= 39 && size.height >= 39 && !!box);
+      const reach = await button.evaluate(
+        (node, [dx, dy]) => {
+          const rect = node.getBoundingClientRect();
+          return document.elementFromPoint(rect.left + rect.width / 2 + dx, rect.top + rect.height / 2 + dy) === node;
+        },
+        [12, 12],
+      );
+      check(`${name}: small "?", 40px tap area, opens`, size.width <= 22 && reach && !!box);
       check(`${name}: stays inside the screen`, !!box && box.x >= 0 && box.x + box.width <= 320, JSON.stringify(box));
       await page.keyboard.press('Escape');
       check(`${name}: Escape closes`, !(await text.isVisible()));

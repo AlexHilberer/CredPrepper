@@ -218,12 +218,15 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   .chip.is-alert, .footer-chip.is-alert { animation: none; }
 }
 
-.help-tip { position: relative; display: inline-flex; margin-right: auto; }
+.help-tip { position: relative; display: inline-flex; margin-right: auto; vertical-align: -3px; }
 
 .help-tip-button {
-  display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: var(--border); border-radius: 50%;
-  background: var(--color-surface-2); color: var(--color-text-muted); font: 600 0.75rem var(--font-mono); cursor: help;
+  position: relative; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: var(--border); border-radius: 50%;
+  background: var(--color-surface-2); color: var(--color-text-muted); font: 600 0.68rem var(--font-mono); cursor: help;
 }
+
+/* The tap area stays 40px on touch screens without making the "?" bigger or taller than a line of text. */
+.help-tip-button::after { content: ''; position: absolute; inset: -11px; }
 
 .help-tip-button:hover, .help-tip-button:focus-visible, .help-tip.is-open .help-tip-button { border-color: var(--color-primary); color: var(--color-primary); }
 
@@ -274,3 +277,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-formats:first-child { margin-left: 0; padding-left: 0; border-left: none; }
 
 .toolbar .help-tip, .check-actions .help-tip, .hint .help-tip, .editor-intro .help-tip, .list-summary .help-tip, .catalog-savebar > span .help-tip { margin: 0 0 0 6px; vertical-align: middle; }
+
+/* Neighbouring tips keep their 40px tap areas apart. */
+.toolbar .help-tip + .help-tip, .check-actions .help-tip + .help-tip, .hint .help-tip + .help-tip, .editor-intro .help-tip + .help-tip, .list-summary .help-tip + .help-tip { margin-left: 22px; }

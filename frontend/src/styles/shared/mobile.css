@@ -56,7 +56,7 @@
 
 /* touch screens: tap targets of at least 40px, wrapping instead of overflowing in tight rows */
 @media (pointer: coarse) {
-  .card-action, .add-button, .link-button, .markdown-toolbar button, .markdown-format, .footer-chip, .help-tip-button,
+  .card-action, .add-button, .link-button, .markdown-toolbar button, .markdown-format, .footer-chip,
   .page-button, .icon-button, .correct-toggle { min-height: var(--tap); min-width: var(--tap); padding-inline: 10px; }
   .card-action, .add-button, .link-button { display: inline-flex; align-items: center; justify-content: center; }
   .dialog-header .row-remove { width: var(--tap); height: var(--tap); }
