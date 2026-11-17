@@ -23,6 +23,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, the Areas tab, and one problem badge per row (closed and opened). |
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
 | `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify; in review mode the bar is at most 120 px tall, its buttons do not overlap and the problem count sits outside it. |
+| `help_tips_all.js` | Every "?" tip on every screen (`WIDTH`, default 360): a real touch tap opens the popover fully on screen and on top (nothing covers or clips it), changes nothing else, and an outside tap closes it. |
 | `help_tips.js` | The "?" tips at 320 px on Exam maintenance, Users, Imports: 40px target, opens on tap, stays on screen, closes on Escape and outside tap. |
 | `checks_tab.js` | The Questions tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and tap-sized checkboxes on every row, a row opens to the whole question, select all, search. |
 | `previous_version.js` | A question the verifier changed: the chip and note on the opened row, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |

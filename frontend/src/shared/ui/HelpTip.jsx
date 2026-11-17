@@ -1,5 +1,5 @@
 import { useId, useEffect, useRef } from 'react';
-import { clampShift } from '../lib/clampShift.js';
+import { clampShift, opensAbove } from '../lib/clampShift.js';
 import usePopover from '../hooks/usePopover.js';
 
 /**
@@ -15,9 +15,13 @@ export default function HelpTip({ label, children }) {
     const popover = text.current;
     if (!isOpen || !popover) return;
     popover.style.translate = '';
-    const { left, right } = popover.getBoundingClientRect();
+    popover.classList.remove('is-above');
+    const { left, right, bottom, height } = popover.getBoundingClientRect();
     const shift = clampShift(left, right, document.documentElement.clientWidth);
     if (shift) popover.style.translate = `${shift}px`;
+    const buttonTop = popover.previousElementSibling.getBoundingClientRect().top;
+    if (opensAbove({ buttonTop, height, bottom, viewHeight: window.innerHeight })) popover.classList.add('is-above');
+    else if (bottom > window.innerHeight) popover.scrollIntoView({ block: 'nearest' });
   }, [isOpen]);
   return (
     <span className={`help-tip ${isOpen ? 'is-open' : ''}`} ref={container}>
