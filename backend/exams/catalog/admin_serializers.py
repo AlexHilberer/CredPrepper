@@ -92,10 +92,22 @@ class ExamCreateSerializer(serializers.Serializer):
 
 
 class ExamUpdateSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=120, required=False)
+    title = serializers.CharField(max_length=255, required=False)
     description = serializers.CharField(max_length=MAX_DESCRIPTION, required=False, allow_blank=True)
     official_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
     is_retired = serializers.BooleanField(required=False)
     level = serializers.CharField(max_length=40, required=False, allow_blank=True)
+
+    def validate_code(self, code):
+        """The code is only a label (the exam keeps its address), but no other exam may carry the same one."""
+        code = code.strip()
+        if not slugify(code):
+            raise serializers.ValidationError("Give the exam a code.")
+        for other in catalog.list_exams(include_deleted=True):
+            if other.slug != self.context["exam"].slug and slugify(other.code) == slugify(code):
+                raise serializers.ValidationError(code_taken_message(other))
+        return code
 
     def validate_level(self, level):
         provider = catalog.get_provider(self.context["exam"].provider, include_deleted=True)

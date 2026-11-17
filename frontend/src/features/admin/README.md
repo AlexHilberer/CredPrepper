@@ -24,7 +24,9 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `ActivityLog.jsx` | The activity log with kind checkboxes shown as chips (plus Select all and Reset), an entry count and "show more"; entries link to where they can be handled. |
 | `activityKinds.js` | The kinds (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling. |
 | `CatalogManager.jsx` | Providers and exams: level and retired switch per exam, unsaved changes saved together, new and delete dialogs. |
-| `ExamRow.jsx` | One exam row: level select, retired switch, delete. |
+| `ExamRow.jsx` | One exam row: level select, retired switch, rename, delete. |
+| `RenameExamDialog.jsx` | Changes an exam's code and title (admins); the address and questions stay. |
+| `examRename.js` | The fields of a rename that differ from the saved exam, trimmed; null when nothing changes or a field is empty. |
 | `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
 | `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
 | `MaintainedExamsField.jsx` | Multi-select popover that picks the exams a maintainer looks after (Users page). |
@@ -52,7 +54,7 @@ Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/a
 
 ## Tests
 
-Vitest tests next to the files: `activityKinds.test.js`, `backupFormat.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `backups` (Backups tab with mocked endpoints), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
+Vitest tests next to the files: `activityKinds.test.js`, `backupFormat.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `examRename.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `backups` (Backups tab with mocked endpoints), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
 
 ## Gotchas
 

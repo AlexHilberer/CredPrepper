@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Switch from '../../shared/ui/Switch.jsx';
 import { formatNumber } from '../../shared/lib/format.js';
 
-export default function ExamRow({ exam, change, levels, onChange, onDelete }) {
+export default function ExamRow({ exam, change, levels, onChange, onRename, onDelete }) {
   const isRetired = change.is_retired ?? exam.is_retired;
   const level = change.level ?? exam.level ?? '';
   const isChanged = Object.keys(change).length > 0;
@@ -41,6 +41,9 @@ export default function ExamRow({ exam, change, levels, onChange, onDelete }) {
         </Switch>
       </td>
       <td className="catalog-actions">
+        <button type="button" className="card-action" onClick={onRename} aria-label={`Rename ${exam.code}`}>
+          Rename
+        </button>
         <button type="button" className="card-action is-danger" onClick={onDelete}>
           Delete
         </button>

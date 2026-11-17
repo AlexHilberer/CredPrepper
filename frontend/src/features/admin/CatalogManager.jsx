@@ -11,6 +11,7 @@ import { mergeChange } from './catalogPending.js';
 import AdminSection from './AdminSection.jsx';
 import CollapsibleRow from './CollapsibleRow.jsx';
 import ExamRow from './ExamRow.jsx';
+import RenameExamDialog from './RenameExamDialog.jsx';
 import LevelsEditor from './LevelsEditor.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatNumber } from '../../shared/lib/format.js';
@@ -162,6 +163,7 @@ export default function CatalogManager({ onChanged }) {
                         change={pending[exam.slug] ?? {}}
                         levels={provider.levels ?? []}
                         onChange={patch => changeExam(exam, patch)}
+                        onRename={() => setDialog({ kind: 'rename-exam', exam })}
                         onDelete={() => setDialog({ kind: 'delete-exam', exam })}
                       />
                     ))}
@@ -207,6 +209,9 @@ export default function CatalogManager({ onChanged }) {
       )}
       {dialog?.kind === 'new-exam' && (
         <NewExamDialog provider={dialog.provider} onClose={() => setDialog(null)} onCreated={closeAndReload} />
+      )}
+      {dialog?.kind === 'rename-exam' && (
+        <RenameExamDialog exam={dialog.exam} onClose={() => setDialog(null)} onSaved={closeAndReload} />
       )}
       {removal && (
         <ConfirmDeleteDialog

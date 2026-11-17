@@ -16,6 +16,7 @@ from exams.catalog.serializers import exam_detail, exam_summary, exam_with_provi
 from exams.core.inputs import body
 from exams.store import catalog, lifecycle, questions
 from exams.store import panels as panel_store
+from exams.store.records import now_iso
 
 try:
     from exams.build_info import BUILD_ID
@@ -109,10 +110,20 @@ class ExamDetail(APIView):
         require_maintainer(permissions, slug, "Only maintainers of this exam can edit it.")
         if "is_retired" in body(request) and not permissions.is_admin:
             raise PermissionDenied("Only admins can retire exams.")
+        if ("code" in body(request) or "title" in body(request)) and not permissions.is_admin:
+            raise PermissionDenied("Only admins can rename exams.")
         serializer = ExamUpdateSerializer(data=request.data, partial=True, context={"exam": exam})
         serializer.is_valid(raise_exception=True)
         changes = serializer.validated_data
-        catalog.update_exam(slug, lambda stored: [setattr(stored, name, value) for name, value in changes.items()])
+
+        def apply(stored):
+            renamed = any(getattr(stored, name) != changes[name] for name in ("code", "title") if name in changes)
+            for name, value in changes.items():
+                setattr(stored, name, value)
+            if renamed:
+                stored.version = now_iso()
+
+        catalog.update_exam(slug, apply)
         return self.get(request, slug)
 
     def delete(self, request, slug):

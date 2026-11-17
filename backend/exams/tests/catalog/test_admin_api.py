@@ -105,6 +105,56 @@ class AdminApiTests(StorageTestCase):
         )
         self.assertFalse(catalog.get_exam("demo-100").is_retired)
 
+    def rename(self, body, slug="demo-100"):
+        return self.client.patch(f"/api/exams/{slug}/", body, content_type="application/json")
+
+    def test_admin_renames_an_exam_without_changing_its_address(self):
+        before = catalog.get_exam("demo-100")
+        response = self.rename({"code": "DEMO-101", "title": "Renamed exam"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.json()["slug"], response.json()["code"], response.json()["title"]), ("demo-100", "DEMO-101", "Renamed exam"))
+        after = catalog.get_exam("demo-100")
+        self.assertEqual((after.slug, after.code, after.title), ("demo-100", "DEMO-101", "Renamed exam"))
+        self.assertNotEqual(after.version, before.version)
+        self.assertEqual(len(questions.scan("demo-100")), 3)
+
+    def test_changing_only_the_title_or_only_the_code_keeps_the_other(self):
+        code = catalog.get_exam("demo-100").code
+        self.assertEqual(self.rename({"title": "Only title"}).status_code, 200)
+        self.assertEqual((catalog.get_exam("demo-100").code, catalog.get_exam("demo-100").title), (code, "Only title"))
+        self.assertEqual(self.rename({"code": "Only-Code"}).status_code, 200)
+        self.assertEqual((catalog.get_exam("demo-100").code, catalog.get_exam("demo-100").title), ("Only-Code", "Only title"))
+
+    def test_an_unchanged_name_does_not_make_the_pdfs_outdated(self):
+        exam = catalog.get_exam("demo-100")
+        self.assertEqual(self.rename({"code": exam.code, "title": exam.title}).status_code, 200)
+        self.assertEqual(catalog.get_exam("demo-100").version, exam.version)
+
+    def test_only_admins_rename_exams(self):
+        before = catalog.get_exam("demo-100")
+        self.login(self.make_user("keeper3", "maintainer", ["demo-100"]))
+        self.assertEqual(self.rename({"title": "Sneaky"}).status_code, 403)
+        self.assertEqual(self.rename({"code": "SNEAKY-1"}).status_code, 403)
+        self.assertEqual(self.rename({"description": "Allowed for maintainers."}).status_code, 200)
+        after = catalog.get_exam("demo-100")
+        self.assertEqual((after.code, after.title), (before.code, before.title))
+
+    def test_a_rename_needs_a_name_and_a_code_nobody_else_has(self):
+        self.client.post("/api/exams/", self.exam_body(), content_type="application/json")
+        self.assertIn("code", self.rename({"code": "az-999"}).json())
+        self.assertIn("code", self.rename({"code": "AZ 999"}).json())
+        self.assertIn("code", self.rename({"code": "  "}).json())
+        self.assertIn("title", self.rename({"title": ""}).json())
+        self.assertIn("title", self.rename({"title": "x" * 300}).json())
+        self.assertNotEqual(catalog.get_exam("demo-100").code, "az-999")
+        self.assertEqual(self.rename({"code": "DEMO-100"}).status_code, 200)
+        self.assertEqual(self.rename({"code": "demo-100"}).status_code, 200)
+
+    def test_a_deleted_exam_still_holds_its_code_against_a_rename(self):
+        self.client.post("/api/exams/", self.exam_body(), content_type="application/json")
+        self.client.delete("/api/exams/az-999/")
+        self.assertIn("deleted", " ".join(self.rename({"code": "AZ-999"}).json()["code"]))
+
     def test_admin_deleting_an_exam_hides_it_and_keeps_its_data(self):
         self.assertEqual(self.client.delete("/api/exams/demo-100/").status_code, 204)
         self.assertIsNone(catalog.get_exam("demo-100"))
