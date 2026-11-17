@@ -8,7 +8,6 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.accounts.quota import consume
 from exams.core.images import upload_url, validated_image_extension
 from exams.store import files, imports
 from exams.store.images import crop_source_of, store_crop_source, store_image
@@ -66,7 +65,6 @@ class ImageUploadView(APIView):
         except ValueError as refusal:
             raise ValidationError({"image": str(refusal)}) from refusal
         crop = crop_record(request.data, request.user)
-        consume(request.user, "uploads")
         name = store_image(image, "questions", extension)
         if crop:
             store_crop_source(name, *crop)

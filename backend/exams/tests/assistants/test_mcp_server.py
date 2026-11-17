@@ -17,7 +17,6 @@ try:
     from starlette.testclient import TestClient
 
     from exams.store import mcp_vault as vault
-    from mcp_server import limits
     from mcp_server import provider as provider_module
     from mcp_server.app import build_app
 except ImportError:  # the MCP packages are only installed where the server runs
@@ -281,21 +280,6 @@ class McpServerTests(StorageTestCase):
         self.assertEqual(self.register("http://localhost:8765/cb").status_code, 201)
         with mock.patch.object(provider_module, "MAX_CLIENTS", 1):
             self.assertEqual(self.register().status_code, 400)
-
-    def test_registrations_are_limited_per_address_and_per_day(self):
-        with mock.patch.object(limits, "PER_IP", 2):
-            self.assertEqual([self.register().status_code for _ in range(3)], [201, 201, 429])
-            refused = self.client.post("/register", json={}, headers={"X-Forwarded-For": "1.2.3.4, 9.9.9.9:5000"})
-            self.assertEqual(refused.status_code, 400)
-            self.assertEqual(self.client.post("/register", json={}).status_code, 429)
-        with mock.patch.object(limits, "PER_DAY", 4):
-            self.assertEqual(self.client.post("/register", json={}, headers={"X-Forwarded-For": "5.5.5.5"}).status_code, 400)
-            self.assertEqual(self.client.post("/register", json={}, headers={"X-Forwarded-For": "6.6.6.6"}).status_code, 429)
-
-    def test_the_address_is_the_last_forwarded_entry_without_its_port(self):
-        scope = {"headers": [(b"x-forwarded-for", b"6.6.6.6, 203.0.113.7:4711")], "client": ("10.0.0.1", 1)}
-        self.assertEqual(limits.caller_of(scope), "203.0.113.7")
-        self.assertEqual(limits.caller_of({"headers": [], "client": ("10.0.0.1", 1)}), "10.0.0.1")
 
     def test_refreshing_rotates_the_tokens_and_a_used_refresh_token_is_dead(self):
         client_id, tokens = self.connect()

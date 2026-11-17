@@ -27,7 +27,6 @@ Second layer of `backend/exams/`: it may import `core` (the error types, input p
 | `import_files.py` | Blob names of a PDF import in the `imports` container: page renders, model windows, wide-crop records. |
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the import queue messages (`queue_of(action)` picks the queue), progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`; the counts are computed inside the optimistic retry). |
-| `quotas.py` | `increment(owner, period, kind, limit)`: ETag-safe counter rows in table `quotas` (partition = owner, row = `<period>:<kind>`) behind the daily quotas and the MCP registration limit; `prune(owner, before_period)` deletes older rows. |
 | `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
 | `panels.py` | Panels store (case studies and scenarios of an exam); the Table implementation. |
 | `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |

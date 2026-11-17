@@ -4,7 +4,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exams.accounts.permissions import IsAppAdmin
-from exams.accounts.quota import consume
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body
 from exams.exports import variants as exports
@@ -44,7 +43,6 @@ class ExamExports(APIView):
             ):
                 raise PermissionDenied("Only admins can build the ready-made PDFs.")
             raise ValidationError({"key": "Not one of this exam's PDFs."})
-        consume(request.user, "export_builds")
         exports.request_export(exam, exports.normalized(variant), force=is_admin)
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
 

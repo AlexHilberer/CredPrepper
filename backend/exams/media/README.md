@@ -26,7 +26,7 @@ Layer `media`, near the top of the stack, above `assistants`. It imports from `c
 
 ## Interfaces
 
-All under `/api/`. A picture upload counts against the daily `uploads` quota (429 when used up):
+All under `/api/`:
 
 | URL | Container | Who |
 |---|---|---|

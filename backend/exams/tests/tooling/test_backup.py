@@ -332,7 +332,7 @@ class TableFileTests(StorageTestCase):
     def test_a_table_that_does_not_exist_yet_is_written_empty(self):
         with layout.scratch_file(".parquet") as path:
             with mock.patch.object(tables.clients, "table", side_effect=lambda name: MissingTable()):
-                info = tables.write_file(path, "quotas")
+                info = tables.write_file(path, "mcpcodes")
             announced, rows = tables.read_file(path)
             self.assertEqual((info["rows"], announced, list(rows)), (0, 0, []))
 

@@ -78,7 +78,6 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 ## Interfaces
 
 - **Endpoints** (all under `/api/`, login required): `GET/POST imports/`, `GET/DELETE imports/<id>/`, `PUT imports/<id>/pieces/<n>/`, `POST imports/<id>/complete/`, `POST imports/<id>/start/`, `PATCH imports/<id>/exam/`, `POST imports/<id>/retry/`, `POST imports/<id>/commit/`, `GET imports/<id>/items/` (`filter` = all, attention, duplicate, clean, reveal, accepted, discarded, added; `type`, `q`, paging), `PATCH imports/<id>/items/<i>/`, `POST imports/<id>/items/<i>/decision/`, `POST imports/<id>/bulk/`. Staged pictures and page renders are served by the `media` package at `imports/<id>/images/<name>` and `imports/<id>/pages/<n>/`.
-- **Quota:** `POST imports/<id>/start/` counts against the daily `import_starts` quota of non-admins (429 when used up).
 - **Tables:** `imports` (partition `job`, one row per job) and `importitems` (partition = job id, row = zero-padded index); records in `store/imports.py`.
 - **Container `imports`:** `<job>/source`, `<job>/images/`, `<job>/pages/`, `<job>/windows/`, `<job>/answers/`, `<job>/wide/`, `archive/<job>/`.
 - **Queues:** `import-jobs`, `import-commit`, `import-embed`.

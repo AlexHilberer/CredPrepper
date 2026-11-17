@@ -8,7 +8,6 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, Re
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from mcp_server.limits import RegistrationLimit
 from mcp_server.login import register_routes
 from mcp_server.provider import SCOPE, Provider
 from mcp_server.tools import register_tools
@@ -51,5 +50,4 @@ def build_app(public_url=None, identity=None):
             enable_dns_rebinding_protection=True, allowed_hosts=[host], allowed_origins=origins
         ),
     )
-    app.add_middleware(RegistrationLimit)
     return app

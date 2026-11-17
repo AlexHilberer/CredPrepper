@@ -4,7 +4,6 @@ from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from exams.accounts.quota import consume
 from exams.accounts.permissions import IsAppAdmin
 from exams.ai.llm import LlmError
 from exams.assistants.history import is_chat_turn
@@ -45,7 +44,6 @@ class VoiceTurn(APIView):
             raise ValidationError({"exam": "Send the exam code."})
         if len(utterance) > MAX_UTTERANCE or command not in ("", *voice.COMMANDS):
             raise ValidationError({"utterance": f"Send at most {MAX_UTTERANCE} characters and a known command."})
-        consume(request.user, "voice_turns")
         try:
             return Response(
                 voice.turn(request.user, exam, token, utterance.strip(), command, clean_history(data.get("history")))

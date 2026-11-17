@@ -24,7 +24,6 @@ TABLES = [
     "mcpcodes",
     "mcptokens",
     "backuprequests",
-    "quotas",
 ]
 CONTAINERS = ["media", "uploads", "exports", "imports", "backups"]
 QUEUES = ["export-requests", "import-jobs", "import-commit", "import-embed", "verify-requests", "backup-requests"]

@@ -30,7 +30,7 @@ The page uses the browser's speech recognition and synthesis (Chrome on Android)
 ## Interfaces
 
 - `POST /api/voice/turn/`, admin only. Utterance at most 1,000 characters. A model failure is a 502 "The voice model did not answer"; an assistant error (unknown exam, expired question) is a 400.
-- Each turn also counts against the daily `voice_turns` quota (admins are exempt, so it never triggers today); a model failure answers with a fixed message and logs the cause.
+- A model failure answers with a fixed message and logs the cause.
 - Settings `[voice]` in `system.toml`; environment `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_ENDPOINT`.
 
 ## Tests

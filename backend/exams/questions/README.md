@@ -62,7 +62,7 @@ Question ids are `<exam-slug>.<number>`; numbers are never reused (a deleted que
 
 ## Interfaces
 
-`POST exams/<slug>/questions/` counts against the daily `submissions` quota (429 when used up). Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|accept|retire|flags/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/`, `questions/browse/`, `review/flags/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`.
+Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|accept|retire|flags/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/`, `questions/browse/`, `review/flags/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`.
 
 ## Tests
 
