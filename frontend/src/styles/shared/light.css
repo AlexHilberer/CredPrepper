@@ -8,9 +8,10 @@
   --color-border: #e4e6ef;
   --color-text: #191b2a;
   --color-text-muted: #646a82;
-  --color-primary: #5b4ee6;
+  --color-primary: #2580dc;
   --color-on-primary: #ffffff;
-  --color-primary-soft: rgba(91, 78, 230, 0.1);
+  --color-primary-soft: rgba(37, 128, 220, 0.1);
+  --color-warning: #9a6700;
   --color-success: #16803c;
   --color-success-soft: rgba(22, 128, 60, 0.1);
   --color-danger: #d02c2c;
@@ -20,7 +21,7 @@
   --color-app-bar: rgba(255, 255, 255, 0.82);
   --shadow: 0 18px 44px rgba(32, 36, 90, 0.14), 0 3px 8px rgba(32, 36, 90, 0.06);
   --overlay: rgba(25, 27, 42, 0.45);
-  --glow: 0 6px 16px rgba(91, 78, 230, 0.28);
+  --glow: 0 6px 16px rgba(37, 128, 220, 0.28);
   --series-submitted: #2a78d6;
   --series-verified: #eb6834;
   --shadow-soft: 0 1px 2px rgba(32, 36, 90, 0.05), 0 4px 14px rgba(32, 36, 90, 0.05);

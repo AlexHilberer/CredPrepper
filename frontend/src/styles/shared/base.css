@@ -7,9 +7,10 @@
   --color-border: #2c2f35;
   --color-text: #e4e2dd;
   --color-text-muted: #8e8b84;
-  --color-primary: #f2b84b;
-  --color-on-primary: #1a1203;
-  --color-primary-soft: rgba(242, 184, 75, 0.12);
+  --color-primary: #6cb6ff;
+  --color-on-primary: #06182a;
+  --color-primary-soft: rgba(108, 182, 255, 0.12);
+  --color-warning: #f2b84b;
   --color-success: #5fd38d;
   --color-success-soft: rgba(95, 211, 141, 0.12);
   --color-danger: #ff6b6b;

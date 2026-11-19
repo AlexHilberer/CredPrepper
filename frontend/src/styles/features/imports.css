@@ -20,7 +20,7 @@
   .import-item-actions { width: 100%; margin-left: 0; }
 }
 
-.import-warnings { margin: 8px 0; padding-left: 28px; border-left-color: var(--color-primary); background: var(--color-warning-soft); color: var(--color-primary); }
+.import-warnings { margin: 8px 0; padding-left: 28px; border-left-color: var(--color-warning); background: var(--color-warning-soft); color: var(--color-warning); }
 
 .import-filters { align-items: center; margin-bottom: 12px; }
 
