@@ -61,6 +61,8 @@ a { color: var(--color-primary); text-decoration: underline; text-decoration-col
 
 a:hover { text-decoration-color: currentColor; }
 
+a.button, a.button:hover { text-decoration: none; }
+
 h1 { margin: 0 0 6px; font: 600 1.8rem/1.25 var(--font); letter-spacing: -0.02em; }
 
 h3 { margin: 0 0 10px; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); }

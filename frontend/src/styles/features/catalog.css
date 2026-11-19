@@ -140,7 +140,6 @@
 
 .exam-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
 
-.exam-actions .button { text-decoration: none; }
 
 .exam-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 24px; margin-bottom: 24px; }
 
@@ -177,7 +176,6 @@
 
 .progress-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-.progress-actions .button { text-decoration: none; }
 
 .about-level { margin-left: 10px; font-size: 0.75rem; vertical-align: middle; }
 
