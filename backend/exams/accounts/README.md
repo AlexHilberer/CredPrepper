@@ -45,7 +45,7 @@ Third layer of `backend/exams/`, beside `ai`. It may import `core` and `store` o
 
 ## Interfaces
 
-- Endpoints (under `/api/`): `GET auth/config/`, `GET auth/csrf/`, `POST auth/login/`, `POST auth/logout/`, `GET auth/me/`, `PATCH auth/profile/` (display name, 1 to 150 characters), `PATCH auth/preferences/`, `GET auth/entra/login/`, `GET auth/entra/callback/`, `GET users/` and `PATCH` or `DELETE users/<id>/` (admin). `/me` returns `username, display_name, role, is_admin, maintained_exams, review_count, preferences`.
+- Endpoints (under `/api/`): `GET auth/config/`, `GET auth/csrf/`, `POST auth/login/`, `POST auth/logout/`, `GET auth/me/`, `PATCH auth/profile/` (display name, 1 to 150 characters), `PATCH auth/preferences/`, `GET auth/entra/login/`, `GET auth/entra/callback/`, `GET users/` and `PATCH` or `DELETE users/<id>/` (admin). `/me` returns `id, username, display_name, role, is_admin, maintained_exams, review_count, preferences` (the `id` keys the account counts and the saved exam sessions in the browser).
 - Environment: `AUTH_MODE`, `PUBLIC_URL`, `EXPORT_SERVICE_TOKEN`, `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS` and `ENTRA_ADMIN_EMAILS` (comma separated; when OIDS is set it alone decides and emails are ignored with a one-time warning, because an email is a mutable claim; with only emails promotion works as before and a warning says it is weaker); `entra` and `both` fail at start without the first three.
 - Table `users` (partition `u`).
 

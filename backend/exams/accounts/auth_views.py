@@ -17,6 +17,7 @@ from exams.store.records import STATUS_UNVERIFIED
 def session_data(user):
     permissions = Permissions(user)
     return {
+        "id": user.id,
         "username": user.username,
         "display_name": user.shown_name,
         "role": user.role,

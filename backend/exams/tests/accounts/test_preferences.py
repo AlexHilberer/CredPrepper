@@ -12,6 +12,11 @@ class PreferenceTests(StorageTestCase):
     def patch(self, body):
         return self.client.patch("/api/auth/preferences/", body, content_type="application/json")
 
+    def test_me_carries_the_users_own_id(self):
+        user = self.make_user("someone-else")
+        self.login(user)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["id"], user.id)
+
     def test_me_includes_default_preferences(self):
         self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], DEFAULT_PREFERENCES)
 
