@@ -11,19 +11,19 @@
 
 .section-number {
   display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--color-primary-soft); color: var(--color-primary); font: 600 0.78rem var(--font-mono);
+  background: var(--color-primary-soft); color: var(--color-primary-text); font: 600 0.78rem var(--font-mono);
 }
 
 .section-card-title { margin: 0 auto 0 0; font: 600 0.95rem var(--font-mono); }
 
-.section-card-title::before { content: var(--deco-hash2); color: var(--color-primary); }
+.section-card-title::before { content: var(--deco-hash2); color: var(--color-primary-text); }
 
 .section-expand {
   padding: 10px 14px; border: var(--border-dashed); border-radius: var(--radius-sm); background: none;
   color: var(--color-text-muted); font: 500 0.82rem var(--font-mono); text-align: left; cursor: pointer;
 }
 
-.section-expand:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.section-expand:hover { border-color: var(--color-primary); color: var(--color-primary-text); }
 
 .type-switcher { display: flex; flex-direction: column; gap: 10px; }
 
@@ -33,7 +33,7 @@
 
 .type-switcher .segmented label { white-space: nowrap; }
 
-.type-symbol { color: var(--color-primary); font: 600 0.85rem var(--font-mono); }
+.type-symbol { color: var(--color-primary-text); font: 600 0.85rem var(--font-mono); }
 
 .type-description { margin: 0; color: var(--color-text-muted); font-size: 0.85rem; }
 
@@ -41,7 +41,7 @@
 
 .similar-summary { margin: 0; color: var(--color-text-muted); font: 0.82rem var(--font-mono); }
 
-.similar-summary.is-warning { color: var(--color-primary); }
+.similar-summary.is-warning { color: var(--color-warning); }
 
 .similar-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
@@ -68,7 +68,7 @@
 
 .editor-card-header { display: flex; align-items: center; gap: 8px; }
 
-.placeholder-id { flex: 1; color: var(--color-primary); font: 600 0.82rem var(--font-mono); }
+.placeholder-id { flex: 1; color: var(--color-primary-text); font: 600 0.82rem var(--font-mono); }
 
 .correct-toggle { display: flex; align-items: center; gap: 4px; flex: none; color: var(--color-text-muted); font: 600 0.8rem var(--font-mono); cursor: pointer; }
 

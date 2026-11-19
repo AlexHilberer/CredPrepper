@@ -33,7 +33,7 @@
 
 .exam-nav-item:disabled { cursor: not-allowed; opacity: 0.45; }
 
-.exam-nav-item.is-current { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.exam-nav-item.is-current { border-color: var(--color-primary-fill); background: var(--color-primary-fill); color: var(--color-on-primary); }
 
 .exam-verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 24px; }
 

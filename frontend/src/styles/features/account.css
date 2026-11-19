@@ -2,11 +2,11 @@
 
 .login h1 { font: 600 2.4rem var(--font-mono); letter-spacing: -0.04em; }
 
-.login h1::after { content: var(--deco-cursor); color: var(--color-primary); }
+.login h1::after { content: var(--deco-cursor); color: var(--color-primary-text); }
 
 .login-hint { margin: 0 0 24px; color: var(--color-text-muted); font: 0.85rem var(--font-mono); }
 
-.login-hint::before { content: var(--deco-hash); color: var(--color-primary); }
+.login-hint::before { content: var(--deco-hash); color: var(--color-primary-text); }
 
 .login-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: var(--border); border-radius: var(--radius); background: var(--color-surface); }
 

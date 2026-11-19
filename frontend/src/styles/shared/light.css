@@ -8,9 +8,11 @@
   --color-border: #e4e6ef;
   --color-text: #191b2a;
   --color-text-muted: #646a82;
-  --color-primary: #2580dc;
+  --color-primary: #42c9ff;
+  --color-primary-text: #1763ef;
+  --color-primary-fill: #1e64fe;
   --color-on-primary: #ffffff;
-  --color-primary-soft: rgba(37, 128, 220, 0.1);
+  --color-primary-soft: rgba(66, 201, 255, 0.2);
   --color-warning: #9a6700;
   --color-success: #16803c;
   --color-success-soft: rgba(22, 128, 60, 0.1);
@@ -21,7 +23,7 @@
   --color-app-bar: rgba(255, 255, 255, 0.82);
   --shadow: 0 18px 44px rgba(32, 36, 90, 0.14), 0 3px 8px rgba(32, 36, 90, 0.06);
   --overlay: rgba(25, 27, 42, 0.45);
-  --glow: 0 6px 16px rgba(37, 128, 220, 0.28);
+  --glow: 0 6px 16px rgba(30, 100, 254, 0.35);
   --series-submitted: #2a78d6;
   --series-verified: #eb6834;
   --shadow-soft: 0 1px 2px rgba(32, 36, 90, 0.05), 0 4px 14px rgba(32, 36, 90, 0.05);
@@ -40,7 +42,7 @@
   --deco-box: none;
 }
 
-[data-theme='light'] :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+[data-theme='light'] :focus-visible { outline: 2px solid var(--color-primary-text); outline-offset: 2px; border-radius: 6px; }
 
 [data-theme='light'] .export-group legend { color: var(--color-text); font: 600 0.85rem var(--font); }
 

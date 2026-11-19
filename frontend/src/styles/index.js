@@ -4,6 +4,7 @@ import './shared/controls.css';
 import './shared/tabs.css';
 import './shared/dialog.css';
 import './app/shell.css';
+import './app/loader.css';
 import './domain/question.css';
 import './domain/exam.css';
 import './features/catalog.css';

@@ -4,11 +4,11 @@
 
 .segmented label { padding: 5px 14px; border-radius: var(--pill); color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); cursor: pointer; transition: background 0.2s, color 0.2s; }
 
-.segmented label.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
+.segmented label.is-active { background: var(--color-surface-3); color: var(--color-primary-text); box-shadow: var(--shadow-soft); }
 
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 
-.segmented label:has(input:focus-visible) { outline: 1px dashed var(--color-primary); outline-offset: -3px; }
+.segmented label:has(input:focus-visible) { outline: 1px dashed var(--color-primary-text); outline-offset: -3px; }
 
 .segmented label:has(input:disabled) { opacity: 0.4; cursor: default; }
 
@@ -16,4 +16,4 @@
 
 .review-tabs button { flex: none; padding: 5px 14px; border: none; border-radius: var(--pill); background: transparent; color: var(--color-text-muted); font: 500 0.78rem var(--font-mono); white-space: nowrap; cursor: pointer; }
 
-.review-tabs button.is-active { background: var(--color-surface-3); color: var(--color-primary); box-shadow: var(--shadow-soft); }
+.review-tabs button.is-active { background: var(--color-surface-3); color: var(--color-primary-text); box-shadow: var(--shadow-soft); }

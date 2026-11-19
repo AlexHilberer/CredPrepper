@@ -119,7 +119,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .catalog-provider summary::-webkit-details-marker { display: none; }
 
-.catalog-provider summary::before { content: '\25B8'; color: var(--color-primary); }
+.catalog-provider summary::before { content: '\25B8'; color: var(--color-primary-text); }
 
 .catalog-provider[open] summary::before { content: '\25BE'; }
 
@@ -146,7 +146,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .catalog-provider tr.is-changed td { background: var(--color-primary-soft); }
 
-.unsaved-mark { color: var(--color-primary); font-size: 0.78rem; }
+.unsaved-mark { color: var(--color-primary-text); font-size: 0.78rem; }
 
 .catalog-savebar {
   bottom: 16px; z-index: 6; justify-content: flex-end;
@@ -185,11 +185,11 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
-.activity-chip:has(input:checked) { border-color: var(--color-primary); color: var(--color-primary); font-weight: 600; }
+.activity-chip:has(input:checked) { border-color: var(--color-primary); color: var(--color-primary-text); font-weight: 600; }
 
 .activity-chip:has(input:checked) span::before { content: '\2713'; margin-right: 6px; }
 
-.activity-chip:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.activity-chip:has(input:focus-visible) { outline: 2px solid var(--color-primary-text); outline-offset: 2px; }
 
 .activity-filter-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 

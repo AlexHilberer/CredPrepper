@@ -6,7 +6,7 @@
 
 .area-list a { color: var(--color-text); }
 
-.area-list a:hover { color: var(--color-primary); }
+.area-list a:hover { color: var(--color-primary-text); }
 
 .area-count { color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
 
@@ -28,4 +28,4 @@
 
 .export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
-.export-group legend::before { content: var(--deco-hash); color: var(--color-primary); }
+.export-group legend::before { content: var(--deco-hash); color: var(--color-primary-text); }
