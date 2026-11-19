@@ -1,8 +1,10 @@
 # uicheck
 
+Browser checks that drive the real screens of the running dev stack with Playwright.
+
 ## Purpose
 
-Browser checks that drive the real screens of the running dev stack with Playwright. They catch what unit tests cannot: layout at phone width, dialogs that must scroll, dragging, optimistic updates with slow or failing requests, and screens that must look the same after a refactor. Each script prints `PASS` or `FAIL` lines and exits non-zero on a failure. Scripts clean up after themselves.
+They catch what unit tests cannot: layout at phone width, dialogs that must scroll, dragging, optimistic updates with slow or failing requests, loading and sign-in behaviour, and screens that must look the same after a refactor. Each script prints `PASS` or `FAIL` lines and exits non-zero on a failure. Scripts clean up after themselves.
 
 ## Where it fits
 
@@ -38,6 +40,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `loader.js` | The Previsionz loading screen: shown on every page load for at least 2 s, until the sign-in and the start page data are in, not again on in-app navigation, scaled to phones (320x568 to 844x390 landscape, both themes), the start-up calls made at once, the sign-in method remembered; with a simulated Static Web Apps answer: signed out shows the Entra sign-in at once without loader and API calls, signed in shows the loader. |
 | `loader_retry.js` | After the server did not answer (about 70 s), the sign-in page's "Try again" shows the spinner, not the loading screen again; the start page appears afterwards. |
 | `backups.js` | Admin > Backups at 320 and 1280 px with mocked endpoints: list, Newest mark, sizes, Archive row without download, Back up now (confirm, queued, done), Delete, a 409 message, 40px buttons, no overflow. Screenshots `backups-*.png`. |
+| `docs_screenshots.js` | Imports a synthetic demo exam (the example ZIP as Northwind Learning / DEMO-101, verified) and saves the portfolio PNGs (home, dark-home, mobile-home, practice, exam-mode, review, admin, import) with the real bank hidden from the lists. Run `SHOTS_OUT=/tmp/shots frontend/uicheck/run.sh docs_screenshots`, then copy `/tmp/shots/*.png` to `docs/images/`. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
 | `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
 | `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |
@@ -49,6 +52,16 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 
 ## How it works
 
+```mermaid
+flowchart LR
+  run["run.sh script"] --> env["TEST_USER_* from .env"]
+  run --> ctr["Playwright container, host network"]
+  ctr --> lib["lib.js and the script"]
+  lib --> web["dev stack: frontend :5173"]
+  web --> api["backend with AUTH_MODE=local"]
+  lib --> out["PASS/FAIL lines and screenshots"]
+```
+
 `run.sh <script>` (name without `.js`):
 
 1. Reads `TEST_USER_USERNAME` and `TEST_USER_PASSWORD` from the repository's `.env`.
@@ -57,14 +70,13 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 4. Passes `U` and `P` (the login), `WIDTH`, `THEME` and `SHOT_DIR=/work` as environment variables, streams the output and removes the container.
 5. If `SHOTS_OUT` is set, copies everything the script wrote (screenshots) to that folder.
 
-Requirements: the stack must be up (`docker compose up -d`) and the backend must use password sign-in: `AUTH_MODE=local docker compose up -d --force-recreate backend import-worker`. Restore it afterwards with a plain `docker compose up -d --force-recreate backend import-worker`. The test user needs admin rights because the scripts open Admin and Exam maintenance.
+Requirements: the stack is up (`docker compose up -d`) and the backend uses password sign-in: `AUTH_MODE=local docker compose up -d --force-recreate backend import-worker`. A plain `docker compose up -d --force-recreate backend import-worker` restores the normal mode. The test user needs admin rights because the scripts open Admin and Exam maintenance.
 
 Variables (set them in front of the command):
 
-- `WIDTH`: viewport width, used by `mobile.js` (default 390; use 320 for the narrowest phone).
+- `WIDTH`: viewport width, used by `mobile.js` (default 390; 320 is the narrowest phone) and `help_tips_all.js` (default 360).
 - `THEME`: `dark` makes `visual.js` use the dark colour scheme, anything else is light (default `light`).
 - `SHOTS_OUT`: folder that receives the screenshots.
-- `JOB`: import job id read by `crop_import.js` (default `c0ffee0123456789`).
 
 Screenshot comparison for refactors:
 
@@ -77,15 +89,11 @@ python3 frontend/uicheck/compare_screens.py /tmp/before /tmp/after 0.05
 
 `visual.js` freezes animations and transitions and hides `<time>` elements so runs are comparable. `compare_screens.py` (needs Pillow) counts pixels whose brightness differs by more than 24 and fails when a screenshot differs by more than the tolerance in percent (default 0.05), is missing or has another size.
 
-## Test data some scripts need
+Test data some scripts need:
 
 - `review_flows.js`, `imports.js`, `import_dialog.js`, `helper.js` and `review_layout.js` create imports from `certprepper-questions-example.zip` and delete them again.
-- `crop_import.js` needs an existing PDF import in review whose candidates hold staged pictures. Every run saves one more crop, so seed a new job when none is left.
-- `visual.js`, `mobile.js` and `runner.js` use the imported bank, for example exam `az-900` of provider `microsoft`, so the exam bank must be imported.
+- `crop_import.js` needs an existing PDF import in review whose candidates hold staged pictures (job id `c0ffee0123456789`); every run saves one more crop.
+- `visual.js`, `mobile.js` and `runner.js` use the imported bank, for example exam `az-900` of provider `microsoft`.
 - `helper.js`, `runner.js`, `review_layout.js` and `review_flows.js` stub API answers with Playwright routes; no model is called.
 
-## Gotchas
-
-- `run.sh` forwards only `U`, `P`, `WIDTH`, `THEME` and `SHOT_DIR` into the container. `JOB` is not forwarded, so `crop_import.js` always uses its default id when started through `run.sh`.
-- The all-exams Questions list can take 20 to 40 s on the dev data, so scripts that wait for it use a 60 s timeout.
-- Playwright's first synthetic `drag_to` on a fresh page fires no HTML5 drag events, and drops under the sticky app bar miss. Do one warm-up drag and use a tall viewport.
+Timing notes: the all-exams Questions list can take 20 to 40 s on the dev data, so scripts that wait for it use a 60 s timeout. Synthetic drags need one warm-up drag on a fresh page and a tall viewport, because the first drag fires no HTML5 drag events and drops under the sticky app bar miss.
