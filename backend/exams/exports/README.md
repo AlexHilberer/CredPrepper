@@ -47,7 +47,7 @@ All under `/api/`, signed in:
 - `POST exams/<slug>/exports/` `{key}`: queues one build, 202
 - `POST exams/<slug>/exports/refresh/` (admin): rebuilds every ready-made variant of the exam
 - `GET admin/exports/` (admin): every exam with its variants
-- `POST admin/exports/refresh/` (admin) `{mode: outdated|all, exam?}`: `outdated` queues missing, outdated and failed ones, `all` everything; returns `{queued}`. The weekly job uses it.
+- `POST admin/exports/refresh/` (admin) `{mode: outdated|all, exam?}`: `outdated` queues missing, outdated and failed ones, `all` everything; returns `{queued}`. The weekly job uses `outdated`.
 - Download: `/api/exports/<provider>/<exam>/<key>.pdf` (served by `media`).
 
 Table `exports` (partition = exam slug, row = key); queue `export-requests`; blob container `exports`.

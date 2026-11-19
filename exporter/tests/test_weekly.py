@@ -11,7 +11,7 @@ def run(handler):
         return weekly.queue_all(client)
 
 
-def test_every_exam_gets_its_own_rebuild_request():
+def test_every_exam_gets_its_own_request_that_rebuilds_only_the_outdated_pdfs():
     posted = []
 
     def handler(request):
@@ -21,7 +21,7 @@ def test_every_exam_gets_its_own_rebuild_request():
         return httpx.Response(202, json={"queued": 3})
 
     assert run(handler) == (6, [])
-    assert posted == [{"mode": "all", "exam": "az-104"}, {"mode": "all", "exam": "mb-330"}]
+    assert posted == [{"mode": "outdated", "exam": "az-104"}, {"mode": "outdated", "exam": "mb-330"}]
 
 
 def test_a_failing_exam_does_not_stop_the_others():

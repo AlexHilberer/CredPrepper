@@ -127,9 +127,8 @@ export default function ExportsManager() {
       }
     >
       <p className="hint">
-        Everything is rebuilt every Sunday. A PDF turns outdated when a question of its exam is added, edited, verified
-        or deleted. {counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building}{' '}
-        building.
+        Outdated PDFs are rebuilt every Sunday. A PDF is outdated when its exam changed after it was built.{' '}
+        {counts.outdated} outdated, {counts.missing} not built, {counts.failed} failed, {counts.building} building.
       </p>
       <ProgressBanner queue={queue} progress={progress} />
       {finished && (

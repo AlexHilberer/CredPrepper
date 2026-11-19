@@ -1,5 +1,5 @@
-"""Weekly job: asks the site to queue a rebuild of every PDF, one exam per request to stay under the 45
-s request limit.
+"""Weekly job: asks the site to queue a rebuild of the missing, outdated and failed PDFs, one exam per request to
+stay under the 45 s request limit.
 """
 
 import logging
@@ -17,7 +17,7 @@ REQUEST_ERRORS = (httpx.HTTPError, ValueError, KeyError)
 def queue_exam(client, slug):
     for attempt in range(ATTEMPTS):
         try:
-            response = client.post("/api/admin/exports/refresh/", json={"mode": "all", "exam": slug})
+            response = client.post("/api/admin/exports/refresh/", json={"mode": "outdated", "exam": slug})
             response.raise_for_status()
             return response.json()["queued"]
         except REQUEST_ERRORS:

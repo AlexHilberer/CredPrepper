@@ -36,7 +36,7 @@ flowchart LR
 | Module | Role |
 |--------|------|
 | `worker.py` | Takes one queue message, marks the record `building`, builds the PDF, uploads it, writes `ready` or `failed`. |
-| `weekly.py` | Asks the site to queue a rebuild of every PDF, one exam per request. |
+| `weekly.py` | Asks the site to queue a rebuild of the missing, outdated and failed PDFs, one exam per request. |
 | `builder.py` | `build_pdf`: merges options with defaults, drives fetch, model, render and compile; derives the random-order seed from the options. |
 | `fetch.py` | API client: exam, every page of questions (50 per page), image download (up to 3,000, 10 MB each), retries on 5xx. |
 | `convert.py` | Markdown or HTML to LaTeX through one pandoc run per kind; image links point to downloaded files; `tidy` adapts pandoc output. |
@@ -55,7 +55,7 @@ flowchart LR
 - A malformed message is dropped. A message is deleted only after the record and PDF are stored. A message delivered more than 3 times (`dequeue_count`) is marked failed and dropped. The visibility timeout is 70 minutes, longer than the worst build (pandoc 300 s plus two LuaLaTeX runs of up to 900 s).
 - The PDF goes to `<provider>/<exam>/<key>.pdf` in the `exports` container; the record keeps `source_version` (the exam version it was built from), size and time.
 - Only verified questions are fetched unless `unverified` is set. Every payload key is filled in (`payload_of`), because older stored questions may lack some.
-- `weekly.py` posts `{mode: "all", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each) and exits 1 when any exam failed.
+- `weekly.py` posts `{mode: "outdated", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each) and exits 1 when any exam failed.
 
 ## Interfaces
 
@@ -71,4 +71,4 @@ Environment: `BACKEND_URL`, `EXPORT_SERVICE_TOKEN` (required), `STORAGE_CONNECTI
 - No verbatim anywhere: question bodies are captured and typeset twice, so code becomes the `codetext` box.
 - A first run with `-draftmode` collects page references and writes no PDF; only the second run writes it.
 - The templates have their own pitfalls (delimiters, conditionals after a label, placement units): see the README in `app/templates/`.
-- The weekly rebuild of every PDF is about 675 PDFs at 60 to 120 seconds each, which can pass the Container Apps free grant; the cheaper mode is `outdated`.
+- The weekly job rebuilds only what is missing, outdated or failed, so a quiet week costs almost nothing. A full rebuild (about 675 PDFs at 60 to 120 seconds each, which can pass the Container Apps free grant) is the admin's "Rebuild everything" button.

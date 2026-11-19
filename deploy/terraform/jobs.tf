@@ -88,7 +88,7 @@ resource "azapi_resource" "worker" {
   depends_on = [azurerm_role_assignment.grants, azurerm_role_assignment.storage]
 }
 
-# Every Sunday: queue a rebuild of every PDF.
+# Every Sunday: queue a rebuild of the missing, outdated and failed PDFs.
 resource "azurerm_container_app_job" "weekly" {
   count                        = var.scheduled_jobs ? 1 : 0
   name                         = "job-certprepper-weekly-${local.suffix}"

@@ -8,9 +8,8 @@ export const ADMIN_HELP = {
     'Edits to the catalog are collected here and applied together when you save, so a half-finished edit never ' +
     'shows to learners. Discard drops all of them.',
   pdfs:
-    'A variant is one PDF of an exam, for example with or without explanations. A PDF is outdated once its exam ' +
-    'changed after it was built, so learners could get old questions; "Build outdated" rebuilds only those, and ' +
-    'rebuilding everything is a force rebuild that takes hours.',
+    'A variant is one PDF of an exam, for example with or without explanations. "Build outdated" and the Sunday ' +
+    'job rebuild only the PDFs whose exam changed since; rebuilding everything takes hours.',
   backups:
     'A backup is one archive file with every exam, question and picture as they are now. It is made on the ' +
     'schedule shown and whenever you press "Back up now". A redeploy restores the newest one unless told ' +
