@@ -17,6 +17,5 @@ deploy/terraform/terraform.tfvars
 deploy/terraform/tfplan
 build_id
 backend/exams/build_info.py
-expample_pdf_upload/
 !frontend/public/certprepper-questions-example.zip
 exam_questions_backup/
