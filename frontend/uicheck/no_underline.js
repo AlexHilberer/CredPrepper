@@ -1,4 +1,4 @@
-// Links that look like buttons are never underlined, also on hover (start page shortcuts, exam page, progress panel).
+// Links that look like buttons are never underlined on hover and the secondary ones change colour instead (start page shortcuts, exam page).
 const { base, check, finish, run, open } = require('./lib');
 
 const underlined = async (page, locator) => {
@@ -20,6 +20,24 @@ run(async () => {
     check(
       `start page shortcut "${(await link.innerText()).trim().split('\n')[0]}" is not underlined on hover`,
       !(await underlined(page, link)),
+    );
+  }
+  const secondary = page.locator('.quick-actions a.button-secondary');
+  for (let i = 0; i < (await secondary.count()); i += 1) {
+    const link = secondary.nth(i);
+    const read = () =>
+      link.evaluate(node => {
+        const style = getComputedStyle(node);
+        return [style.borderColor, style.backgroundColor, style.color].join('|');
+      });
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(300);
+    const before = await read();
+    await link.hover();
+    await page.waitForTimeout(400);
+    check(
+      `start page shortcut "${(await link.innerText()).trim().split('\n')[0]}" changes colour on hover`,
+      (await read()) !== before,
     );
   }
   await page.goto(base + '/microsoft/az-900');

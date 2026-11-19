@@ -34,7 +34,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |
 | `exam_rename.js` | Admin > Catalog at 320 and 1280 px: Rename opens a dialog, a code another exam has is refused with the reason, a new title shows in the row and the address stays, renaming back restores it. |
-| `no_underline.js` | Links that look like buttons (start page shortcuts, exam page buttons) are not underlined on hover, ordinary text links still are. |
+| `no_underline.js` | Links that look like buttons (start page shortcuts, exam page buttons) are not underlined on hover and the secondary ones change colour instead; ordinary text links still get their underline. |
 | `backups.js` | Admin > Backups at 320 and 1280 px with mocked endpoints: list, Newest mark, sizes, Archive row without download, Back up now (confirm, queued, done), Delete, a 409 message, 40px buttons, no overflow. Screenshots `backups-*.png`. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
 | `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
