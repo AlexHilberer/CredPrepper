@@ -72,7 +72,7 @@ async function run1(browser, { theme, width, height, mobile }) {
 }
 
 run(async () => {
-  const first = await open({ ...SIZE, theme: 'light' });
+  const first = await open({ ...SIZE, theme: 'dark' });
   const { browser, context, page } = first;
   const { api, csrf } = makeApi(context);
   await ensureDemo(api, csrf, context);
@@ -104,9 +104,7 @@ run(async () => {
     await p.locator('input[type=radio]').nth(1).check();
   });
 
-  const dark = await run1(browser, { theme: 'dark', ...SIZE });
-  await shot(dark.page, '/', 'dark-home', home, false);
-  const phone = await run1(browser, { theme: 'light', width: 360, height: 740, mobile: true });
+  const phone = await run1(browser, { theme: 'dark', width: 360, height: 740, mobile: true });
   await shot(phone.page, '/', 'mobile-home', home, false);
 
   const sizes = fs.readdirSync(process.env.SHOT_DIR).filter(f => f.endsWith('.png'));
