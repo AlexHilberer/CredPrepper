@@ -41,13 +41,15 @@ async function login(page) {
   await page.waitForSelector('.user-button', { timeout: 20000 });
 }
 
-async function open({ width, height, mobile = false, touch = mobile, theme } = {}) {
+// `reducedMotion` defaults to 'reduce' so the loading screen is gone after about half a second; loader.js asks for the full animation.
+async function open({ width, height, mobile = false, touch = mobile, theme, reducedMotion = 'reduce' } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile: mobile,
     hasTouch: touch,
     colorScheme: theme,
+    reducedMotion,
   });
   const page = await context.newPage();
   await login(page);

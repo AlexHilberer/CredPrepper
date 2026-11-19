@@ -17,7 +17,7 @@ function csrfToken() {
 /** The header that says which version of a question the person saw, so a save of a newer one is refused. */
 const seen = version => (version ? { 'If-Match': version } : {});
 
-async function request(path, { method = 'GET', body, headers: extraHeaders = {} } = {}) {
+async function send(path, { method = 'GET', body, headers: extraHeaders = {} } = {}) {
   const isCached = method === 'GET' && isCacheable(path);
   const cached = isCached ? cache.get(path) : undefined;
   if (cached !== undefined) return cached;
@@ -51,6 +51,19 @@ async function request(path, { method = 'GET', body, headers: extraHeaders = {} 
   if (data === null && response.status !== 204) throw new Error(`The server sent an unreadable answer: ${path}`);
   if (isCached) cache.set(path, data, generation);
   return data;
+}
+
+const readsInFlight = new Map();
+
+/** `send`, except that the same cacheable read asked while it is still on its way shares that one request. */
+function request(path, options) {
+  if ((options?.method ?? 'GET') !== 'GET' || !isCacheable(path)) return send(path, options);
+  if (!readsInFlight.has(path))
+    readsInFlight.set(
+      path,
+      send(path, options).finally(() => readsInFlight.delete(path)),
+    );
+  return readsInFlight.get(path).then(data => structuredClone(data));
 }
 
 export const api = {

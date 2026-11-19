@@ -1,52 +1,63 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { api, AUTH_EXPIRED_EVENT } from '../lib/api.js';
-import { currentUserOrNull } from '../lib/authStart.js';
 import { pause, pollUntil, WAKE_RETRY_MS, WAKE_TIMEOUT_MS } from '../lib/polling.js';
-import { nameFromPrincipal, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
+import { readEdgeSignIn, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
+import { rememberedMode } from './rememberedMode.js';
+import { startSession } from './sessionStart.js';
 
 const AuthContext = createContext(null);
-
-async function fetchPrincipalName() {
-  try {
-    return nameFromPrincipal(await (await fetch('/.auth/me')).json());
-  } catch (failure) {
-    console.warn('The display name could not be read from the sign-in service', failure);
-    return '';
-  }
-}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined);
   const [badges, setBadges] = useState(null);
   const [authMode, setAuthMode] = useState(undefined);
   const [attempt, setAttempt] = useState(0);
+  const [edge, setEdge] = useState('checking');
   const userId = user?.id;
+  const preloadedFor = useRef(undefined);
 
   useEffect(() => {
     let isCancelled = false;
 
     async function start() {
       setUser(undefined);
-      // A server that was asleep needs a moment: keep asking, and never guess the sign-in method.
-      const config = await pollUntil(() => api.authConfig(), {
-        sleep: pause,
-        isCancelled: () => isCancelled,
-        timeoutMs: WAKE_TIMEOUT_MS,
-        retryMs: WAKE_RETRY_MS,
+      // Only the first start of the page shows the loading screen; a later retry shows the spinner.
+      if (attempt === 0) setEdge('checking');
+      // Static Web Apps knows at once, without waking the API, whether anybody is signed in: nobody means the sign-in
+      // comes first, with no loading screen and no calls to the API.
+      const signIn = await readEdgeSignIn();
+      if (isCancelled) return;
+      if (signIn.state === 'signed-out') {
+        setAuthMode('swa');
+        rememberedMode.write('swa');
+        setEdge('signed-out');
+        setUser(null);
+        return;
+      }
+      setEdge('continue');
+      const { user: current, badges: first } = await startSession({
+        api,
+        // A server that was asleep needs a moment: keep asking, and never guess the sign-in method.
+        poll: check =>
+          pollUntil(check, {
+            sleep: pause,
+            isCancelled: () => isCancelled,
+            timeoutMs: WAKE_TIMEOUT_MS,
+            retryMs: WAKE_RETRY_MS,
+          }),
+        remembered: rememberedMode.read(),
+        onMode: mode => {
+          if (isCancelled) return;
+          setAuthMode(mode);
+          rememberedMode.write(mode);
+        },
       });
       if (isCancelled) return;
-      if (!config) throw new Error('The server did not answer.');
-      const mode = config.auth_mode;
-      setAuthMode(mode);
-      if (mode !== 'swa') await api.csrf();
-      const current = await api.me().catch(currentUserOrNull);
-      if (isCancelled) return;
+      preloadedFor.current = current?.id;
+      setBadges(first);
       setUser(current);
-      if (current && mode === 'swa') {
-        const name = await fetchPrincipalName();
-        if (name && name !== current.display_name && !isCancelled)
-          setUser(await api.updateProfile(name).catch(() => current));
-      }
+      if (current && signIn.state === 'signed-in' && signIn.name && signIn.name !== current.display_name)
+        setUser(await api.updateProfile(signIn.name).catch(() => current));
     }
 
     start().catch(() => {
@@ -63,6 +74,10 @@ export function AuthProvider({ children }) {
   }, [attempt]);
 
   useEffect(() => {
+    if (userId !== undefined && preloadedFor.current === userId) {
+      preloadedFor.current = undefined;
+      return undefined;
+    }
     setBadges(null);
     if (userId === undefined) return undefined;
     let isCurrent = true;
@@ -77,6 +92,8 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    isSettled: user !== undefined,
+    showsLoader: edge === 'continue',
     badges,
     authMode,
     retry: () => setAttempt(current => current + 1),

@@ -30,7 +30,7 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 | `storage.js` | `safeStorage(storage, onError)`: `get`, `set` and `remove` that never throw. |
 | `requestCache.js` | The five-minute read cache and the rules of what is cached and what clears it. |
 | `search.js` | Accent- and punctuation-insensitive search; `searchExams` puts exams whose code starts with the query first. |
-| `swaAuth.js` | Static Web Apps sign-in and sign-out URLs and the person's name from `/.auth/me`. |
+| `swaAuth.js` | Static Web Apps sign-in and sign-out URLs, the person's name from `/.auth/me`, and `readEdgeSignIn` (who the platform says is signed in, answered without waking the API; unknown outside Static Web Apps). |
 | `tabKeys.js` | Which tab an arrow, Home or End key moves to. |
 | `textPreview.js` | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks). |
 | `clampShift.js` | How far to shift a popover sideways to stay inside the screen, and whether it should open above its button instead of running off the bottom (used by `HelpTip`). |
@@ -45,6 +45,8 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 - Errors become `Error` objects with `status` and `fields`. A 401, or a 403 whose text says nobody is signed in or the CSRF check failed, dispatches the `auth:expired` window event (not for `/api/auth/` paths); the session provider then shows the login page. Other 403s are ordinary errors. A network failure says the server could not be reached.
 
 ### Read cache (`requestCache.js`)
+
+The same cacheable read asked twice while it is still on its way shares one request, and every caller gets its own copy of the answer (`api.js`).
 
 GET answers for providers, exam lists, exam details and question pages are kept in memory for 5 minutes (copies in and out). Any write clears the cache, except harmless ones (auth reads, progress, attempts, exam start, exports, checks, similar-question search, flags, import start/bulk/items, flag seen, users). Your own edits show at once; other people's changes after at most 5 minutes. A read that began before a clear is not stored (generation counter). Review, admin, progress and auth reads are never cached. `api.forgetReads()` clears the cache by hand (a finished question check calls it, since the verifier may have changed questions).
 

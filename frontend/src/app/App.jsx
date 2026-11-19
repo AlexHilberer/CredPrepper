@@ -2,10 +2,13 @@ import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { analytics } from '../shared/lib/analytics.js';
 import { useAuth } from '../shared/session/auth.jsx';
+import { useStartDataReady } from '../shared/session/bootData.js';
 import Banners from './Banners.jsx';
 import ErrorBoundary from '../shared/ui/ErrorBoundary.jsx';
 import Status from '../shared/ui/Status.jsx';
 import UserMenu from './UserMenu.jsx';
+import PrevisionzLoader from './PrevisionzLoader.jsx';
+import { loaderReady } from './loaderReady.js';
 import ThemeToggle from './ThemeToggle.jsx';
 import Admin from '../features/admin/Admin.jsx';
 import Home from '../features/catalog/Home.jsx';
@@ -23,13 +26,15 @@ import Settings from '../features/account/Settings.jsx';
 import VoicePractice from '../features/voice/VoicePractice.jsx';
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, isSettled, showsLoader } = useAuth();
   const { pathname } = useLocation();
+  const startDataReady = useStartDataReady(pathname === '/' && showsLoader);
   useEffect(() => {
     analytics.trackPage(pathname);
   }, [pathname]);
   return (
     <>
+      {showsLoader && <PrevisionzLoader ready={loaderReady({ isSettled, pathname, startDataReady })} />}
       <header className="app-bar">
         <Link to="/" className="brand">
           CertPrepper
@@ -37,7 +42,7 @@ export default function App() {
         <ThemeToggle />
       </header>
       <main className="page">
-        {user === undefined && <Status isLoading />}
+        {user === undefined && showsLoader && <Status isLoading />}
         {user === null && <Login />}
         {user && (
           <ErrorBoundary resetKey={pathname}>

@@ -59,6 +59,38 @@ describe('query builders', () => {
   });
 });
 
+describe('reads in flight', () => {
+  it('sends one request when the same cacheable read is asked twice at once, and hands each caller its own copy', async () => {
+    let finish;
+    const fetch = vi.fn(() => new Promise(resolve => (finish = () => resolve(reply(200, { code: 'X' })))));
+    vi.stubGlobal('fetch', fetch);
+    const both = Promise.all([api.exam('same-read'), api.exam('same-read')]);
+    finish();
+    const [first, second] = await both;
+    expect(fetch).toHaveBeenCalledTimes(1);
+    first.code = 'changed';
+    expect(second.code).toBe('X');
+  });
+
+  it('lets a read that failed be asked again', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(reply(500, { detail: 'down' }))
+      .mockResolvedValueOnce(reply(200, { code: 'Y' }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(api.exam('retry-read')).rejects.toThrow();
+    expect((await api.exam('retry-read')).code).toBe('Y');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not merge writes', async () => {
+    const fetch = vi.fn(async () => reply(200, { ok: true }));
+    vi.stubGlobal('fetch', fetch);
+    await Promise.all([api.updateExam('zz', { title: 'a' }), api.updateExam('zz', { title: 'b' })]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('errors', () => {
   it('sends the guard header on writes only', async () => {
     const fetch = vi.fn(async () => reply(200, {}));
