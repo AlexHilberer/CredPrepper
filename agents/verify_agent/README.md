@@ -1,25 +1,50 @@
 # agents/verify_agent
 
-The question verifier as a Foundry hosted agent: a model with the Microsoft Learn tool, run inside an Agent Framework workflow behind the Responses protocol.
+The verify agent is a Foundry hosted agent that checks exam questions against Microsoft Learn: a model with the Learn tool, run inside an Agent Framework workflow behind the Responses protocol.
 
 ## Purpose
 
-Checks exam questions against current Microsoft Learn documentation and stores a verdict with cited sources. When the verdict is outdated, answer_differs or ambiguous and its sources support a correction (`corrected_stem`, `corrected_explanation`, `corrected_answers`), the backend applies it: the question becomes unverified and keeps its previous version for an admin to accept or restore.
+It checks questions against current Microsoft Learn documentation and stores a verdict with cited sources. When the verdict is `outdated`, `answer_differs` or `ambiguous` and its sources support a correction (`corrected_stem`, `corrected_explanation`, `corrected_answers`), the backend applies it: the question becomes unverified and keeps its previous version for an admin to accept or restore.
 
 ## Where it fits
 
-`manage.py verify_questions <exam> --limit N` queues one `verify-requests` message `{exam, numbers}`; the Function's `dispatch_verify` trigger posts it to this agent (`VERIFY_AGENT_URL`). The workflow's single executor builds an `Agent` (the `pdf` Terra deployment through `OpenAIChatClient` (the Responses API: Azure refuses tools on this reasoning model through Chat Completions) with the agent's identity, the Learn MCP server `https://learn.microsoft.com/api/mcp` with `microsoft_docs_search` and `microsoft_docs_fetch` only) and checks the numbers three at a time (a question edited twice while the model worked counts as `changed` and is skipped). Each answer is a structured `Verdict` that `exams.questions.verification.save_result` normalises and stores in `qchecks`; `manage.py verify_report <exam>` summarises them. The agent's instructions (verdict meanings, citation rules, prefer `inconclusive` when unsure) are in `prompt.md` next to `main.py`. The image is built from `deploy/agent.Dockerfile` with `AGENT=verify_agent`.
+`manage.py verify_questions <exam> --limit N` queues one `verify-requests` message `{exam, numbers}`. The Function's `dispatch_verify` trigger posts it to the agent (`VERIFY_AGENT_URL`). `manage.py verify_report <exam>` summarises the stored results.
+
+```mermaid
+flowchart LR
+  cmd["verify_questions"] -->|"{exam, numbers}"| q[("verify-requests queue")]
+  q --> fn["dispatch_verify Function"]
+  fn -->|"Responses request"| agent["Hosted agent: run_verify"]
+  agent -->|"3 questions at a time"| model["Terra deployment with Learn MCP tool"]
+  model -->|"Verdict"| agent
+  agent -->|"save_result"| qc[("qchecks table")]
+```
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `main.py` | `VerifyRequest`, the `Verdict` schema and `run_verify` (the agent with the Learn tool), which `common.host.serve` hosts behind the Responses protocol (see [`agents/common`](../common/README.md)) |
-| `requirements.txt` | Pinned prerelease hosting packages and the OpenAI client of the Agent Framework |
+| File | What it does |
+|------|--------------|
+| `main.py` | `VerifyRequest`, the `Verdict` schema and `run_verify`, which [`common.host.serve`](../common/README.md) hosts behind the Responses protocol. |
+| `requirements.txt` | Pinned prerelease hosting packages and the OpenAI client of the Agent Framework. |
 
-## Gotchas
+## How it works
 
-- Structured output together with tool calls on the Terra model is the least certain part; a question whose answer cannot be parsed is stored as `inconclusive` with the reason.
-- The Learn MCP server is public and rate-limited without published numbers; a failing tool call ends in `inconclusive`, not in a failed run. `?maxTokenBudget=` is not documented and not used.
-- The workflow name (`verify-v1`) and executor id must stay stable, or in-flight checkpoints are orphaned.
-- The question's exhibit pictures (at most four, each under 4 MB) go to the model with the text; a question whose picture is missing or too big is still judged on its text and is often `inconclusive`.
+- The workflow's single executor builds an `Agent` on the `pdf` deployment through `OpenAIChatClient` (the Responses API) with the agent's identity. Its only tool is the Learn MCP server (`https://learn.microsoft.com/api/mcp`) restricted to `microsoft_docs_search` and `microsoft_docs_fetch`.
+- Questions are checked `VERIFY_PARALLEL` at a time (default 3). The model receives the question text and up to four exhibit pictures, each under 4 MB, and answers with a structured `Verdict`: `ok`, `outdated`, `answer_differs`, `ambiguous` or `inconclusive`, with sources and confidence.
+- `exams.questions.verification.save_result` normalises the verdict and stores it in `qchecks`. A question that cannot be checked is stored as `failed`.
+- A question edited while the model worked is judged again on its new text without applying a correction; if it changes a second time it counts as `changed` and is skipped.
+- The agent instructions (verdict meanings, citation and correction rules) are in `prompt.md` next to `main.py`.
+- The image comes from `deploy/agent.Dockerfile` with `AGENT=verify_agent`; `deploy.sh agents verify` builds it, creates the agent `certprepper-verify` and grants its identity the storage data roles and Cognitive Services OpenAI User. The dispatcher is disabled while `verify_agent_url` is empty in Terraform.
+
+## Interfaces
+
+| Item | Value |
+|------|-------|
+| Protocol | Responses on port 8088 |
+| Request text | JSON `{"exam": "<slug>", "numbers": [1, 2]}` |
+| Environment | `LEARN_MCP_URL` (default the Learn server), `VERIFY_PARALLEL`, plus the `agent_environment` output of Terraform |
+| Output | One row per question in the `qchecks` table |
+
+## Tests
+
+The hosting scaffold is tested in `agents/tests/test_host.py`; the verification logic is tested with the backend suite.

@@ -1,5 +1,7 @@
 # Exam mode feature
 
+A timed mock exam for one exam, scored in the browser, with a stored session that survives a reload.
+
 ## Purpose
 
 A timed mock exam for one exam: the person chooses how many questions and how much time, answers without feedback, may leave a scenario only once, and gets a score, a self-check for reveal questions and a result with the review of every question. Finished attempts are stored in the exam history.
@@ -38,8 +40,9 @@ flowchart LR
 ```
 
 - `POST /api/exams/<slug>/exam/` returns the composed exam (from verified, non-retired questions: a case study first, a scenario last, the middle random or by area weights). The browser keeps the whole session, including the questions with their answers, in `localStorage` (key `certprepper.exam.<user id>.<exam slug>`), so a reload resumes it. The clock is a stored deadline, not a counter.
-- Default size is `min(60, verified questions)`, default time 1.5 minutes per question (`domain/exam/examMode.js`). The pass mark comes from the start response (`pass_percent`, 70 %).
-- Scoring is client-side. One point per solution; a multiple choice earns a point per correct tick and loses one per wrong tick, never below zero; blank questions score 0; reveal questions are worth 1 by self-grading.
+- Default size is `min(60, verified questions)`, default time 1.5 minutes per question (`domain/exam/examMode.js`). The pass mark comes from the start response (`pass_percent`, set by the server, 70 by default).
+- Grading is client-side because the API response carries the answers; the stored session therefore holds them too. `restoreSession` fills fields a stored session lacks.
+- Scoring: one point per solution; a multiple choice earns a point per correct tick and loses one per wrong tick, never below zero; blank questions score 0; reveal questions are worth 1 by self-grading.
 - Scenario lock: entering the scenario group shows `ScenarioWarning`; after confirming, a scenario question that is left is locked, and scenario questions open strictly in order (`reachableIndexes`, `lockAfterLeaving`). Ordinary questions stay reachable until the end.
 - When time runs out the session finishes with reason `time_up`. The attempt is saved (`POST /api/exams/<slug>/attempts/`) only when the `track_progress` preference is on; the stored session stays until the save succeeded, so "Retry saving" works after a reload.
 
@@ -50,8 +53,3 @@ Calls `GET /api/exams/<slug>/?verified_only=1`, `POST /api/exams/<slug>/exam/` `
 ## Tests
 
 `examFlow.test.js` next to the file covers the transitions; the scoring and locking rules are tested in `frontend/src/domain/exam/examMode.test.js` and `examSession.test.js`. Run `docker compose exec frontend npm test`. UI check: `frontend/uicheck/run.sh mobile` visits the exam setup at phone width.
-
-## Gotchas
-
-- Grading happens in the browser because the API response carries the answers; the stored session therefore holds them too.
-- Stored sessions written by older versions lack fields; `restoreSession` fills the missing ones.

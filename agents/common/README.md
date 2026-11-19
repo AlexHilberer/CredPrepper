@@ -1,26 +1,42 @@
 # agents/common
 
-The code both hosted agents share: the Django start-up and the Responses hosting scaffold.
+`agents/common` holds the code both hosted agents share: the Django start-up and the Responses hosting scaffold.
 
 ## Purpose
 
-`host.py` holds what `import_agent` and `verify_agent` would otherwise repeat, so an agent's `main.py` has only its request model and its work function.
+`host.py` contains what `import_agent` and `verify_agent` would otherwise repeat, so an agent's `main.py` has only its request model and its work function.
 
 ## Where it fits
 
-Imported by `agents/import_agent/main.py` and `agents/verify_agent/main.py` as `common.host`. `deploy/agent.Dockerfile` copies this folder next to `main.py` (`/app/common/`); the `deploy.sh agents` build context already contains the whole `agents/` folder.
+`agents/import_agent/main.py` and `agents/verify_agent/main.py` import it as `common.host`. `deploy/agent.Dockerfile` copies this folder next to `main.py` as `/app/common/`.
+
+```mermaid
+flowchart LR
+  req["Responses request"] --> host["ResponsesHostServer"]
+  host --> parse["parse_response: request model"]
+  parse --> step["one-step workflow: executor run"]
+  step --> work["work(request) of the agent"]
+  work --> out["response text"]
+```
 
 ## Files
 
 | File | What it does |
 |------|--------------|
-| `host.py` | `django_boot()` puts the backend on `sys.path` (`BACKEND_PATH`, default `/app/backend`), sets `DJANGO_SETTINGS_MODULE` and calls `django.setup()`; `serve(name, request_model, executor_id, work)` hosts a one-step workflow with `ResponsesHostServer` (resilient background mode, port 8088), where `work(request)` is an async function that returns the response text. |
+| `host.py` | `django_boot()` and `serve(name, request_model, executor_id, work)`. |
+
+## How it works
+
+- `django_boot()` puts the backend on `sys.path` (`BACKEND_PATH`, default `/app/backend`), sets `DJANGO_SETTINGS_MODULE` to `config.settings` and calls `django.setup()`.
+- `serve` hosts a one-step workflow with `ResponsesHostServer` in resilient background mode on port 8088. `work(request)` is an async function that returns the response text.
+- The request body is parsed from the input text with `request_model.model_validate_json`.
+- The checkpoint store allows one type, `<module>:<qualname>` of the request model. Each agent runs as a script, so the module is `__main__`; the request models therefore stay in each agent's `main.py`.
+- The executor method is named `run` and annotated with the request model, which the framework reads to route messages.
 
 ## Tests
 
-`agents/tests/test_host.py` runs `serve` and `django_boot` against fake hosting modules and checks the constructor arguments (workflow name, executor id, checkpoint type string `<module>:<qualname>` of the request model, resilient options). It needs neither Django nor the Agent Framework: `python3 -m unittest discover -s agents/tests` from the repository root.
+`agents/tests/test_host.py` runs `serve` and `django_boot` against fake hosting modules and checks the constructor arguments: workflow name, executor id, checkpoint type string and resilient options. It needs neither Django nor the Agent Framework:
 
-## Gotchas
-
-- The checkpoint type string is built from the request model's `__module__`, which is `__main__` because each agent runs as a script; do not move the request models to another module, or stored checkpoints no longer load.
-- The executor method is named `run` and its request annotation is the request model itself; the framework reads that annotation to route messages.
+```bash
+python3 -m unittest discover -s agents/tests
+```

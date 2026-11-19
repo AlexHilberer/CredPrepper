@@ -1,16 +1,35 @@
 # exams
 
+The Django application behind CertPrepper (its app label is `exams`): every feature of the API, one package per area.
+
 ## Purpose
 
-The Django application behind CertPrepper (its app label is `exams`). It holds every feature of the API, split into one package per area, plus the management commands, the backup tooling and the tests.
+The app also holds the management commands, the backup tooling and the tests. Each area owns its endpoints, its validation and its rules; all data access goes through the `store` package.
 
 ## Where it fits
 
-The root URL file `config/urls.py` mounts this app's `urls.py` under `/api/`. Packages depend on each other in one direction only. A package may import only from a package above it in this list, never from one at its own level:
+The root URL file [`../config/urls.py`](../config/README.md) mounts this app's `urls.py` under `/api/`. Packages depend on each other in one direction only: a package may import only from a package above it in the diagram, never from one at its own level. Imports are absolute (`exams.<area>.<module>`).
 
-`core` → `store` → `ai`, `accounts` → `catalog` → `questions` → `practice`, `imports`, `exports`, `admin_api` → `assistants` → `media`
+```mermaid
+flowchart TB
+    core --> store
+    store --> ai
+    store --> accounts
+    ai --> catalog
+    accounts --> catalog
+    catalog --> questions
+    questions --> practice
+    questions --> imports
+    questions --> exports
+    questions --> admin_api
+    practice --> assistants
+    imports --> assistants
+    exports --> assistants
+    admin_api --> assistants
+    assistants --> media
+```
 
-`management/`, `backup/` and `tests/` are tooling on top and may use anything. Imports are absolute (`exams.<area>.<module>`). `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate `../mcp_server/` package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.
+An arrow leads from a package to the packages that import it; a package may import every package above it, not only its neighbour. `management/`, `backup/` and `tests/` are tooling on top and may use anything. `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate [`../mcp_server/`](../mcp_server/README.md) package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.
 
 ## Files
 
@@ -32,7 +51,7 @@ The root URL file `config/urls.py` mounts this app's `urls.py` under `/api/`. Pa
 | [`practice/`](practice/README.md) | Practice progress, exam mode and attempt history |
 | [`imports/`](imports/README.md) | Bulk import of PDF, JSON and ZIP files and the question banks |
 | [`exports/`](exports/README.md) | Requests and state of the offline PDFs |
-| [`admin_api/`](admin_api/README.md) | Statistics and the activity log for the Admin page |
+| [`admin_api/`](admin_api/README.md) | Statistics, the activity log and the backup list for the Admin page |
 | [`assistants/`](assistants/README.md) | The question assistant, the voice page and the data behind the MCP server |
 | [`media/`](media/README.md) | Uploads and streaming of pictures and PDFs behind the login |
 | [`backup/`](backup/README.md) | Backing up and restoring all data |
@@ -41,8 +60,11 @@ The root URL file `config/urls.py` mounts this app's `urls.py` under `/api/`. Pa
 
 ## How it works
 
-A request reaches a view in one area, which reads or writes through `store/` (never through the Azure SDKs directly) and answers JSON. Slow work is not done in the request: the view puts a message on a queue (`import-jobs`, `import-commit`, `import-embed`, `export-requests`) and a worker, either the compose service or a Container Apps job, does it. A Static Web App cuts a request at 45 seconds, so anything that can take longer is queued and polled.
+A request reaches a view in one area, which reads or writes through `store/` (never through the Azure SDKs directly) and answers JSON. Slow work is not done in the request: the view puts a message on a queue (`import-jobs`, `import-commit`, `import-embed`, `export-requests`, `verify-requests`, `backup-requests`) and a worker, either the compose service or a Container Apps job, does it. A Static Web App cuts a request at 45 seconds, so anything that can take longer is queued and polled.
 
 ## Tests
 
-`docker compose exec backend python manage.py test --parallel 4`, or one area: `manage.py test exams.tests.questions`.
+```bash
+docker compose exec backend python manage.py test --parallel 4
+docker compose exec backend python manage.py test exams.tests.questions
+```

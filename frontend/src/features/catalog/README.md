@@ -1,5 +1,7 @@
 # Catalog feature
 
+The browsing part of the app: start page, provider exam lists and the landing page of one exam.
+
 ## Purpose
 
 The browsing part of the app: the home page with the provider cards and the exam search, a provider's exam list grouped by level, and the landing page of one exam (progress, exam history, about text, question counts, areas, links into practice, exam mode, the editor and the PDF export). Every signed-in person uses it; admins also get the buttons that create and delete providers and exams.
@@ -39,22 +41,34 @@ The landing page links to the other features: `/<provider>/<exam>/questions` (pr
 
 ## How it works
 
+```mermaid
+flowchart LR
+  providers["api.providers"] --> home[Home]
+  allExams["api.allExams"] --> home
+  home --> search[ExamSearch]
+  home --> cards[Provider cards]
+  prefs["user.preferences.pinned_exams"] --> pinned[PinnedExams]
+  allExams --> pinned
+  badges[useBadges] --> quick[QuickActions]
+  home --> pinned
+  home --> quick
+  pin["PinButton on the exam page"] -->|"PATCH preferences"| prefs
+```
+
 - The provider and exam lists come from `api.providers`, `api.allExams`, `api.exams(provider)` and `api.exam(slug)`. These GETs go through the request cache in `shared/lib/requestCache.js` (5 minutes); a write clears it.
+- Pins: `PinButton` (exam landing page and the pinned cards) saves `pinned_exams` in the person's preferences. `PinnedExams` shows the pinned exams in pin order and nothing when none exists. `QuickActions` offers Import questions, Exam maintenance (admins and people who maintain an exam, with the count waiting for review) and My flags (with the count of new answers).
 - Levels are the provider's own ordered list; an exam whose level is not in the list falls under Other, retired exams under Retired (closed by default). While searching every group is open.
 - The landing page asks `api.progress` once; when the person has answered something the main button becomes "Continue practicing" and opens the runner at `resume_page`. "Resume exam" appears when `loadSession(user.id, slug)` finds an unfinished exam session in `localStorage`.
 - Deleting an exam needs the exam code typed in `ConfirmDeleteDialog`; the delete is soft on the server and the person returns to the provider page with a notice in the router state.
 - `ExamAbout` shows an Edit button only when `exam.can_maintain` is true.
+- Provider logos are collected from `assets/providers/<slug>.svg` by `import.meta.glob` at build time.
+- Open or closed level groups are remembered through `safeStorage`; when storage is blocked they are not remembered.
+- `ExamList` shows a spinner instead of the previous provider's exams while another provider's list loads (`useIsStale`).
 
 ## Interfaces
 
-Uses `GET /api/providers/`, `GET /api/exams/`, `GET /api/providers/<slug>/exams/`, `GET /api/exams/<slug>/`, `GET/DELETE /api/exams/<slug>/progress/`, `GET/DELETE /api/exams/<slug>/attempts/`, `PATCH /api/exams/<slug>/` for the About text, `DELETE /api/exams/<slug>/` and `DELETE /api/providers/<slug>/` (the provider's delete button lives in `ExamList`). Browser storage key: `levels:<provider>`.
+Uses `GET /api/providers/`, `GET /api/exams/`, `GET /api/providers/<slug>/exams/`, `GET /api/exams/<slug>/`, `GET/DELETE /api/exams/<slug>/progress/`, `GET/DELETE /api/exams/<slug>/attempts/`, `PATCH /api/exams/<slug>/` for the About text, `PATCH /api/auth/preferences/` for pins (through `PinButton`), `DELETE /api/exams/<slug>/` and `DELETE /api/providers/<slug>/` (the provider's delete button lives in `ExamList`). Browser storage key: `levels:<provider>`.
 
 ## Tests
 
-Vitest tests sit next to the file they test: `levels.test.js` and `progress.test.js`. Run `docker compose exec frontend npm test`. Browser checks in `frontend/uicheck` that visit these screens: `mobile` (home, provider list and landing at phone width), `visual` (screenshots at desktop and phone width). Run them with `frontend/uicheck/run.sh <name>` (backend with `AUTH_MODE=local`).
-
-## Gotchas
-
-- Provider logos are picked up by `import.meta.glob` at build time, so a new `assets/providers/<slug>.svg` needs a Vite restart or rebuild.
-- The remembered accordion choices are only a convenience; they go through `safeStorage`, so blocked storage means they are simply not remembered.
-- `ExamList` hides the exams of the previous provider while another provider's list loads (`useIsStale`), so a spinner shows instead.
+Vitest tests sit next to the file they test: `levels.test.js` and `progress.test.js`. Run `docker compose exec frontend npm test`. Browser checks in `frontend/uicheck` that visit these screens: `mobile` (home, provider list and landing at phone width), `pins` (pin button, pinned section and shortcuts), `visual` (screenshots at desktop and phone width). Run them with `frontend/uicheck/run.sh <name>` (backend with `AUTH_MODE=local`).

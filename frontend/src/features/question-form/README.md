@@ -1,5 +1,7 @@
 # Question form parts
 
+The form building blocks shared by the question editor and the import review's candidate dialog.
+
 ## Purpose
 
 The form building blocks that the question editor and the import review's candidate dialog share: the per-type answer editors, the numbered section card, option examples, the type switcher, the similar-question panel, the draft validation and the problem list. Keeping them here means a question is edited the same way wherever it is edited.
@@ -47,6 +49,8 @@ flowchart TD
 - `optionExamples` shows only the examples that fit what is chosen: single or several ticked choices, the dropdown or drag and drop layout, reuse, an ordering when the targets are named "Step n", statements, custom.
 - `SimilarPanel` and `MatchCard` render results of `POST /api/exams/<slug>/questions/similar/`; the threshold bands (`similar` from 0.85, `strong` from 0.93 by default) come from `domain/question/similarity.js` and from the API response.
 
+- The error keys in `draftValidate.js` are the field paths the server's validation returns, so `editorProblems` can place a client or server problem under the same section. `optionExamples.test.js` checks that every example is a valid question.
+
 ## Interfaces
 
 No endpoints of its own. The form speaks the editor's internal payload shape (`choices`, `blanks`, `statements`, `slots`, `items`, `template`, `templateMode`, `reuse`).
@@ -54,9 +58,3 @@ No endpoints of its own. The form speaks the editor's internal payload shape (`c
 ## Tests
 
 Vitest tests next to the files: `draftValidate.test.js`, `editorHelp.test.js`, `editorProblems.test.js`, `optionExamples.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, the example of each chosen option), `import_dialog` and `helper` (the same parts inside the import review dialog).
-
-## Gotchas
-
-- `optionExamples.js` checks that the examples are valid questions, so changing an example's shape needs the matching test run.
-- A form directly inside a `Dialog` is a flex column; the import dialog depends on that to scroll (`frontend/uicheck/run.sh import_dialog` guards it).
-- Keep the error keys in `draftValidate.js` in line with the server's validation paths, or problems show up under the wrong section.

@@ -1,12 +1,26 @@
 # Question format v2 (`certprepper-questions/v2`)
 
+The public question format, the adapter between it and the internal question, and the specification of the format.
+
 ## Purpose
 
-The public question format: what you upload as a ZIP with a JSON file, what a model is asked to produce when it converts a PDF question, and the single adapter that translates between it and the internal question the app stores. This README is also the specification of the format.
+This package defines what a user uploads inside a ZIP (a JSON file plus optional pictures), what a model is asked to produce when it converts a PDF question, and the single adapter that translates between that format and the internal question the app stores. This README is also the specification of the format.
 
 ## Where it fits
 
-A sub-package of `questions` (layer `questions`). It imports only `exams.store.records` (for `full_payload`). It is used by `questions/model_shapes.py`, by the import formats (`imports/formats/json_v2.py`, `json_format.py`) and by the question helper. Storage, the API, the editor, grading and PDF export still use the internal payload (`multiple_choice`, `dropdown`, `drag_drop`, `statements`, `answer_reveal` with one `payload` dict); moving them to v2 would be a separate step.
+A sub-package of `questions` (layer `questions`). It imports only `exams.store.records` (for `full_payload`). It is used by `questions/model_shapes.py`, by the import formats (`imports/formats/json_v2.py`, `json_format.py`) and by the question helper. Storage, the API, the editor, grading and PDF export use the internal payload (`multiple_choice`, `dropdown`, `drag_drop`, `statements`, `answer_reveal` with one `payload` dict).
+
+```mermaid
+flowchart LR
+    choice --> multiple_choice
+    dropdown --> dropdown_i["dropdown"]
+    matching --> drag_drop
+    ordering --> drag_drop
+    statements --> statements_i["statements"]
+    reveal --> answer_reveal
+```
+
+Left: the six v2 types. Right: the internal types (`INTERNAL_TYPE` in `fields.py`).
 
 ## Files
 
@@ -32,7 +46,7 @@ A sub-package of `questions` (layer `questions`). It imports only `exams.store.r
 }
 ```
 
-- `format` may be left out; `certprepper-import/v1` and the old bank layout (`stemRaw`, `topic`, flat `choices/answers/blanks/...`) are still read and converted. An unknown `format` is refused.
+- An unknown `format` is refused.
 - `provider`, `exam`, `areas` and `case_studies` are optional. When importing into an existing exam, `areas` and `exam` are ignored and each question's `area` must be one of that exam's areas (compared ignoring case).
 - `case_studies[].kind` is `case_study` or `scenario`. A case study gives its content as `text` (Markdown) or, when it only exists as formatted HTML (the original exam banks), as `html`; both may be present and `text` is then used for matching.
 - Images are Markdown links to files in the ZIP (`![Exhibit](images/q3.png)`) or `data:` URIs; remote URLs are rejected.
@@ -119,11 +133,12 @@ For a question that cannot be answered interactively: the learner reveals the an
 
 ## How it works
 
-- `check_question` finds shape errors first (wrong types, unknown fields, missing required fields). If the shape is fine, `to_internal` converts the question and the editor's validators (`questions/question_validation.py`) find the deeper problems; `v2_path` rewrites their paths into the user's own, such as `questions[12].blanks[0].correct`.
+- `check_question` finds shape errors first (wrong types, unknown fields, missing required fields). If the shape is fine, `to_internal` converts the question and the editor's validators (`questions/question_validation.py`) find the deeper problems, including length caps and answer membership; `v2_path` rewrites their paths into the user's own, such as `questions[12].blanks[0].correct`.
 - Errors are per question, so one broken question never stops the others from importing.
+- A `reveal` question with no answer text is invalid even though its shape is fine.
 - `from_internal` writes only the fields that carry something; it detects an ordering with `is_ordering` (targets labelled "Step n", no template, no reuse, each item once).
 - Reading a PDF takes two model calls. The reading step produces raw items (not this format). The converting step fills exactly one of the six strict shapes (`questions/model_shapes.py`, a union keyed by `type`); `strict.compact` turns the answer into a public question, which then goes through `check_question` like any uploaded one.
-- Round trip: `canonical` compares a question with its `from_internal` then `to_internal` copy, ignoring ids, labels and pool order. The test in `tests/questions/test_question_schema.py` runs this over the fixtures, and it was also run over the full question bank without a lost or invalid question.
+- Round trip: `canonical` compares a question with its `from_internal` then `to_internal` copy, ignoring ids, labels and pool order. The test in `tests/questions/test_question_schema.py` runs this over the fixtures.
 
 ## Interfaces
 
@@ -132,8 +147,3 @@ Imports use it through `/api/imports/` (ZIP upload). Python entry points: `check
 ## Tests
 
 `backend/exams/tests/questions/test_question_schema.py`. Run `docker compose exec backend python manage.py test exams.tests.questions --parallel 4`.
-
-## Gotchas
-
-- `check_question` does not apply length caps or answer-membership rules; those come from the editor's validators after conversion.
-- A `reveal` question with no answer text is invalid even though its shape is fine.

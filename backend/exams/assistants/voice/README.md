@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A prototype of practising by voice: the page listens (browser speech recognition), the server picks a question, understands what was said, grades the answer and says what comes next, and the page speaks it. It is admin only and has not been tried on a phone yet.
+A prototype of practising by voice: the page listens (browser speech recognition), the server picks a question, understands what was said, grades the answer and says what comes next, and the page speaks it. It is admin only.
 
 ## Where it fits
 
@@ -27,17 +27,25 @@ Part of layer `assistants`. It imports from `ai` (`llm`, the prompt folder), `ac
 
 The page uses the browser's speech recognition and synthesis (Chrome on Android) and the Screen Wake Lock; the screen must stay on and unlocked, because browsers pause recognition when it locks.
 
+The flow of one turn:
+
+```mermaid
+flowchart TB
+    start(["POST voice/turn"]) --> tok{"token?"}
+    tok -->|no| nxt["next_question, read it out"]
+    tok -->|yes| cmd{"command?"}
+    cmd -->|yes| fixed["repeat, skip or stop without the model"]
+    cmd -->|no| llm["model classifies the utterance"]
+    llm --> act["grade, give up, repeat, skip, stop or chat"]
+```
+
 ## Interfaces
 
 - `POST /api/voice/turn/`, admin only. Utterance at most 1,000 characters. A model failure is a 502 "The voice model did not answer"; an assistant error (unknown exam, expired question) is a 400.
+- Only choice, dropdown, drag and drop, ordering and statements questions are asked (reveal-only questions cannot be graded); pictures cannot be spoken, so the question text says so.
 - A model failure answers with a fixed message and logs the cause.
 - Settings `[voice]` in `system.toml`; environment `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_ENDPOINT`.
 
 ## Tests
 
 `backend/exams/tests/assistants/test_voice.py`. Run `docker compose exec backend python manage.py test exams.tests.assistants --parallel 4`.
-
-## Gotchas
-
-- Only choice, dropdown, drag and drop, ordering and statements questions are asked (reveal-only questions cannot be graded).
-- Pictures in a question cannot be spoken; the question text says so.

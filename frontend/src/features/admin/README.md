@@ -1,12 +1,14 @@
 # Admin feature
 
+The admin page: statistics, activity, catalog, PDF exports, backups, users and the trash, for people with the admin role.
+
 ## Purpose
 
 The admin page, for people with the admin role: statistics, the activity log, the catalog (providers, exams, levels, areas), the PDF exports, the backups, users and roles, and the list of deleted items. What maintainers may do for their own exams (verifying, flags, case studies, areas) lives in the review feature, not here.
 
 ## Where it fits
 
-A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEditor`, `ConfirmDeleteDialog`, `NewExamDialog`, `NewProviderDialog`, `QuestionPreviewDialog`, `exportOptions`, `questionTypes`). It imports no other feature. It is routed at `/admin` (`Admin`, in `app/App.jsx`), which shows "Only admins can open the admin page." to anyone else; the server checks the role again on every call. The tab is in the URL: `/admin?tab=catalog` (the overview has no parameter); an unknown tab opens the overview. The old `/panel` redirects here.
+A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEditor`, `ConfirmDeleteDialog`, `NewExamDialog`, `NewProviderDialog`, `QuestionPreviewDialog`, `exportOptions`, `questionTypes`). It imports no other feature. It is routed at `/admin` (`Admin`, in `app/App.jsx`), which shows "Only admins can open the admin page." to anyone else; the server checks the role again on every call. The tab is in the URL: `/admin?tab=catalog` (the overview has no parameter); an unknown tab opens the overview.
 
 ## Files
 
@@ -41,11 +43,27 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 
 ## How it works
 
-- Overview reads `GET /api/admin/stats/`. Activity reads `GET /api/admin/activity/?kind=&limit=`; PDF builds are off at first because the weekly rebuild produces many.
-- Catalog changes to exams (level, retired) collect in `pending` and are saved together through `PATCH /api/exams/<slug>/`. Levels go through `PATCH /api/providers/<slug>/` `{levels: [{name, was?}]}`.
-- PDFs: the list comes from `GET /api/admin/exports/`; a rebuild is `POST /api/admin/exports/refresh/` with `{mode: outdated|all, exam?}`, sent one exam per request so the 45-second request limit is never hit.
+```mermaid
+flowchart TB
+  admin["Admin.jsx: tab from ?tab="] --> overview[Overview]
+  admin --> activity[ActivityLog]
+  admin --> catalog["CatalogManager + AreasPanel"]
+  admin --> pdfs[ExportsManager]
+  admin --> backups[Backups]
+  admin --> users[UsersTable]
+  admin --> deleted[DeletedItems]
+  catalog -->|"changed()"| counter[useCounter]
+  deleted -->|"changed()"| counter
+  counter -->|"version"| overview
+  counter -->|"version"| users
+```
+
+- Overview reads `GET /api/admin/stats/`. Activity reads `GET /api/admin/activity/?kind=&limit=`; PDF builds are unchecked by default because the weekly rebuild produces many entries.
+- A change in the Catalog or Deleted tab bumps a counter (`useCounter`) so the Overview and the Users tab reload. The Catalog tab also holds the Exam areas panel (`AreasPanel`).
+- Catalog changes to exams (level, retired) collect in `pending` and are saved together through `PATCH /api/exams/<slug>/`; a rename (code, title) uses the same endpoint at once. Levels go through `PATCH /api/providers/<slug>/` `{levels: [{name, was?}]}`.
+- PDFs: the list comes from `GET /api/admin/exports/`; a rebuild is `POST /api/admin/exports/refresh/` with `{mode: outdated|all, exam?}`, sent one exam per request so no request outlasts the 45-second gateway limit.
 - Backups: `GET /api/admin/backups/` returns the archives (newest first), the latest request, the schedule and target (and `error` when the store cannot be read); `POST` queues one (409 while one is queued or running), `DELETE .../<stamp>/` removes one (a 404 counts as done), `.../<stamp>/download/` is a plain link, not offered for the Archive tier.
-- Users: `PATCH /api/users/<id>/` `{role, maintained_exams}`; `DELETE /api/users/<id>/` removes the account, progress, attempts and MCP tokens but keeps questions, flags, panels and finished imports; the server refuses it for yourself and while the person has an import in progress.
+- Users: `PATCH /api/users/<id>/` `{role, maintained_exams}`; `DELETE /api/users/<id>/` removes the account, progress, attempts and MCP tokens but keeps questions, flags, panels and finished imports; the server refuses it for yourself and while the person has an import in progress. With Microsoft sign-in a deleted person is registered again as a plain user on their next request.
 - Deleted: everything is a soft delete; restoring and deleting for good are admin only (`/api/admin/deleted/`, `.../restore/`, `.../purge/`).
 
 ## Interfaces
@@ -54,9 +72,4 @@ Calls `/api/admin/stats/`, `/api/admin/activity/`, `/api/admin/exports/` and `/a
 
 ## Tests
 
-Vitest tests next to the files: `activityKinds.test.js`, `backupFormat.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `examRename.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `backups` (Backups tab with mocked endpoints), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width).
-
-## Gotchas
-
-- A failed PDF status poll keeps the last data and polling continues; before, one failed poll cleared the list and stopped it.
-- With Microsoft sign-in a deleted user is registered again as a plain user on the next request.
+Vitest tests next to the files: `activityKinds.test.js`, `backupFormat.test.js`, `adminTabs.test.js`, `catalogPending.test.js`, `examRename.test.js`, `chartScale.test.js`, `rebuildProgress.test.js`, `userDraft.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `activity` (Activity tab at phone widths), `backups` (Backups tab with mocked endpoints), `admin` (deleting a user, which seeds a throwaway local user, the Cases & scenarios list, preview dialog scrolling), `mobile` (admin and catalog tab at phone width), `exam_rename` (rename dialog), `exports` (PDFs tab) and `users_picker` (maintained-exams picker).

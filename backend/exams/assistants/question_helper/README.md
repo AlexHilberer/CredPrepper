@@ -33,13 +33,8 @@ The rules tell the model that when a picture holds several questions (a PDF page
 
 - `POST /api/exams/<slug>/helper/turn/` and `POST /api/helper/turn/`, body `{message (max 4,000 characters), images (max 3 links), draft, history, areas?, exam_label?}`; either a message or a picture is required. A model failure is a 503 "The assistant could not answer right now".
 - Settings `[helper]` in `system.toml`: `total_seconds`, `min_repair_seconds`, `max_history_turns` (20), `max_message_chars`, `max_history_chars`, `max_images`, `max_draft_chars`, `effort_with_pictures`, `effort_text`. Environment `FOUNDRY_ASSISTANT_DEPLOYMENT`.
-- Frontend: the **Assistant** tab of the editor rail and the panel in the candidate edit dialog, under `frontend/src/features/question-form/assistant/`. The chat history lives only in the browser (`localStorage`, 50 sessions, 14 days); sessions are keyed per new question, existing question or import candidate.
+- Frontend: the **Assistant** tab of the editor rail and the panel in the candidate edit dialog, under `frontend/src/features/question-form/assistant/`. The server keeps no conversation, so the page sends the history with every turn; it lives only in the browser (`localStorage`, 50 sessions, 14 days); sessions are keyed per new question, existing question or import candidate.
 
 ## Tests
 
 `backend/exams/tests/assistants/test_question_helper.py` (a stubbed model). Run `docker compose exec backend python manage.py test exams.tests.assistants --parallel 4`.
-
-## Gotchas
-
-- The server keeps no conversation; the page must send the history with every turn.
-- The composer in the browser is not a `<form>`, because the editor around it already is one.

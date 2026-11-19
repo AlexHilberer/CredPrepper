@@ -1,8 +1,10 @@
 # Practice feature
 
+The question runner, the main study screen: a paged, filterable list of an exam's questions that the person answers one by one.
+
 ## Purpose
 
-The question runner: a paged list of an exam's questions that the person answers and checks one by one, with filters, two independent shuffles, remembered answers, and flagging a faulty question. This is the main study screen.
+The runner: a paged list of an exam's questions that the person answers and checks one by one, with filters, two independent shuffles, remembered answers, and flagging a faulty question. This is the main study screen.
 
 ## Where it fits
 
@@ -24,10 +26,20 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 
 ## How it works
 
+```mermaid
+flowchart LR
+  url["URL: page, size, area, context, retired, random, mix"] --> params[useRunnerParams]
+  prefs["preferences: page_size, verified_only"] --> params
+  params --> load["GET exam questions (seed from random)"]
+  load --> mix["shuffleQuestion (seed from mix)"]
+  mix --> cards[QuestionCard per question]
+  cards -->|"onChecked"| save["PUT progress"]
+```
+
 - The URL is the state: `page`, `size`, repeated `area` and `context`, `verified`, `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `verified_only`) are left out. Filters not offered by the exam are removed from the URL.
 - Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
 - Continue: `?focus=<number>` (from the landing page's Continue) scrolls that card into view once the page is loaded, outlines it briefly and is then removed from the URL with a replace; `runnerQuery` never writes it, so the person's own page changes drop it.
-- Remembered answers: when the preference `track_progress` is on, `GET .../progress/answers/` provides stored answers and `QuestionCard.onChecked` calls `saveProgress`; a failed save shows one error banner (`progress-not-saved`). Answers are always stored in the original option order (`toStoredResponse`) and shown in the mixed order (`fromStoredResponse`); a card is keyed by question and mix seed, so it remounts with the answer in the new order.
+- Remembered answers: when the preference `track_progress` is on, `GET .../progress/answers/` provides stored answers and `QuestionCard.onChecked` calls `saveProgress`; a failed save shows one error banner (`progress-not-saved`). Answers are always stored in the original option order (`toStoredResponse`) and shown in the mixed order (`fromStoredResponse`); a card is keyed by question and mix seed, so it remounts with the answer in the new order. A mixed question is graded against the original answers: `shuffleChoices` relabels the answers together with the choices and `mixMap` converts a stored response back.
 - A new query (filter, page, size, shuffle) hides the old page at once and shows the `Status` spinner until the new page arrives (`useIsStale`); a reload of the same query (after deleting a question) keeps the list in place.
 - Solutions are shown at once when the `reveal_solutions` preference is on; the popover switch changes it for the page only.
 - Deleting a question from its card hides it immediately and restores it if the call fails (`optimistic`).
@@ -40,8 +52,3 @@ Calls `GET /api/exams/<slug>/` (counts, areas, contexts), `GET /api/exams/<slug>
 ## Tests
 
 Vitest tests next to the files: `filters.test.js`, `filterGroups.test.js`, `preferences.test.js`, `shuffleOptions.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `runner` (options popover, both shuffles, remembered answers), `mobile_widths` (practice page and its sheet at 320 to 412 px), `mobile`.
-
-## Gotchas
-
-- A mixed question must be graded against the original answers: `shuffleChoices` relabels the answers together with the choices, and `mixMap` is what converts a stored response back.
-- Playwright's first synthetic drag on a fresh page fires no HTML5 drag events; the runner check does a warm-up drag.

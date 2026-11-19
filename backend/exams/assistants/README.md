@@ -19,7 +19,17 @@ The sub-folders have their own READMEs: [mcp_data](mcp_data/README.md) (the data
 
 ## How it works
 
+```mermaid
+flowchart LR
+    helper["question_helper"] --> llm["ai/llm.chat"]
+    voice["voice"] --> llm
+    voice --> data["mcp_data/service.py"]
+    mcp["mcp_server"] --> data
+    data --> store[("store: questions, progress")]
+```
+
 - The question assistant and the voice page call the hosted chat model through `ai/llm.chat` with the deployment named by `FOUNDRY_ASSISTANT_DEPLOYMENT` (default `assistant`). Without `FOUNDRY_ENDPOINT` the call fails with a model error that the views turn into a 503 or 502; `FOUNDRY_ENDPOINT=fake` uses a test handler.
+- The prompts live in `backend/exams/ai/prompts/` (`question_helper_rules.md`, `voice_prompt.md` and the PDF converter's `convert_system.md`, which the question assistant reuses).
 - Both are stateless: the browser sends the conversation with every message, the server keeps no session.
 - The MCP server and the voice page share one set of operations (`mcp_data/service.py`: list exams, overview, next question, check answer), so a spoken answer and an assistant's answer are graded and saved the same way.
 - A whole request must finish within 45 seconds, because a Static Web App cuts longer API requests whatever the Function allows; the model timeouts in `system.toml` are chosen for that.
@@ -34,8 +44,3 @@ The sub-folders have their own READMEs: [mcp_data](mcp_data/README.md) (the data
 ## Tests
 
 `backend/exams/tests/assistants/` (`test_question_helper.py`, `test_voice.py`, `test_assistant.py`, `test_mcp_server.py`; the MCP tests need the `mcp` package, which the dev image installs). Run `docker compose exec backend python manage.py test exams.tests.assistants --parallel 4`.
-
-## Gotchas
-
-- The prompts live in `backend/exams/ai/prompts/` (`question_helper_rules.md`, `voice_prompt.md`, and the PDF converter's `convert_system.md`, which the question assistant reuses); that folder is read by code, so it has no README.
-- The user's plan blocks MCP connectors in some chat apps, so the MCP path is untested against a real client.

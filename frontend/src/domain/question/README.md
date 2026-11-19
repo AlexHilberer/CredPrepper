@@ -1,8 +1,10 @@
 # question
 
+Everything to show, answer, grade, flag and describe a single question, shared by every screen that displays one.
+
 ## Purpose
 
-Everything to show, answer, grade, flag and describe a single question: the card with its renderers, the grading rules, the drag and drop rules, flag and retire dialogs, the source pages of a PDF candidate, similar-question logic and the conversion between an editor draft and an API question.
+The pieces to show, answer, grade, flag and describe a single question: the card with its renderers, the grading rules, the drag and drop rules, flag and retire dialogs, the source pages of a PDF candidate, similar-question logic and the conversion between an editor draft and an API question.
 
 ## Where it fits
 
@@ -37,24 +39,29 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 
 ## How it works
 
+```mermaid
+flowchart LR
+  note["PreviousVersion note: what changed"] --> dlg[QuestionCompareDialog]
+  dlg -->|"maintainer: Restore"| api["api.restoreQuestion(id, version)"]
+  api --> back[onRestored: the list reloads]
+```
+
 - The card's `<article>` has `id="question-<number>"`, the anchor the runner scrolls to.
 - `QuestionCard` keeps the response in state (`emptyResponse` by type) and picks `RENDERERS[question.type]`. "Check answer" reveals the result (`gradeQuestion`) once something is answered; a single-choice question reveals as soon as one choice is picked. `onChecked(question, result, response)` reports a graded check, but not for a response restored from saved progress. `isRevealedByDefault` reveals all cards (maintenance views); the explanation is a native `<details>`, open only when `isExplanationOpen` is set (practice and exam results keep it closed for small screens, maintenance, flags, import and editor views open it).
 - Editing: when the question allows it (`can_edit`, `can_delete`), the card shows an edit link (`editUrl`) and a delete button; delete is optimistic (`onDeleting`, `onDeleteFailed`, `onDeleted`) and sends the question's `version` so a changed question answers 409.
 - Renderers: `MultipleChoice` (radio or checkbox group), `Dropdown` and `DragDrop` (both can render a `Template` with `{{id}}` placeholders replaced by selects or drop zones), `Statements` (a Yes/No grid), `AnswerReveal` (the person works it out, then shows the solution; self-graded in exam mode). Drag and drop works by dragging, by tapping an item and then a target, or with the keyboard (`dragDrop.tapAction`). Text parts use `RichText`.
 - Flags and retirement: `FlagActions` opens the flag dialog supplied by the screen (`onFlag`) and `RetireDialog` for maintainers; both send the question's `version`.
 - Drafts: the editor works on a flat draft (`areaId` as text, `panelMode`, `answerIndex` for blanks and slots); `draftToSubmission` builds the payload for `POST/PUT`, `questionToDraft` is its inverse, and `draftToQuestion` builds the card shape for the preview.
+- Previous version: when the verifier changed a question, `question.previous` holds the earlier version. `PreviousVersion` lists the changed fields (`changedFields`), opens both versions in `QuestionCompareDialog` and, for a person with `can_verify` where the screen passes `onRestored`, offers to restore the earlier one.
+- Ordering: `isOrdering` needs slot labels like "Step 1" or "2", no template, no reuse and different answers; otherwise the question is a plain drag and drop.
+- New question type: it needs a renderer in `renderers/` and an entry in `RENDERERS`, plus `grading.js` (`expectedAnswers`, `emptyResponse`, `isAnswered`, `gradeQuestion`), `questionTypes.js`, `examMode.maxPoints`/`scoreQuestion` and the editor.
 - Similarity: the editor asks the backend for the closest existing questions only when the stem is long enough (`MIN_STEM_LENGTH` 15) and the draft is not inside a new case study. Scores at or above `strong_threshold` are shown as "very likely a duplicate". The reducer ignores answers that arrive for an older draft key.
 
 ## Interfaces
 
-- Calls `api.deleteQuestion`, `api.retireQuestion` and through `FlagActions` the flag endpoints supplied by the screen.
+- Calls `api.deleteQuestion`, `api.retireQuestion`, `api.restoreQuestion` and through `FlagActions` the flag endpoints supplied by the screen.
 - Page images come from `/api/imports/<job>/pages/<n>/`; question pictures from `/api/media/` and `/api/uploads/`.
 
 ## Tests
 
 `draftConvert.test.js`, `dragDrop.test.js`, `flags.test.js`, `grading.test.js`, `pagesLabel.test.js` and `similarity.test.js` test the pure logic. `questionVersion.test.js` tests that `api` sends a question's version as `If-Match` (it exercises `shared/lib/api.js`). Run `docker compose exec frontend npm test`.
-
-## Gotchas
-
-- A new question type needs a renderer in `renderers/`, an entry in `RENDERERS`, `grading.js` (`expectedAnswers`, `emptyResponse`, `isAnswered`, `gradeQuestion`), `questionTypes.js`, `examMode.maxPoints`/`scoreQuestion` and the editor.
-- `isOrdering` needs slot labels like "Step 1" or "2", no template, no reuse and different answers; otherwise the question is a plain drag and drop.

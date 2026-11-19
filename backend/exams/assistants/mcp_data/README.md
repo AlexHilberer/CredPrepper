@@ -29,6 +29,8 @@ Part of layer `assistants`. It imports from `core` (`text.plain_text`), `store`,
 
 **Grading.** `grade` accepts answers as a list, a mapping by id, label or 1-based number, a one-key wrapper (`{"choices": [...]}`), letters (`"AB"`), or the text of a choice; comparison ignores case, Markdown and extra spaces. A choice question is right only if the set of letters matches exactly; other types count correct parts. `check_answer` saves the result as progress when the person's `track_progress` preference is on (without a stored answer) and returns the correct answers and up to 2,500 characters of explanation.
 
+`overview` and `next_question` scan the exam's light rows, so they are cheap; `list_exams` reads every exam each time. Progress written through an assistant never stores the given answer (`forget_response=True`).
+
 **Connections.** A connection is the newest unexpired refresh token per OAuth client in the token vault; `DELETE` removes every token of that client for the person. `GET` also returns the MCP URL (`MCP_PUBLIC_URL` + `/mcp`).
 
 ## Interfaces
@@ -40,8 +42,3 @@ Part of layer `assistants`. It imports from `core` (`text.plain_text`), `store`,
 ## Tests
 
 `backend/exams/tests/assistants/test_assistant.py` and `test_mcp_server.py`. Run `docker compose exec backend python manage.py test exams.tests.assistants --parallel 4`.
-
-## Gotchas
-
-- `overview` and `next_question` scan the exam's light rows, so they are cheap, but `list_exams` reads every exam each time.
-- Progress written through an assistant never stores the given answer (`forget_response=True`).

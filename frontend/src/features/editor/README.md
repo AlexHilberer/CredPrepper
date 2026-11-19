@@ -1,8 +1,10 @@
 # Question editor feature
 
+The page where a question is added or edited, with a live preview, a duplicate check and an assistant.
+
 ## Purpose
 
-The page where a question is added or edited. It holds the form (four numbered sections), a sticky side rail with a live preview, the similar-question check and the assistant, a footer with the problem list and the save buttons, and the guards against losing work or adding a duplicate.
+The form with four numbered sections, a sticky side rail (live preview, similar-question check, assistant), a footer with the problem list and the save buttons, and the guards against losing work or adding a duplicate.
 
 ## Where it fits
 
@@ -34,10 +36,22 @@ The catalog landing page, the question cards of the practice feature and the rev
 
 ## How it works
 
+```mermaid
+flowchart LR
+  draft[draft in useQuestionEditor] --> validate["validateDraft: live problems"]
+  draft --> similar["useSimilarQuestions: Compare count"]
+  draft --> preview[PreviewPane]
+  draft --> save{Save}
+  save -->|"new"| post["POST questions"]
+  save -->|"edit"| patch["PATCH with If-Match"]
+  patch -->|"Save and verify"| verify["POST verify with new version"]
+```
+
 - `useQuestionEditor` keeps `initial` and `draft`; `liveProblems` come from `validateDraft` while typing, shown as section status, and full errors appear after the first save attempt. Server errors are keyed by field path and mapped to the same fields.
 - Saving a new question calls `POST /api/exams/<slug>/questions/` and lands on the exam page with a notice; it is Unverified until a maintainer verifies it. Editing sends `PATCH /api/questions/<id>/` with the question's `version` (an `If-Match` guard: a 409 means someone else changed it) and an edit resets the status to Unverified. Save & verify then calls the verify endpoint with the new version.
 - The rail: at 1100 px and wider it sits beside the form (it widens while comparing); below that a footer chip opens it as a bottom sheet dialog.
 - While typing, once the question text has at least 15 characters (and the case study is not a new one), the draft is compared with existing questions; a score at or above the strong threshold makes the Compare count red and asks once before saving.
+- Section numbers: the editor's sections use the numbers given in `question-form/editorProblems.js`, which place each problem under its card.
 - The assistant tab uses `useQuestionHelper` with session key `question:<id>` or `new:<id>`; `usePasteImage` sends a picture pasted outside text fields to it.
 - `useLeaveWarning` warns about closing the tab with unsaved changes; Cancel asks before discarding.
 
@@ -48,8 +62,3 @@ Calls `GET /api/exams/<slug>/`, `GET /api/questions/<id>/`, `POST /api/exams/<sl
 ## Tests
 
 Vitest tests next to the files: `draftDirty.test.js`, `saveEdit.test.js`; the form logic is tested in `features/question-form` and `domain/question`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `editor` (layout, tooltips, option examples), `helper` (assistant), `crop` and `format` (picture crop and formatting buttons in text fields), `mobile`.
-
-## Gotchas
-
-- Question writes are version-checked: the page must send the version it showed, or a concurrent change would be overwritten.
-- The editor's sections must keep the section numbers used in `question-form/editorProblems.js`, or problems are listed under the wrong card.

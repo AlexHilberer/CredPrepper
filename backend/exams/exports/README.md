@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The API side of PDF export. Learners download pre-built PDFs of an exam (questions only, with solutions, with solutions and explanations); this package decides which PDFs an exam offers, tracks their state, and queues builds for the PDF worker. It does not render anything itself.
+The API side of PDF export: Learners download pre-built PDFs of an exam (questions only, with solutions, with solutions and explanations); this package decides which PDFs an exam offers, tracks their state, and queues builds for the PDF worker. It does not render anything itself.
 
 ## Where it fits
 
@@ -20,13 +20,13 @@ Layer `exports`, beside `practice`, `imports` and `admin_api`, above `questions`
 
 ```mermaid
 flowchart LR
-  A[POST exports] --> B[request_export]
-  B --> C[(exports table: queued)]
-  B --> D[[export-requests queue]]
-  D --> E[PDF worker]
-  E --> F[(exports container: PDF)]
-  E --> G[(exports table: ready or failed)]
-  H[GET exports] --> G
+  A["POST exports"] --> B["request_export"]
+  B --> C[("exports table: queued")]
+  B --> D[["export-requests queue"]]
+  D --> E["PDF worker"]
+  E --> F[("exports container: PDF")]
+  E --> G[("exports table: ready or failed")]
+  H["GET exports"] --> G
 ```
 
 **Identity.** A PDF is identified by `key_of(options)`: the first 16 hex characters of the SHA-1 of the sorted, normalized options. `normalize` fills defaults (`solutions` false, `explanations` true, `unverified` false, `order` area, `case_studies` appendix, `scenarios` inline, empty `area`, `context` and `type` filters) and validates them; `explanations` is forced off when `solutions` is off. Two requests that mean the same thing therefore share one file at `<provider>/<exam>/<key>.pdf`.
@@ -37,7 +37,7 @@ flowchart LR
 
 **Who may build.** Any signed-in user may request an unverified variant (queued once, rebuilt when outdated). Only admins may build the ready-made variants, refresh all of an exam, or run the admin refresh; others get a 403 for a ready-made key and a 400 for an unknown key.
 
-**Hand-over.** `request_export` writes an `ExportRecord` (status `queued`, keeping the previous file's version, time and size so an old PDF stays downloadable) and sends `{exam, provider, key, options, requested_at}` to the queue. If sending fails the record becomes `failed` with "Could not queue the build". Unless forced, a `ready` or `building` PDF is not queued again. The worker takes the message, reads the exam through the API, builds the PDF, stores it and updates the record.
+**Hand-over.** `request_export` writes an `ExportRecord` (status `queued`, keeping the previous file's version, time and size so an old PDF stays downloadable) and sends `{exam, provider, key, options, requested_at}` to the queue. If sending fails the record becomes `failed` with "Could not queue the build". Unless forced, a `ready` or `building` PDF is not queued again. The worker takes the message, reads the exam through the API, builds the PDF, stores it and updates the record. Two admins asking for the same ready-made PDF force two builds; only non-admin requests are deduplicated.
 
 ## Interfaces
 
@@ -50,14 +50,8 @@ All under `/api/`, signed in:
 - `POST admin/exports/refresh/` (admin) `{mode: outdated|all, exam?}`: `outdated` queues missing, outdated and failed ones, `all` everything; returns `{queued}`. The weekly job uses `outdated`.
 - Download: `/api/exports/<provider>/<exam>/<key>.pdf` (served by `media`).
 
-Table `exports` (partition = exam slug, row = key); queue `export-requests`; blob container `exports`.
+Table `exports` (partition = exam slug, row = key); queue `export-requests`; blob container `exports`. Rebuilding every PDF is expensive (a build takes 60 to 120 seconds on the worker), so the admin refresh defaults to `mode: outdated`.
 
 ## Tests
 
 `backend/exams/tests/exports/`. Run `docker compose exec backend python manage.py test exams.tests.exports --parallel 4`.
-
-## Gotchas
-
-- A rebuild of all PDFs is expensive (about 675 PDFs at 60 to 120 seconds each on the worker), so prefer `mode: outdated`.
-- A stuck request does not block forever: after 2 hours it counts as `missing` and can be queued again.
-- Two admins asking for the same ready-made PDF force two builds; only non-admin requests are deduplicated.

@@ -1,8 +1,10 @@
 # exam
 
+Exam-level building blocks shared by several screens: scoring, the exam clock, the stored session, PDF export, areas and exam dialogs.
+
 ## Purpose
 
-Exam-level building blocks shared by several screens: scoring and the clock of exam mode, the exam in progress kept in the browser, the PDF export dialog, the area editor and its panel, the exam picker, and the dialogs that create a provider or an exam or ask for a typed confirmation before a deletion.
+The pieces that more than one screen needs about an exam: scoring and the clock of exam mode, the exam in progress kept in the browser, the PDF export dialog, the area editor and its panel, the exam picker, and the dialogs that create a provider or an exam or ask for a typed confirmation before a deletion.
 
 ## Where it fits
 
@@ -33,9 +35,10 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 
 - Scoring (`examMode.js`): every solution is one point: a dropdown blank, a drag and drop slot, a statement, a correct choice; an answer-reveal question is worth 1 by self-grading. A multiple-choice question earns a point per correct tick and loses one per wrong tick, never below 0. Case study and scenario questions form groups of their own next to the exam's areas, scenarios last. `percentOf` rounds down, so a shown percentage never reaches the pass mark unless the exam passes; `isPassed` compares exact points with a pass percentage given by the caller. The default size is `DEFAULT_QUESTIONS` (60) and the default time is 1.5 minutes per question.
 - Clock: the exam stores a deadline, not a counter, so a reload continues with the right time (`remainingSeconds`, `formatClock`).
-- Session: the whole exam (questions, phase, responses, deadline, lock state) is saved under the key `certprepper.exam.<userId>.<examSlug>`; `loadSession` rejects data without questions or a phase. Storage failures are logged with `console.warn`, never thrown.
-- PDF export: the backend pre-builds the variants an exam offers (content: questions only, with solutions, with solutions and explanations; case studies and scenarios in an appendix or with each question; only for the kinds the exam has). `ExportDialog` loads the list (`api.exportList`), picks the variant with `findVariant`, shows its state (up to date, outdated, building, not built yet, failed) and links to the file. A request for an unverified variant (`unverified` toggle) can be queued by anyone through `api.buildExport`; the other builds are for admins. The admin PDFs tab (`features/admin/ExportsManager`) shows the same variants for all exams through `VariantTable`, `StateChip` and `useBuildPolling`; only the actions differ by role.
-- Areas: `AreaEditor` must be mounted with `key={exam}` so rows never carry over to another exam. Removing an area is only offered when `canRemove` is true (admins); the dialog warns how many questions end up without an area.
+- Session: the whole exam (questions, phase, responses, deadline, lock state) is saved under the key `certprepper.exam.<userId>.<examSlug>`; `loadSession` rejects data without questions or a phase. Storage failures are logged with `console.warn` and never thrown.
+- PDF export: the backend pre-builds the variants an exam offers (content: questions only, with solutions, with solutions and explanations; case studies and scenarios in an appendix or with each question; only for the kinds the exam has). `ExportDialog` loads the list (`api.exportList`), picks the variant with `findVariant`, shows its state (up to date, outdated, building, not built yet, failed) and links to the file. Variants with unverified questions (the "Include unverified questions" switch) are not built ahead of time; the dialog's Build button queues them through `api.buildExport`. The other builds are for admins. The admin PDFs tab (`features/admin/ExportsManager`) shows the same variants for all exams through `VariantTable`, `StateChip` and `useBuildPolling`; only the actions differ by role.
+- Practice grading (`question/grading.js`) and exam scoring (`examMode.js`) differ by design: practice marks a multiple-choice answer right only if it is exact, exam mode gives partial points.
+- Areas: `AreaEditor` is mounted with `key={exam}` so rows never carry over to another exam. Removing an area is only offered when `canRemove` is true (admins); the dialog warns how many questions end up without an area.
 
 ## Interfaces
 
@@ -44,7 +47,3 @@ Calls `api.examAreas`, `api.saveAreas`, `api.exportList`, `api.buildExport`, `ap
 ## Tests
 
 `areaDraft.test.js`, `examMode.test.js`, `examSession.test.js` and `exportOptions.test.js` (helpers). Run `docker compose exec frontend npm test`.
-
-## Gotchas
-
-- Grading for practice (`question/grading.js`) and scoring for exam mode (`examMode.js`) differ on purpose: practice marks a multiple-choice answer right only if it is exact, exam mode gives partial points.

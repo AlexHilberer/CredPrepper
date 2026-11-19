@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Backing up all of the app's data and restoring it into a fresh system: everything in ONE zip archive per backup: the Table Storage tables as Parquet files, the pictures as they are, and a manifest that lets a restore verify what it read. It is driven by management commands, `backup_data` and `restore_data` (plus `export_packages`, a readable copy of the question bank only) (see [../management/README.md](../management/README.md)); in Azure a weekly Container Apps job runs the first, and `deploy/deploy.sh backup`, `restore` and `redeploy` run them by hand.
+Backs up all of the app's data into one zip archive per backup and restores it into a fresh system: the Table Storage tables as Parquet files, the pictures as they are, and a manifest that lets a restore verify what it read. The management commands `backup_data` and `restore_data` drive it (plus `export_packages`, a readable copy of the question bank only; see [../management/README.md](../management/README.md)). In Azure a weekly Container Apps job runs the backup, and `deploy/deploy.sh backup`, `restore` and `redeploy` run them by hand.
 
 ## Where it fits
 
-Tooling on top of the layers (like `management/` and `tests/`). It imports only `store` (`clients`: the cached table, container and queue clients) and `config.system_config`. Nothing in the app imports it except `admin_api/backups.py` (listing, delete, download use `archives.py` and `layout.py` only). `pyarrow` (`requirements-backup.txt`, not in the Function's `requirements.txt`) is imported lazily inside `tables.py` functions, so the API process never loads it.
+Tooling on top of the layers, like `management/` and `tests/`. It imports only `store` (`clients`: the cached table, container and queue clients) and `config.system_config`. Only `admin_api/backups.py` imports it from the app (listing, delete and download use `archives.py` and `layout.py` only). `pyarrow` (`requirements-backup.txt`, not in the Function's `requirements.txt`) is imported lazily inside `tables.py`, so the API process never loads it.
 
 ## Files
 
@@ -21,6 +21,19 @@ Tooling on top of the layers (like `management/` and `tests/`). It imports only 
 | `packages.py` | `export_packages`: the inverse of `upload_packages`; writes the question bank as `providers.json` plus `<provider>/<exam>/exam.json` (v2) and `images/`; `zip_folder`. |
 
 ## How it works
+
+```mermaid
+flowchart LR
+    admin["Admin page: Back up now"] --> req[("backuprequests: queued")]
+    admin --> q[["backup-requests queue"]]
+    sched["Weekly Container Apps job"] --> exp
+    q --> worker["run_backup_request --once"]
+    worker --> exp["export.backup"]
+    exp --> zip[("backups container: certprepper-stamp.zip")]
+    zip --> rest["restore.restore"]
+    zip --> ver["restore.verify, read only"]
+    rest --> sys[("Tables and images of a system")]
+```
 
 **Layout.** A backup is one blob `certprepper-<stamp>.zip` (stamp UTC, `20261103T020000Z`) at the root of the `backups` container. Nothing else is a backup: other blob names are ignored, and there is no pointer or index file ("the latest" is the newest archive in the listing). The zip holds:
 
@@ -54,17 +67,23 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 
 ## Tests
 
-`backend/exams/tests/tooling/` (needs Azurite; `test_export_packages.py` holds the round trip through `upload_packages`). Run `docker compose exec backend python manage.py test exams.tests.tooling` (the image installs `pyarrow` from `requirements-backup.txt`).
+`backend/exams/tests/tooling/` (needs Azurite; `test_export_packages.py` holds the round trip through `upload_packages`). Run `docker compose exec backend python manage.py test exams.tests.tooling`.
 
-## Gotchas
+**Limits.** A table that does not exist yet (a new one before `terraform apply`) is backed up as an empty table. Blobs in the Archive tier cannot be read: a download answers 409 and restore refuses until the blob is rehydrated. A restore into a system that already has data needs `--overwrite`; a restore into a fresh system is the intended use. Package export carries no provider logos or website, flags, verifier checks or history (use `backup_data` for those); `source_url` is exported only for questions that have one; only Markdown `![..](/api/...)` pictures are carried, an `<img>` inside case study HTML keeps its stored link, and a link whose blob is missing stays as it is with a warning.
 
-- A table that does not exist yet (a new one before `terraform apply`) is backed up as an empty table, so a backup taken before the apply still works.
-- `source_url` is exported only for questions imported with one (the field is optional, older questions have none); question notes are not stored, only written. Only Markdown `![..](/api/...)` pictures are carried; an `<img>` inside case study HTML keeps its stored link.
-- A picture link whose blob is missing stays as it is and the export prints a warning.
-- Package export does not carry exam provider logos or website, flags, verifier checks or history; use `backup_data` for those.
+## Interfaces
 
-- The scheduled job exits 0, but its content was never read back in Azure because the developer login has no read role on the `backups` container.
-- `restore` into a system that already has data needs `--overwrite`; a restore into a fresh system is the intended use.
-- Timing with the dev data (10 tables, 32,606 rows, 6,025 images, 361 MB uncompressed): backup 38 seconds into a 348 MB archive, verify 4 seconds.
-- Blobs in the Archive tier cannot be read: download answers 409 and restore refuses until the blob is rehydrated.
-- The `deploy` lifecycle rule must match the name `certprepper-*.zip`; a backup deleted in storage is not an error anywhere.
+- `python manage.py backup_data [--target-account A] [--container C] [--keep N] [--include-exports]`
+- `python manage.py restore_data [--source-account A] [--container C] [--backup STAMP] [--overwrite]` (STAMP defaults to the newest archive); `restore_data --verify` is the read-only check of a backup.
+- `python manage.py export_packages <folder> [--exam SLUG ...] [--provider SLUG] [--zip] [--only-verified] [--include-retired]`; load back with `upload_packages <folder> --auto-approve [--no-match]`.
+- `python manage.py run_backup_request [--once] [--forever]`: the worker for backups asked for in the admin page (queue `backup-requests`, records in table `backuprequests`, both set up by `store`; the table is not backed up). It sets a record running, calls `export.backup` with the same target and `keep` as `backup_data`, then marks it done (with the stamp; the admin page shows `archive_missing` when that archive was deleted later) or failed (generic text, detail in the log). A finished record is not run again, a message without a record is dropped, and a message handed out more than `[backup] request_max_attempts` times fails its record.
+- Settings: `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING`, `BACKUP_SCHEDULE_TEXT` (only shown in the admin page), `[backup] keep, request_stale_seconds, request_visibility_seconds, request_max_attempts`.
+- Azure: an event-triggered job runs `run_backup_request --once` when `backup-requests` has a message; the scheduled job `job-certprepper-backup` (schedule `backup_schedule` in `deploy/terraform`, role on another account through `backup_storage_account_id`); `deploy.sh backup`, `restore`, `redeploy` (= `up` followed by a restore). A lifecycle rule on the container must match the name `certprepper-*.zip`.
+
+## Tests
+
+`backend/exams/tests/tooling/` (needs Azurite; `test_export_packages.py` holds the round trip through `upload_packages`; the image installs `pyarrow` from `requirements-backup.txt`).
+
+```
+docker compose exec backend python manage.py test exams.tests.tooling
+```

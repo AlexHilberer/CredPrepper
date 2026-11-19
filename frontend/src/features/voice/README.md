@@ -1,8 +1,10 @@
-# Voice practice feature (prototype)
+# Voice practice feature
+
+An admin-only page for practising by voice, built for a phone in Chrome on Android.
 
 ## Purpose
 
-An admin-only prototype of practising by voice: the page reads a question aloud, listens for the spoken answer, says whether it was right and goes on. The person can also talk freely (ask why an answer was wrong, ask for a hint) and say repeat, skip, I give up or stop. It is meant for a phone in Chrome on Android; it has not been tried on a phone yet.
+The page reads a question aloud, listens for the spoken answer, says whether it was right and goes on. The person can also talk freely (ask why an answer was wrong, ask for a hint) and say repeat, skip, I give up or stop.
 
 ## Where it fits
 
@@ -23,19 +25,13 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `PageTitle`,
 - The Screen Wake Lock keeps the screen on, and the page needs the screen unlocked: browsers pause recognition when the screen locks. When the tab becomes visible again the page re-requests the lock and listening.
 - A failed turn with an utterance is retried once after a second, then the page says it lost the connection and asks again. The server limits each turn to stay under the 45 second gateway limit.
 
+- The route is admin only; other roles see a message instead of the page.
+- The MCP server (assistants connected through Settings) uses the same question service and grading on the backend, so progress made by voice or through a connector appears in the web app.
+
 ## Interfaces
 
 Calls `GET /api/exams/` (the picker) and `POST /api/voice/turn/` `{exam, token?, utterance?, command?, history?}`. No browser storage.
 
-## Related
-
-The MCP server (assistants such as Claude or ChatGPT connected through Settings) uses the same question service and grading on the backend, so progress made by voice or through a connector appears in the web app.
-
 ## Tests
 
 `voice.test.js` next to the file covers `voiceSupport` and `spokenCommand`. Run `docker compose exec frontend npm test`. No UI check script covers this page, because speech APIs are not available in the Playwright image.
-
-## Gotchas
-
-- Speech recognition pauses when the phone locks; keep the page open and the phone unlocked.
-- The prototype is admin only on purpose; the route shows a message instead of the page for other roles.

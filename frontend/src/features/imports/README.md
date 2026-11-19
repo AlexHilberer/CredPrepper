@@ -1,5 +1,7 @@
 # Imports feature
 
+The screens for bulk import of questions from a PDF or a ZIP: upload, details, processing, review and commit.
+
 ## Purpose
 
 The screens for bulk import of questions: upload a PDF or a ZIP (the questions as JSON, optionally with pictures), choose the exam, wait while the server reads and compares the questions, review every candidate (accept, discard, edit, change its area), then add the accepted ones as Unverified questions. Any signed-in user can import into an existing exam; creating a new exam or provider needs an admin's commit.
@@ -43,10 +45,27 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 
 ```mermaid
 flowchart LR
-  up[Upload pieces] --> det[Details: choose exam] --> proc[Processing, worker] --> rev[Review] --> com[Commit, worker] --> done[Done]
+  up[Upload pieces] --> det["Details: choose exam"] --> proc["Processing (worker)"] --> rev[Review] --> com["Commit (worker)"] --> done[Done]
+  proc -.->|"failed: retry"| proc
+  com -.->|"failure: back to review"| rev
 ```
 
-- Upload: `POST /api/imports/` `{filename, size}`, then `PUT /api/imports/<id>/pieces/<n>/` for each piece, then `POST .../complete/ {pieces}`. A failed or cancelled upload deletes the import. A job without a piece for 2 minutes is listed as Interrupted.
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  B->>S: POST /api/imports/ filename, size
+  loop each piece, up to 6 tries
+    B->>S: PUT pieces/n/
+  end
+  B->>S: POST complete/ pieces
+  B->>S: POST start/ exam choice
+  loop every 3 s while processing or committing
+    B->>S: GET /api/imports/id/
+  end
+```
+
+- Upload: the file travels in pieces, and commit and bulk actions are queued rather than awaited, because a Static Web App request lasts at most 45 seconds. Only `.pdf` and `.zip` files are accepted. `POST /api/imports/` `{filename, size}`, then `PUT /api/imports/<id>/pieces/<n>/` for each piece, then `POST .../complete/ {pieces}`. A failed or cancelled upload deletes the import. A job without a piece for 2 minutes is listed as Interrupted.
 - Start: `POST .../start/` with the exam choice. A PDF into a new exam must list its areas. Processing and commit are queued and run in the worker, so the page polls `GET /api/imports/<id>/` every 3 seconds while the job is `processing`, `committing` or in review with a bulk stage.
 - Review: tabs Needs attention, Possible duplicates, Clean, Reveal only, Incomplete (questions a completeness check discarded, with the reason; Restore returns one to pending), To add, Discarded, Added (the first with questions opens; Reveal only never first). The tab, page, size, type and search text are in the URL. A decision or a change of area is applied at once with `optimistically` and rolled back on failure; the counts are updated locally (`applyDecision`, `applyCategory`).
 - Bulk buttons (accept clean, discard duplicates) only queue work (202); the review applies the result to the visible page immediately and stays usable while the worker finishes.
@@ -60,10 +79,3 @@ Calls the `/api/imports/` family: create, pieces, complete, start, job, items (w
 ## Tests
 
 Vitest tests next to the files: `examChoice.test.js`, `importStatus.test.js`, `startOptions.test.js`, `uploadPieces.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `imports` (upload card, leave warning, list and details layout), `review_flows` (decisions and queued bulk with delayed and failing requests), `review_layout` (matches and pages beside the question, compare dialog), `import_dialog` (the edit dialog scrolls and shows the assistant), `crop_import` (picture crop in the edit dialog), `helper`, `mobile`.
-
-## Gotchas
-
-- The page size in the address goes through `parsePageSize`, so `size=1` or `size=5` is accepted although the selector only offers 10, 25 and 50 (it then shows no option as chosen).
-- Do not use the generic slow-action banner for the upload: `useAction({ slowAfter: null })`, because an upload legitimately takes long.
-- A Static Web App request lasts at most 45 s, which is why files travel in pieces and commit and bulk are queued rather than awaited.
-- The edit dialog's body must scroll inside the window; it relies on a form directly inside `Dialog` being a flex column.

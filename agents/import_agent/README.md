@@ -1,27 +1,54 @@
 # agents/import_agent
 
-The import pipeline as a Foundry hosted agent (Agent Framework workflow behind the Responses protocol).
+The import agent runs the import pipeline as a Foundry hosted agent: an Agent Framework workflow behind the Responses protocol.
 
 ## Purpose
 
-Runs import jobs as a Foundry hosted agent.
+It processes import jobs, import commits and embedding requests, running the same code as the local import worker.
 
 ## Where it fits
 
-The `process_imports` worker loop (the local stack still runs it as its import worker) running as a hosted agent. A queue message of `import-jobs`, `import-commit` or `import-embed` is sent as the `input` text of a background response (`store=true`, `background=true`); the workflow runs `exams.management.commands.process_imports.handle_content`, so behaviour equals the local import worker. The image is built from `deploy/agent.Dockerfile` (poppler, the backend, the pinned hosting packages).
+A queue message on `import-jobs`, `import-commit` or `import-embed` triggers a Function dispatcher. The dispatcher posts the message text as the `input` of a background response (`store=true`, `background=true`) to the agent's Responses URL, authenticated with the Function's identity. The workflow calls `exams.management.commands.process_imports.handle_content`, which runs the pipeline.
+
+```mermaid
+sequenceDiagram
+  participant Q as Queue import-*
+  participant F as Function dispatcher
+  participant A as Hosted agent
+  participant P as handle_content
+  participant S as Storage tables and blobs
+  Q->>F: queue trigger
+  F->>A: POST input, store, background
+  A->>P: ImportRequest as JSON
+  P->>S: read job, write results
+  P-->>A: finished
+  A-->>F: response accepted
+```
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `main.py` | `ImportRequest` (the message) and `run_import`, which `common.host.serve` hosts behind the Responses protocol (see [`agents/common`](../common/README.md)) |
-| `requirements.txt` | Pinned prerelease hosting packages |
+| File | What it does |
+|------|--------------|
+| `main.py` | `ImportRequest` (the message) and `run_import`, which [`common.host.serve`](../common/README.md) hosts behind the Responses protocol. |
+| `requirements.txt` | Pinned prerelease Agent Framework hosting packages. |
 
-## Gotchas
+## How it works
 
-- Traces need the project's Application Insights connection (`agent.tf`) and a new agent version after it exists; the hosting package exports them itself, `main.py` only adds one span per request (`certprepper.<action>`). Prompt and answer capture stays off.
-- Foundry rejects `FOUNDRY_*` and `AGENT_*` environment variables on a hosted agent, so the model settings reach the backend as `MODEL_*` (see `backend/config/README.md`).
-- The queue message is deleted once the agent accepts the request, so a response that fails later is not retried by the queue; only resilient recovery covers a crash.
-- The workflow name (`import-v1`) and executor id must stay stable, or in-flight checkpoints are orphaned.
-- Resilient recovery repeats work after the last checkpoint, so pipeline stages must stay idempotent (they upsert).
-- The packages are prerelease; pin exact versions and re-read the hosting docs before upgrading.
+- `ImportRequest` carries `job`, `action` (default `process`), `exam`, `number` and `operation`. An embed message names an exam and a question number; every other action names a job.
+- `run_import` opens one OpenTelemetry span per request (`certprepper.<action>`) and runs `handle_content` in a thread. The hosting package exports the traces; they need the project's Application Insights connection (`agent.tf`) and an agent version created after it exists.
+- The Function deletes the queue message once the dispatcher call succeeds. If the call fails, the queue trigger retries it and then poisons the message. A crash after the agent accepted the request is covered by the resilient background mode.
+- The dispatchers are disabled while `import_agent_url` is empty in Terraform.
+- Foundry rejects `FOUNDRY_*` and `AGENT_*` environment variables on a hosted agent, so the model settings reach the backend as `MODEL_*` (the `agent_environment` Terraform output).
+- The image comes from `deploy/agent.Dockerfile` with `AGENT=import_agent` (backend, poppler, pinned packages); `deploy.sh agents import` builds it, creates the agent `certprepper-import` and grants its identity the storage data roles and Cognitive Services OpenAI User.
+
+## Interfaces
+
+| Item | Value |
+|------|-------|
+| Protocol | Responses on port 8088 |
+| Request text | JSON of `ImportRequest` |
+| Environment | From the `agent_environment` output: `STORAGE_ACCOUNT_NAME`, `MODEL_AUTH`, `MODEL_ENDPOINT`, `MODEL_EMBEDDINGS_DEPLOYMENT`, `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT` |
+
+## Tests
+
+The hosting scaffold is tested in `agents/tests/test_host.py` (see [`agents/common`](../common/README.md)). The pipeline it calls is tested with the backend suite.

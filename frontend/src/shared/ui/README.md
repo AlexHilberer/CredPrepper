@@ -1,12 +1,14 @@
 # ui
 
+Generic React components that know nothing about exams: dialogs, tabs, switches, form rows, icons, help tips, pagination, a Markdown renderer and the Markdown text field with in-place picture cropping.
+
 ## Purpose
 
-Generic React components that know nothing about exams: modal dialogs, tabs, switches, form rows, icons, pagination, a Markdown renderer and the Markdown text field with in-place picture cropping.
+The components give every screen the same controls and accessibility behaviour.
 
 ## Where it fits
 
-Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and third-party packages (`react-router-dom` in `PageTitle` and `Breadcrumbs`, `marked` and `dompurify` in `RichText`). Used by `domain/`, `features/` and `app/`. Styles are in `styles/shared/` (controls, tabs, dialog).
+Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and third-party packages (`react-router-dom` in `PageTitle` and `Breadcrumbs`, `marked` and `dompurify` in `RichText`). `domain/`, `features/` and `app/` use it. Styles are in `styles/shared/` (controls, tabs, dialog).
 
 ## Files
 
@@ -41,19 +43,17 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 - Dialogs: `Dialog` renders into a portal, keeps a stack of open dialogs so only the top one traps focus, and sets `inert` on `#root` while one is open. Children provide `.dialog-body` and `.dialog-footer`; a `<form>` directly inside a dialog is a flex column (`styles/shared/dialog.css`), otherwise a long body would never scroll.
 - Markdown text: `MarkdownField` splits the text into text and image segments (`lib/markdownImages.splitSegments`). Only the app's own pictures (`/api/media/`, `/api/uploads/` and staged import pictures under `/api/imports/<job>/images/`) are shown in place; each text part is its own auto-growing textarea, so editing never touches an image link. Formatting buttons call `lib/markdownFormat.applyFormat` on the selection. Uploading goes through `api.uploadImage`, which inserts `![image](url)` at the caret; a pasted or dropped picture is inserted the same way.
 - Cropping: clicking a picture opens `CropEditor` in its place. It asks `api.cropSource(url)` for the original file and the box of an earlier crop, so a crop can be widened again; if that lookup fails it crops the shown picture. The box maths is in `lib/cropBox.js`. Apply cuts the picture on a canvas, uploads the result with the original's link and box (`api.uploadImage(file, { original, box })`) and swaps the link in the text with `replaceImageUrl`.
+- Sanitising: `RichText` is the only place that uses `dangerouslySetInnerHTML`, so all rendered content goes through DOMPurify.
+- Help tips: `HelpTip` is a "?" button; `PageTitle` accepts a `help` tip, and a heading with a tip carries the `with-tip` class that centres the "?" on the text. Placement uses `lib/clampShift.js`.
 - Banners: `ConfirmDialog` takes `actionLabel` and `successMessage` and passes them to `useAction`, which reports in banners.
 - Accessibility: `Tabs`, `Segmented`, `Switch`, `HelpTip` and `Dialog` handle keyboard use; `Field` ties labels to controls with generated ids.
+- Icons: a new icon is a list of SVG path strings in `Icon.jsx`; stroke-only paths follow the text colour.
 
 ## Interfaces
 
 - Uploads: `POST /api/uploads/` and `GET /api/crop-source/` through `lib/api.js`.
-- Markup classes (`.dialog`, `.help-tip`, `.segmented`, `.editor-textarea`, `.crop-*`) are styled in `styles/` (the dialog and crop rules are in `styles/shared/dialog.css`), so renaming a class means searching the styles too.
+- Markup classes (`.dialog`, `.help-tip`, `.segmented`, `.editor-textarea`, `.crop-*`) are styled in `styles/` (the dialog and crop rules are in `styles/shared/dialog.css`); renaming a class means searching the styles too.
 
 ## Tests
 
-`HelpTip.test.jsx`, `Icon.test.jsx`, `ProgressBar.test.jsx` and `RichText.test.jsx` (sanitiser rules; runs in jsdom) sit here; the logic of the other components lives in `lib/` and is tested there. Run `docker compose exec frontend npm test`.
-
-## Gotchas
-
-- A new icon is a list of SVG path strings in `Icon.jsx`; keep stroke-only paths so it follows the text colour.
-- `RichText` is the only place that uses `dangerouslySetInnerHTML`; always go through it so content is sanitised.
+`Chip.test.js`, `FormBits.test.jsx`, `HelpTip.test.jsx`, `Icon.test.jsx`, `ProgressBar.test.jsx` and `RichText.test.jsx` (sanitiser rules; runs in jsdom) sit here; the logic of the other components lives in `lib/` and is tested there. Run `docker compose exec frontend npm test`.

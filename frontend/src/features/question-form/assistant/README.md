@@ -1,5 +1,7 @@
 # Question assistant (frontend)
 
+The chat panel that helps a person write a question, applying the assistant's proposal to the form with an Undo.
+
 ## Purpose
 
 The chat panel that helps a person write a question: paste or attach a screenshot, ask for changes, and the assistant's proposed question is applied to the form at once, with an Undo. Any signed-in user may use it. The conversation lives only in this browser.
@@ -25,6 +27,8 @@ A sub-folder of `features/question-form`. It imports `shared/` (`api`, `analytic
 - `send` uploads each picture through `POST /api/uploads/`, then posts `{message, images: [upload links], draft, history}` plus, for a new exam in an import, `areas` and `exam_label`. The draft goes as the submission shape (`draftToSubmission`).
 - The answer is `{reply, question|null, tokens}`. A returned question is applied with `applyProposal`; the draft before it is pushed on the undo stack and the reply message offers Undo. The server is stateless: one model call per turn on the `assistant` Foundry deployment (`gpt-6-luna` in Terraform), strict schema, the proposal checked and repaired once, the whole turn within 42 seconds because a Static Web App request is cut at 45.
 - A picture pasted outside a text field is sent at once (`usePasteImage`, in the editor and the import dialog); pasted into a Markdown field it is inserted there; into the assistant's box it is attached.
+- The history sent to the server is text only, with "[attached n pictures]" notes in place of pictures.
+- A picture with several questions on it (a PDF page) is worked on for the one question the person names, else the first.
 - The composer is not a `<form>`, because the editor around it is one.
 
 ## Interfaces
@@ -34,8 +38,3 @@ Browser storage keys `certprepper.helper.*`. Analytics event `helper_turn` (pict
 ## Tests
 
 Vitest tests next to the files: `helperApply.test.js`, `helperHistory.test.js`, `pasteTarget.test.js`. Run `docker compose exec frontend npm test`. The UI check `frontend/uicheck/run.sh helper` runs the panel with a stubbed model (paste, apply, undo, chat memory, sessions, import dialog, phone); `import_dialog` checks the dialog's layout.
-
-## Gotchas
-
-- The history sent to the server contains text only, with "[attached n pictures]" notes in place of the pictures.
-- A picture with several questions on it (a PDF page) is worked on for the one question the person names, else the first; the server rules say so.

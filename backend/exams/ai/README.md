@@ -37,17 +37,30 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
   | Luna, the "assistant" deployment | `FOUNDRY_ASSISTANT_DEPLOYMENT` (`assistant`) | the PDF answer lookup, the question assistant, the voice page |
   | Embeddings, `text-embedding-3-small` | `FOUNDRY_EMBEDDINGS_DEPLOYMENT` (empty) | the two vectors per question |
 
-  `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account. An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
-- **Chat.** `llm.chat(system, parts, schema, deployment, effort, max_output, shots)` posts to `<endpoint>/openai/deployments/<deployment>/chat/completions` with `response_format` set to a strict JSON schema and returns `(answer, Usage)`. Parts are text or base64 images (`text_part`, `image_part`). `shots` are worked examples sent as earlier user and assistant turns. A `Pacer` keeps the estimated tokens of the last minute under `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (default from `[llm]` in `system.toml`). It retries 429 and 5xx up to 5 times, honouring `Retry-After` up to 60 s; a cut-off answer (`finish_reason: length`) or unreadable JSON raises `LlmError`.
+  `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account (`FOUNDRY_AUTH=entra` signs with the running identity instead; a `MODEL_<name>` variable overrides its `FOUNDRY_<name>` twin). An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
+```mermaid
+flowchart TB
+    callers["Importer, assistants, voice, similar-questions panel"] --> chat["llm.chat"]
+    callers --> emb["embeddings.search and refresh"]
+    chat --> pace["Pacer: tokens per minute"]
+    pace --> post["retry.post_json: retry 429, 5xx and connection errors"]
+    emb --> fnd["foundry.py"]
+    fnd --> post
+    post --> model["Hosted model endpoint"]
+    chat -.->|"FOUNDRY_ENDPOINT=fake"| fake["llm.FAKE_HANDLER"]
+    fnd -.->|"FOUNDRY_ENDPOINT=fake"| bag["Hashed bag of words"]
+```
+
+- **Chat.** `llm.chat(system, parts, schema, deployment, effort, max_output, shots)` posts to `<endpoint>/openai/deployments/<deployment>/chat/completions` with `response_format` set to a strict JSON schema and returns `(answer, Usage)`. Parts are text or base64 images (`text_part`, `image_part`). `shots` are worked examples sent as earlier user and assistant turns. A `Pacer` keeps the estimated tokens of the last minute under `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (default from `[llm]` in `system.toml`). It retries 429 and 5xx up to 5 times, honouring `Retry-After` up to 60 s; a cut-off answer (`finish_reason: length`) or unreadable JSON raises `LlmError`. A Static Web App cuts any request at 45 s, so callers on a request path (helper, voice) pass fewer attempts and a shorter timeout.
 - **Prompts.** `prompts/` holds: `extract_system` and `extract_examples` (one PDF window to questions), `answer_lookup_system` (a choice question with no answer found), `area_sort_system` (sort questions into the areas the uploader listed), `completeness_system` (flag questions with a severe defect before they are added), `panel_rescue_system` (pick the case study or scenario a flagged question depends on), `convert_system` and `convert_rescue_note` (extracted question to one of the six editor shapes; the question assistant reuses `convert_system` and adds `question_helper_rules`), `image_text_system` (pictures to Markdown), `voice_prompt` (the voice page; read directly by the voice module, not through `prompt()`).
 - **Embeddings.** Each question has two unit vectors in table `embeddings` (full cleaned text, and the stem alone), stored as packed float32 with the text hash and model name. `similarity_text` keeps stem, choices, statements, dropdown labels and options, items, slot labels, template and the answer of a reveal question; it never uses the explanation or the case study. Markdown, URLs, tags, special characters, case and line breaks are removed, answers are sorted, and known exam-practice boilerplate is stripped. A hash that differs from the stored one marks a vector stale.
-- **Refreshing.** `refresh_later` only queues `{action: embed, exam, number}` on the import queue (the worker calls `refresh_queued`); with no queue it embeds at once. Failures are logged, never fail a save. `refresh_exam` embeds what `coverage` finds missing or stale in batches, falling back to one by one. Bulk jobs must use it rather than queueing a message per question.
-- **Search.** `search(exam, type, stem, ...)` embeds the draft (stem only, or full and stem when it has answers), compares with the vectors of the same case study or scenario or among standalone questions (retired included), and returns up to `max_results` scores at or above `SIMILARITY_THRESHOLD`.
-- **Pictures to Markdown.** One model call per picture, cached by image content in `imports/imagetext/results/<sha1>.json`. A result is used only when convertible, kind table, code or text, confidence at least 0.9, at most 8,000 characters, and tables with equal row widths. `run` keeps a question's Verified status, skips one saved meanwhile, stores originals under `imports/imagetext/originals/` for `revert_question`, bumps the exam version and leaves the vectors to be refreshed later. `read_pictures` does the same for an uploaded file before matching.
+- **Refreshing.** `refresh_later` only queues `{action: embed, exam, number}` on the import queue (the worker calls `refresh_queued`); with no queue it embeds at once. Failures are logged, never fail a save. `refresh_exam` embeds what `coverage` finds missing or stale in batches, falling back to one by one. Bulk jobs use it instead of queueing a message per question, because queue messages are handled in order.
+- **Search.** `search(exam, type, stem, ...)` embeds the draft (stem only, or full and stem when it has answers), compares with the vectors of the same case study or scenario or among standalone questions (retired included), and returns up to `max_results` scores at or above `SIMILARITY_THRESHOLD` (0.85, calibrated on real vectors so that known duplicate pairs score above it).
+- **Pictures to Markdown.** One model call per picture, cached by image content in `imports/imagetext/results/<sha1>.json`. A result is used only when convertible, kind table, code or text, confidence at least 0.9, at most 8,000 characters, and tables with equal row widths; screenshots with controls, diagrams, charts and photos stay pictures. `run` keeps a question's Verified status, skips one saved meanwhile, stores originals under `imports/imagetext/originals/` for `revert_question`, bumps the exam version and leaves the vectors to be refreshed later. `read_pictures` does the same for an uploaded file before matching.
 
 ## Interfaces
 
-- Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
+- Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_AUTH`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
 - `system.toml`: `[similarity]` (threshold 0.85, strong_threshold 0.93, min_query_chars, max_results, text_chars, embedding_batch) and `[llm]`.
 - Table `embeddings` (partition exam, row question number); queue message `{action: embed, exam, number}` on `import-embed`.
 - Errors: `LlmError` (chat) and `EmbeddingUnavailable` (embeddings).
@@ -59,10 +72,3 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 ```
 docker compose exec backend python manage.py test --parallel 4 exams.tests.ai
 ```
-
-## Gotchas
-
-- The threshold 0.85 was calibrated on real vectors: the known duplicate pairs az-801 #103/#318 and ms-102 #67/#114 score 0.884 and 0.89, and 0.83 would add many borderline pairs.
-- Queueing one embed message per question once blocked a PDF upload for hours (messages are handled in order). Embed in batches with `refresh_exam`.
-- A Static Web App cuts any request at 45 s, so callers on a request path (helper, voice) pass fewer attempts and a shorter timeout to `llm.chat`.
-- Screenshots with controls, diagrams, charts and photos must stay pictures; only the strict checks above let a conversion through.
