@@ -1,7 +1,6 @@
 """What a backup contains and how one row of a table is written as a line of text."""
 
 import base64
-import json
 import os
 import tempfile
 from contextlib import contextmanager

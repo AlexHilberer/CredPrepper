@@ -5,7 +5,12 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
-from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceModifiedError, ResourceNotFoundError
+from azure.core.exceptions import (
+    ClientAuthenticationError,
+    HttpResponseError,
+    ResourceModifiedError,
+    ResourceNotFoundError,
+)
 from django.core.management import call_command
 
 from exams.backup import archives, export, layout
