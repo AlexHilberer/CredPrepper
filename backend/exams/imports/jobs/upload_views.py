@@ -1,4 +1,4 @@
-"""Uploads (PDF dumps, JSON, ZIP) arrive in small pieces through the API, because a request through the
+"""Uploads (PDF dumps, ZIP) arrive in small pieces through the API, because a request through the
 Static Web App may last 45 s at most.
 """
 
@@ -16,7 +16,6 @@ from exams.imports.jobs.processing import source_name
 from exams.store import files, imports
 
 MAX_UPLOAD_BYTES = setting("imports", "max_upload_mb") * 1024 * 1024
-MAX_JSON_FILE_BYTES = setting("imports", "max_json_file_mb") * 1024 * 1024
 MAX_PIECE_BYTES = setting("imports", "piece_mb") * 1024 * 1024
 MAX_PIECES = MAX_UPLOAD_BYTES // (1024 * 1024) + 1
 
@@ -32,11 +31,9 @@ def detect_kind(head, allow_pdf=True):
     head = head.lstrip(b"\xef\xbb\xbf \t\r\n")
     if head[:2] == b"PK":
         return "zip"
-    if head[:1] == b"{":
-        return "json"
     if head[:5] == b"%PDF-" and allow_pdf:
         return "pdf"
-    raise ValidationError({"file": "Upload a PDF, a JSON file, or a ZIP with a JSON file and an images folder."})
+    raise ValidationError({"file": "Upload a PDF or a ZIP with the questions as JSON."})
 
 
 def create_upload_job(request):
@@ -82,13 +79,8 @@ class ImportComplete(APIView):
             raise ValidationError({"pieces": str(error)}) from error
         try:
             kind = detect_kind(files.read_range("imports", name, 0, 16))
-            size = files.size_of("imports", name)
-            if size > MAX_UPLOAD_BYTES or (kind == "json" and size > MAX_JSON_FILE_BYTES):
-                raise ValidationError(
-                    {
-                        "file": f"A {kind.upper()} file can be at most {(MAX_JSON_FILE_BYTES if kind == 'json' else MAX_UPLOAD_BYTES) // 2**20} MB."
-                    }
-                )
+            if files.size_of("imports", name) > MAX_UPLOAD_BYTES:
+                raise ValidationError({"file": f"A {kind.upper()} file can be at most {MAX_UPLOAD_BYTES // 2**20} MB."})
         except ValidationError:
             files.delete("imports", name)
             raise

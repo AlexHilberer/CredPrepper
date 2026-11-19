@@ -10,10 +10,11 @@ from exams.tests.support import EXAMPLE, EXAMPLE_IMAGES, PNG, example_zip, make_
 
 
 class ArchiveTests(SimpleTestCase):
-    def test_plain_json_has_no_images(self):
-        document, files = archive.read_upload(EXAMPLE.read_bytes())
-        self.assertEqual(document["exam"]["code"], "DP-700")
-        self.assertEqual(files, {})
+    def test_plain_json_and_other_files_are_refused(self):
+        for data in (EXAMPLE.read_bytes(), b"%PDF-1.7", b"x"):
+            with self.subTest(data[:6]), self.assertRaises(ValidationError) as caught:
+                archive.read_upload(data)
+            self.assertEqual(caught.exception.detail["file"], "Upload a PDF or a ZIP with the questions as JSON.")
 
     def test_a_zip_yields_the_document_and_its_images(self):
         document, files = archive.read_upload(example_zip())
@@ -32,7 +33,7 @@ class ArchiveTests(SimpleTestCase):
             "two documents": make_zip({"a.json": "{}", "b.json": "{}"}),
             "no document": make_zip({"images/a.png": PNG}),
             "damaged": b"PK\x03\x04 not a zip",
-            "not json": b"{oops",
+            "not json": make_zip({"a.json": "{oops"}),
         }
         for label, data in bad.items():
             with self.subTest(label), self.assertRaises(ValidationError):
@@ -43,7 +44,7 @@ class ArchiveTests(SimpleTestCase):
         if not path.exists():
             self.skipTest("the frontend folder is not part of this image")
         document, files = archive.read_upload(str(path))
-        self.assertEqual((len(document["questions"]), len(files)), (15, 5))
+        self.assertEqual((len(document["questions"]), len(files)), (15, 0))
 
     def test_an_oversized_image_is_refused(self):
         with self.assertRaises(ValidationError):

@@ -54,7 +54,6 @@ scenario_title_words = 7
 
 [imports]  # the import queue and uploads
 max_upload_mb = 900         # any file, sent in pieces
-max_json_file_mb = 200      # a plain JSON file is parsed in memory
 max_json_document_mb = 200  # the JSON inside a ZIP
 multipart_max_mb = 25       # the old single-request upload of small files
 piece_mb = 8                # the largest piece the API accepts (the page sends half of it)

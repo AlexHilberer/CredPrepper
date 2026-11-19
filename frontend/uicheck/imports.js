@@ -56,7 +56,7 @@ run(async () => {
   const percentBefore = Number((await card.locator('.upload-card-percent').innerText()).replace('%', ''));
   await page.evaluate(() => {
     const data = new DataTransfer();
-    data.items.add(new File(['x'], 'uicheck-second.json'));
+    data.items.add(new File(['x'], 'uicheck-second.zip'));
     document.querySelector('.upload-card').dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true }));
   });
   await sleep(500);

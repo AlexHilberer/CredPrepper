@@ -11,7 +11,7 @@ from exams.imports.jobs import processing
 from exams.management.commands import process_imports
 from exams.store import files, imports
 from exams.store.clients import queue
-from exams.tests.support import EXAMPLE, StorageTestCase
+from exams.tests.support import StorageTestCase, example_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -27,13 +27,13 @@ class ProcessImportsTests(StorageTestCase):
             ],
         )
 
-    def job(self, job_id="j1", data=EXAMPLE.read_bytes()):
+    def job(self, job_id="j1", data=example_zip()):
         imports.create_job(
             imports.ImportJob(
-                id=job_id, user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id=job_id, user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name(job_id), data, "application/json")
+        files.put("imports", processing.source_name(job_id), data, "application/zip")
         imports.enqueue(job_id)
 
     def run_once(self):
@@ -154,7 +154,7 @@ class ProcessImportsTests(StorageTestCase):
         self.assertEqual(queue(imports.EMBED_QUEUE).get_queue_properties().approximate_message_count, 3)
 
     def test_a_failure_is_stored_on_the_job_and_the_queue_moves_on(self):
-        self.job("bad", b"{broken")
+        self.job("bad", b"PK broken")
         self.run_once()
         self.assertEqual(imports.get_job("bad").status, "failed")
         self.assertEqual(list(queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)), [])

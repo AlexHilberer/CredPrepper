@@ -5,7 +5,7 @@ from django.test import override_settings
 from exams.ai import embeddings
 from exams.imports.jobs import processing
 from exams.store import files, imports, questions
-from exams.tests.support import AREAS, EXAMPLE, StorageTestCase, example_zip
+from exams.tests.support import AREAS, EXAMPLE, StorageTestCase, document_zip, example_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -62,17 +62,17 @@ class ProcessingTests(StorageTestCase):
 
     def test_a_missing_or_unreadable_file_fails_the_job_with_a_reason(self):
         self.assertIn("missing", self.start(None).error)
-        self.assertEqual(self.start(b"{broken").status, "failed")
+        self.assertEqual(self.start(b"PK broken").status, "failed")
 
     def test_a_bad_image_marks_only_its_question(self):
         document = json.loads(EXAMPLE.read_text())
         document["questions"][0]["stem"] += " ![x](https://example.com/a.png)"
-        job = self.start(json.dumps(document).encode())
+        job = self.start(document_zip(document))
         self.assertEqual(imports.get_item("job1", 0).category, "attention")
         self.assertIn("images", imports.get_item("job1", 0).errors)
         self.assertEqual(
             job.counts["attention"], 1 + 4
-        )  # the four example questions that link images missing from a plain JSON
+        )  # the four example questions that link images missing from the ZIP
 
     def test_a_job_that_is_not_waiting_is_left_alone(self):
         self.start(example_zip(), exam="")
@@ -88,7 +88,7 @@ class ProcessingTests(StorageTestCase):
         document["questions"][0]["stem"] = "![" * 200_000
         document["questions"][1]["stem"] = "![" * 50_000 + "x"
         started = time.monotonic()
-        self.start(json.dumps(document).encode(), exam="")
+        self.start(document_zip(document), exam="")
         self.assertLess(time.monotonic() - started, 10)
         self.assertIn("images", imports.get_item("job1", 0).errors)
         self.assertEqual(imports.get_job("job1").status, "review")
@@ -96,7 +96,7 @@ class ProcessingTests(StorageTestCase):
     def test_an_oversized_invalid_draft_does_not_fail_the_job(self):
         document = json.loads(EXAMPLE.read_text())
         document["questions"][0]["payload"] = {"choices": [{"text": "x" * 300_000}, {"text": "y"}], "answers": ["Z"]}
-        job = self.start(json.dumps(document).encode(), exam="")
+        job = self.start(document_zip(document), exam="")
         self.assertEqual(job.status, "review")
         self.assertEqual(imports.get_item("job1", 0).category, "attention")
 
@@ -104,7 +104,7 @@ class ProcessingTests(StorageTestCase):
         document = json.loads(EXAMPLE.read_text())
         document["questions"][0]["source_url"] = "javascript:alert(1)"
         document["questions"][1]["source_url"] = "https://example.com/q"
-        self.start(json.dumps(document).encode(), exam="")
+        self.start(document_zip(document), exam="")
         self.assertEqual(
             (imports.get_item("job1", 0).source_url, imports.get_item("job1", 1).source_url),
             ("", "https://example.com/q"),

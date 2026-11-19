@@ -2,10 +2,13 @@ from unittest import mock
 
 from azure.core.exceptions import ResourceNotFoundError
 from django.test import override_settings
+from rest_framework.exceptions import ValidationError
 
 from exams.imports.jobs import processing, upload_views
 from exams.store import files, imports
 from exams.tests.support import StorageTestCase
+
+MESSAGE = "Upload a PDF or a ZIP with the questions as JSON."
 
 
 def put(client, url, data):
@@ -62,30 +65,26 @@ class PieceUploadTests(StorageTestCase):
             blob.get_block_list("uncommitted")
         self.assertIsNone(imports.get_job(job_id))
 
-    def test_zip_and_json_files_use_the_same_upload_and_other_files_are_refused(self):
+    def test_zip_and_pdf_files_use_the_same_upload_and_other_files_are_refused(self):
         self.login(self.make_user("boss", "admin"))
-        for data, kind in ((b"PK\x03\x04 zip", "zip"), (b'{"questions": []}', "json")):
+        for data, kind in ((b"PK\x03\x04 zip", "zip"), (b"%PDF-1.7 pdf", "pdf")):
             _, job_id = self.create()
             put(self.client, f"/api/imports/{job_id}/pieces/0/", data)
             done = self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json")
             self.assertEqual(done.json()["kind"], kind)
-        _, job_id = self.create()
-        put(self.client, f"/api/imports/{job_id}/pieces/0/", b"plain text")
-        self.assertEqual(
-            self.client.post(
-                f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json"
-            ).status_code,
-            400,
-        )
-        _, job_id = self.create()
-        put(self.client, f"/api/imports/{job_id}/pieces/0/", b'{"questions": []}')
-        with mock.patch.object(upload_views, "MAX_JSON_FILE_BYTES", 5):
-            self.assertEqual(
-                self.client.post(
-                    f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json"
-                ).status_code,
-                400,
-            )
+        for data in (b"plain text", b'{"questions": []}'):
+            _, job_id = self.create()
+            put(self.client, f"/api/imports/{job_id}/pieces/0/", data)
+            done = self.client.post(f"/api/imports/{job_id}/complete/", {"pieces": 1}, content_type="application/json")
+            self.assertEqual((done.status_code, done.json()["file"]), (400, MESSAGE))
+
+    def test_detect_kind_accepts_zip_and_pdf_only(self):
+        self.assertEqual(upload_views.detect_kind(b"PK\x03\x04"), "zip")
+        self.assertEqual(upload_views.detect_kind(b"%PDF-1.7"), "pdf")
+        for head, allow_pdf in ((b'{"a": 1}', True), (b"\xef\xbb\xbf {}", True), (b"%PDF-1.7", False), (b"", True)):
+            with self.assertRaises(ValidationError) as caught:
+                upload_views.detect_kind(head, allow_pdf=allow_pdf)
+            self.assertEqual(caught.exception.detail["file"], MESSAGE)
 
     def test_bad_input_and_foreign_jobs_are_refused(self):
         self.assertEqual(

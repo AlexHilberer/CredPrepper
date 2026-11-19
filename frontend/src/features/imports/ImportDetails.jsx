@@ -57,8 +57,7 @@ export default function ImportDetails({ job, onStarted }) {
         <ExamFields value={choice} onChange={setChoice} exams={exams.data} providers={providers.data} />
         {choice.mode === 'new' && !user.is_admin && (
           <p className="hint">
-            An admin approves a new exam, and a new provider, before its questions are added. You can review and edit
-            the questions meanwhile.
+            An admin approves a new exam or provider before its questions are added. You can review meanwhile.
           </p>
         )}
       </SectionCard>
@@ -82,7 +81,7 @@ export default function ImportDetails({ job, onStarted }) {
               disabled={options.replace}
               onChange={event => setOptions({ ...options, onlyNew: event.target.checked })}
             />
-            Add only the questions the exam does not have yet (skip the ones it already has)
+            Add only questions the exam does not have yet
           </label>
           <HelpTip label="add only new questions">{IMPORT_HELP.onlyNew}</HelpTip>
         </div>

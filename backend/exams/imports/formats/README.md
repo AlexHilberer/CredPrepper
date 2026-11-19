@@ -12,7 +12,7 @@ Part of the `imports` layer. It imports `core` (image rules), `questions` (`ques
 
 | File | What it does |
 |------|--------------|
-| `archive.py` | Safe reader for a `.json` or `.zip` upload: limits, path checks, lazy image access, magic-byte image check. |
+| `archive.py` | Safe reader for a `.zip` upload (anything else is refused): limits, path checks, lazy image access, magic-byte image check. |
 | `images.py` | Finds `![...](link)` image links in the document, checks each file and rewrites the links to the staged copies. |
 | `json_format.py` | Splits a document into meta, panels, areas and questions, and translates `certprepper-import/v1` and legacy questions into candidates. |
 | `json_v2.py` | The same for the public format v2 (`certprepper-questions/v2`), with errors keyed by the v2 path. |
@@ -21,7 +21,7 @@ Part of the `imports` layer. It imports `core` (image rules), `questions` (`ques
 
 ## How it works
 
-**Accepted files.** A plain JSON file, or a ZIP that holds exactly one JSON file (outside `scenarios/` and `case_studies/` folders) and the images. A single top folder inside the ZIP is ignored. Three layouts are recognised from the `format` field:
+**Accepted files.** A ZIP that holds exactly one JSON file (outside `scenarios/` and `case_studies/` folders) and the images. A single top folder inside the ZIP is ignored. Three layouts are recognised from the `format` field:
 
 - `certprepper-questions/v2` (the public format; types `choice`, `dropdown`, `matching`, `ordering`, `statements`, `reveal`, correct answers marked where they belong, case studies under `case_studies`). The format itself is described in [../../questions/schema/README.md](../../questions/schema/README.md). The upload is checked with `schema.check_question`, converted with `schema.to_internal`, and internal error paths are mapped back with `schema.v2_path`.
 - `certprepper-import/v1` (questions with `type`, `stem`, `payload`, panels under `panels` with `markdown`).
@@ -59,4 +59,4 @@ An unknown `format` value is refused. Top-level `provider`, `exam` (`code`, `tit
 
 - A ZIP with two JSON files is refused; keep side files out of the archive or in `scenarios/` and `case_studies/` folders.
 - Tests read both examples (`example_v1.json` in the JSON, API and commit tests, `example.json` in the v2 tests) and expect every question to be valid; keep both valid when a format changes.
-- An uploaded plain JSON file is parsed in memory, which is why it is capped at 200 MB (a ZIP can be larger because its images are streamed).
+- A plain `.json` upload is refused; the JSON inside a ZIP is parsed in memory and capped at 200 MB (`max_json_document_mb`), while the images are streamed.

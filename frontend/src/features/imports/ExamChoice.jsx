@@ -6,10 +6,8 @@ import Segmented from '../../shared/ui/Segmented.jsx';
 import AreaList from './AreaList.jsx';
 
 export const AREAS_HINT =
-  'An area is one of the skills an exam measures, as the provider lists them in the exam ' +
-  'outline (Microsoft: "Skills measured", for example "Design identity, governance, and ' +
-  'monitoring solutions"). Leave out the percentages. Every question belongs to one area, so ' +
-  'people can practise one skill at a time.';
+  'An area is a skill the exam measures, as in the provider\'s exam outline (Microsoft: "Skills measured"). ' +
+  'Leave out the percentages. Every question belongs to one area.';
 
 /**
  * Existing or new exam, and the fields that go with it: an exam to pick, or a provider (listed or

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Everything that brings questions into the system in bulk. It is one pipeline, the bulk import: the same path serves users in the app and the initial bank load (`manage.py upload_packages`, an admin loading packages with auto-approve). someone uploads a PDF dump, a JSON file or a ZIP, a worker turns it into reviewable candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the heavy work.
+Everything that brings questions into the system in bulk. It is one pipeline, the bulk import: the same path serves users in the app and the initial bank load (`manage.py upload_packages`, an admin loading packages with auto-approve). someone uploads a PDF dump or a ZIP (JSON plus images), a worker turns it into reviewable candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the heavy work.
 
 ## Where it fits
 
@@ -32,7 +32,7 @@ flowchart TD
     B --> C["POST .../complete/ {pieces}<br/>commit blocks, detect kind<br/>status uploaded"]
     C --> D["POST .../start/ {exam or new_exam}<br/>status processing, stage Waiting for a worker"]
     D -->|"queue import-jobs<br/>{job, action: process}"| E["worker: processing.process_document"]
-    E -->|"json or zip"| F["read, validate, stage images,<br/>read pictures, match"]
+    E -->|"zip"| F["read, validate, stage images,<br/>read pictures, match"]
     E -->|"pdf"| G["pdf.job.process_pdf"]
     G --> H["stage_candidates"]
     F --> H
@@ -49,7 +49,7 @@ flowchart TD
     I -->|"DELETE -> {action: delete}"| Z["status deleting (hidden), worker purges"]
 ```
 
-1. **Upload.** Every file (PDF, JSON, ZIP) is sent through the API in pieces of at most 8 MB (the page sends 4 MB), because a Static Web App request lasts 45 s at most. The job starts as `uploading`; `complete` commits the blocks to `imports/<job>/source`, detects the kind by magic bytes and moves it to `uploaded`. An old multipart `POST` still accepts small JSON or ZIP files (25 MB).
+1. **Upload.** Every file (PDF, ZIP) is sent through the API in pieces of at most 8 MB (the page sends 4 MB), because a Static Web App request lasts 45 s at most. The job starts as `uploading`; `complete` commits the blocks to `imports/<job>/source`, detects the kind by magic bytes (a plain JSON file is refused) and moves it to `uploaded`. An old multipart `POST` still accepts small ZIP files (25 MB).
 2. **Start.** `start` stores the target: an existing `exam` slug, or a `new_exam` (provider from the list or a proposed `provider_name`, code, title, optional areas). A PDF for a new exam must list its areas. The job becomes `processing` with stage "Waiting for a worker" and a queue message is sent.
 3. **Process.** The worker claims the job (the stage must still be "Waiting for a worker", so two workers cannot both take it). JSON and ZIP are read deterministically; a PDF goes through the model pipeline. Both end in `processing.stage_candidates`: validate with the editor's rules, find the closest existing questions and repeats inside the file, save one `importitems` row per candidate, set the job to `review`.
 4. **Review.** Each candidate has a category (`attention` when invalid, `duplicate` when its best match scores at least the similarity threshold, else `clean`) and a decision (`pending`, `accepted`, `discarded`, `added`). Candidates can be edited, decided one by one, or decided in bulk.
@@ -81,7 +81,7 @@ Statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `done`,
 - **Tables:** `imports` (partition `job`, one row per job) and `importitems` (partition = job id, row = zero-padded index); records in `store/imports.py`.
 - **Container `imports`:** `<job>/source`, `<job>/images/`, `<job>/pages/`, `<job>/windows/`, `<job>/answers/`, `<job>/wide/`, `archive/<job>/`.
 - **Queues:** `import-jobs`, `import-commit`, `import-embed`.
-- **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, plain JSON 200 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
+- **Settings:** `[imports]`, `[duplicates]`, `[pdf]` in `backend/config/system.toml` (upload sizes 900 MB, multipart 25 MB, `max_active_jobs` 3, `abandoned_after_minutes` 30, `stale_hours` 2, `max_given_areas` 60, `embed_messages_per_run` 50). Environment: `FOUNDRY_ENDPOINT` (`fake` for development), `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`.
 - **Bank loads are not submissions.** An auto-approved commit makes the questions Verified with `loaded_by` set to the admin and leaves `created_by`, `verified_by` and `verified_at` empty, like the old bank, so the stats count them as imported and the activity feed and the stats scans never see 30,000 rows of one person's work.
 - **Only new questions.** A job with `only_new` (start call, or `upload_packages --only-new`) runs the duplicate check and discards the candidates that duplicate a question of the exam or an earlier one of the file, with the note "Already in the exam"; everything else is reviewed or auto-approved as usual. It cannot be combined with replace or `--no-match`.
 - **The duplicate check is a similarity score, not equality.** With "only new", a draft is compared with the stored questions by embedding, and a handful of true copies score just under the threshold because the draft is not yet in its stored form (3 in about 300 new questions of one incremental load), so an exact-duplicate scan after a big incremental load is worth running; if the check cannot run at all, an only-new job stops instead of adding everything (it once added a whole exam's questions a second time).

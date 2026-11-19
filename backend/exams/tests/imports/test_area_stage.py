@@ -1,4 +1,3 @@
-import json
 from unittest.mock import patch
 
 from django.test import override_settings
@@ -7,7 +6,7 @@ from exams.ai import llm
 from exams.imports.jobs import area_stage, processing
 from exams.store import files, imports
 from exams.tests.imports.test_bulk_v2 import V2
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 
 def document(*areas):
@@ -33,10 +32,10 @@ class AreaStageTests(StorageTestCase):
     def process(self, areas):
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="u", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id="j1", user="u", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(document(*areas)).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(document(*areas)), "application/zip")
         processing.process_document("j1")
         return [imports.fetch_items("j1", [i])[i] for i in range(len(areas))]
 

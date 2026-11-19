@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The public question format: what you upload as JSON or ZIP, what a model is asked to produce when it converts a PDF question, and the single adapter that translates between it and the internal question the app stores. This README is also the specification of the format.
+The public question format: what you upload as a ZIP with a JSON file, what a model is asked to produce when it converts a PDF question, and the single adapter that translates between it and the internal question the app stores. This README is also the specification of the format.
 
 ## Where it fits
 
@@ -127,7 +127,7 @@ For a question that cannot be answered interactively: the learner reveals the an
 
 ## Interfaces
 
-Imports use it through `/api/imports/` (JSON or ZIP upload). Python entry points: `check_question`, `to_internal`, `from_internal`, `v2_path`, and the constants `FORMAT`, `INTERNAL_TYPE`, `TYPES`. An example document is `backend/exams/imports/formats/example.json`.
+Imports use it through `/api/imports/` (ZIP upload). Python entry points: `check_question`, `to_internal`, `from_internal`, `v2_path`, and the constants `FORMAT`, `INTERNAL_TYPE`, `TYPES`. An example document is `backend/exams/imports/formats/example.json`.
 
 ## Tests
 

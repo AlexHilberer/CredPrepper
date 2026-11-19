@@ -11,9 +11,10 @@ from exams.imports.jobs import commit as committing
 from exams.store import catalog, files, imports, questions
 from exams.store.clients import queue
 from exams.store.records import Provider
-from exams.tests.support import AREAS, EXAMPLE, StorageTestCase, example_zip, json_patch, json_post
+from exams.tests.support import AREAS, EXAMPLE, StorageTestCase, document_zip, example_zip, json_patch, json_post
 
 NEW_EXAM = {"provider": "microsoft", "code": "DP-701", "title": "A new exam"}
+MESSAGE = "Upload a PDF or a ZIP with the questions as JSON."
 
 
 def work_off_bulk(job_id, operation):
@@ -59,11 +60,12 @@ class ImportApiTests(StorageTestCase):
             (response.status_code, response.json()["kind"], response.json()["status"]), (201, "zip", "uploaded")
         )
         self.assertIsNotNone(files.get("imports", f"{job_id}/source"))
-        self.assertEqual(self.upload(EXAMPLE.read_bytes(), "x.json")[0].json()["kind"], "json")
 
     def test_other_files_and_missing_files_are_refused(self):
         self.assertIn("PDF", self.upload(b"%PDF-1.7 ...", "x.pdf")[0].json()["file"])
         self.assertEqual(self.upload(b"hello", "x.txt")[0].status_code, 400)
+        refused = self.upload(EXAMPLE.read_bytes(), "x.json")[0]
+        self.assertEqual((refused.status_code, refused.json()["file"]), (400, MESSAGE))
         self.assertEqual(self.client.post("/api/imports/", {}).status_code, 400)
         with mock.patch.object(views, "MAX_UPLOAD_BYTES", 10):
             self.assertEqual(self.upload()[0].status_code, 400)
@@ -151,7 +153,8 @@ class ImportApiTests(StorageTestCase):
         job_id = self.ready("dp-700")
         imports.update_job(job_id, lambda stored: setattr(stored, "status", "committing"))
         self.assertEqual(
-            json_post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).status_code, 400
+            json_post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).status_code,
+            400,
         )
         self.assertEqual(
             self.client.patch(f"/api/imports/{job_id}/items/0/", "{}", content_type="application/json").status_code, 400
@@ -237,7 +240,8 @@ class ImportApiTests(StorageTestCase):
         accepted = json_post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"})
         self.assertEqual((accepted.status_code, accepted.json()), (200, {"index": 0, "decision": "accepted"}))
         self.assertEqual(
-            json_post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "discarded"}).status_code, 200
+            json_post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "discarded"}).status_code,
+            200,
         )
         self.assertEqual(
             json_post(self.client, f"/api/imports/{job_id}/items/1/decision/", {"decision": "maybe"}).status_code, 400
@@ -254,7 +258,9 @@ class ImportApiTests(StorageTestCase):
             (response.status_code, response.json()["queued"], response.json()["stage"]), (202, 13, bulk_work.STAGE)
         )
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").json()["progress"], {"done": 0, "total": 13})
-        self.assertEqual(json_post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"}).status_code, 400)
+        self.assertEqual(
+            json_post(self.client, f"/api/imports/{job_id}/bulk/", {"action": "accept_clean"}).status_code, 400
+        )
         self.assertEqual(json_post(self.client, f"/api/imports/{job_id}/commit/").status_code, 400)
         by_hand = json_post(self.client, f"/api/imports/{job_id}/items/2/decision/", {"decision": "discarded"})
         self.assertEqual(by_hand.status_code, 200)
@@ -285,7 +291,8 @@ class ImportApiTests(StorageTestCase):
             job_id := self.ready("dp-700"), 0, lambda item: item.errors.update({"stem": "This field is required."})
         )
         self.assertEqual(
-            json_post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).status_code, 400
+            json_post(self.client, f"/api/imports/{job_id}/items/0/decision/", {"decision": "accepted"}).status_code,
+            400,
         )
 
     def test_editing_a_candidate_revalidates_it_and_clears_its_problems(self):
@@ -441,7 +448,7 @@ class ImportApiTests(StorageTestCase):
     def test_a_question_repeated_inside_the_file_is_a_possible_duplicate_of_its_first_copy(self):
         document = json.loads(EXAMPLE.read_text())
         document["questions"] = [document["questions"][0], document["questions"][1], {**document["questions"][0]}]
-        _, job_id = self.upload(json.dumps(document).encode(), "twice.json")
+        _, job_id = self.upload(document_zip(document), "twice.zip")
         json_post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"})
         processing.process_document(job_id)
         last = imports.get_item(job_id, 2)

@@ -1,11 +1,10 @@
-import json
 
 from django.test import override_settings
 
 from exams.imports.jobs import new_exam, processing
 from exams.store import catalog, files, imports
 from exams.store.records import Provider
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -38,13 +37,13 @@ class ExamBlockTests(StorageTestCase):
             imports.ImportJob(
                 id="j1",
                 user="u",
-                kind="json",
+                kind="zip",
                 new_exam={"provider": "acme"},
                 status="processing",
                 stage=processing.WAITING,
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(document).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(document), "application/zip")
         processing.process_document("j1")
         exam = new_exam.create_exam(imports.get_job("j1"))
         self.assertEqual(

@@ -1,10 +1,9 @@
-import json
 
 from django.test import override_settings
 
 from exams.imports.jobs import commit, processing
 from exams.store import files, imports, panels, questions
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 HTML = "<p>Overview</p><table><tr><td>Server1</td></tr></table>"
 
@@ -38,10 +37,10 @@ class HtmlPanelTests(StorageTestCase):
     def process(self, doc):
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="boss", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id="j1", user="boss", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         processing.process_document("j1")
         return imports.fetch_items("j1", [0])[0]
 

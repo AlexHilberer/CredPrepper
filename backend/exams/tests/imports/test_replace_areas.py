@@ -1,11 +1,10 @@
-import json
 
 from django.test import override_settings
 
 from exams.imports.jobs import commit, processing
 from exams.imports.jobs.areas import merged_areas
 from exams.store import catalog, files, imports, questions
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 NEW_AREA = "Secure applications"
 
@@ -48,10 +47,10 @@ class ReplaceWithNewAreasTests(StorageTestCase):
         }
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="boss", kind="json", exam="dp-700", mode="replace", status="processing", stage=processing.WAITING
+                id="j1", user="boss", kind="zip", exam="dp-700", mode="replace", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         processing.process_document("j1")
 
     def test_questions_of_an_area_the_exam_does_not_have_yet_are_valid_in_a_replace_load(self):
@@ -77,7 +76,7 @@ class ReplaceThatAddsNothingTests(StorageTestCase):
         self.make_user("boss", "admin")
         imports.create_job(
             imports.ImportJob(
-                id="j2", user="boss", kind="json", exam="dp-700", mode="replace", status="review", stage=processing.WAITING
+                id="j2", user="boss", kind="zip", exam="dp-700", mode="replace", status="review", stage=processing.WAITING
             )
         )
         imports.save_items([imports.ImportItem(job="j2", index=0, data={"type": "choice", "text": ""}, decision="accepted")])

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The screens for bulk import of questions: upload a PDF dump, a JSON file or a ZIP (JSON plus an images folder), choose the exam, wait while the server reads and compares the questions, review every candidate (accept, discard, edit, change its area), then add the accepted ones as Unverified questions. Any signed-in user can import into an existing exam; creating a new exam or provider needs an admin's commit.
+The screens for bulk import of questions: upload a PDF or a ZIP (the questions as JSON, optionally with pictures), choose the exam, wait while the server reads and compares the questions, review every candidate (accept, discard, edit, change its area), then add the accepted ones as Unverified questions. Any signed-in user can import into an existing exam; creating a new exam or provider needs an admin's commit.
 
 ## Where it fits
 

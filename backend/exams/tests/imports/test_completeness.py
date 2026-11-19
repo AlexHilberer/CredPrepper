@@ -1,4 +1,3 @@
-import json
 import re
 from unittest import mock
 
@@ -7,7 +6,7 @@ from django.test import override_settings
 from exams.ai import llm
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import files, imports, questions
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 
 def question(number, text="Which service?"):
@@ -47,10 +46,10 @@ class CompletenessTests(StorageTestCase):
         }
         imports.create_job(
             imports.ImportJob(
-                id="j1", user=user, kind="json", exam="dp-700", status="processing", stage=processing.WAITING, **fields
+                id="j1", user=user, kind="zip", exam="dp-700", status="processing", stage=processing.WAITING, **fields
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         with mock.patch.object(llm, "FAKE_HANDLER", fake):
             processing.process_document("j1")
         return [imports.fetch_items("j1", [i])[i] for i in range(len(texts))]
@@ -78,10 +77,10 @@ class CompletenessTests(StorageTestCase):
         doc = {"format": "certprepper-questions/v2", "areas": AREAS, "questions": [question(1)]}
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="ann", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id="j1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         with mock.patch.object(llm, "FAKE_HANDLER", broken):
             processing.process_document("j1")
         self.assertEqual(imports.get_item("j1", 0).check, "")

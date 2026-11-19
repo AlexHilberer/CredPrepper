@@ -68,6 +68,10 @@ def example_zip(prefix="", document=None):
     return make_zip(files)
 
 
+def document_zip(document):
+    return make_zip({"exam.json": json.dumps(document)})
+
+
 def json_post(client, url, data=None):
     return client.post(url, json.dumps({} if data is None else data), content_type="application/json")
 

@@ -57,8 +57,8 @@ export default function Imports() {
     <div className="import-column">
       <PageTitle help={<HelpTip label="upload kinds">{IMPORT_HELP.kinds}</HelpTip>}>Import questions</PageTitle>
       <p className="editor-intro">
-        Upload a PDF dump, a JSON file, or a ZIP with a JSON file and an images folder. Every question is checked,
-        compared with the exam's existing questions and reviewed by you before it is added as unverified.
+        Upload a PDF or a ZIP. Every question is checked against the exam, and you review it before it is added as
+        unverified.
       </p>
       <DropZone
         isDragging={isDragging}
@@ -76,8 +76,7 @@ export default function Imports() {
           Writing your own file?{' '}
           <a href="/certprepper-questions-example.zip" download>
             Download an example ZIP
-          </a>{' '}
-          with questions of every type and their images.
+          </a>
         </p>
       )}
       <h2 className="import-heading">

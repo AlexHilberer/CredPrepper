@@ -2,7 +2,7 @@ import { megabytesText } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import ProgressBar from '../../shared/ui/ProgressBar.jsx';
 
-const ACCEPT = '.json,.zip,.pdf,application/json,application/zip,application/pdf';
+const ACCEPT = '.zip,.pdf,application/zip,application/pdf';
 
 /**
  * Where a file is dropped or chosen; while one is being sent it becomes a progress card that says
@@ -58,10 +58,9 @@ export default function DropZone({ isDragging, onDraggingChange, onFiles, upload
       <strong>Drop a file here or choose one</strong>
       <span className="dropzone-types">
         <span className="chip">PDF</span>
-        <span className="chip">JSON</span>
         <span className="chip">ZIP</span>
       </span>
-      <span className="hint">Up to 900 MB (a JSON file alone up to 200 MB)</span>
+      <span className="hint">Up to 900 MB</span>
     </label>
   );
 }

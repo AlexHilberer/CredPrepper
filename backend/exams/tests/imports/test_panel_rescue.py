@@ -1,4 +1,3 @@
-import json
 import re
 from unittest import mock
 
@@ -9,7 +8,7 @@ from exams.imports.jobs import processing
 from exams.store import files, imports
 from exams.store import panels as panel_store
 from exams.store.records import Panel
-from exams.tests.support import AREAS, StorageTestCase
+from exams.tests.support import AREAS, StorageTestCase, document_zip
 
 PANELS = [
     {"id": "network", "kind": "case_study", "title": "Contoso network", "text": "Server1 has the address 10.0.0.4."},
@@ -65,10 +64,10 @@ class PanelRescueTests(StorageTestCase):
         doc = {"format": "certprepper-questions/v2", "areas": AREAS, "case_studies": PANELS, "questions": questions}
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="u", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id="j1", user="u", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         with mock.patch.object(llm, "FAKE_HANDLER", model):
             processing.process_document("j1")
         return [imports.fetch_items("j1", [i])[i] for i in range(len(questions))]
@@ -112,10 +111,10 @@ class PanelRescueTests(StorageTestCase):
         }
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="u", kind="json", exam="dp-700", status="processing", stage=processing.WAITING
+                id="j1", user="u", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
             )
         )
-        files.put("imports", processing.source_name("j1"), json.dumps(doc).encode(), "application/json")
+        files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
         with mock.patch.object(llm, "FAKE_HANDLER", Model("Existing network")):
             processing.process_document("j1")
         item = imports.fetch_items("j1", [0])[0]

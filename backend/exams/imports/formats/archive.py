@@ -1,4 +1,4 @@
-"""Reads an uploaded .json or .zip safely: size limits, no path tricks, images by content."""
+"""Reads an uploaded .zip safely: size limits, no path tricks, images by content."""
 
 import io
 import json
@@ -14,6 +14,7 @@ from exams.core.images import MAX_IMAGE_BYTES, image_extension
 MAX_JSON_BYTES = setting("imports", "max_json_document_mb") * 1024 * 1024
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 PANEL_FOLDERS = ("scenarios/", "case_studies/")
+NOT_A_ZIP = "Upload a PDF or a ZIP with the questions as JSON."
 
 
 def parse_json(data):
@@ -34,14 +35,13 @@ def safe_name(name):
 
 
 def read_upload(source):
-    """(decoded document, {path: image bytes}) for the path of a JSON or ZIP file, or its bytes."""
+    """(decoded document, {path: image bytes}) for the path of a ZIP file, or its bytes."""
     handle = io.BytesIO(source) if isinstance(source, bytes) else open(source, "rb")
     try:
         head = handle.read(2)
         handle.seek(0)
         if head != b"PK":
-            with handle:
-                return parse_json(handle.read(MAX_JSON_BYTES + 1)), {}
+            raise ValidationError({"file": NOT_A_ZIP})
         return read_zip(handle)
     except BaseException:
         handle.close()

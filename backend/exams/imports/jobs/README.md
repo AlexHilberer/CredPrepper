@@ -14,7 +14,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 |------|--------------|
 | `access.py` | Who may see a job (`load_job`: owner or admin, deleting jobs look missing), stalled and abandoned detection, `start_deleting`, the per-person limit (`check_capacity`) and the JSON shape of a job (`job_data`). |
 | `areas.py` | `merged_areas`: the areas a replace load ends with (the file's names in the file's order; an exam area with the same name keeps its id, new names get new ids). Validation of a replace job uses them and the commit gives the exam that list after clearing it. |
-| `area_stage.py` | `fill_missing`: the shared area stage; a JSON or ZIP question that names no area gets the exam's area the model picks (same call as the PDF sort), noted as "Area suggested"; a model failure leaves it without an area. |
+| `area_stage.py` | `fill_missing`: the shared area stage; a ZIP question that names no area gets the exam's area the model picks (same call as the PDF sort), noted as "Area suggested"; a model failure leaves it without an area. |
 | `auto_approve.py` | `run`: admin-only auto-approve; after processing it accepts every candidate without errors, discards the invalid ones, creates a proposed exam and queues the commit as the admin. |
 | `bulk.py` | `run_bulk`: the worker's bulk decisions ("accept every clean candidate", "discard very likely duplicates") with progress. |
 | `candidate.py` | `Candidate` (one question of an upload with its errors and issues) and `find_area`, `read_areas`, `read_panels` and `validated` (the area lookup, area list, panel dicts and editor validation both file readers use), and `AreasOnly` (lets a not yet created exam be validated). |
@@ -23,9 +23,9 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | `commit.py` | `run_commit`: adds the accepted candidates to the exam as Unverified questions (Verified by the admin with auto-approve; mode `replace` deletes the exam's questions and panels first and keeps the file's source numbers when they are unique), copies their pictures, creates panels, recounts and refreshes vectors. |
 | `item_views.py` | The review endpoints: item list with filters and previews, edit one candidate, set one decision, queue a bulk operation. |
 | `new_exam.py` | What a job says about its exam: existing exam or new exam details, provider choice, the uploader's area list, creating the exam and provider at commit. |
-| `processing.py` | Worker entry points `process_document` (JSON/ZIP path, PDF dispatch), `claim`, `stage_candidates` (validate, match, save items, set review), `purge` and `fail`. |
+| `processing.py` | Worker entry points `process_document` (ZIP path, PDF dispatch), `claim`, `stage_candidates` (validate, match, save items, set review), `purge` and `fail`. |
 | `state.py` | Writers for the stored job and item state: `assign` and `set_fields` (several job fields at once), `set_item_fields`, `set_decision_if_pending` (a decision made by hand is never overwritten) and `progress_every` (a progress callback that writes every 10th step). |
-| `upload_views.py` | Piece-wise upload: create the job, `PUT` a piece, `complete` the file; detects PDF, JSON or ZIP by magic bytes. |
+| `upload_views.py` | Piece-wise upload: create the job, `PUT` a piece, `complete` the file; detects PDF or ZIP by magic bytes and refuses anything else (a plain JSON file included). |
 | `views.py` | List and create jobs (also the old multipart upload), start, retry, change exam, delete, commit; `begin` and `queue_job` helpers. |
 
 ## How it works
@@ -36,7 +36,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 **Claiming.** `processing.claim(job_id, status, started)` succeeds only when the job still has that status and the stage "Waiting for a worker"; it then sets the stage to the started text. A second message for the same job finds the stage changed and does nothing.
 
-**Processing a JSON/ZIP.** `process_document` downloads the source blob to a temp file, `formats.archive.read_upload` returns the document and an image mapping, `formats.json_format.read_document` splits it into meta, panels, areas and raw questions, `formats.images.rewrite_all` stages each image to `imports/<job>/images/` one at a time, `ai.image_text.read_pictures` turns text-only pictures into Markdown, then `stage_candidates` runs.
+**Processing a ZIP.** `process_document` downloads the source blob to a temp file, `formats.archive.read_upload` returns the document and an image mapping, `formats.json_format.read_document` splits it into meta, panels, areas and raw questions, `formats.images.rewrite_all` stages each image to `imports/<job>/images/` one at a time, `ai.image_text.read_pictures` turns text-only pictures into Markdown, then `stage_candidates` runs.
 
 **`stage_candidates`.** Validates with `json_format.translate`, attaches PDF source pages and picture notes, finds the closest 3 existing questions (`matching.duplicates.closest`, only for an existing exam) and repeats inside the file (`within_file`), notes candidates whose case study the exam already has, saves the rows, and sets the job to `review` with `counts`. A category is `attention` for any error, `duplicate` when the best score reaches `SIMILARITY_THRESHOLD`, else `clean`. If the embedding service is down the job still reaches review with the warning "Duplicate check was not available."
 
@@ -54,7 +54,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 
 - Routes are registered in `../urls.py`; see the endpoint list in [../README.md](../README.md).
 - Queue messages sent here: `{job, action: "process"}` (`start`, `retry`, a changed exam), `{job, action: "commit"}`, `{job, action: "bulk", operation: "accept_clean"|"discard_duplicates"}`, `{job, action: "delete"}`.
-- Settings read from `[imports]`: `max_upload_mb`, `max_json_file_mb`, `multipart_max_mb`, `piece_mb`, `max_active_jobs`, `abandoned_after_minutes`, `foreign_abandoned_after_hours`, `stale_hours`, `max_given_areas`.
+- Settings read from `[imports]`: `max_upload_mb`, `multipart_max_mb`, `piece_mb`, `max_active_jobs`, `abandoned_after_minutes`, `foreign_abandoned_after_hours`, `stale_hours`, `max_given_areas`.
 
 ## Tests
 

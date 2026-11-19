@@ -38,8 +38,7 @@ export default function ExamChangeDialog({ job, onSaved, onClose }) {
       />
       {recheck && (
         <p className="hint">
-          Pointing the import at another exam checks every question again, so the decisions you made in this review are
-          reset.
+          Another exam means every question is checked again, so your decisions in this review are reset.
         </p>
       )}
     </FormDialog>
