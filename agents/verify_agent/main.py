@@ -17,6 +17,7 @@ django_boot()
 
 from django.conf import settings  # noqa: E402
 
+from exams.ai import budget  # noqa: E402
 from exams.questions import verification  # noqa: E402
 from exams.store import catalog, questions  # noqa: E402
 
@@ -51,11 +52,21 @@ class VerifyRequest(BaseModel):
     numbers: list[int]
 
 
+BUDGET_EXPLANATION = budget.CHECK_NOTE
+
+
+def is_budget_block(error):
+    response = getattr(error, "response", None)
+    text = f"{error} {getattr(response, 'headers', '')} {getattr(response, 'text', '')}"
+    return budget.MARKER in text or budget.CAUSE in text
+
+
 async def check_one(agent, exam, number, run_id, model):
     question = await asyncio.to_thread(questions.get_question, exam.slug, number)
     if question is None:
         return "missing"
     started = time.monotonic()
+    blocked = False
     with trace.get_tracer("certprepper.verify").start_as_current_span("certprepper.verify.question") as span:
         span.set_attribute("certprepper.exam", exam.slug)
         span.set_attribute("certprepper.number", number)
@@ -71,7 +82,9 @@ async def check_one(agent, exam, number, run_id, model):
             )
         except Exception as error:  # noqa: BLE001 - one failing question must not stop the exam
             log.exception("Check of %s.%s failed", exam.slug, number)
-            raw = {"verdict": "failed", "explanation": f"The check failed: {error}"[:500]}
+            blocked = is_budget_block(error)
+            explanation = BUDGET_EXPLANATION if blocked else f"The check failed: {error}"[:500]
+            raw = {"verdict": "failed", "explanation": explanation}
         span.set_attribute("certprepper.verdict", raw.get("verdict", ""))
     seconds = time.monotonic() - started
     try:
@@ -84,7 +97,7 @@ async def check_one(agent, exam, number, run_id, model):
             saved = await asyncio.to_thread(verification.save_result, question, raw, run_id, model, seconds, False)
         except questions.QuestionChanged:  # edited again: skip, it is queued again later
             return "changed"
-    return saved.verdict
+    return "budget" if blocked else saved.verdict
 
 
 async def check_exam(request):
@@ -109,10 +122,17 @@ async def check_exam(request):
     async with learn:
         agent = Agent(client=client, name="exam-verifier", instructions=INSTRUCTIONS, tools=[learn])
 
+        stopped = False
+
         async def one(number):
+            nonlocal stopped
             async with gate:
+                if stopped:  # the cost control is used up: leave the rest pending
+                    counts["pending"] = counts.get("pending", 0) + 1
+                    return
                 verdict = await check_one(agent, exam, number, run_id, model)
                 counts[verdict] = counts.get(verdict, 0) + 1
+                stopped = stopped or verdict == "budget"
 
         await asyncio.gather(*(one(number) for number in request.numbers))
     return counts

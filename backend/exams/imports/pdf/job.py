@@ -3,10 +3,12 @@
 import logging
 import os
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from config.system_config import setting
 from exams.ai import embeddings, llm
+from exams.ai.budget import BudgetExhausted
 from exams.ai.foundry import EmbeddingUnavailable, is_enabled
 from exams.ai.similarity_text import similarity_text, stem_text
 from exams.core.boilerplate import strip_boilerplate
@@ -53,10 +55,16 @@ def run_parallel(job_id, label, work, tasks):
     progress; a failure is returned as the exception.
     """
     results, done = [None] * len(tasks), 0
+    stopped = threading.Event()  # the budget is used up: the tasks still waiting are not started
 
     def guarded(position):
         try:
+            if stopped.is_set():
+                raise BudgetExhausted()
             return position, work(tasks[position])
+        except BudgetExhausted:
+            stopped.set()
+            raise
         except Exception as error:
             logger.warning("%s failed for %r: %r", label, tasks[position], error)
             return position, error
@@ -105,6 +113,8 @@ def by_embeddings(job, names, raws):
         return None
     try:
         vectors = embeddings.unit_vectors(names + [area_input(raw) for raw in raws])
+    except BudgetExhausted:
+        raise
     except EmbeddingUnavailable as error:
         logger.warning("Area matching of import %s failed: %r", job.id, error)
         return None

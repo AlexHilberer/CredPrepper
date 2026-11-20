@@ -45,6 +45,7 @@ class ImportJob(Record):
     )  # provider, code, title, level, official_url and area names of a proposed exam
     stage: str = ""
     error: str = ""
+    reason: str = ""  # why a failed job failed when the cause is known: "budget" (the model cost control)
     counts: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)  # things a reviewer should know, e.g. pages that could not be read
     committer: str = ""  # username of the person whose commit the worker carries out

@@ -3,7 +3,7 @@ from unittest import mock
 
 from django.test import override_settings
 
-from exams.ai import llm
+from exams.ai import budget, llm
 from exams.assistants.question_helper import turn as question_helper
 from exams.questions.schema.strict import to_strict
 from exams.store import files
@@ -194,6 +194,14 @@ class QuestionHelperTests(StorageTestCase):
         response = self.post(broken, message="hello")
         self.assertEqual(response.status_code, 503)
         self.assertIn("could not answer", response.json()["detail"])
+
+    def test_a_used_up_model_budget_is_a_503_that_says_so(self):
+        def refused(*args):
+            raise budget.BudgetExhausted()
+
+        response = self.post(refused, message="hello")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("continues automatically on", response.json()["detail"])
 
     def test_the_system_prompt_has_the_converter_rules_and_the_untrusted_data_rule(self):
         self.post(lambda *args: answer(), message="hi")

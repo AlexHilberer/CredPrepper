@@ -5,6 +5,7 @@ background, which questions of the same case study all share.
 import logging
 
 from exams.ai import embeddings
+from exams.ai.budget import BudgetExhausted
 from exams.ai.foundry import EmbeddingUnavailable, is_enabled
 from exams.core import boilerplate
 
@@ -50,6 +51,8 @@ def drop_paraphrases(stems, case_study_texts):
         vectors = numpy.array(
             embeddings.unit_vectors([part.strip()[:600] for _, _, part in candidates]), dtype="float32"
         )
+    except BudgetExhausted:
+        raise
     except EmbeddingUnavailable as error:
         logger.warning("Case study paragraphs could not be compared by meaning: %r", error)
         return stems

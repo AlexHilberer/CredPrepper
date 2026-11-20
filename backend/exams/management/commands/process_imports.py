@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand
 
 from config.system_config import setting
 from exams.ai import embeddings
+from exams.ai.budget import BudgetExhausted
 from exams.imports.jobs import auto_approve, bulk, processing
 from exams.imports.jobs import commit as committing
 from exams.store import imports
@@ -50,6 +51,10 @@ def handle_message(message):
             job = imports.get_job(job_id) if action == "process" else None
             if job and job.auto_approve:
                 auto_approve.run(job_id, job.committer)
+    except BudgetExhausted as error:
+        logger.warning("Import %s stopped: %s", job_id, error)
+        if imports.get_job(job_id):
+            processing.fail(job_id, str(error), reason="budget" if action == "process" else "")
     except Exception:
         logger.exception("Import %s failed", job_id)
         if imports.get_job(job_id):

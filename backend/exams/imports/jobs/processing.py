@@ -10,6 +10,7 @@ from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from exams.ai import tracing
+from exams.ai.budget import BudgetExhausted
 from exams.ai.foundry import EmbeddingUnavailable
 from exams.core.images import CONTENT_TYPES
 from exams.imports.formats import archive, images, json_format
@@ -38,8 +39,8 @@ def image_prefix(job_id):
     return f"/api/imports/{job_id}/images/"
 
 
-def fail(job_id, message):
-    state.set_fields(job_id, status="failed", error=message)
+def fail(job_id, message, reason=""):
+    state.set_fields(job_id, status="failed", error=message, reason=reason)
 
 
 def message_of(error):
@@ -250,6 +251,8 @@ def find_twins(job, candidates):
     """
     try:
         return duplicates.within_file([None if candidate.errors else candidate.data for candidate in candidates])
+    except BudgetExhausted:
+        raise
     except EmbeddingUnavailable as error:
         logger.warning("Duplicate check inside import %s failed: %r", job.id, error)
         return {}
@@ -268,6 +271,8 @@ def find_matches(job, candidates):
         found = duplicates.closest(
             job.exam, [candidate.data for candidate in valid], case_studies=exam_panels + own_panels
         )
+    except BudgetExhausted:
+        raise
     except EmbeddingUnavailable as error:
         logger.warning("Duplicate check of import %s failed: %r", job.id, error)
         return None

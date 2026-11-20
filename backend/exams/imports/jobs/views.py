@@ -127,6 +127,14 @@ def restart_commit(job):
     return Response(job_data(imports.get_job(job.id)), status=202)
 
 
+def restart_processing(job):
+    """Queue a failed job's processing again; the results already saved for it are reused."""
+    if files.size_of("imports", source_name(job.id)) is None or not (job.exam or job.new_exam):
+        raise ValidationError({"status": "The file or the exam is missing; delete this import and upload it again."})
+    state.set_fields(job.id, status="processing", stage=WAITING, error="", reason="")
+    queue_job(job.id)
+
+
 class ImportRetry(APIView):
     def post(self, request, job_id):
         job = load_job(request, job_id)
@@ -134,12 +142,7 @@ class ImportRetry(APIView):
             raise ValidationError({"status": "Only a failed import can be tried again."})
         if job.status == "committing":
             return restart_commit(job)
-        if files.size_of("imports", source_name(job.id)) is None or not (job.exam or job.new_exam):
-            raise ValidationError(
-                {"status": "The file or the exam is missing; delete this import and upload it again."}
-            )
-        state.set_fields(job.id, status="processing", stage=WAITING, error="")
-        queue_job(job.id)
+        restart_processing(job)
         return Response(job_data(imports.get_job(job.id)), status=202)
 
 

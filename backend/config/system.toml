@@ -124,3 +124,6 @@ max_responses_chars = 200000   # all stored answers of one exam; beyond it answe
 [voice]
 model_attempts = 2          # a spoken turn must answer before the 45 s gateway limit
 model_timeout_seconds = 15   # per attempt
+
+[budget]
+reset_day = 20   # day of the month (UTC) on which the model cost control resets; resumes budget-stopped imports

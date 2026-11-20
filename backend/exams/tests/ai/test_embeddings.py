@@ -6,7 +6,7 @@ from django.core.management.base import CommandError
 from django.test import override_settings
 
 from exams.ai import embeddings
-from exams.ai.foundry import EmbeddingUnavailable
+from exams.ai.foundry import EmbeddingBudgetExhausted, EmbeddingUnavailable
 from exams.ai.similarity_text import similarity_text, stem_text, text_hash
 from exams.store import embeddings as store
 from exams.store import imports, lifecycle, questions
@@ -136,6 +136,13 @@ class EmbeddingStoreTests(StorageTestCase):
             embeddings.refresh_question(question)
         self.assertIsNone(store.get_row("demo", 1))
         self.assertEqual(self.search(), [])
+
+    def test_a_used_up_budget_leaves_no_vector_but_saving_goes_on(self):
+        question = self.add(1)
+        question.stem = OTHER
+        with mock.patch("exams.ai.embeddings.embed_texts", side_effect=EmbeddingBudgetExhausted()):
+            embeddings.refresh_question(question)
+        self.assertIsNone(store.get_row("demo", 1))
 
     def test_a_failing_search_embedding_propagates(self):
         with mock.patch("exams.ai.embeddings.embed_texts", side_effect=EmbeddingUnavailable("down")):
@@ -460,6 +467,12 @@ class SimilarApiTests(StorageTestCase):
         self.assertEqual(
             self.client.post("/api/exams/nope/questions/similar/", {}, content_type="application/json").status_code, 404
         )
+
+    def test_a_used_up_budget_is_a_503_that_says_so(self):
+        with mock.patch("exams.ai.embeddings.embed_texts", side_effect=EmbeddingBudgetExhausted()):
+            response = self.post()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("continues automatically on", response.json()["detail"])
 
     def test_login_is_required(self):
         self.logout()

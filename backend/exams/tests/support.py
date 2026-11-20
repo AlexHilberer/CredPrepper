@@ -80,9 +80,9 @@ def json_patch(client, url, data):
     return client.patch(url, json.dumps(data), content_type="application/json")
 
 
-def http_error(code, retry_after=None):
-    headers = {"Retry-After": retry_after} if retry_after else {}
-    return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(b"bad"))
+def http_error(code, retry_after=None, headers=None, body=b"bad"):
+    headers = {**({"Retry-After": retry_after} if retry_after else {}), **(headers or {})}
+    return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(body))
 
 
 def delete_storage():

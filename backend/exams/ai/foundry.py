@@ -7,6 +7,7 @@ from urllib.parse import quote
 from django.conf import settings
 
 from exams.ai import auth, retry
+from exams.ai.budget import BudgetExhausted
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,10 @@ FAKE_DIMENSIONS = 256
 
 class EmbeddingUnavailable(Exception):
     pass
+
+
+class EmbeddingBudgetExhausted(BudgetExhausted, EmbeddingUnavailable):
+    """Best-effort callers tolerate it like any unavailable service; an import re-raises it."""
 
 
 def is_enabled():
@@ -54,6 +59,7 @@ def post_batch(texts):
         EmbeddingUnavailable,
         lambda attempt: attempt,
         MAX_WAIT,
+        budget_cls=EmbeddingBudgetExhausted,
     )
     try:
         return json.loads(raw)

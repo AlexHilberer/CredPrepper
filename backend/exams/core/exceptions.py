@@ -1,7 +1,7 @@
 from rest_framework.exceptions import APIException
 from rest_framework.views import exception_handler
 
-from exams.core.errors import DocumentTooLarge, QuestionChanged, UpdateConflict
+from exams.core.errors import BudgetBlocked, DocumentTooLarge, QuestionChanged, UpdateConflict
 
 
 class ContentTooLarge(APIException):
@@ -21,7 +21,7 @@ class Conflict(APIException):
 
 def handle_exception(exception, context):
     """DRF's handler, plus a 413 for content that does not fit into one stored document and a 503 for
-    saves that kept colliding.
+    saves that kept colliding, and a 503 with the reason when the model budget is used up.
     """
     if isinstance(exception, DocumentTooLarge):
         exception = ContentTooLarge()
@@ -29,6 +29,8 @@ def handle_exception(exception, context):
         exception = Conflict(
             "This question was changed by someone else while you were looking at it. Reload it to see their version."
         )
+    elif isinstance(exception, BudgetBlocked):
+        exception = TemporarilyUnavailable(str(exception))
     elif isinstance(exception, UpdateConflict):
         exception = TemporarilyUnavailable("Another change was saved at the same time; try again.")
     return exception_handler(exception, context)

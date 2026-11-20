@@ -11,3 +11,7 @@ class DocumentTooLarge(ValueError):
 
 class QuestionChanged(Exception):
     """The question was saved by someone else after this copy was read."""
+
+
+class BudgetBlocked(Exception):
+    """A model call was refused because the monthly spending limit is used up; the API answers it with 503."""

@@ -7,6 +7,7 @@ from exams.accounts.permissions import Permissions
 from exams.ai import embeddings
 from exams.ai.foundry import EmbeddingUnavailable, is_enabled
 from exams.catalog.lookups import load_exam
+from exams.core.errors import BudgetBlocked
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.core.inputs import body, is_whole
 from exams.questions.lookups import exam_questions
@@ -57,6 +58,8 @@ class SimilarQuestions(APIView):
                 data.get("exclude_number"),
                 data.get("panel_id", ""),
             )
+        except BudgetBlocked:
+            raise
         except EmbeddingUnavailable as error:
             raise TemporarilyUnavailable("The duplicate check is not available right now.") from error
         shown = exam_questions(exam, [number for _, number in found], Permissions(request.user))

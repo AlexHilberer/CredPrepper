@@ -5,6 +5,7 @@ import math
 from django.conf import settings
 
 from config.system_config import setting
+from exams.ai.budget import BudgetExhausted
 from exams.ai.foundry import EmbeddingUnavailable, embed_texts, is_enabled, model_name
 from exams.ai.similarity_text import has_answers, similarity_text, stem_text, text_hash
 from exams.store import embeddings as store
@@ -130,6 +131,10 @@ def refresh_exam(exam_slug, batch_size=BATCH):
         try:
             refresh_batch(batch)
             result["embedded"] += len(batch)
+        except BudgetExhausted:
+            logger.warning("Embedding of exam %s stopped: the model budget is used up", exam_slug)
+            result["failed"] += len(pending) - start
+            return result
         except Exception as error:
             logger.warning(
                 "Embedding of %d questions of exam %s failed: %r; trying them one by one", len(batch), exam_slug, error
