@@ -1,4 +1,4 @@
-# Daily job (var.budget_resume_enabled) that queues the imports again which failed because the monthly model cost control was used up; it needs storage access only.
+# Weekly job (var.budget_resume_enabled) that queues the imports again which failed because the monthly model cost control was used up; it needs storage access only.
 resource "azurerm_container_app_job" "budget_resume" {
   count                        = var.budget_resume_enabled ? 1 : 0
   name                         = "job-certprepper-resume-${local.suffix}"
@@ -26,7 +26,7 @@ resource "azurerm_container_app_job" "budget_resume" {
   }
 
   schedule_trigger_config {
-    cron_expression          = "0 4 * * *"
+    cron_expression          = "0 4 * * 1"
     parallelism              = 1
     replica_completion_count = 1
   }

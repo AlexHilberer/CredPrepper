@@ -76,7 +76,7 @@ variable "backup_enabled" {
 }
 
 variable "budget_resume_enabled" {
-  description = "Whether the daily job exists that queues imports again after the monthly model budget resets; false removes it"
+  description = "Whether the weekly job exists that queues imports again after the monthly model budget resets; false removes it"
   type        = bool
   default     = true
 }

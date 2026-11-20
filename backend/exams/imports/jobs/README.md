@@ -59,7 +59,7 @@ Candidates have their own decision: `pending` becomes `accepted` or `discarded` 
 
 **Claiming.** `processing.claim(job_id, status, started)` succeeds only when the job still has that status and the stage "Waiting for a worker"; it then sets the stage to the started text. A second message for the same job finds the stage changed and does nothing.
 
-**Model budget.** A job whose model calls meet the used-up monthly budget fails with `reason: "budget"` and a message that names the next reset date; `job_data` returns `reason`. `manage.py resume_budget_jobs` (daily job in Azure) queues such jobs again through `restart_processing` once the budget has reset, so the work already saved (PDF windows, answers, picture results) is not paid for twice.
+**Model budget.** A job whose model calls meet the used-up monthly budget fails with `reason: "budget"` and a message that names the next reset date; `job_data` returns `reason`. `manage.py resume_budget_jobs` (weekly job in Azure) queues such jobs again through `restart_processing` once the budget has reset, so the work already saved (PDF windows, answers, picture results) is not paid for twice.
 
 **Stalled and abandoned jobs.** `job_data` reports a `processing` or `committing` job nobody touched for `stale_hours` as `failed`, because its worker is gone. `ImportRetry` accepts a failed job, a stalled `processing` job (processed again) or a stalled `committing` job (the commit is queued again and skips what was added). An upload that received no piece for `abandoned_after_minutes` (another person's: `foreign_abandoned_after_hours`) is sent for deletion when imports are listed; a failure there never fails the listing.
 

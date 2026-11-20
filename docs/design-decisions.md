@@ -92,7 +92,7 @@ Details: [questions](../backend/exams/questions/README.md), [verify agent](../ag
 
 ### A used-up model budget stops work cleanly and resumes by itself
 
-**Decision.** The Foundry resource has a monthly cost control. A call it refuses (429 with `x-ms-budget-cause: budget_exceeded`) is recognised without retries; an import fails with the reason and the date of the next reset, and a daily job queues it again after the reset day (`[budget] reset_day`). **Why.** Without it the many stages that tolerate a failed model call would finish an import with silently degraded content. **Trade-off.** The signal is a preview feature of the platform, so detection checks both the header and the message text.
+**Decision.** The Foundry resource has a monthly cost control. A call it refuses (429 with `x-ms-budget-cause: budget_exceeded`) is recognised without retries; an import fails with the reason and the date of the next reset, and a weekly job queues it again after the reset day (`[budget] reset_day`). **Why.** Without it the many stages that tolerate a failed model call would finish an import with silently degraded content. **Trade-off.** The signal is a preview feature of the platform, so detection checks both the header and the message text.
 
 ### Long-running model work runs as hosted Foundry agents
 

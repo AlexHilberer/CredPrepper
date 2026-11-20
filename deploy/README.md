@@ -127,7 +127,7 @@ TF_WORKSPACE=<name> deploy/deploy.sh up
 - Model quotas are per subscription and model. Check them with `az cognitiveservices usage list -l <region>` before an apply; `foundry.tf` asks for 1000K tokens a minute for the `pdf` deployment and 250K for `assistant`, and a larger request than the quota fails the apply.
 - Flex Consumption keeps no deployment logs; Application Insights (created by Terraform) shows failures. Job logs are not in Log Analytics; read them with `az containerapp job logs show` while the job runs.
 - Terraform state is local and contains secrets; copy `terraform.tfvars.example` to `terraform/terraform.tfvars` first. Storage accepts only Entra tokens, so a developer machine needs `az login` and a data role (Terraform grants the deployer the blob, queue and table roles).
-- `scheduled_jobs = false` removes the weekly PDF job. It queues only missing, outdated and failed PDFs. The weekly backup job exists while `backup_enabled` is true, the daily budget resume job while `budget_resume_enabled` is true.
+- `scheduled_jobs = false` removes the weekly PDF job. It queues only missing, outdated and failed PDFs. The weekly backup job exists while `backup_enabled` is true, the weekly budget resume job while `budget_resume_enabled` is true.
 
 ## Interfaces
 

@@ -17,7 +17,7 @@ class Command(BaseCommand):
         reset = budget.last_reset(now)
         self.stdout.write(f"Resumed {self.resume_imports(reset.isoformat())} import(s).")
         self.stdout.write(f"Queued {self.resume_checks(reset.isoformat())} verifier check(s).")
-        if now - reset < timedelta(days=1):  # embeddings are best-effort, so they are caught up once per reset
+        if now - reset < timedelta(days=7):  # the weekly run after a reset catches up the embeddings, once
             self.stdout.write(f"Embedded {self.catch_up_embeddings()} question(s).")
 
     def resume_imports(self, reset):
