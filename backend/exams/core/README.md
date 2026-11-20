@@ -16,8 +16,8 @@ It is the lowest layer of [`exams/`](../README.md). It imports only Django, Djan
 |------|--------------|
 | `boilerplate.py` | Removes known exam-practice sentences and near copies of known case study paragraphs by word overlap (Jaccard), ignoring case, punctuation and line breaks. Also `same_text` (are two word sets the same text), which matches panels. |
 | `clock.py` | `utc_now()`, the timezone-aware current time. |
-| `errors.py` | Exception types raised by the data layer: `UpdateConflict`, `DocumentTooLarge`, `QuestionChanged`. Defined here so `store` can raise them without importing the API. |
-| `exceptions.py` | The DRF exception handler `handle_exception` that turns those types into HTTP answers. |
+| `errors.py` | Exception types raised by the data layer: `UpdateConflict`, `DocumentTooLarge`, `QuestionChanged`, `BudgetBlocked` (the base of a used-up model budget). Defined here so `store` can raise them without importing the API. |
+| `exceptions.py` | The DRF exception handler `handle_exception` that turns those types into HTTP answers (503 with the reason for `BudgetBlocked`). |
 | `images.py` | What counts as an image: PNG, JPEG, GIF, WebP, at most 5 MB, detected by magic bytes (SVG is refused); `upload_url` builds the link a stored upload is served at. |
 | `inputs.py` | `body` (the request data must be a JSON object), `is_whole` (a real JSON integer, not a bool), `parse_int` (ASCII digits only, at most 18 digits). Odd input stays a 400. |
 | `pagination.py` | `paginate(request, items)`: the page envelope `count/next/previous/results` over an in-memory list; `page_size` is capped. |

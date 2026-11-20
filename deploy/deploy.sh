@@ -173,7 +173,8 @@ case "${1:-}" in
   similar) build_importer; run_manage_command similar_report "${@:2}" ;;
   images) build_importer; run_manage_command convert_images "${@:2}" ;;
   archive) build_importer; run_manage_command archive_pdfs ;;
+  resume-budget) build_importer; run_manage_command resume_budget_jobs "${@:2}" ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
 esac

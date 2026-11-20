@@ -31,7 +31,7 @@ flowchart LR
 
 - The workflow's single executor builds an `Agent` on the `pdf` deployment through `OpenAIChatClient` (the Responses API) with the agent's identity. Its only tool is the Learn MCP server (`https://learn.microsoft.com/api/mcp`) restricted to `microsoft_docs_search` and `microsoft_docs_fetch`.
 - Questions are checked `VERIFY_PARALLEL` at a time (default 3). The model receives the question text and up to four exhibit pictures, each under 4 MB, and answers with a structured `Verdict`: `ok`, `outdated`, `answer_differs`, `ambiguous` or `inconclusive`, with sources and confidence.
-- `exams.questions.verification.save_result` normalises the verdict and stores it in `qchecks`. A question that cannot be checked is stored as `failed`.
+- `exams.questions.verification.save_result` normalises the verdict and stores it in `qchecks`. A question that cannot be checked is stored as `failed`. When the model call is refused by the monthly cost control (HTTP 429, `Budget exceeded for cost control` or `budget_exceeded` in the error), the question is stored as `failed` with a reset hint and the rest of the batch is not sent to the model, so those questions stay pending.
 - A question edited while the model worked is judged again on its new text without applying a correction; if it changes a second time it counts as `changed` and is skipped.
 - The agent instructions (verdict meanings, citation and correction rules) are in `prompt.md` next to `main.py`.
 - The image comes from `deploy/agent.Dockerfile` with `AGENT=verify_agent`; `deploy.sh agents verify` builds it, creates the agent `certprepper-verify` and grants its identity the storage data roles and Cognitive Services OpenAI User. The dispatcher is disabled while `verify_agent_url` is empty in Terraform.
@@ -47,4 +47,4 @@ flowchart LR
 
 ## Tests
 
-The hosting scaffold is tested in `agents/tests/test_host.py`; the verification logic is tested with the backend suite.
+The hosting scaffold is tested in `agents/tests/test_host.py` and the budget stop in `agents/tests/test_verify_budget.py` (fake modules, no Agent Framework needed); the verification logic is tested with the backend suite.

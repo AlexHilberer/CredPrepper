@@ -28,7 +28,7 @@ Part of the `imports` layer. It imports `core`, `store` (mainly `store.imports`,
 | `processing.py` | Worker entry points `process_document` (ZIP path, PDF dispatch), `claim`, `stage_candidates` (validate, match, save items, set review), `purge` and `fail`. |
 | `state.py` | Writers for the stored job and item state: `assign` and `set_fields` (several job fields at once), `set_item_fields`, `set_decision_if_pending` (a decision made by hand is never overwritten) and `progress_every` (a progress callback that writes every 10th step). |
 | `upload_views.py` | Piece-wise upload: create the job, `PUT` a piece, `complete` the file; detects PDF or ZIP by magic bytes and refuses anything else (a plain JSON file included). |
-| `views.py` | List and create jobs (also the single-request multipart upload of a small ZIP), start, retry, change exam, delete, commit; `begin` and `queue_job` helpers. |
+| `views.py` | List and create jobs (also the single-request multipart upload of a small ZIP), start, retry, change exam, delete, commit; `begin`, `queue_job` and `restart_processing` helpers. |
 
 ## How it works
 
@@ -58,6 +58,8 @@ Candidates have their own decision: `pending` becomes `accepted` or `discarded` 
 **Guarded transitions.** `views.begin(job_id, expected, change)` moves a job out of one status in a single guarded update, so a double click cannot start or commit twice. It also refuses while `stage` is the bulk stage ("Updating the decisions"), so commit and bulk exclude each other. `queue_job` marks the job `failed` ("could not be queued") when sending the queue message fails, so nothing waits for a worker that was never told. Commit does the same on failure but puts the job back in `review`.
 
 **Claiming.** `processing.claim(job_id, status, started)` succeeds only when the job still has that status and the stage "Waiting for a worker"; it then sets the stage to the started text. A second message for the same job finds the stage changed and does nothing.
+
+**Model budget.** A job whose model calls meet the used-up monthly budget fails with `reason: "budget"` and a message that names the next reset date; `job_data` returns `reason`. `manage.py resume_budget_jobs` (daily job in Azure) queues such jobs again through `restart_processing` once the budget has reset, so the work already saved (PDF windows, answers, picture results) is not paid for twice.
 
 **Stalled and abandoned jobs.** `job_data` reports a `processing` or `committing` job nobody touched for `stale_hours` as `failed`, because its worker is gone. `ImportRetry` accepts a failed job, a stalled `processing` job (processed again) or a stalled `committing` job (the commit is queued again and skips what was added). An upload that received no piece for `abandoned_after_minutes` (another person's: `foreign_abandoned_after_hours`) is sent for deletion when imports are listed; a failure there never fails the listing.
 

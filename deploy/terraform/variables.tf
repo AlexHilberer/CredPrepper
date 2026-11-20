@@ -75,6 +75,12 @@ variable "backup_enabled" {
   default     = true
 }
 
+variable "budget_resume_enabled" {
+  description = "Whether the daily job exists that queues imports again after the monthly model budget resets; false removes it"
+  type        = bool
+  default     = true
+}
+
 variable "create_backup_account" {
   description = "Create a separate storage account for the backups (see backup_account.tf); ignored when backup_storage_account_id is set"
   type        = bool

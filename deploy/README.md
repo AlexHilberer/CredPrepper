@@ -89,7 +89,7 @@ flowchart TD
 | `frontend` | `npm ci`, build with the Application Insights connection string, tenant id written into `staticwebapp.config.json`, `swa deploy`, wait until the site and `/api/health/` answer. |
 | `static` | `api`, then `frontend`. |
 | `agents [import\|verify]` | Builds the agent image, creates or updates the hosted agent (`certprepper-import`, `certprepper-verify`), grants its identity the three storage data roles and Cognitive Services OpenAI User, waits until the version is active and prints the `TF_VAR_<kind>_agent_url` value for the next apply. The deployer needs Foundry Project Manager (Terraform grants it). |
-| `report`, `embed`, `similar`, `images`, `archive` | Run `report_exports`, `embed_questions`, `similar_report`, `convert_images` or `archive_pdfs` in the importer job; extra arguments go to the command. |
+| `report`, `embed`, `similar`, `images`, `archive`, `resume-budget` | Run `report_exports`, `embed_questions`, `similar_report`, `convert_images`, `archive_pdfs` or `resume_budget_jobs` in the importer job; extra arguments go to the command. |
 | `backup`, `restore` | Run `backup_data` or `restore_data` in the importer job. |
 | `snapshot` | `backup_data`, then `restore_data --verify` (reads the newest backup completely, writes nothing). |
 | `restore-check [stamp]` | `restore_data --verify` for the newest or the named backup. |
@@ -127,11 +127,11 @@ TF_WORKSPACE=<name> deploy/deploy.sh up
 - Model quotas are per subscription and model. Check them with `az cognitiveservices usage list -l <region>` before an apply; `foundry.tf` asks for 1000K tokens a minute for the `pdf` deployment and 250K for `assistant`, and a larger request than the quota fails the apply.
 - Flex Consumption keeps no deployment logs; Application Insights (created by Terraform) shows failures. Job logs are not in Log Analytics; read them with `az containerapp job logs show` while the job runs.
 - Terraform state is local and contains secrets; copy `terraform.tfvars.example` to `terraform/terraform.tfvars` first. Storage accepts only Entra tokens, so a developer machine needs `az login` and a data role (Terraform grants the deployer the blob, queue and table roles).
-- `scheduled_jobs = false` removes the weekly PDF job. It queues only missing, outdated and failed PDFs. The weekly backup job exists while `backup_enabled` is true.
+- `scheduled_jobs = false` removes the weekly PDF job. It queues only missing, outdated and failed PDFs. The weekly backup job exists while `backup_enabled` is true, the daily budget resume job while `budget_resume_enabled` is true.
 
 ## Interfaces
 
-Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
+Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
 
 | Variable | Meaning |
 |----------|---------|
