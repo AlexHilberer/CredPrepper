@@ -8,6 +8,7 @@ import {
   canCommit,
   importStep,
   isInterrupted,
+  isBudgetPause,
   listedStatus,
   megabytesText,
   STEPS,
@@ -429,5 +430,13 @@ describe('examLabel', () => {
     const job = { exam: '', new_exam: { code: 'XYZ-1', provider_name: 'Acme' } };
     expect(examLabel(job)).toBe('New exam XYZ-1');
     expect(examLabel(job, { withProvider: true })).toBe('New exam XYZ-1 (new provider Acme)');
+  });
+});
+
+describe('isBudgetPause', () => {
+  it('is true only for a failed import that stopped on the budget', () => {
+    expect(isBudgetPause({ status: 'failed', reason: 'budget' })).toBe(true);
+    expect(isBudgetPause({ status: 'failed', reason: '' })).toBe(false);
+    expect(isBudgetPause({ status: 'processing', reason: 'budget' })).toBe(false);
   });
 });

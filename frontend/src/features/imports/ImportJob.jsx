@@ -11,7 +11,7 @@ import Status from '../../shared/ui/Status.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import { examLabel, isRunning, progressText, STATUS_LABELS, STATUS_TONES } from './importStatus.js';
+import { examLabel, isBudgetPause, isRunning, progressText, STATUS_LABELS, STATUS_TONES } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 
@@ -81,9 +81,15 @@ export default function ImportJob() {
           )}
           {data.status === 'failed' && (
             <>
-              <p className="message message-error" role="alert">
-                {data.error || 'The import failed.'}
-              </p>
+              {isBudgetPause(data) ? (
+                <p className="notice" role="status">
+                  {data.error} It carries on by itself, nothing has to be done.
+                </p>
+              ) : (
+                <p className="message message-error" role="alert">
+                  {data.error || 'The import failed.'}
+                </p>
+              )}
               <div className="form-actions">
                 <button type="button" className="button" disabled={retry.isBusy} onClick={retry.run}>
                   <Icon name="refresh" />

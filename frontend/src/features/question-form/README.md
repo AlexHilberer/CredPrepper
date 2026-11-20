@@ -47,7 +47,7 @@ flowchart TD
 - Every editor component takes `{ draft, update, errors }`: `draft` is the form state from `domain/question/draftConvert.js` (`emptyDraft`, `questionToDraft`, `draftToSubmission`, `draftToQuestion`), `update(patch)` merges a change and `errors` is keyed by field path such as `payload.blanks.0.options`.
 - Field ids (`editor-stem`, `editor-area`, `answer-0`, ...) are what `editorProblems` and the editor's `focusField` use to jump from a listed problem to its input.
 - `optionExamples` shows only the examples that fit what is chosen: single or several ticked choices, the dropdown or drag and drop layout, reuse, an ordering when the targets are named "Step n", statements, custom.
-- `SimilarPanel` and `MatchCard` render results of `POST /api/exams/<slug>/questions/similar/`; the threshold bands (`similar` from 0.85, `strong` from 0.93 by default) come from `domain/question/similarity.js` and from the API response.
+- `SimilarPanel` shows the server's 503 text (for example the used-up model budget) when the search is unavailable. It and `MatchCard` render results of `POST /api/exams/<slug>/questions/similar/`; the threshold bands (`similar` from 0.85, `strong` from 0.93 by default) come from `domain/question/similarity.js` and from the API response.
 
 - The error keys in `draftValidate.js` are the field paths the server's validation returns, so `editorProblems` can place a client or server problem under the same section. `optionExamples.test.js` checks that every example is a valid question.
 

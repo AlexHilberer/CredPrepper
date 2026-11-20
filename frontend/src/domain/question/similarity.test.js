@@ -125,6 +125,11 @@ describe('similarReducer', () => {
     expect(similarReducer(ready, { type: 'unavailable' })).toMatchObject({ status: 'unavailable', results: [] });
   });
 
+  it('keeps the server reason of an unavailable check', () => {
+    const state = similarReducer(INITIAL_SIMILAR_STATE, { type: 'unavailable', reason: 'Budget used up.' });
+    expect(state.reason).toBe('Budget used up.');
+  });
+
   it('stays disabled once the server says the feature is off', () => {
     const disabled = similarReducer(INITIAL_SIMILAR_STATE, answer({ enabled: false }));
     expect(disabled.status).toBe('disabled');

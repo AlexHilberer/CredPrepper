@@ -42,7 +42,7 @@ export function MatchCard({ match, thresholds, onView }) {
  */
 export default function SimilarPanel({ similar, examCode, draft }) {
   const [selectedId, setSelectedId] = useState(null);
-  const { status, results, thresholds } = similar;
+  const { status, results, thresholds, reason } = similar;
   const { top, selected } = compareChoices(results, selectedId);
   const hasResults = top.length > 0 && (status === 'ready' || status === 'checking');
   const summary =
@@ -51,7 +51,9 @@ export default function SimilarPanel({ similar, examCode, draft }) {
         ? `${results.length} similar ${results.length === 1 ? 'question' : 'questions'} found` +
           (results.length > top.length ? `, the ${top.length} closest shown` : '')
         : 'No similar questions found.'
-      : MESSAGES[status];
+      : status === 'unavailable' && reason
+        ? reason
+        : MESSAGES[status];
   return (
     <div className="similar-panel">
       <div aria-live="polite">

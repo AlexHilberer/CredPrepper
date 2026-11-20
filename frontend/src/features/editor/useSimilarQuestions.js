@@ -34,7 +34,10 @@ export default function useSimilarQuestions(examSlug, draft, excludeNumber) {
     api
       .similarQuestions(examSlug, body)
       .then(response => isCurrent() && dispatch({ type: 'answer', response }))
-      .catch(() => isCurrent() && dispatch({ type: 'unavailable' }));
+      .catch(
+        failure =>
+          isCurrent() && dispatch({ type: 'unavailable', reason: failure.status === 503 ? failure.message : '' }),
+      );
     return () => latest.current.cancel();
   }, [debouncedKey, examSlug]);
 

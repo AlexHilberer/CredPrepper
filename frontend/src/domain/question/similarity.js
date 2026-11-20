@@ -42,7 +42,7 @@ export function strongMatch({ status, results, thresholds }) {
 }
 
 /**
- * Events: `idle`, `checking`, `unavailable`, `answer` (with the server's response). A disabled
+ * Events: `idle`, `checking`, `unavailable` (with the server's reason when it gave one, a 503), `answer` (with the server's response). A disabled
  * search stays disabled.
  */
 export function similarReducer(state, event) {
@@ -53,7 +53,7 @@ export function similarReducer(state, event) {
     case 'checking':
       return { ...state, status: 'checking' };
     case 'unavailable':
-      return { ...state, status: 'unavailable', results: [] };
+      return { ...state, status: 'unavailable', results: [], reason: event.reason ?? '' };
     case 'answer': {
       const thresholds = {
         threshold: event.response.threshold ?? state.thresholds.threshold,

@@ -272,6 +272,9 @@ export function examLabel(job, { withProvider = false } = {}) {
   return `New exam ${code}${withProvider && provider ? ` (new provider ${provider})` : ''}`;
 }
 
+/** A failed import that waits for the monthly model budget: it carries on by itself, so it is shown as a notice. */
+export const isBudgetPause = job => job.status === 'failed' && job.reason === 'budget';
+
 /** The status as the list shows it. */
 export function listedStatus(job, now = Date.now()) {
   if (isInterrupted(job, now)) return { label: 'Interrupted', tone: 'warning' };

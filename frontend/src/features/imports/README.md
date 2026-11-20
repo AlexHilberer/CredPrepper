@@ -25,7 +25,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `DropZone.jsx` | Drop or choose a file; while sending it turns into a progress card with megabytes sent, "Keep this browser tab open" and Cancel. |
 | `uploadPieces.js` | Sends a file in pieces with retries (up to 6 tries, pauses of 1 to 16 s on network errors, 429 and 5xx) and progress. |
 | `DeleteImportDialog.jsx` | The confirmation for deleting an import, used by the list and the job page. |
-| `ImportJob.jsx` | One import: header with status, steps, warnings, polling every 3 s while running, retry for failed jobs, delete. |
+| `ImportJob.jsx` | One import: header with status, steps, warnings, polling every 3 s while running, retry for failed jobs (a failure from the monthly model budget is shown as a notice that the import carries on by itself), delete. |
 | `ImportSteps.jsx` | The step bar: Upload, Details, Processing, Review. |
 | `ImportDetails.jsx` | Step 2: exam (existing or new) and, for a PDF, the areas of a new exam; admins also get the options Approve every question automatically and Replace the questions of this exam, each confirmed in a dialog before the start request; starts processing. |
 | `startOptions.js` | Pure logic for the start options: the admin-only ones (auto-approve, replace) with their confirmation text, and "add only new questions" (anyone, existing exam, not with replace): request fields. |
@@ -38,7 +38,7 @@ The user menu links to `/import`. The server side lives in `backend/exams/import
 | `CandidateCard.jsx` | One candidate: preview, issue chips, closest existing questions and source pages beside it, Add, Edit, Discard, area picker. |
 | `CandidateEditDialog.jsx` | (`FormDialog`) Fixes a candidate with the shared `QuestionForm` (compact, assistant inline), a Discard button and `editImportItem`; the candidate's case study or scenario stays as it was. |
 | `CompareDialog.jsx` | A candidate and one existing question side by side, built on `QuestionCompareDialog`. |
-| `importStatus.js` | Pure logic: the edit dialog's draft and submission (`candidateDraft`, `candidateSubmission`), status labels, the exam label (`examLabel`), filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, step of a job, upload wording. |
+| `importStatus.js` | Pure logic: the edit dialog's draft and submission (`candidateDraft`, `candidateSubmission`), status labels, the exam label (`examLabel`), filters, issue chips, optimistic counts for decisions and bulk actions, which tab a candidate belongs to, `isBudgetPause`, step of a job, upload wording. |
 | `importHelp.js` | The texts behind the "?" tips: upload kinds, only new, replace, auto-approve and reviewing questions. |
 
 ## How it works
