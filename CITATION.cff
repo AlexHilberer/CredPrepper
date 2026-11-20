@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "CertPrepper"
+type: software
+authors:
+  - family-names: Hilberer
+    given-names: Alexander
+    website: "https://www.hilberer.dev"
+license: Apache-2.0
+repository-code: "https://github.com/AlexHilberer/CredPrepper"

@@ -175,4 +175,4 @@ deploy/deploy.sh redeploy                     # clean new instance: up + restore
 
 ## License
 
-Apache License 2.0, see [`LICENSE`](LICENSE).
+Apache License 2.0, see [`LICENSE`](LICENSE). Created by Alexander Hilberer ([hilberer.dev](https://www.hilberer.dev)); redistributions keep the [`NOTICE`](NOTICE) file.
