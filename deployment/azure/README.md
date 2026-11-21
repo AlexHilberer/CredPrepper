@@ -1,6 +1,6 @@
-# Deploy
+# Azure deployment
 
-`deploy/` holds the command, images and Terraform that put CertPrepper on Azure and run maintenance jobs against the deployed data.
+`deployment/azure/` holds the command, images and Terraform that put CertPrepper on Azure and run maintenance jobs against the deployed data.
 
 ## Purpose
 

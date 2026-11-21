@@ -28,9 +28,32 @@ flowchart TB
 | API | [`backend/`](../backend/README.md), [`backend/exams/`](../backend/exams/README.md) |
 | Data layer | [`backend/exams/store/`](../backend/exams/store/README.md) |
 | MCP server | [`backend/mcp_server/`](../backend/mcp_server/README.md) |
-| Hosted agents | [`agents/`](../deployment/azure/agents/common/README.md) |
+| Hosted agents | [`deployment/azure/agents/`](../deployment/azure/agents/common/README.md) |
 | PDF worker | [`exporter/`](../exporter/README.md) |
-| Infrastructure | [`deploy/`](../deployment/azure/README.md), [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md) |
+| Infrastructure | [`deployment/azure/`](../deployment/azure/README.md), [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md) |
+
+## Two deployments
+
+The code is one code base; a deployment folder decides where it runs. Self-hosted keeps everything in Docker Compose; Azure maps each part to a managed service.
+
+```mermaid
+flowchart LR
+    subgraph Shared["Shared code"]
+        Backend["backend/<br/>Django API, workers, MCP"]
+        Frontend["frontend/"]
+        Exporter["exporter/"]
+    end
+    subgraph Local["deployment/local"]
+        Compose["Docker Compose<br/>Azurite, password login"]
+    end
+    subgraph Azure["deployment/azure"]
+        Terraform["Terraform, deploy.sh<br/>Static Web Apps, Functions, Container Apps, hosted agents"]
+    end
+    Shared --> Local
+    Shared --> Azure
+```
+
+See [`deployment/local/`](../deployment/local/README.md) and [`deployment/azure/`](../deployment/azure/README.md).
 
 ## Layers
 
@@ -172,4 +195,4 @@ flowchart LR
     Snapshot["Snapshot of the data"] --> Images["Build images<br/>in the registry"] --> TF["terraform apply<br/>resource group, roles"] --> Static["Deploy API and frontend"] --> Bank["Restore the bank<br/>if BANK is set"]
 ```
 
-See [`deploy/`](../deployment/azure/README.md) and [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md).
+See [`deployment/azure/`](../deployment/azure/README.md) and [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md).

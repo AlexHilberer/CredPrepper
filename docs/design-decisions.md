@@ -114,13 +114,13 @@ Details: [import agent](../deployment/azure/agents/import_agent/README.md), [ver
 
 Details: [Terraform](../deployment/azure/terraform/README.md), [exports](../backend/exams/exports/README.md).
 
-### Sign-in through Static Web Apps, with four auth modes
+### Two deployments: self-hosted and Azure
 
 | | |
 |---|---|
-| Decision | In Azure the Static Web App signs people in with Microsoft Entra and passes an identity header to the API, which trusts it because only the Static Web App can reach the Function. No tokens reach the browser. Unsafe requests carry a guard header instead of a CSRF cookie. `AUTH_MODE` selects `local` (password) or `azure`. |
-| Why | The browser never handles tokens, and the same code runs locally with a password login. |
-| Trade-off | The Function must stay publicly reachable behind its link, and Static Web Apps drops cookies from API responses, so the guard header is the only cross-site protection. |
+| Decision | The product runs in exactly two ways. Self-hosted (`deployment/local/`) is Docker Compose with Azurite, one password account from `.env` and any model server. Azure (`deployment/azure/`) is Terraform, Static Web Apps sign-in with Microsoft Entra and Foundry. `AUTH_MODE` is `local` or `azure`. In Azure the Static Web App passes an identity header that the API trusts because only the Static Web App can reach the Function; unsafe requests carry a guard header instead of a CSRF cookie. |
+| Why | A self-hoster needs no Microsoft account and no Azure resources; the application code is the same in both, only the sign-in, the storage account and the hosting around it differ. The model client talks to Azure Foundry or to any OpenAI-compatible server, chosen by `MODEL_PROVIDER`. |
+| Trade-off | The Function must stay publicly reachable behind its link, and Static Web Apps drops cookies from API responses, so the guard header is the only cross-site protection. The verifier agent and the hosted agents exist in Azure only; a self-hosted installation imports with the worker container and has no verifier. |
 
 Details: [accounts](../backend/exams/accounts/README.md).
 

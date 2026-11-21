@@ -1,6 +1,6 @@
 # agents/common
 
-`agents/common` holds the code both hosted agents share: the Django start-up and the Responses hosting scaffold.
+`deployment/azure/agents/common` holds the code both hosted agents share: the Django start-up and the Responses hosting scaffold.
 
 ## Purpose
 
@@ -8,7 +8,7 @@
 
 ## Where it fits
 
-`agents/import_agent/main.py` and `agents/verify_agent/main.py` import it as `common.host`. `deploy/agent.Dockerfile` copies this folder next to `main.py` as `/app/common/`.
+`agents/import_agent/main.py` and `agents/verify_agent/main.py` import it as `common.host`. `deployment/azure/agent.Dockerfile` copies this folder next to `main.py` as `/app/common/`.
 
 ```mermaid
 flowchart LR

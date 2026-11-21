@@ -19,3 +19,4 @@ build_id
 backend/exams/build_info.py
 !frontend/public/certprepper-questions-example.zip
 exam_questions_backup/
+deployment/local/backups/

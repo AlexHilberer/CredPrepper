@@ -47,14 +47,17 @@ More diagrams (data model, sign-in, backup, deployment) are on the [architecture
 
 ## Quick start
 
-You need Docker. Question banks go in `exam_questions/` (not part of the repository, see [Data format](#data-format)).
+There are two ways to run CertPrepper: on your own machine with Docker (self-hosted, below) or in Azure ([Deployment to Azure](#deployment-to-azure)). The code is the same; only the folder [`deployment/local/`](deployment/local/README.md) or [`deployment/azure/`](deployment/azure/README.md) differs.
+
+You need Docker.
 
 ```bash
-cp .env.example .env          # set the passwords
+cd deployment/local
+cp .env.example .env          # set the passwords, optionally the model
 docker compose up --build -d
 ```
 
-The first start creates the storage and the users from `.env` and queues every package in `exam_questions/` as an import job.
+The first start creates the storage and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one, and queues every package in `exam_questions/` as an import job.
 
 | What | Where |
 |---|---|
@@ -63,9 +66,9 @@ The first start creates the storage and the users from `.env` and queues every p
 | MCP server | http://localhost:8001/mcp |
 | Storage emulator (Azurite) | ports 10000 and 10002 |
 
-Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`. Password sign-in needs `AUTH_MODE=local` (or `both`).
+Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`; no Microsoft account is needed.
 
-Locally Docker Compose runs the same code as Azure: Azurite instead of Azure Storage, a password login instead of Static Web Apps, and one container per worker. Without `FOUNDRY_ENDPOINT` every model feature is off; `FOUNDRY_ENDPOINT=fake` is a stand-in for tests.
+Locally Docker Compose runs the same code as Azure: Azurite instead of Azure Storage, a password login instead of Static Web Apps, and one container per worker. AI features stay off until `MODEL_ENDPOINT` is set; see [Configuration](#configuration).
 
 ## Repository map
 
@@ -75,9 +78,9 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 |---|---|
 | [`backend/`](backend/README.md) | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
 | [`frontend/`](frontend/README.md) | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md) |
-| [`agents/`](deployment/azure/agents/common/README.md) | The hosted import and verify agents |
 | [`exporter/`](exporter/README.md) | The PDF worker |
-| [`deploy/`](deployment/azure/README.md) | `deploy.sh`, the Dockerfiles and [Terraform](deployment/azure/terraform/README.md) |
+| [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose with Azurite, `.env.example`, a folder for backup archives |
+| [`deployment/azure/`](deployment/azure/README.md) | `deploy.sh`, the Dockerfiles, [Terraform](deployment/azure/terraform/README.md) and the hosted [agents](deployment/azure/agents/common/README.md) |
 | [`docs/`](docs/README.md) | Architecture, design decisions, recovery runbook, README checker |
 
 ## Engineering rules
@@ -90,6 +93,8 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 
 ## Commands
 
+Run these from `deployment/local/` (or add `-f deployment/local/docker-compose.yml`).
+
 ```bash
 # run
 docker compose up --build -d              # azurite, backend, exporter, frontend, import worker, MCP server
@@ -101,10 +106,9 @@ docker compose exec backend python manage.py test --parallel 4     # about a min
 docker compose exec backend python manage.py test exams.tests.questions   # one area
 docker compose exec frontend npm test                              # Vitest
 docker compose exec exporter pytest -q                             # PDF worker
-python3 docs/check_readmes.py                                      # READMEs match the folders
+python3 docs/check_readmes.py                                      # READMEs match the folders (from the repository root)
 
-# browser checks (the backend must run with AUTH_MODE=local)
-AUTH_MODE=local docker compose up -d --force-recreate backend import-worker
+# browser checks (from the repository root; the local deployment signs in with a password)
 frontend/uicheck/run.sh editor            # or runner, mobile, review_flows ... see frontend/uicheck/README.md
 ```
 
@@ -112,32 +116,29 @@ Backend tests run against Azurite and give every test its own prefixed tables, s
 
 ## Configuration
 
-Local settings live in `.env` (copy `.env.example`).
+The two deployments need different settings.
+
+**Local** (`deployment/local/.env`, copy `.env.example`):
 
 | Variable | Purpose |
 |---|---|
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` | Admin account, created or updated on every start |
 | `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE` | Second account (role `user`, `maintainer` or `admin`) |
-| `AUTH_MODE` | `local`, `entra`, `both` (`swa` is set by the Azure deployment) |
-| `PUBLIC_URL`, `ENTRA_*` | Microsoft sign-in, needed for `entra` and for deployment |
-| `STORAGE_CONNECTION_STRING` | Empty uses Azurite; Azure uses `STORAGE_ACCOUNT_NAME` with a managed identity |
-| `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY` | The model service; empty turns every model feature off, `fake` is a test stand-in |
-| `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT` | The embeddings model, the PDF model (default `pdf`) and the assistant model (default `assistant`) |
+| `PUBLIC_URL` | Address of the site (default `http://localhost:5173`) |
+| `STORAGE_CONNECTION_STRING` | Empty uses Azurite from the compose file |
+| `MODEL_PROVIDER` | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama) |
+| `MODEL_ENDPOINT`, `MODEL_API_KEY` | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in |
+| `MODEL_NAME` | The chat model for every use (the PDF reader, answer lookup, assistants) |
+| `MODEL_EMBEDDINGS_DEPLOYMENT` | The embeddings model for duplicate detection |
 | `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93) |
+
+**Azure** (`deployment/azure/.env`, copy `.env.example`): `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET` of the app registration, optionally `ENTRA_ADMIN_EMAILS`. Everything else is set by Terraform.
 
 [`backend/config/README.md`](backend/config/README.md) lists every setting the backend reads.
 
 ## Sign-in and roles
 
-`AUTH_MODE` chooses how people sign in: `local` (username and password, a signed cookie), `entra` (Microsoft sign-in handled by the backend), `both`, or `swa` (Azure: the Static Web App signs people in and passes their identity in a header; the first sign-in registers them as a plain user). The PDF workers use a read-only service token. Everything except the health and auth-config endpoints needs a login.
-
-| Role | May |
-|---|---|
-| user | Practise, add questions, flag, edit their own unverified questions |
-| maintainer | Verify, edit and retire the questions of the exams assigned to them; review imports and flags |
-| admin | Everything, including the catalog, users, PDF builds, backups, deleted items and permanent deletion |
-
-The exact rules are in [`backend/exams/accounts/`](backend/exams/accounts/README.md).
+`AUTH_MODE` chooses how people sign in: `local` (username and password from `.env`, a signed cookie) or `azure` (the Static Web App signs people in with Microsoft Entra and passes their identity in a header; the first sign-in registers them as a plain user). Terraform sets `azure`; the compose file sets `local`. The PDF workers use a read-only service token. Everything except the health and auth-config endpoints needs a login.
 
 ## Data format
 
@@ -156,7 +157,7 @@ deployment/azure/deploy.sh static      # API and frontend only
 deployment/azure/deploy.sh agents      # the hosted import and verify agents
 ```
 
-It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deploy/README.md`](deployment/azure/README.md).
+It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `deployment/azure/.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deploy/README.md`](deployment/azure/README.md).
 
 ## Backup and restore
 
@@ -170,6 +171,8 @@ deployment/azure/deploy.sh restore-check [stamp]        # verify a backup withou
 deployment/azure/deploy.sh bank-export [dir]            # write the question bank as portable v2 packages
 deployment/azure/deploy.sh redeploy                     # clean new instance: up + restore
 ```
+
+To use an archive in a self-hosted installation, download it and put it in `deployment/local/backups/` (see [`deployment/local/`](deployment/local/README.md)); an empty system restores it on start.
 
 `deploy.sh up` takes a snapshot first when a deployment exists (`SKIP_SNAPSHOT=1` skips it). What a backup holds and the step-by-step recovery are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
 

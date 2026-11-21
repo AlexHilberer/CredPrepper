@@ -45,7 +45,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 - One short sentence max. No exceptions.
 - Only where the code is not self-explanatory. Explain *why*, never *what*.
-- No commented-out code, no TODOs, no history notes. Those go in the Gotchas section of the folder's README or in the root README's Known gaps.
+- No commented-out code, no TODOs, no history notes.
 - Workarounds are the only place a comment is mandatory (see rule 7).
 
 ### 5. File length
@@ -57,14 +57,14 @@ Bias: caution over speed. For trivial tasks, use judgment.
 ### 6. Documentation
 
 - Update the README of a folder whenever you change its files, behaviour, interfaces or conventions, and the root README when commands or structure change. Run `python3 docs/check_readmes.py` afterwards.
-- Delete outdated information. READMEs describe the current state, not history.
+- Delete outdated information. READMEs describe the current state, not history: no lists of known issues, failed attempts or planned work.
 - Keep entries short. If a section grows too large, condense it.
 
-### 7. Pitfalls
+### 7. Workarounds
 
-- Document known issues, failed attempts, and workarounds in the Gotchas section of the folder's README, not in code.
-- Exception: at a workaround site, add one line:
-  `// Workaround: <reason>. See <folder>/README.md`
+- A workaround gets one comment line at its site that says why it exists:
+  `// Workaround: <reason>`
+- If the behaviour matters to users of the folder, describe it in the README as a present-tense fact ("X works like this because Y"), not as a problem.
 
 ### 8. Git
 
@@ -97,11 +97,11 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Subagents
 
-- `comment-cleaner`: run it on changed files after edits. Its changes go in their own commit. Merge its report into the Known gaps of the root README and the Gotchas of the folder READMEs.
-- `file-refactorer`: run it when a file exceeds the line limit. One file per spawn. Merge its report into the READMEs of the folders it touched.
+- `comment-cleaner`: run it on changed files after edits. Its changes go in their own commit. 
+- `file-refactorer`: run it when a file exceeds the line limit. One file per spawn. Update the READMEs of the folders it touched.
 - `code-reviewer`: run it on your changes before every commit. Fix its "Must fix" findings first.
 - `security-auditor`: run it when a change touches auth, input handling, file paths, subprocesses or network code.
-- `debugger`: use it when a failure's cause isn't obvious after one look. Merge its notes into the Gotchas of the folder README.
+- `debugger`: use it when a failure's cause isn't obvious after one look. Fix the cause; document behaviour users must know in the folder README.
 - `test-writer`: use it when new or changed behavior lacks tests.
 - `explorer`: use it for broad searches, so file dumps stay out of your context.
 - Subagents never edit this file or the READMEs of other folders unless asked. You merge their reports.
