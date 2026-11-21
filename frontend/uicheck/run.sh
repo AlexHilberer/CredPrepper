@@ -2,8 +2,9 @@
 # Runs one browser check (with lib.js) in the Playwright image against http://localhost:5173; the backend must run with AUTH_MODE=local.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+export COMPOSE_FILE=selfhosted/docker-compose.yml
 script="${1:?usage: frontend/uicheck/run.sh review_flows|crop|crop_import|format|editor|runner|admin|exports|imports|maintenance|review_layout|help_tips|mobile|mobile_widths|helper|import_dialog|visual}"
-source <(grep -E '^TEST_USER_(USERNAME|PASSWORD)=' .env | sed 's/^/export /')
+source <(grep -E "^TEST_USER_(USERNAME|PASSWORD)=" selfhosted/.env | sed 's/^/export /')
 if [ "$script" = admin ]; then
   docker compose exec -T backend python manage.py shell -c "
 from exams.store import progress, users

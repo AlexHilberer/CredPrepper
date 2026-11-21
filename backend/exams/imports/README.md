@@ -12,7 +12,7 @@ Layer `imports` of the backend. Layer order: `core` -> `store` -> `ai`, `account
 
 Sub-packages: [jobs](jobs/README.md) (job state machine, views, worker steps), [formats](formats/README.md) (ZIP and JSON readers), [matching](matching/README.md) (duplicate and panel matching), [pdf](pdf/README.md) (the PDF pipeline).
 
-The worker runs as the import agent ([agents/import_agent](../../../agents/import_agent/README.md)): queue-triggered functions in `function_app.py` forward every message of `import-jobs`, `import-commit` and `import-embed` to it through `dispatch.send`. Locally, `process_imports` polls the same queues.
+The worker runs as the import agent ([agents/import_agent](../../../azure/agents/import_agent/README.md)): queue-triggered functions in `function_app.py` forward every message of `import-jobs`, `import-commit` and `import-embed` to it through `dispatch.send`. Locally, `process_imports` polls the same queues.
 
 ## Files
 

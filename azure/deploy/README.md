@@ -113,8 +113,8 @@ flowchart TD
 The local Terraform state belongs to the subscription it was created in. For another subscription create a workspace and select the subscription with `az account set`:
 
 ```bash
-terraform -chdir=deploy/terraform workspace new <name>
-TF_WORKSPACE=<name> deploy/deploy.sh up
+terraform -chdir=azure/deploy/terraform workspace new <name>
+TF_WORKSPACE=<name> azure/deploy/deploy.sh up
 ```
 
 ### Operating notes
@@ -131,7 +131,7 @@ TF_WORKSPACE=<name> deploy/deploy.sh up
 
 ## Interfaces
 
-Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
+Usage: `azure/deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
 
 | Variable | Meaning |
 |----------|---------|
@@ -145,6 +145,6 @@ Usage: `deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|s
 
 ## Tests
 
-Backups and recovery are in [`docs/runbook-recovery.md`](../docs/runbook-recovery.md).
+Backups and recovery are in [`docs/runbook-recovery.md`](../../docs/runbook-recovery.md).
 
-`bash deploy/tests/test_lib.sh` and `bash deploy/tests/test_data.sh` run without touching Azure. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
+`bash azure/deploy/tests/test_lib.sh` and `bash azure/deploy/tests/test_data.sh` run without touching Azure. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.

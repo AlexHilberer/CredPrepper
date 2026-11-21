@@ -47,4 +47,4 @@ flowchart LR
 
 ## Tests
 
-The hosting scaffold is tested in `agents/tests/test_host.py` and the budget stop in `agents/tests/test_verify_budget.py` (fake modules, no Agent Framework needed); the verification logic is tested with the backend suite.
+The hosting scaffold is tested in `azure/agents/tests/test_host.py` and the budget stop in `azure/agents/tests/test_verify_budget.py` (fake modules, no Agent Framework needed); the verification logic is tested with the backend suite.

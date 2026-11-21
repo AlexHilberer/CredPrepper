@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the helpers of deploy/lib.sh against stub `az`, `curl` and `sleep` commands that record their arguments; nothing touches Azure.
+# Runs the helpers of azure/deploy/lib.sh against stub `az`, `curl` and `sleep` commands that record their arguments; nothing touches Azure.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
@@ -32,8 +32,8 @@ expect() { grep -qxF -- "$1" "$LOG" || fail "missing log line: $1"; }
 count() { grep -c -- "$1" "$LOG" || true; }
 
 cd "$work/repo"
-mkdir -p backend exporter agents/import_agent deploy
-touch backend/a.py exporter/b.py agents/import_agent/main.py deploy/x.Dockerfile deploy/agent.Dockerfile
+mkdir -p backend exporter azure/agents/import_agent azure/deploy
+touch backend/a.py exporter/b.py azure/agents/import_agent/main.py azure/deploy/x.Dockerfile azure/deploy/agent.Dockerfile
 output() { echo "myregistry"; }
 tag=t1
 source "$here/../lib.sh"
@@ -48,7 +48,7 @@ expect "ctx ./backend/a.py"; expect "ctx ./exporter/b.py"; expect "ctx ./deploy/
 
 # build args come after the double dash
 : > "$LOG"
-acr_build certprepper-agent:t1 agent.Dockerfile backend agents -- --build-arg AGENT=import_agent
+acr_build certprepper-agent:t1 agent.Dockerfile backend azure/agents -- --build-arg AGENT=import_agent
 grep -q -- '--file deploy/agent.Dockerfile --build-arg AGENT=import_agent /' "$LOG" || fail "build arg missing"
 expect "ctx ./agents/import_agent/main.py"
 
@@ -90,4 +90,4 @@ poll 5 1 sets_status || fail "poll broke when the command set a variable called 
 [ "$status" = "active" ] || fail "the command's status variable was lost"
 [ "$tried" -eq 2 ] || fail "expected two tries, got $tried"
 
-echo "all deploy/lib.sh tests passed"
+echo "all azure/deploy/lib.sh tests passed"

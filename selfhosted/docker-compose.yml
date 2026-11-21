@@ -1,3 +1,5 @@
+name: exampreparer
+
 x-storage-connection: &storage-connection ${STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;}
 
 services:
@@ -11,7 +13,7 @@ services:
       - "10002:10002"
 
   backend:
-    build: ./backend
+    build: ../backend
     environment: &backend-environment
       STORAGE_CONNECTION_STRING: *storage-connection
       DATA_DIR: /data
@@ -36,52 +38,52 @@ services:
       SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-0.85}
       SIMILARITY_STRONG: ${SIMILARITY_STRONG:-0.93}
     volumes:
-      - ./backend:/app
-      - ./exam_questions:/data:ro
+      - ../backend:/app
+      - ../exam_questions:/data:ro
     ports:
       - "8000:8000"
     depends_on:
       - azurite
 
   import-worker:
-    build: ./backend
+    build: ../backend
     command: python manage.py process_imports --forever
     environment: *backend-environment
     volumes:
-      - ./backend:/app
+      - ../backend:/app
     depends_on:
       - backend
 
   mcp:
-    build: ./backend
+    build: ../backend
     command: uvicorn mcp_server.asgi:application --host 0.0.0.0 --port 8001 --reload
     environment:
       <<: *backend-environment
       MCP_IDENTITY: ${MCP_IDENTITY:-local}
     volumes:
-      - ./backend:/app
+      - ../backend:/app
     ports:
       - "8001:8001"
     depends_on:
       - backend
 
   exporter:
-    build: ./exporter
+    build: ../exporter
     environment:
       BACKEND_URL: http://backend:8000
       EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
       STORAGE_CONNECTION_STRING: *storage-connection
     volumes:
-      - ./exporter:/app
+      - ../exporter:/app
     depends_on:
       - backend
 
   frontend:
-    build: ./frontend
+    build: ../frontend
     environment:
       BACKEND_URL: http://backend:8000
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
       - /app/node_modules
     ports:
       - "5173:5173"

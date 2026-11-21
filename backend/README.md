@@ -8,7 +8,7 @@ The backend has no Django admin site and no relational database; data lives in A
 
 ## Where it fits
 
-It sits between the browser (the React app in [`../frontend/`](../frontend/README.md), which reaches it through `/api`) and the storage. The PDF worker in [`../exporter/`](../exporter/README.md) reads questions through this API and writes finished PDFs to storage. [`../deploy/`](../deploy/README.md) packages this folder into the Function and into the job images.
+It sits between the browser (the React app in [`../frontend/`](../frontend/README.md), which reaches it through `/api`) and the storage. The PDF worker in [`../exporter/`](../exporter/README.md) reads questions through this API and writes finished PDFs to storage. [`../deploy/`](../azure/deploy/README.md) packages this folder into the Function and into the job images.
 
 ```mermaid
 flowchart LR

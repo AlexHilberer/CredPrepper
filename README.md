@@ -75,9 +75,9 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 |---|---|
 | [`backend/`](backend/README.md) | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
 | [`frontend/`](frontend/README.md) | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md) |
-| [`agents/`](agents/common/README.md) | The hosted import and verify agents |
+| [`agents/`](azure/agents/common/README.md) | The hosted import and verify agents |
 | [`exporter/`](exporter/README.md) | The PDF worker |
-| [`deploy/`](deploy/README.md) | `deploy.sh`, the Dockerfiles and [Terraform](deploy/terraform/README.md) |
+| [`deploy/`](azure/deploy/README.md) | `deploy.sh`, the Dockerfiles and [Terraform](azure/deploy/terraform/README.md) |
 | [`docs/`](docs/README.md) | Architecture, design decisions, recovery runbook, README checker |
 
 ## Engineering rules
@@ -147,28 +147,28 @@ Loading a package is an admin action: existing exams are skipped unless `--repla
 
 ## Deployment to Azure
 
-`deploy/deploy.sh` builds and ships everything; Terraform in `deploy/terraform` describes one resource group: a Static Web App in front of a Flex Consumption Function running Django, a storage account only Entra identities can use, Container Apps jobs and apps, a container registry, Key Vault, Application Insights, an AI Foundry account with its model deployments, and the role assignments for every identity.
+`azure/deploy/deploy.sh` builds and ships everything; Terraform in `azure/deploy/terraform` describes one resource group: a Static Web App in front of a Flex Consumption Function running Django, a storage account only Entra identities can use, Container Apps jobs and apps, a container registry, Key Vault, Application Insights, an AI Foundry account with its model deployments, and the role assignments for every identity.
 
 ```bash
 az login
-deploy/deploy.sh up          # first deployment: registry, images, infrastructure, site, bank restore
-deploy/deploy.sh static      # API and frontend only
-deploy/deploy.sh agents      # the hosted import and verify agents
+azure/deploy/deploy.sh up          # first deployment: registry, images, infrastructure, site, bank restore
+azure/deploy/deploy.sh static      # API and frontend only
+azure/deploy/deploy.sh agents      # the hosted import and verify agents
 ```
 
-It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deploy/README.md`](deploy/README.md).
+It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deploy/README.md`](azure/deploy/README.md).
 
 ## Backup and restore
 
 All tables (except import state and sign-in tokens) and all pictures are written to one Parquet archive per backup, so a lost deployment can be rebuilt.
 
 ```bash
-deploy/deploy.sh backup                       # write a backup now (a weekly job does it too)
-deploy/deploy.sh restore                      # read the latest backup into the current, empty system
-deploy/deploy.sh snapshot                     # back up now, then read that backup back completely
-deploy/deploy.sh restore-check [stamp]        # verify a backup without writing
-deploy/deploy.sh bank-export [dir]            # write the question bank as portable v2 packages
-deploy/deploy.sh redeploy                     # clean new instance: up + restore
+azure/deploy/deploy.sh backup                       # write a backup now (a weekly job does it too)
+azure/deploy/deploy.sh restore                      # read the latest backup into the current, empty system
+azure/deploy/deploy.sh snapshot                     # back up now, then read that backup back completely
+azure/deploy/deploy.sh restore-check [stamp]        # verify a backup without writing
+azure/deploy/deploy.sh bank-export [dir]            # write the question bank as portable v2 packages
+azure/deploy/deploy.sh redeploy                     # clean new instance: up + restore
 ```
 
 `deploy.sh up` takes a snapshot first when a deployment exists (`SKIP_SNAPSHOT=1` skips it). What a backup holds and the step-by-step recovery are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).

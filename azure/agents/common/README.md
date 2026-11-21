@@ -35,8 +35,8 @@ flowchart LR
 
 ## Tests
 
-`agents/tests/test_host.py` runs `serve` and `django_boot` against fake hosting modules and checks the constructor arguments: workflow name, executor id, checkpoint type string and resilient options. It needs neither Django nor the Agent Framework:
+`azure/agents/tests/test_host.py` runs `serve` and `django_boot` against fake hosting modules and checks the constructor arguments: workflow name, executor id, checkpoint type string and resilient options. It needs neither Django nor the Agent Framework:
 
 ```bash
-python3 -m unittest discover -s agents/tests
+python3 -m unittest discover -s azure/agents/tests
 ```

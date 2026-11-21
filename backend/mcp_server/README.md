@@ -49,7 +49,7 @@ sequenceDiagram
 
 **Tools** (`tools.py`): `list_exams(query)`, `get_exam(exam)`, `next_question(exam, areas, focus)`, `repeat_question(question_token)` and `check_answer(question_token, answer)`. Each call looks up the person from the access token (a deleted person gets a "connect again" error) and runs the service call in a thread pool. Questions come without answers or explanations; up to `max_pictures` (4) pictures under `max_picture_kb` (1,536) are sent as images, others are only mentioned. The instructions require one question per `next_question` call.
 
-**Running.** Locally: compose service `mcp` on port 8001 (`uvicorn mcp_server.asgi:application`, `MCP_IDENTITY=local`). In Azure: a Container App built from `deploy/mcp.Dockerfile` (`deploy/terraform/mcp.tf`), external ingress on port 8001, scale to zero, its own managed identity, `MCP_PUBLIC_URL` and `MCP_IDENTITY=entra`; `deploy/scripts/entra_redirect.sh` appends `<mcp url>/oauth/callback` to the Entra app registration.
+**Running.** Locally: compose service `mcp` on port 8001 (`uvicorn mcp_server.asgi:application`, `MCP_IDENTITY=local`). In Azure: a Container App built from `deploy/mcp.Dockerfile` (`azure/deploy/terraform/mcp.tf`), external ingress on port 8001, scale to zero, its own managed identity, `MCP_PUBLIC_URL` and `MCP_IDENTITY=entra`; `azure/deploy/scripts/entra_redirect.sh` appends `<mcp url>/oauth/callback` to the Entra app registration.
 
 ## Interfaces
 

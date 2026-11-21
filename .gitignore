@@ -11,10 +11,10 @@ exam_questions/
 frontend/.vite/
 
 # Terraform
-deploy/terraform/.terraform/
-deploy/terraform/*.tfstate*
-deploy/terraform/terraform.tfvars
-deploy/terraform/tfplan
+azure/deploy/terraform/.terraform/
+azure/deploy/terraform/*.tfstate*
+azure/deploy/terraform/terraform.tfvars
+azure/deploy/terraform/tfplan
 build_id
 backend/exams/build_info.py
 !frontend/public/certprepper-questions-example.zip

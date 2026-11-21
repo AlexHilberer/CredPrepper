@@ -88,7 +88,7 @@ Details: [jobs](../backend/exams/imports/jobs/README.md), [matching](../backend/
 | Why | A wrong model answer in an exam bank costs more than a slow review. |
 | Trade-off | Maintainers carry a review queue. |
 
-Details: [questions](../backend/exams/questions/README.md), [verify agent](../agents/verify_agent/README.md), [review screens](../frontend/src/features/review/README.md).
+Details: [questions](../backend/exams/questions/README.md), [verify agent](../azure/agents/verify_agent/README.md), [review screens](../frontend/src/features/review/README.md).
 
 ### A used-up model budget stops work cleanly and resumes by itself
 
@@ -102,7 +102,7 @@ Details: [questions](../backend/exams/questions/README.md), [verify agent](../ag
 | Why | Agents bring an identity per agent, tracing, versioned releases and crash recovery. The pipeline code runs unchanged inside them, so it stays testable without Azure. |
 | Trade-off | The hosting packages are prerelease and pinned, and a queue message is deleted once the agent accepts it, so only checkpointed recovery covers a crash. |
 
-Details: [import agent](../agents/import_agent/README.md), [verify agent](../agents/verify_agent/README.md).
+Details: [import agent](../azure/agents/import_agent/README.md), [verify agent](../azure/agents/verify_agent/README.md).
 
 ### Deterministic jobs are Container Apps jobs scaled by the queue
 
@@ -112,7 +112,7 @@ Details: [import agent](../agents/import_agent/README.md), [verify agent](../age
 | Why | Work that needs no model reasoning does not need an agent. Scaling to zero keeps idle cost near nothing. |
 | Trade-off | Identity-based scale rules cannot be expressed by the standard Terraform provider, so these resources use `azapi`. |
 
-Details: [Terraform](../deploy/terraform/README.md), [exports](../backend/exams/exports/README.md).
+Details: [Terraform](../azure/deploy/terraform/README.md), [exports](../backend/exams/exports/README.md).
 
 ### Sign-in through Static Web Apps, with four auth modes
 
@@ -132,7 +132,7 @@ Details: [accounts](../backend/exams/accounts/README.md).
 | Why | There are no account keys to leak or rotate. |
 | Trade-off | Services keep public endpoints protected by Entra roles alone, because no virtual network is used. Role changes take time to propagate. |
 
-Details: [Terraform](../deploy/terraform/README.md).
+Details: [Terraform](../azure/deploy/terraform/README.md).
 
 ### One backup archive per backup
 
