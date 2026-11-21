@@ -102,9 +102,9 @@ def manifest_of(archive):
     return json.loads(archive.read("manifest.json"))
 
 
-def restore(source, backup="latest", overwrite=False, say=print):
-    """Restores `backup` (a stamp, or `latest`) from `source` (a container client) into this system and
-    returns the manifest.
+def restore(source, backup="latest", overwrite=False, say=print, skip_tables=()):
+    """Restores `backup` (a stamp, or `latest`) from `source` (a container client) into this system, leaving
+    out the tables in `skip_tables`, and returns the manifest.
     """
     stamp = chosen_backup(source, backup)
     with opened_archive(source, stamp) as archive:
@@ -118,6 +118,9 @@ def restore(source, backup="latest", overwrite=False, say=print):
             )
         say(f"Restoring {stamp}")
         for name, info in manifest["tables"].items():
+            if name in skip_tables:
+                say(f"  {name}: skipped")
+                continue
             rows = restore_table(archive, name)
             say(f"  {name}: {rows} rows")
             if rows != info["rows"]:

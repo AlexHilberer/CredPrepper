@@ -7,7 +7,7 @@ from exams.backup import layout, restore
 
 
 class Command(BaseCommand):
-    help = "On an empty system, restore the newest backup archive found in a folder (used at start-up)"
+    help = "On an empty system, restore the newest backup archive in a folder without the embeddings (used at start-up)"
 
     def add_arguments(self, parser):
         parser.add_argument("folder", help="folder holding certprepper-<stamp>.zip files")
@@ -21,4 +21,11 @@ class Command(BaseCommand):
         elif not restore.is_empty():
             self.stdout.write("The system already holds data; no backup restored.")
         else:
-            call_command("restore_data", "--file", os.path.join(folder, archives[-1]), stdout=self.stdout)
+            call_command(
+                "restore_data",
+                "--file",
+                os.path.join(folder, archives[-1]),
+                "--skip-tables",
+                "embeddings",
+                stdout=self.stdout,
+            )

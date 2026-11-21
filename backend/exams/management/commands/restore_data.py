@@ -21,6 +21,9 @@ class Command(BaseCommand):
             help="a downloaded archive (certprepper-<stamp>.zip) to put in the container and restore",
         )
         parser.add_argument(
+            "--skip-tables", nargs="*", default=[], help="tables to leave out, such as embeddings (too big for Azurite)"
+        )
+        parser.add_argument(
             "--overwrite", action="store_true", help="write the backup over a system that already holds data"
         )
 
@@ -36,6 +39,7 @@ class Command(BaseCommand):
         overwrite=False,
         verify=False,
         file="",
+        skip_tables=(),
         **options,
     ):
         source = backup_container(source_account, settings.BACKUP_STORAGE_CONNECTION_STRING, container)
@@ -46,7 +50,7 @@ class Command(BaseCommand):
                 if restore.verify(source, backup, say=self.stdout.write):
                     raise CommandError("The backup has problems; it would not restore cleanly.")
                 return
-            restore.restore(source, backup, overwrite, say=self.stdout.write)
+            restore.restore(source, backup, overwrite, say=self.stdout.write, skip_tables=skip_tables)
         except restore.RestoreRefused as refusal:
             raise CommandError(str(refusal)) from refusal
 

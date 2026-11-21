@@ -320,6 +320,15 @@ class BackupTests(StorageTestCase):
             with self.assertRaisesRegex(CommandError, "not a backup archive"):
                 call_command("restore_data", "--file", os.path.join(folder, "other.zip"), stdout=out)
 
+    def test_skipped_tables_stay_empty(self):
+        out = StringIO()
+        call_command("backup_data", stdout=out)
+        self.wipe()
+        call_command("restore_data", "--skip-tables", "embeddings", stdout=out)
+        self.assertIn("embeddings: skipped", out.getvalue())
+        self.assertEqual(list(clients.table("embeddings").query_entities("PartitionKey ne ''")), [])
+        self.assertTrue(list(clients.table("questions").query_entities("PartitionKey ne ''")))
+
     def test_the_start_up_command_restores_the_newest_archive_only_into_an_empty_system(self):
         before = self.everything()
         out = StringIO()
@@ -335,7 +344,7 @@ class BackupTests(StorageTestCase):
             self.target.delete_blob(name)
             self.wipe()
             call_command("restore_start_backup", folder, stdout=out)
-            self.assertEqual(self.everything(), before)
+            self.assertEqual(self.everything(), {**before, "embeddings": []})
 
     def test_the_commands_do_the_same(self):
         before = self.everything()
