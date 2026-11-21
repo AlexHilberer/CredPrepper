@@ -34,7 +34,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
   - the custom Entra sign-in provider (`__ENTRA_TENANT_ID__` is replaced in `dist/` at deploy time);
   - `globalHeaders`: nosniff, frame deny, referrer policy, camera and geolocation off, microphone for this site only, and a `Content-Security-Policy-Report-Only` header.
 - The content security policy is report-only: browsers log violations to the console and block nothing. It allows only this site, Google Fonts and Application Insights, and `script-src` carries the SHA-256 of the inline theme script, so editing that script means recomputing the hash. Renaming the header to `Content-Security-Policy` enforces it.
-- Production build: `azure/deploy/deploy.sh frontend` runs `npm run build` with `VITE_APPINSIGHTS_CONNECTION_STRING` taken from the Terraform output (unset locally, so analytics stay off), fills in the tenant id and uploads `dist/` with the Static Web Apps CLI.
+- Production build: `deployment/azure/deploy.sh frontend` runs `npm run build` with `VITE_APPINSIGHTS_CONNECTION_STRING` taken from the Terraform output (unset locally, so analytics stay off), fills in the tenant id and uploads `dist/` with the Static Web Apps CLI.
 - Dependency changes: regenerate the lockfile with `npm install --package-lock-only` in a node:20 container, rebuild the image and recreate the container with `docker compose up -d --force-recreate -V frontend`, because the anonymous `node_modules` volume keeps the old modules otherwise.
 - Formatting: sources are formatted with Prettier 3.3.3 (`docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v "$PWD/frontend":/app -w /app node:20 npx --yes prettier@3.3.3 --write "src/**/*.{js,jsx}" "uicheck/*.js"`). CSS is left as written.
 

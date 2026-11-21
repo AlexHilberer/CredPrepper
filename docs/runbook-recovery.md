@@ -1,6 +1,6 @@
 # Runbook: backups and recovery
 
-This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a new instance back. Run commands from the repository root; `azure/deploy/deploy.sh` needs `az login` and `.env` (see the [deploy README](../deploy/README.md)).
+This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a new instance back. Run commands from the repository root; `deployment/azure/deploy.sh` needs `az login` and `.env` (see the [deploy README](../deploy/README.md)).
 
 ## Decision flow
 
@@ -38,9 +38,9 @@ The archive format is in [`backend/exams/backup/README.md`](../backend/exams/bac
 
 ```bash
 az storage blob list --auth-mode login --account-name <account> --container-name backups --prefix certprepper- -o table
-azure/deploy/deploy.sh restore-check              # newest backup
-azure/deploy/deploy.sh restore-check 20261103T020000Z
-azure/deploy/deploy.sh snapshot                   # back up now, then verify that backup
+deployment/azure/deploy.sh restore-check              # newest backup
+deployment/azure/deploy.sh restore-check 20261103T020000Z
+deployment/azure/deploy.sh snapshot                   # back up now, then verify that backup
 ```
 
 - To read a table without restoring, download and unzip the blob, then `duckdb -c "select * from 'tables/questions.parquet' limit 10"`. Embedding vectors are bytes; a column of mixed values is JSON text.
@@ -72,9 +72,9 @@ The restore never overwrites: a system that holds data refuses unless `restore_d
 ### 1. A new instance after total loss
 
 1. Locate the archives. They survive only in a separate backup account or a copy; find the account (`create_backup_account` or `backup_storage_account_id`).
-2. Create new state: `terraform -chdir=azure/deploy/terraform workspace new <name>`, copy `terraform.tfvars` and set `backup_storage_account_id` to the backup account's id. Use a new `resource_group_name` if the old group still exists. A new subscription needs its own model quota (see the deploy README).
+2. Create new state: `terraform -chdir=deployment/azure/terraform workspace new <name>`, copy `terraform.tfvars` and set `backup_storage_account_id` to the backup account's id. Use a new `resource_group_name` if the old group still exists. A new subscription needs its own model quota (see the deploy README).
 3. Create the Entra app registration if needed and fill `ENTRA_*` in `.env`.
-4. `TF_WORKSPACE=<name> azure/deploy/deploy.sh up`. The apply takes 15 to 25 minutes, then the newest backup is restored (the snapshot is skipped on a first deployment). `restore_data` fails when a row count differs from the manifest.
+4. `TF_WORKSPACE=<name> deployment/azure/deploy.sh up`. The apply takes 15 to 25 minutes, then the newest backup is restored (the snapshot is skipped on a first deployment). `restore_data` fails when a row count differs from the manifest.
 5. Deploy the agents: `deploy.sh agents`, set `TF_VAR_import_agent_url` and `TF_VAR_verify_agent_url`, then `deploy.sh apply` with `IMAGE_TAG`.
 6. Smoke test: open the site, sign in, check that `/api/health/` answers `"status":"ok"`, open an exam with pictures, answer a question and compare the exam and question counts with the manifest (`deploy.sh report`, Admin statistics).
 

@@ -7,7 +7,7 @@ Priority: explicit user instruction > this file > agent defaults.
 ## Project facts that cannot be guessed
 
 - The product is called CertPrepper; the repository folder is `ExamPreparer`. Azure resources (`rg-certprepper`, images, tables), the `X-Requested-With: CertPrepper` guard value, the file format name (`certprepper-questions/v2`), `CERTPREPPER_*` variables and browser storage keys use this spelling, so renaming the product again would recreate infrastructure or break stored data and signed-in sessions.
-- Azure may be unreachable (a disabled subscription). Do not run `az`, `terraform` or `azure/deploy/deploy.sh` unless the user asks, and never push.
+- Azure may be unreachable (a disabled subscription). Do not run `az`, `terraform` or `deployment/azure/deploy.sh` unless the user asks, and never push.
 
 ---
 

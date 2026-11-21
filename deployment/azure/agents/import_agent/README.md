@@ -51,4 +51,4 @@ sequenceDiagram
 
 ## Tests
 
-The hosting scaffold is tested in `azure/agents/tests/test_host.py` (see [`azure/agents/common`](../common/README.md)). The pipeline it calls is tested with the backend suite.
+The hosting scaffold is tested in `deployment/azure/agents/tests/test_host.py` (see [`deployment/azure/agents/common`](../common/README.md)). The pipeline it calls is tested with the backend suite.

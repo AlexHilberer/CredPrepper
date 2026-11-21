@@ -4,7 +4,7 @@ The `manage.py` commands of the backend, which are also the entry points of the 
 
 ## Purpose
 
-The commands start a local stack (storage, users, first import), re-import and patch question data, run the import worker, backfill AI results, print reports and make backups. The backend container runs them at start, Docker Compose services and Container Apps jobs run them (through `azure/deploy/deploy.sh`), and a person can run them by hand.
+The commands start a local stack (storage, users, first import), re-import and patch question data, run the import worker, backfill AI results, print reports and make backups. The backend container runs them at start, Docker Compose services and Container Apps jobs run them (through `deployment/azure/deploy.sh`), and a person can run them by hand.
 
 ## Where it fits
 

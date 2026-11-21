@@ -9,7 +9,7 @@ How the documentation is organised: where to start, what each page covers, and t
 | Understand what the project is and run it | [`../README.md`](../README.md) |
 | See how the pieces fit together, with diagrams | [`architecture.md`](architecture.md) |
 | Know why it is built this way | [`design-decisions.md`](design-decisions.md) |
-| Deploy it or move it to another subscription | [`../deploy/README.md`](../azure/deploy/README.md), [`../deploy/terraform/README.md`](../azure/deploy/terraform/README.md) |
+| Deploy it or move it to another subscription | [`../deploy/README.md`](../deployment/azure/README.md), [`../deploy/terraform/README.md`](../deployment/azure/terraform/README.md) |
 | Back up, check or restore the data | [`runbook-recovery.md`](runbook-recovery.md) |
 | Work on the API | [`../backend/README.md`](../backend/README.md) |
 | Work on the web app | [`../frontend/README.md`](../frontend/README.md) |
@@ -111,14 +111,14 @@ Check them after changing files: `python3 docs/check_readmes.py`.
 
 | Folder | What it is |
 |---|---|
-| [`agents/common/`](../azure/agents/common/README.md) | `host.py` contains what `import_agent` and `verify_agent` would otherwise repeat, so an agent's `main.py` has only its request model and its work function. |
-| [`agents/import_agent/`](../azure/agents/import_agent/README.md) | It processes import jobs, import commits and embedding requests, running the same code as the local import worker. |
-| [`agents/verify_agent/`](../azure/agents/verify_agent/README.md) | It checks questions against current Microsoft Learn documentation and stores a verdict with cited sources. |
+| [`agents/common/`](../deployment/azure/agents/common/README.md) | `host.py` contains what `import_agent` and `verify_agent` would otherwise repeat, so an agent's `main.py` has only its request model and its work function. |
+| [`agents/import_agent/`](../deployment/azure/agents/import_agent/README.md) | It processes import jobs, import commits and embedding requests, running the same code as the local import worker. |
+| [`agents/verify_agent/`](../deployment/azure/agents/verify_agent/README.md) | It checks questions against current Microsoft Learn documentation and stores a verdict with cited sources. |
 
 ### Deployment
 
 | Folder | What it is |
 |---|---|
-| [`deploy/`](../azure/deploy/README.md) | - `deploy.sh` builds images in the registry, applies the Terraform, uploads the API and the frontend, creates the hosted agents and loads the question bank. |
-| [`azure/deploy/terraform/`](../azure/deploy/terraform/README.md) | One resource group, `rg-certprepper` by default, with no virtual network. |
+| [`deploy/`](../deployment/azure/README.md) | - `deploy.sh` builds images in the registry, applies the Terraform, uploads the API and the frontend, creates the hosted agents and loads the question bank. |
+| [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md) | One resource group, `rg-certprepper` by default, with no virtual network. |
 

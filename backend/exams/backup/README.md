@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Backs up all of the app's data into one zip archive per backup and restores it into a fresh system: the Table Storage tables as Parquet files, the pictures as they are, and a manifest that lets a restore verify what it read. The management commands `backup_data` and `restore_data` drive it (plus `export_packages`, a readable copy of the question bank only; see [../management/README.md](../management/README.md)). In Azure a weekly Container Apps job runs the backup, and `azure/deploy/deploy.sh backup`, `restore` and `redeploy` run them by hand.
+Backs up all of the app's data into one zip archive per backup and restores it into a fresh system: the Table Storage tables as Parquet files, the pictures as they are, and a manifest that lets a restore verify what it read. The management commands `backup_data` and `restore_data` drive it (plus `export_packages`, a readable copy of the question bank only; see [../management/README.md](../management/README.md)). In Azure a weekly Container Apps job runs the backup, and `deployment/azure/deploy.sh backup`, `restore` and `redeploy` run them by hand.
 
 ## Where it fits
 
@@ -63,7 +63,7 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 - `python manage.py export_packages <folder> [--exam SLUG ...] [--provider SLUG] [--zip] [--only-verified] [--include-retired]`; load back with `upload_packages <folder> --auto-approve [--no-match]`.
 - `python manage.py run_backup_request [--once] [--forever]`: the worker for backups asked for in the admin page (queue `backup-requests`, records in table `backuprequests`, both set up by `store`; the table is never backed up). It sets a record running, calls `export.backup` with the same target and `keep` as `backup_data`, then done (with the stamp; the admin page shows `archive_missing` when that archive was deleted later) or failed (generic text, detail in the log). A finished record is not run again, a message without a record is dropped, a message handed out more than `[backup] request_max_attempts` times fails its record.
 - Settings: `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING`, `BACKUP_SCHEDULE_TEXT` (only shown in the admin page), `[backup] keep, request_stale_seconds, request_visibility_seconds, request_max_attempts`.
-- Azure: an event-triggered job runs `run_backup_request --once` when `backup-requests` has a message; the job `job-certprepper-backup` (schedule `backup_schedule` in `azure/deploy/terraform`, role on another account through `backup_storage_account_id`); `deploy.sh backup`, `restore`, `redeploy` (= `up` followed by a restore).
+- Azure: an event-triggered job runs `run_backup_request --once` when `backup-requests` has a message; the job `job-certprepper-backup` (schedule `backup_schedule` in `deployment/azure/terraform`, role on another account through `backup_storage_account_id`); `deploy.sh backup`, `restore`, `redeploy` (= `up` followed by a restore).
 
 ## Tests
 
@@ -78,7 +78,7 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 - `python manage.py export_packages <folder> [--exam SLUG ...] [--provider SLUG] [--zip] [--only-verified] [--include-retired]`; load back with `upload_packages <folder> --auto-approve [--no-match]`.
 - `python manage.py run_backup_request [--once] [--forever]`: the worker for backups asked for in the admin page (queue `backup-requests`, records in table `backuprequests`, both set up by `store`; the table is not backed up). It sets a record running, calls `export.backup` with the same target and `keep` as `backup_data`, then marks it done (with the stamp; the admin page shows `archive_missing` when that archive was deleted later) or failed (generic text, detail in the log). A finished record is not run again, a message without a record is dropped, and a message handed out more than `[backup] request_max_attempts` times fails its record.
 - Settings: `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING`, `BACKUP_SCHEDULE_TEXT` (only shown in the admin page), `[backup] keep, request_stale_seconds, request_visibility_seconds, request_max_attempts`.
-- Azure: an event-triggered job runs `run_backup_request --once` when `backup-requests` has a message; the scheduled job `job-certprepper-backup` (schedule `backup_schedule` in `azure/deploy/terraform`, role on another account through `backup_storage_account_id`); `deploy.sh backup`, `restore`, `redeploy` (= `up` followed by a restore). A lifecycle rule on the container must match the name `certprepper-*.zip`.
+- Azure: an event-triggered job runs `run_backup_request --once` when `backup-requests` has a message; the scheduled job `job-certprepper-backup` (schedule `backup_schedule` in `deployment/azure/terraform`, role on another account through `backup_storage_account_id`); `deploy.sh backup`, `restore`, `redeploy` (= `up` followed by a restore). A lifecycle rule on the container must match the name `certprepper-*.zip`.
 
 ## Tests
 

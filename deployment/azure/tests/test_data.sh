@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the job and backup steps of azure/deploy/data.sh against stub `az`, `terraform`, `python3` and `sleep` commands that record their arguments; nothing touches Azure.
+# Runs the job and backup steps of deployment/azure/data.sh against stub `az`, `terraform`, `python3` and `sleep` commands that record their arguments; nothing touches Azure.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
@@ -45,8 +45,8 @@ fail() { echo "FAIL: $*" >&2; echo "--- log" >&2; cat "$LOG" >&2; exit 1; }
 starts() { grep "^az containerapp job start" "$LOG" | sed 's/.*MANAGE_ARGS=\(.*\) --command sh.*/\1/'; }
 
 cd "$work/repo"
-mkdir -p backend azure/deploy
-touch azure/deploy/importer.Dockerfile backend/a.py
+mkdir -p backend deployment/azure
+touch deployment/azure/importer.Dockerfile backend/a.py
 output() { echo "out-$1"; }
 terraform="terraform -chdir=x"
 tag=t1
@@ -157,4 +157,4 @@ grep -q "^python3 manage.py upload_packages $work/repo/pk --auto-approve --no-ma
 status=0; bank=packages:nope load_bank 2>/dev/null || status=$?
 [ "$status" -ne 0 ] || fail "missing package folder accepted"
 
-echo "all azure/deploy/data.sh tests passed"
+echo "all deployment/azure/data.sh tests passed"

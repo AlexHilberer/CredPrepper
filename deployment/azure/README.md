@@ -41,6 +41,7 @@ flowchart LR
 | `importer.Dockerfile` | The backend without the question banks; the image of the importer, backup and backup-request jobs and of every manage command run by `deploy.sh`. |
 | `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
 | `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration. |
+| `agents/` | The hosted import and verify agents, each with its own README (see [`agents/common`](agents/common/README.md)). |
 
 ## How it works
 
@@ -113,8 +114,8 @@ flowchart TD
 The local Terraform state belongs to the subscription it was created in. For another subscription create a workspace and select the subscription with `az account set`:
 
 ```bash
-terraform -chdir=azure/deploy/terraform workspace new <name>
-TF_WORKSPACE=<name> azure/deploy/deploy.sh up
+terraform -chdir=deployment/azure/terraform workspace new <name>
+TF_WORKSPACE=<name> deployment/azure/deploy.sh up
 ```
 
 ### Operating notes
@@ -131,7 +132,7 @@ TF_WORKSPACE=<name> azure/deploy/deploy.sh up
 
 ## Interfaces
 
-Usage: `azure/deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
+Usage: `deployment/azure/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
 
 | Variable | Meaning |
 |----------|---------|
@@ -147,4 +148,4 @@ Usage: `azure/deploy/deploy.sh plan|up|apply|api|frontend|static|agents|report|e
 
 Backups and recovery are in [`docs/runbook-recovery.md`](../../docs/runbook-recovery.md).
 
-`bash azure/deploy/tests/test_lib.sh` and `bash azure/deploy/tests/test_data.sh` run without touching Azure. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.
+`bash deployment/azure/tests/test_lib.sh` and `bash deployment/azure/tests/test_data.sh` run without touching Azure. `deploy.sh api` and `deploy.sh frontend` check their own result against the live site; `deploy.sh plan` previews infrastructure changes.

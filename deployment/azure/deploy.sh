@@ -2,21 +2,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-test -f azure/.env || { echo "Copy azure/.env.example to azure/.env and fill in the ENTRA_* values first" >&2; exit 2; }
-set -a; source azure/.env; set +a
+test -f deployment/azure/.env || { echo "Copy deployment/azure/.env.example to deployment/azure/.env and fill in the ENTRA_* values first" >&2; exit 2; }
+set -a; source deployment/azure/.env; set +a
 for name in ENTRA_TENANT_ID ENTRA_BACKEND_CLIENT_ID ENTRA_BACKEND_CLIENT_SECRET; do
-  test -n "${!name:-}" || { echo "$name is not set in azure/.env" >&2; exit 2; }
+  test -n "${!name:-}" || { echo "$name is not set in deployment/azure/.env" >&2; exit 2; }
 done
 export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
 export TF_VAR_entra_client_id="$ENTRA_BACKEND_CLIENT_ID"
 export TF_VAR_entra_client_secret="$ENTRA_BACKEND_CLIENT_SECRET"
 export TF_VAR_entra_tenant_id="$ENTRA_TENANT_ID"
-terraform="terraform -chdir=azure/deploy/terraform"
+terraform="terraform -chdir=deployment/azure/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
 output() { $terraform output -raw "$1"; }
-source azure/deploy/lib.sh
-source azure/deploy/data.sh
+source deployment/azure/lib.sh
+source deployment/azure/data.sh
 
 # BANK picks the question bank: latest (default for a fresh deployment and for redeploy), a backup name, packages:<dir> or none (default for an existing deployment); BANK_ARGS go to restore_data.
 up() {
@@ -107,7 +107,7 @@ deploy_agent() {
   registry="$(output registry_name)"
   account="$(output foundry_account_name)"; project="$(output foundry_project_name)"
   base="https://$account.services.ai.azure.com/api/projects/$project"
-  acr_build "$image:$tag" agent.Dockerfile backend azure/agents -- --build-arg "AGENT=$agent_dir"
+  acr_build "$image:$tag" agent.Dockerfile backend deployment/azure/agents -- --build-arg "AGENT=$agent_dir"
   agent_call() { az rest --resource https://ai.azure.com --url "$base/$2?api-version=v1" --method "$1" "${@:3}"; }
   agent_body() {
     CLIENT="${1:-}" IMAGE="$registry.azurecr.io/$image:$tag" ENVIRONMENT="$(output agent_environment)" python3 -c '

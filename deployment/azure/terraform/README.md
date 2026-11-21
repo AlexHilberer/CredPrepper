@@ -4,11 +4,11 @@ The Terraform configuration builds the whole Azure resource group of CertPrepper
 
 ## Purpose
 
-One resource group, `rg-certprepper` by default, with no virtual network. The configuration is run through `azure/deploy/deploy.sh` (see the [deploy README](../README.md)); calling `terraform` by hand needs the same environment variables.
+One resource group, `rg-certprepper` by default, with no virtual network. The configuration is run through `deployment/azure/deploy.sh` (see the [deploy README](../README.md)); calling `terraform` by hand needs the same environment variables.
 
 ## Where it fits
 
-`deploy.sh` exports `TF_VAR_entra_client_id`, `TF_VAR_entra_client_secret`, `TF_VAR_entra_tenant_id` and `TF_VAR_image_tag` and runs `terraform -chdir=azure/deploy/terraform`. Terraform creates the infrastructure; the code and images are put there by `deploy.sh`. Four things are outside Terraform: the Entra app registration (created by hand; Terraform only appends its redirect URIs), the hosted agents and their roles (`deploy.sh agents`), the application code, and the question bank.
+`deploy.sh` exports `TF_VAR_entra_client_id`, `TF_VAR_entra_client_secret`, `TF_VAR_entra_tenant_id` and `TF_VAR_image_tag` and runs `terraform -chdir=deployment/azure/terraform`. Terraform creates the infrastructure; the code and images are put there by `deploy.sh`. Four things are outside Terraform: the Entra app registration (created by hand; Terraform only appends its redirect URIs), the hosted agents and their roles (`deploy.sh agents`), the application code, and the question bank.
 
 `terraform.tfvars` (copied from `terraform.tfvars.example`) and the local state `terraform.tfstate*` are git-ignored; the state contains secrets.
 
@@ -77,7 +77,7 @@ Resource names carry a five-character random suffix (`main.tf`), so they differ 
 
 - **Storage** (`storage.tf`): shared-key access and public blobs are off; blob versioning and 14-day soft delete are on. Tables, queues and containers are created through the management API with `azapi`, so Terraform needs no data-plane access. Queues: `export-requests`, `verify-requests`, `import-jobs`, `import-commit`, `import-embed`, `backup-requests`. Containers: `media`, `uploads`, `exports`, `function-packages`, `imports`, `backups`. A management policy deletes blob versions after 30 days and `imports/` blobs 14 days after modification, and applies the backup lifecycle below.
 - **API** (`api.tf`): Static Web App Standard with custom Entra sign-in; a Linux Flex Consumption plan (`FC1`) and a Python 3.11 Function (`AUTH_MODE=swa`, `maximum_instance_count` from `function_max_instances`, Key Vault references for secrets). `azurerm_static_web_app_function_app_registration` links the Function, so the browser reaches `/api` through the Static Web App. Dispatcher triggers for the import and verify queues are disabled while `import_agent_url` or `verify_agent_url` is empty.
-- **Entra** (`entra.tf`): runs `azure/deploy/scripts/entra_redirect.sh` to append `https://<swa host>/.auth/login/aad/callback` and `<mcp url>/oauth/callback` to the app registration, and removes them on destroy. The list is never replaced.
+- **Entra** (`entra.tf`): runs `deployment/azure/scripts/entra_redirect.sh` to append `https://<swa host>/.auth/login/aad/callback` and `<mcp url>/oauth/callback` to the app registration, and removes them on destroy. The list is never replaced.
 - **Key Vault** (`keyvault.tf`): RBAC vault with `django-secret-key`, `export-service-token` and `entra-client-secret`. The deployer is Secrets Officer; the API, jobs and MCP identities are Secrets Users.
 - **Registry** (`registry.tf`): Basic SKU, admin user off.
 - **Roles** (`roles.tf`, `storage.tf`, `api.tf`, `mcp.tf`, `backup.tf`): the API identity has blob, queue and table data roles on the storage account, Cognitive Services OpenAI User on Foundry and Foundry Agent Consumer on the project. The jobs identity has the same storage roles, AcrPull, Secrets User and OpenAI User. The MCP identity has Table Data Contributor on the account, Blob Data Reader on `media` and `uploads`, Secrets User and AcrPull. The Foundry project identity has AcrPull. The deployer has storage blob, queue and table roles, Secrets Officer, Foundry Project Manager, OpenAI User, Monitoring Reader and Log Analytics Reader. The API's Key Vault role and the MCP roles live beside their resources because they depend on the Function and the MCP app.
@@ -119,4 +119,4 @@ Outputs read by `deploy.sh`: `resource_group_name`, `site_url`, `static_web_app_
 
 ## Tests
 
-`terraform -chdir=azure/deploy/terraform validate` checks the configuration; `deploy.sh plan` (with `IMAGE_TAG`) shows what an apply would change.
+`terraform -chdir=deployment/azure/terraform validate` checks the configuration; `deploy.sh plan` (with `IMAGE_TAG`) shows what an apply would change.

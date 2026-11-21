@@ -84,7 +84,7 @@ The choice is stored in `localStorage['theme']` as `dark` or `light`; Auto remov
 
 ### Analytics (`analytics.js`)
 
-Reports to Application Insights (workspace-based, so the data is also in Log Analytics). Without `VITE_APPINSIGHTS_CONNECTION_STRING` (a string containing `InstrumentationKey=`) nothing is loaded or sent and every call resolves to nothing. `azure/deploy/deploy.sh frontend` builds the connection string from the Terraform output `appinsights_connection_string` into the bundle.
+Reports to Application Insights (workspace-based, so the data is also in Log Analytics). Without `VITE_APPINSIGHTS_CONNECTION_STRING` (a string containing `InstrumentationKey=`) nothing is loaded or sent and every call resolves to nothing. `deployment/azure/deploy.sh frontend` builds the connection string from the Terraform output `appinsights_connection_string` into the bundle.
 
 Privacy: no cookies (`disableCookiesUsage`), no browser storage (`isStorageUseDisabled`), no user or session ids (`anonymize` removes the `ai.user.*` and `ai.session.id` tags), and only the path is reported (no query string or fragment). `safeProperties` keeps only finite numbers and strings up to 40 characters without runs of whitespace, so no text a person typed is sent; booleans are dropped, so a count or a short word is sent instead. Properties arrive in `customDimensions` as text (use `toint(...)` in queries). The workspace is capped at 0.1 GB per day in the Terraform monitoring settings.
 

@@ -13,7 +13,7 @@ acr_build() {
   make_tmp
   mkdir "$TMP/deploy"
   cp -a "${dirs[@]}" "$TMP/"
-  cp "azure/deploy/$dockerfile" "$TMP/deploy/"
+  cp "deployment/azure/$dockerfile" "$TMP/deploy/"
   az acr build --registry "$(output registry_name)" --image "$image" --file "deploy/$dockerfile" ${extra[@]+"${extra[@]}"} "$TMP"
 }
 
