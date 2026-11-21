@@ -320,6 +320,23 @@ class BackupTests(StorageTestCase):
             with self.assertRaisesRegex(CommandError, "not a backup archive"):
                 call_command("restore_data", "--file", os.path.join(folder, "other.zip"), stdout=out)
 
+    def test_the_start_up_command_restores_the_newest_archive_only_into_an_empty_system(self):
+        before = self.everything()
+        out = StringIO()
+        call_command("backup_data", stdout=out)
+        name = next(iter(self.target.list_blobs())).name
+        with TemporaryDirectory() as folder:
+            call_command("restore_start_backup", folder, stdout=out)
+            self.assertIn("No backup archive", out.getvalue())
+            with open(os.path.join(folder, name), "wb") as local:
+                self.target.download_blob(name).readinto(local)
+            call_command("restore_start_backup", folder, stdout=out)
+            self.assertIn("already holds data", out.getvalue())
+            self.target.delete_blob(name)
+            self.wipe()
+            call_command("restore_start_backup", folder, stdout=out)
+            self.assertEqual(self.everything(), before)
+
     def test_the_commands_do_the_same(self):
         before = self.everything()
         out = StringIO()
