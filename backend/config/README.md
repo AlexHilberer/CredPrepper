@@ -33,7 +33,7 @@ flowchart LR
 - **Tunables.** `setting("pdf", "max_pages")` returns `[pdf] max_pages` of `system.toml`. The environment variable `CERTPREPPER_<SECTION>_<KEY>` (upper case, for example `CERTPREPPER_PDF_WINDOW_PAGES=10`) overrides it and is converted to the type of the value in the file; a bad value raises a `ValueError` naming the variable, an unknown section or key a `KeyError`. Modules call `setting` once at import time and keep the result in a constant, so a change needs a restart.
 - **Sections of `system.toml`:** `similarity`, `duplicates`, `boilerplate`, `pdf`, `imports`, `helper`, `activity`, `exam_mode`, `pagination`, `stats`, `llm`, `backup`, `budget`, `assistant`, `progress`, `voice`. The file lists each key with a comment.
 - **Direct overrides.** `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` and `FOUNDRY_CHAT_TOKENS_PER_MINUTE` override a value directly, before the generic rule; their defaults still come from `system.toml`.
-- **Start-up checks.** A missing `DJANGO_SECRET_KEY`, missing storage settings, an unknown `AUTH_MODE` or missing Entra settings in `entra` or `both` mode stop the process at import with `ImproperlyConfigured`.
+- **Start-up checks.** A missing `DJANGO_SECRET_KEY`, missing storage settings, an unknown `AUTH_MODE` stops the process at import with `ImproperlyConfigured`.
 - **New keys.** A key is added to `system.toml` and read with `setting(...)` in the same change; the consistency test fails on an unused or missing key.
 
 ## Interfaces
@@ -50,11 +50,11 @@ Environment variables read in `settings.py`:
 | `STORAGE_PREFIX` | Prefix for table, container and queue names (tests use it). |
 | `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING` | Another account for backups. |
 | `BACKUP_SCHEDULE_TEXT` | Schedule text shown in the admin page; default "Saturdays at 03:00 UTC". |
-| `AUTH_MODE` | `local` (default), `entra`, `both` or `swa`; anything else fails at start. |
-| `PUBLIC_URL` | Public address of the site (default `http://localhost:5173`); also the trusted CSRF origin and the Entra callback base. |
+| `AUTH_MODE` | `local` (default) or `azure` (set by the Azure deployment); anything else fails at start. |
+| `PUBLIC_URL` | Public address of the site (default `http://localhost:5173`); also the trusted CSRF origin. |
 | `EXPORT_SERVICE_TOKEN` | Bearer token of the PDF workers. |
 | `MCP_PUBLIC_URL` | Public address of the MCP server. |
-| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS`, `ENTRA_ADMIN_EMAILS` | Microsoft sign-in; the first three are required for `entra` and `both`. |
+| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS`, `ENTRA_ADMIN_EMAILS` | Azure deployment and the MCP server's Microsoft sign-in; local mode does not need them. |
 | `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT` (default `pdf`), `FOUNDRY_ASSISTANT_DEPLOYMENT` (default `assistant`), `FOUNDRY_CHAT_TOKENS_PER_MINUTE` | The hosted models; see the [`ai` README](../exams/ai/README.md). |
 | `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` | Duplicate thresholds. |
 | `CERTPREPPER_<SECTION>_<KEY>` | Any key of `system.toml`. |

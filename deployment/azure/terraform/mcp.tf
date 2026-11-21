@@ -56,7 +56,7 @@ resource "azapi_resource" "mcp" {
           env = [
             { name = "MCP_PUBLIC_URL", value = local.mcp_url },
             { name = "MCP_IDENTITY", value = "entra" },
-            { name = "AUTH_MODE", value = "swa" },
+            { name = "AUTH_MODE", value = "azure" },
             { name = "PUBLIC_URL", value = local.site_url },
             { name = "STORAGE_ACCOUNT_NAME", value = azurerm_storage_account.main.name },
             { name = "AZURE_CLIENT_ID", value = azurerm_user_assigned_identity.mcp.client_id },

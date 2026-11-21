@@ -98,7 +98,7 @@ sequenceDiagram
     end
 ```
 
-Other sign-in modes (`local`, `entra`, `both`) are described in [`backend/exams/accounts/`](../backend/exams/accounts/README.md); the start-up code is in [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md).
+The `local` mode (username and password from the environment) is described in [`backend/exams/accounts/`](../backend/exams/accounts/README.md); the start-up code is in [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md).
 
 ## Import pipeline
 

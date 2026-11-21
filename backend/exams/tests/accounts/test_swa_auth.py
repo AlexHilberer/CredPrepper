@@ -18,7 +18,7 @@ def principal(user_id="abc123", details="Ada@Example.com", provider="aad"):
 
 
 class SwaAuthTests(StorageTestCase):
-    extra_settings = {"AUTH_MODE": "swa", "ENTRA_ADMIN_EMAILS": ["boss@example.com"], "EXPORT_SERVICE_TOKEN": TOKEN}
+    extra_settings = {"AUTH_MODE": "azure", "ENTRA_ADMIN_EMAILS": ["boss@example.com"], "EXPORT_SERVICE_TOKEN": TOKEN}
 
     def me(self, **headers):
         return self.client.get("/api/auth/me/", **headers)
@@ -133,7 +133,7 @@ class SwaAuthTests(StorageTestCase):
             403,
         )
         self.assertEqual(self.client.get("/api/auth/entra/login/").status_code, 404)
-        self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "swa"})
+        self.assertEqual(self.client.get("/api/auth/config/").json(), {"auth_mode": "azure"})
 
     def test_the_export_service_token_still_works_without_the_guard_header(self):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
@@ -150,5 +150,5 @@ class SwaAuthTests(StorageTestCase):
 
 
 class OtherModesIgnoreThePrincipalTests(StorageTestCase):
-    def test_a_principal_header_means_nothing_outside_swa_mode(self):
+    def test_a_principal_header_means_nothing_outside_azure_mode(self):
         self.assertEqual(self.client.get("/api/auth/me/", **principal()).status_code, 403)

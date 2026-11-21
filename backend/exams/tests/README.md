@@ -14,7 +14,7 @@ It is tooling on top of every layer, like [`management/`](../management/README.m
 
 | File | What it does |
 |------|--------------|
-| `accounts/` | Sign-in modes (local, Entra, Static Web Apps), permissions, preferences, `ensure_users`. |
+| `accounts/` | Sign-in modes (local, Azure with Static Web Apps), permissions, preferences, `ensure_users`. |
 | `admin_api/` | The statistics, activity log and backup endpoints. |
 | `ai/` | The chat and embeddings clients, deployments, similarity text, image-to-Markdown conversion. |
 | `architecture/` | `test_layers.py`: the dependency rules between the areas. |

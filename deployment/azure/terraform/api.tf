@@ -76,7 +76,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
   app_settings = merge({
     DEBUG                                          = "0"
     ALLOWED_HOSTS                                  = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
-    AUTH_MODE                                      = "swa"
+    AUTH_MODE                                      = "azure"
     MCP_PUBLIC_URL                                 = local.mcp_url
     ENTRA_ADMIN_EMAILS                             = join(",", var.entra_admin_emails)
     ENTRA_ADMIN_OIDS                               = join(",", var.entra_admin_oids)

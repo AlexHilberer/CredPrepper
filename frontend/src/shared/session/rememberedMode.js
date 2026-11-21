@@ -1,7 +1,7 @@
 import { safeStorage } from '../lib/storage.js';
 
 const KEY = 'certprepper-auth-mode';
-const MODES = new Set(['swa', 'local', 'entra', 'both']);
+const MODES = new Set(['azure', 'local']);
 
 /** The sign-in method this browser saw last (a deploy constant), so the next visit need not wait to ask for it. */
 export function createRememberedMode(storage) {

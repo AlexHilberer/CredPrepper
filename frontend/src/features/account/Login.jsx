@@ -4,32 +4,10 @@ import useAction from '../../shared/hooks/useAction.js';
 import { SWA_LOGIN_URL } from '../../shared/lib/swaAuth.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
-function takeAuthError() {
-  const params = new URLSearchParams(window.location.search);
-  const message = params.get('auth_error');
-  if (message) window.history.replaceState(null, '', window.location.pathname);
-  return message;
-}
-
-function SwaLogin() {
+function AzureLogin() {
   return (
     <div className="login-form">
       <a className="button button-primary" href={SWA_LOGIN_URL}>
-        Sign in with Entra ID
-      </a>
-    </div>
-  );
-}
-
-function EntraLogin({ error }) {
-  return (
-    <div className="login-form">
-      {error && (
-        <p className="message-error" role="alert">
-          {error}
-        </p>
-      )}
-      <a className="button button-primary" href="/api/auth/entra/login/">
         Sign in with Entra ID
       </a>
     </div>
@@ -83,7 +61,6 @@ function PasswordLogin() {
 
 export default function Login() {
   const { authMode, retry } = useAuth();
-  const [authError] = useState(takeAuthError);
 
   if (authMode === null) {
     return (
@@ -102,9 +79,8 @@ export default function Login() {
     <section className="login">
       <h1>Welcome back</h1>
       <p className="login-hint">Sign in to continue</p>
-      {authMode === 'swa' && <SwaLogin />}
-      {(authMode === 'entra' || authMode === 'both') && <EntraLogin error={authError} />}
-      {(authMode === 'local' || authMode === 'both') && <PasswordLogin />}
+      {authMode === 'azure' && <AzureLogin />}
+      {authMode === 'local' && <PasswordLogin />}
     </section>
   );
 }

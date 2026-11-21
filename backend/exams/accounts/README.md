@@ -15,9 +15,9 @@ It is on the third level of [`exams/`](../README.md), beside `ai`. It may import
 | File | What it does |
 |------|--------------|
 | `activity.py` | `mark_seen` and `record_activity`: write `last_seen_at` at most every 15 minutes, touching only that field. |
-| `admin_promotion.py` | `promotes_to_admin(oid, email)`: the admin list check shared by the Entra and Static Web Apps sign-ins. |
+| `admin_promotion.py` | `promotes_to_admin(oid, email)`: the admin list check used by the Static Web Apps sign-in. |
 | `auth_views.py` | Endpoints for config, CSRF cookie, login, logout, the current session (`/me`), display name and preferences. |
-| `entra.py` | Server-side Microsoft sign-in with msal (login redirect and callback), registering or updating the user. |
+| `entra.py` | The msal client and the email claim, used by the MCP server's Microsoft sign-in. |
 | `identity.py` | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`. |
 | `local_auth.py` | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session. |
 | `permissions.py` | `Permissions` (the rules, including `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`. |
@@ -34,20 +34,18 @@ flowchart TB
     Request --> Token{"service token matches?"}
     Token -->|"yes, GET/HEAD or exports refresh"| Service["ServiceUser (admin), no CSRF"]
     Token -->|no| Mode{"AUTH_MODE"}
-    Mode -->|swa| Header["x-ms-client-principal header"]
-    Mode -->|"local, entra, both"| Cookie["signed-cookie session user_id"]
+    Mode -->|azure| Header["x-ms-client-principal header"]
+    Mode -->|local| Cookie["signed-cookie session user_id"]
     Header --> Found{"user found?"}
     Cookie --> Found
     Found -->|yes| User["request.user"]
     Found -->|no| Anon["Anonymous, refused by IsAuthenticated"]
 ```
 
-- **Request flow.** `UserMiddleware` first checks the service token (`Authorization: Bearer <EXPORT_SERVICE_TOKEN>`, compared in constant time). A matching token gives the `ServiceUser` (role admin), but only for GET and HEAD and for `POST /api/admin/exports/refresh/`; it also skips CSRF. Otherwise `request.user` is a lazy `load_user`: in `swa` mode `swa_user(request)`, in the other modes the user whose id is in the signed-cookie session. Nobody found gives `Anonymous`. DRF's default permission is `IsAuthenticated`, so the whole API needs a login; only `/api/auth/config/`, `/api/auth/csrf/`, `/api/auth/login/`, the Entra login and callback, and the health check are open.
+- **Request flow.** `UserMiddleware` first checks the service token (`Authorization: Bearer <EXPORT_SERVICE_TOKEN>`, compared in constant time). A matching token gives the `ServiceUser` (role admin), but only for GET and HEAD and for `POST /api/admin/exports/refresh/`; it also skips CSRF. Otherwise `request.user` is a lazy `load_user`: in `azure` mode `swa_user(request)`, in `local` mode the user whose id is in the signed-cookie session. Nobody found gives `Anonymous`. DRF's default permission is `IsAuthenticated`, so the whole API needs a login; only `/api/auth/config/`, `/api/auth/csrf/`, `/api/auth/login/`, and the health check are open.
 - **Auth modes** (`AUTH_MODE`, default `local`):
   - `local`: username and password; the users come from the environment (`ensure_users` creates or updates them at every start with `local_auth.create_local_user`). Sessions are signed cookies; `CsrfView` sets the CSRF cookie and the login view is CSRF protected.
-  - `entra`: msal authorization-code flow in `entra.py`. The first sign-in registers the person as `user` (id = the Entra object id, username = email unless taken); admins listed in `ENTRA_ADMIN_OIDS` (or, when that is empty, `ENTRA_ADMIN_EMAILS`) become admin and are never demoted. Password login answers 403.
-  - `both`: `local` and `entra` side by side.
-  - `swa`: Azure. The Static Web App signs people in and passes the base64 `x-ms-client-principal` header; `swa.swa_user` accepts only the `aad` provider with a user id and email, registers the first sign-in as `user` (id `swa-<userId>`), promotes by the same admin lists (the `userId` is the object id compared with `ENTRA_ADMIN_OIDS`) and records activity. The header is trusted because the Function accepts requests from the Static Web App alone. Static Web Apps drops `Set-Cookie` from API responses, so there are no cookies: unsafe requests must carry `X-Requested-With: CertPrepper` (a cross-site form cannot send it) instead of a CSRF token. The header has no display name, so the frontend reads it from `/.auth/me` and calls `PATCH /api/auth/profile/`. Password login answers 403.
+  - `azure`: the Azure deployment. The Static Web App signs people in and passes the base64 `x-ms-client-principal` header; `swa.swa_user` accepts only the `aad` provider with a user id and email, registers the first sign-in as `user` (id `swa-<userId>`), promotes by the same admin lists (the `userId` is the object id compared with `ENTRA_ADMIN_OIDS`) and records activity. The header is trusted because the Function accepts requests from the Static Web App alone. Static Web Apps drops `Set-Cookie` from API responses, so there are no cookies: unsafe requests must carry `X-Requested-With: CertPrepper` (a cross-site form cannot send it) instead of a CSRF token. The header has no display name, so the frontend reads it from `/.auth/me` and calls `PATCH /api/auth/profile/`. Password login answers 403.
 - **Roles and rules** (`Permissions`, one object per user). Roles are `user`, `maintainer` and `admin`.
   - Admins maintain every exam; a maintainer maintains the slugs in `User.maintained_exams`; `can_maintain(exam)` is that test.
   - `can_edit_question`: a maintainer of the exam, or the creator (by username) while the question is Unverified.
@@ -60,12 +58,12 @@ flowchart TB
 ## Interfaces
 
 - Endpoints (under `/api/`): `GET auth/config/`, `GET auth/csrf/`, `POST auth/login/`, `POST auth/logout/`, `GET auth/me/`, `PATCH auth/profile/` (display name, 1 to 150 characters), `PATCH auth/preferences/`, `GET auth/entra/login/`, `GET auth/entra/callback/`, `GET users/` and `PATCH` or `DELETE users/<id>/` (admin). `/me` returns `id, username, display_name, role, is_admin, maintained_exams, review_count, preferences`; the `id` keys the account counts and the saved exam sessions in the browser.
-- Environment: `AUTH_MODE`, `PUBLIC_URL`, `EXPORT_SERVICE_TOKEN`, `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS` and `ENTRA_ADMIN_EMAILS` (comma separated). When `ENTRA_ADMIN_OIDS` is set it alone decides and the emails are ignored with a one-time warning, because an email is a mutable claim; with only emails, promotion works with a warning that it is weaker. `entra` and `both` fail at start without the first three Entra values.
+- Environment: `AUTH_MODE`, `PUBLIC_URL`, `EXPORT_SERVICE_TOKEN`, `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET`, `ENTRA_ADMIN_OIDS` and `ENTRA_ADMIN_EMAILS` (comma separated). When `ENTRA_ADMIN_OIDS` is set it alone decides and the emails are ignored with a one-time warning, because an email is a mutable claim; with only emails, promotion works with a warning that it is weaker. Local mode needs no Entra values; the MCP server needs the first three when it signs in with Microsoft.
 - Table `users` (partition `u`).
 
 ## Tests
 
-`../tests/accounts/` covers auth, Entra with msal mocked, permissions, preferences, Static Web Apps and `ensure_users`.
+`../tests/accounts/` covers auth, the Entra claims helper, permissions, preferences, Static Web Apps and `ensure_users`.
 
 ```bash
 docker compose exec backend python manage.py test --parallel 4 exams.tests.accounts

@@ -118,7 +118,7 @@ Details: [Terraform](../deployment/azure/terraform/README.md), [exports](../back
 
 | | |
 |---|---|
-| Decision | In Azure the Static Web App signs people in with Microsoft Entra and passes an identity header to the API, which trusts it because only the Static Web App can reach the Function. No tokens reach the browser. Unsafe requests carry a guard header instead of a CSRF cookie. `AUTH_MODE` selects `local` (password), `entra`, `both` or `swa`. |
+| Decision | In Azure the Static Web App signs people in with Microsoft Entra and passes an identity header to the API, which trusts it because only the Static Web App can reach the Function. No tokens reach the browser. Unsafe requests carry a guard header instead of a CSRF cookie. `AUTH_MODE` selects `local` (password) or `azure`. |
 | Why | The browser never handles tokens, and the same code runs locally with a password login. |
 | Trade-off | The Function must stay publicly reachable behind its link, and Static Web Apps drops cookies from API responses, so the guard header is the only cross-site protection. |
 

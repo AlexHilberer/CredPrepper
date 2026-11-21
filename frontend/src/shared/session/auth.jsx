@@ -28,8 +28,8 @@ export function AuthProvider({ children }) {
       const signIn = await readEdgeSignIn();
       if (isCancelled) return;
       if (signIn.state === 'signed-out') {
-        setAuthMode('swa');
-        rememberedMode.write('swa');
+        setAuthMode('azure');
+        rememberedMode.write('azure');
         setEdge('signed-out');
         setUser(null);
         return;
@@ -99,7 +99,7 @@ export function AuthProvider({ children }) {
     retry: () => setAttempt(current => current + 1),
     login: async (username, password) => setUser(await api.login(username, password)),
     logout: async () => {
-      if (authMode === 'swa') {
+      if (authMode === 'azure') {
         window.location.assign(SWA_LOGOUT_URL);
         return;
       }

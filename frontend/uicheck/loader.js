@@ -117,7 +117,7 @@ run(async () => {
   const remembered = await slow.page.evaluate(() => localStorage.getItem('certprepper-auth-mode'));
   check(
     'the sign-in method is remembered after the first visit',
-    ['local', 'swa', 'entra', 'both'].includes(remembered),
+    ['local', 'azure'].includes(remembered),
     String(remembered),
   );
   await slow.context.close();

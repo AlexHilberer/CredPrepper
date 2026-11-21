@@ -59,8 +59,8 @@ MEDIA_URL = "/api/media/"
 UPLOAD_URL = "/api/uploads/"
 
 AUTH_MODE = os.environ.get("AUTH_MODE", "local")
-if AUTH_MODE not in ("local", "entra", "both", "swa"):
-    raise ImproperlyConfigured(f"AUTH_MODE must be 'local', 'entra', 'both' or 'swa', not {AUTH_MODE!r}")
+if AUTH_MODE not in ("local", "azure"):
+    raise ImproperlyConfigured(f"AUTH_MODE must be 'local' or 'azure', not {AUTH_MODE!r}")
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_URL]
 if not DEBUG:
@@ -76,10 +76,6 @@ ENTRA_ADMIN_OIDS = [oid.strip().lower() for oid in os.environ.get("ENTRA_ADMIN_O
 ENTRA_ADMIN_EMAILS = [
     email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()
 ]
-if AUTH_MODE in ("entra", "both") and not (ENTRA_TENANT_ID and ENTRA_CLIENT_ID and ENTRA_CLIENT_SECRET):
-    raise ImproperlyConfigured(
-        "AUTH_MODE=entra or both needs ENTRA_TENANT_ID, ENTRA_BACKEND_CLIENT_ID and ENTRA_BACKEND_CLIENT_SECRET"
-    )
 
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "exams.core.exceptions.handle_exception",

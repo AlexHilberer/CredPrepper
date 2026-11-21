@@ -13,7 +13,7 @@ const unauthorized = Object.assign(new Error('no'), { status: 401 });
 function fakeApi(overrides = {}) {
   const calls = [];
   const api = {
-    authConfig: async () => (calls.push('config'), { auth_mode: 'swa' }),
+    authConfig: async () => (calls.push('config'), { auth_mode: 'azure' }),
     me: async () => (calls.push('me'), { username: 'ada' }),
     badges: async () => (calls.push('badges'), { flag_review_count: 2 }),
     csrf: async () => calls.push('csrf'),
@@ -28,7 +28,7 @@ describe('startSession', () => {
     let release;
     const gate = new Promise(resolve => (release = resolve));
     const { api } = fakeApi({
-      authConfig: async () => (order.push('config started'), await gate, { auth_mode: 'swa' }),
+      authConfig: async () => (order.push('config started'), await gate, { auth_mode: 'azure' }),
       me: async () => (order.push('me started'), { username: 'ada' }),
       badges: async () => (order.push('badges started'), null),
     });
@@ -43,23 +43,23 @@ describe('startSession', () => {
   it('does not wait for the method when this browser remembers it', async () => {
     const modes = [];
     const { api } = fakeApi({ authConfig: () => new Promise(() => {}) });
-    const result = await startSession({ api, poll, remembered: 'swa', onMode: mode => modes.push(mode) });
+    const result = await startSession({ api, poll, remembered: 'azure', onMode: mode => modes.push(mode) });
     expect(result.user).toEqual({ username: 'ada' });
-    expect(modes).toEqual(['swa']);
+    expect(modes).toEqual(['azure']);
   });
 
   it('reports the confirmed method too, so a changed one replaces the remembered one', async () => {
     const modes = [];
     const { api } = fakeApi({ authConfig: async () => ({ auth_mode: 'local' }) });
-    await startSession({ api, poll, remembered: 'swa', onMode: mode => modes.push(mode) });
+    await startSession({ api, poll, remembered: 'azure', onMode: mode => modes.push(mode) });
     await Promise.resolve();
-    expect(modes).toEqual(['swa', 'local']);
+    expect(modes).toEqual(['azure', 'local']);
   });
 
-  it('fetches the CSRF cookie unless the method is swa', async () => {
-    const swa = fakeApi();
-    await startSession({ api: swa.api, poll, remembered: null, onMode: () => {} });
-    expect(swa.calls).not.toContain('csrf');
+  it('fetches the CSRF cookie unless the method is azure', async () => {
+    const azure = fakeApi();
+    await startSession({ api: azure.api, poll, remembered: null, onMode: () => {} });
+    expect(azure.calls).not.toContain('csrf');
     const local = fakeApi({ authConfig: async () => ({ auth_mode: 'local' }) });
     await startSession({ api: local.api, poll, remembered: null, onMode: () => {} });
     expect(local.calls).toContain('csrf');

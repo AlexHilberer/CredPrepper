@@ -18,7 +18,7 @@ export async function startSession({ api, poll, remembered, onMode }) {
   if (remembered) onMode(remembered);
   const config = remembered ? null : await asking;
   if (!remembered && !config) throw new Error(NO_ANSWER);
-  if ((remembered ?? config.auth_mode) !== 'swa') await api.csrf();
+  if ((remembered ?? config.auth_mode) !== 'azure') await api.csrf();
   const answer = await signedIn;
   if (!answer) throw new Error(NO_ANSWER);
   const badges = answer.user ? await counts : null;

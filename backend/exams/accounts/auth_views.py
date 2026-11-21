@@ -42,8 +42,8 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        if settings.AUTH_MODE in ("entra", "swa"):
-            return Response({"detail": "Password sign-in is disabled. Sign in with Entra ID."}, status=403)
+        if settings.AUTH_MODE == "azure":
+            return Response({"detail": "Password sign-in is disabled. Sign in with Microsoft."}, status=403)
         data = body(request)
         user = local_auth.authenticate(data.get("username", ""), data.get("password", ""))
         if user is None:

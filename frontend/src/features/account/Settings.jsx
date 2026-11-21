@@ -98,7 +98,7 @@ export default function Settings() {
           <p className="setting-hint">
             Signed in as <strong>{user.display_name}</strong>
             {user.display_name !== user.username && ` (${user.username})`}, {user.role}.
-            {authMode === 'entra' && ' Your profile and password are managed in Microsoft Entra.'}
+            {authMode === 'azure' && ' Your profile and password are managed in Microsoft Entra.'}
           </p>
         </section>
       </div>

@@ -51,7 +51,7 @@ def service_user(request):
 
 
 def load_user(request):
-    if settings.AUTH_MODE == "swa":
+    if settings.AUTH_MODE == "azure":
         return swa_user(request) or Anonymous()
     user_id = request.session.get(SESSION_KEY)
     return (user_id and user_store.get_user(user_id)) or Anonymous()
@@ -75,7 +75,7 @@ class UserAuthentication(SessionAuthentication):
     """
 
     def enforce_csrf(self, request):
-        if settings.AUTH_MODE != "swa":
+        if settings.AUTH_MODE != "azure":
             return super().enforce_csrf(request)
         is_service = isinstance(request._request.user, ServiceUser)
         if request.method not in SAFE_METHODS and not is_service and request.headers.get(GUARD_HEADER) != GUARD_VALUE:
