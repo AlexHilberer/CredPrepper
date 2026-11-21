@@ -6,5 +6,5 @@ authors:
   - family-names: Hilberer
     given-names: Alexander
     website: "https://www.hilberer.dev"
-license: Apache-2.0
+license: MIT
 repository-code: "https://github.com/AlexHilberer/CredPrepper"
