@@ -1,8 +1,10 @@
 import io
 import json
+import os
 import zipfile
 from datetime import datetime, timezone
 from io import StringIO
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 from azure.core.exceptions import ResourceNotFoundError
@@ -53,7 +55,12 @@ class LayoutTests(SimpleTestCase):
 
     def test_only_archive_names_match(self):
         self.assertEqual(layout.stamp_of("certprepper-20261103T020000Z.zip"), "20261103T020000Z")
-        for name in ("20261103T020000Z.zip", "certprepper-20261103T020000Z.zip.tmp", "certprepper-x.zip", "latest.json"):
+        for name in (
+            "20261103T020000Z.zip",
+            "certprepper-20261103T020000Z.zip.tmp",
+            "certprepper-x.zip",
+            "latest.json",
+        ):
             self.assertIsNone(layout.stamp_of(name))
 
 
@@ -121,9 +128,12 @@ class BackupTests(StorageTestCase):
         )
         self.assertNotIn("tables/exports.parquet", names)
         self.assertEqual(archive.read("images/uploads/questions/b.png"), b"\x89PNG-bb")
-        self.assertEqual(archive.getinfo('manifest.json').compress_type, zipfile.ZIP_DEFLATED)
+        self.assertEqual(archive.getinfo("manifest.json").compress_type, zipfile.ZIP_DEFLATED)
         manifest = restore.manifest_of(archive)
-        self.assertEqual((manifest["format"], manifest["stamp"], manifest["includes_exports"]), ("certprepper-backup/v2", stamp, False))
+        self.assertEqual(
+            (manifest["format"], manifest["stamp"], manifest["includes_exports"]),
+            ("certprepper-backup/v2", stamp, False),
+        )
         self.assertEqual(
             manifest["tables"]["questions"]["rows"],
             len(list(clients.table("questions").query_entities("PartitionKey ne ''"))),
@@ -170,7 +180,8 @@ class BackupTests(StorageTestCase):
             ["20261103T020000Z", "20261102T020000Z"],
         )
         self.assertEqual(
-            {blob.name for blob in self.target.list_blobs()} - {"certprepper-20261102T020000Z.zip", "certprepper-20261103T020000Z.zip"},
+            {blob.name for blob in self.target.list_blobs()}
+            - {"certprepper-20261102T020000Z.zip", "certprepper-20261103T020000Z.zip"},
             {"notes.txt", "certprepper-20261101T020000Z.zip.tmp"},
         )
 
@@ -293,6 +304,22 @@ class BackupTests(StorageTestCase):
             call_command("restore_data", "--verify", stdout=out)
         self.assertEqual(self.everything(), before)
 
+    def test_a_downloaded_archive_is_put_in_the_container_and_restored(self):
+        before = self.everything()
+        out = StringIO()
+        call_command("backup_data", stdout=out)
+        name = next(iter(self.target.list_blobs())).name
+        with TemporaryDirectory() as folder:
+            path = os.path.join(folder, name)
+            with open(path, "wb") as local:
+                self.target.download_blob(name).readinto(local)
+            self.target.delete_blob(name)
+            self.wipe()
+            call_command("restore_data", "--file", path, stdout=out)
+            self.assertEqual(self.everything(), before)
+            with self.assertRaisesRegex(CommandError, "not a backup archive"):
+                call_command("restore_data", "--file", os.path.join(folder, "other.zip"), stdout=out)
+
     def test_the_commands_do_the_same(self):
         before = self.everything()
         out = StringIO()
@@ -400,7 +427,10 @@ class TableFileTests(StorageTestCase):
         with mock.patch.object(tables, "ROW_GROUP", 10):
             rows, _, groups = self.roundtrip(entities)
         self.assertEqual(groups, 3)
-        self.assertEqual(sorted((r["PartitionKey"], r["RowKey"], r["n"]) for r in rows), sorted((e["PartitionKey"], e["RowKey"], e["n"]) for e in entities))
+        self.assertEqual(
+            sorted((r["PartitionKey"], r["RowKey"], r["n"]) for r in rows),
+            sorted((e["PartitionKey"], e["RowKey"], e["n"]) for e in entities),
+        )
 
     def test_the_file_opens_in_pandas_style_readers(self):
         import pyarrow.parquet as pq

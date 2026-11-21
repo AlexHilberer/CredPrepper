@@ -58,7 +58,7 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 ## Interfaces
 
 - `python manage.py backup_data [--target-account A] [--container C] [--keep N] [--include-exports]`
-- `python manage.py restore_data [--source-account A] [--container C] [--backup STAMP] [--overwrite]` (STAMP defaults to the newest archive)
+- `python manage.py restore_data [--source-account A] [--container C] [--backup STAMP] [--file ZIP] [--overwrite]` (STAMP defaults to the newest archive; `--file` first copies a downloaded `certprepper-<stamp>.zip` into the container and restores that stamp)
 - `python manage.py restore_data --verify [--source-account A] [--container C] [--backup STAMP]`: read-only check of a backup.
 - `python manage.py export_packages <folder> [--exam SLUG ...] [--provider SLUG] [--zip] [--only-verified] [--include-retired]`; load back with `upload_packages <folder> --auto-approve [--no-match]`.
 - `python manage.py run_backup_request [--once] [--forever]`: the worker for backups asked for in the admin page (queue `backup-requests`, records in table `backuprequests`, both set up by `store`; the table is never backed up). It sets a record running, calls `export.backup` with the same target and `keep` as `backup_data`, then done (with the stamp; the admin page shows `archive_missing` when that archive was deleted later) or failed (generic text, detail in the log). A finished record is not run again, a message without a record is dropped, a message handed out more than `[backup] request_max_attempts` times fails its record.
@@ -74,7 +74,7 @@ Open a table without restoring: unzip the archive, then `duckdb.sql("select * fr
 ## Interfaces
 
 - `python manage.py backup_data [--target-account A] [--container C] [--keep N] [--include-exports]`
-- `python manage.py restore_data [--source-account A] [--container C] [--backup STAMP] [--overwrite]` (STAMP defaults to the newest archive); `restore_data --verify` is the read-only check of a backup.
+- `python manage.py restore_data [--source-account A] [--container C] [--backup STAMP] [--file ZIP] [--overwrite]` (STAMP defaults to the newest archive); `restore_data --verify` is the read-only check of a backup.
 - `python manage.py export_packages <folder> [--exam SLUG ...] [--provider SLUG] [--zip] [--only-verified] [--include-retired]`; load back with `upload_packages <folder> --auto-approve [--no-match]`.
 - `python manage.py run_backup_request [--once] [--forever]`: the worker for backups asked for in the admin page (queue `backup-requests`, records in table `backuprequests`, both set up by `store`; the table is not backed up). It sets a record running, calls `export.backup` with the same target and `keep` as `backup_data`, then marks it done (with the stamp; the admin page shows `archive_missing` when that archive was deleted later) or failed (generic text, detail in the log). A finished record is not run again, a message without a record is dropped, and a message handed out more than `[backup] request_max_attempts` times fails its record.
 - Settings: `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING`, `BACKUP_SCHEDULE_TEXT` (only shown in the admin page), `[backup] keep, request_stale_seconds, request_visibility_seconds, request_max_attempts`.

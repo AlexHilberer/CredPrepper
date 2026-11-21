@@ -1,7 +1,9 @@
+import os
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.backup import restore
+from exams.backup import layout, restore
 from exams.backup.target import DEFAULT_CONTAINER, add_location_arguments, backup_container
 
 
@@ -14,6 +16,11 @@ class Command(BaseCommand):
             "--backup", default="latest", help="name of the backup, such as 20261103T020000Z (default: the latest)"
         )
         parser.add_argument(
+            "--file",
+            default="",
+            help="a downloaded archive (certprepper-<stamp>.zip) to put in the container and restore",
+        )
+        parser.add_argument(
             "--overwrite", action="store_true", help="write the backup over a system that already holds data"
         )
 
@@ -22,9 +29,18 @@ class Command(BaseCommand):
         )
 
     def handle(
-        self, source_account="", container=DEFAULT_CONTAINER, backup="latest", overwrite=False, verify=False, **options
+        self,
+        source_account="",
+        container=DEFAULT_CONTAINER,
+        backup="latest",
+        overwrite=False,
+        verify=False,
+        file="",
+        **options,
     ):
         source = backup_container(source_account, settings.BACKUP_STORAGE_CONNECTION_STRING, container)
+        if file:
+            backup = self.upload(source, file)
         try:
             if verify:
                 if restore.verify(source, backup, say=self.stdout.write):
@@ -33,3 +49,14 @@ class Command(BaseCommand):
             restore.restore(source, backup, overwrite, say=self.stdout.write)
         except restore.RestoreRefused as refusal:
             raise CommandError(str(refusal)) from refusal
+
+    def upload(self, source, path):
+        stamp = layout.stamp_of(os.path.basename(path))
+        if stamp is None:
+            raise CommandError(f"{path!r} is not a backup archive (certprepper-<stamp>.zip)")
+        try:
+            with open(path, "rb") as archive:
+                source.upload_blob(layout.archive_name(stamp), archive, overwrite=True)
+        except OSError as error:
+            raise CommandError(f"Cannot read {path}: {error}") from error
+        return stamp

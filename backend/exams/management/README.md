@@ -53,7 +53,7 @@ flowchart LR
 | `backup_data` | `--target-account`, `--container`, `--keep`, `--include-exports` | Writes a backup (one zip archive); see [`../backup/`](../backup/README.md). The weekly backup job and `deploy.sh backup`. |
 | `run_backup_request` | `--once`, `--forever` | Runs the backups requested in the admin page from the `backup-requests` queue; without `--forever` it stops when the queue is empty (the queue-triggered job). |
 | `export_packages` | `folder`, `--exam SLUG` (repeatable), `--provider`, `--zip`, `--only-verified`, `--include-retired` | Writes the question bank as upload packages, the inverse of `upload_packages` (format in [`../backup/`](../backup/README.md)); read-only on the system. |
-| `restore_data` | `--source-account`, `--container`, `--backup`, `--overwrite`, `--verify` | Restores a backup into this system; `--verify` only reads and checks the whole backup, writes nothing and exits non-zero on a problem. `deploy.sh restore`, `redeploy`. |
+| `restore_data` | `--source-account`, `--container`, `--backup`, `--file`, `--overwrite`, `--verify` | Restores a backup into this system; `--verify` only reads and checks the whole backup, writes nothing and exits non-zero on a problem. `deploy.sh restore`, `redeploy`. |
 
 Environment variables read by the commands: `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`, `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE`, `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING`, plus the storage settings (`STORAGE_CONNECTION_STRING` or `STORAGE_ACCOUNT_NAME`).
 
