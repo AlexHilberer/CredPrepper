@@ -7,15 +7,13 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth, retry, tracing
+from exams.ai import auth, endpoint, retry, tracing
 
 logger = logging.getLogger(__name__)
 
-API_VERSION = "2025-04-01-preview"
 ATTEMPTS = 5
 TIMEOUT = 300
 MAX_WAIT = 60
@@ -111,10 +109,9 @@ def request_body(system, parts, schema, effort, max_output, shots=()):
 
 
 def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
-    url = f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/{quote(deployment)}/chat/completions?api-version={API_VERSION}"
     raw = retry.post_json(
-        url,
-        body,
+        endpoint.chat_url(deployment),
+        endpoint.chat_body(body, deployment),
         auth.headers(),
         attempts,
         timeout,

@@ -46,7 +46,8 @@ Environment variables read in `settings.py`:
 | `DEBUG` | `1` turns debug on; default off. |
 | `ALLOWED_HOSTS` | Comma separated; default `localhost,127.0.0.1,backend`. |
 | `STORAGE_CONNECTION_STRING` or `STORAGE_ACCOUNT_NAME` | One is required: a connection string (Azurite or an account) or an account name reached with a managed identity. |
-| `MODEL_ENDPOINT`, `MODEL_AUTH`, `MODEL_EMBEDDINGS_DEPLOYMENT`, `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT` | Win over the `FOUNDRY_*` variables of the same name; the import hosted agent uses them because Foundry reserves every `FOUNDRY_*` and `AGENT_*` name. |
+| `MODEL_PROVIDER` | `foundry` (default) or `openai` (any OpenAI-compatible server: `MODEL_ENDPOINT` is its base URL, `MODEL_API_KEY` the bearer key, `MODEL_NAME` the chat model for every use); anything else fails at start. |
+| `MODEL_ENDPOINT`, `MODEL_API_KEY`, `MODEL_AUTH`, `MODEL_EMBEDDINGS_DEPLOYMENT`, `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT` | Win over the `FOUNDRY_*` variables of the same name; the import hosted agent uses them because Foundry reserves every `FOUNDRY_*` and `AGENT_*` name. |
 | `STORAGE_PREFIX` | Prefix for table, container and queue names (tests use it). |
 | `BACKUP_STORAGE_ACCOUNT_NAME`, `BACKUP_STORAGE_CONNECTION_STRING` | Another account for backups. |
 | `BACKUP_SCHEDULE_TEXT` | Schedule text shown in the admin page; default "Saturdays at 03:00 UTC". |

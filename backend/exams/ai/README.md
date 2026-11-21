@@ -12,7 +12,8 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 
 | File | What it does |
 |------|--------------|
-| `auth.py` | Headers of the model calls: the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
+| `endpoint.py` | Where a model request goes: the Foundry URLs (deployment in the path, api-version) or, with `MODEL_PROVIDER=openai`, `<base>/chat/completions` and `<base>/embeddings` with the model in the body, a `system` role and no reasoning effort. |
+| `auth.py` | Headers of the model calls: with `MODEL_PROVIDER=openai` a bearer key; otherwise the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
 | `budget.py` | The monthly cost control of the model resource: `is_budget_block` recognises its 429 (header `x-ms-budget-cause: budget_exceeded` or the text "Budget exceeded for cost control"), `BudgetExhausted` carries the message with the next reset date, `last_reset` and `next_reset` compute the reset from `[budget] reset_day`. |
 | `backoff.py` | `with_jitter(wait, cap)`: adds up to half the wait at random to a retry wait (never shortens it), so parallel callers throttled together do not retry together; used by `retry.py`. |
 | `retry.py` | `post_json`: one POST that retries HTTP 429, 5xx and connection failures with the server's `Retry-After` or a base wait plus jitter, except a cost-control 429, which raises `BudgetExhausted` at once; used by `llm.py` and `foundry.py`. |
@@ -38,6 +39,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
   | Luna, the "assistant" deployment | `FOUNDRY_ASSISTANT_DEPLOYMENT` (`assistant`) | the PDF answer lookup, the question assistant, the voice page |
   | Embeddings, `text-embedding-3-small` | `FOUNDRY_EMBEDDINGS_DEPLOYMENT` (empty) | the two vectors per question |
 
+  `MODEL_PROVIDER` is `foundry` (default) or `openai`; with `openai`, `MODEL_ENDPOINT` is the base URL of any OpenAI-compatible server (OpenAI, OpenRouter, Ollama, an Azure `/openai/v1` endpoint), `MODEL_API_KEY` the bearer key (optional for a local server) and `MODEL_NAME` the chat model for every use (the two deployment variables override it).
   `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account (`FOUNDRY_AUTH=entra` signs with the running identity instead; a `MODEL_<name>` variable overrides its `FOUNDRY_<name>` twin). An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
 ```mermaid
 flowchart TB
@@ -52,7 +54,7 @@ flowchart TB
     fnd -.->|"FOUNDRY_ENDPOINT=fake"| bag["Hashed bag of words"]
 ```
 
-- **Chat.** `llm.chat(system, parts, schema, deployment, effort, max_output, shots)` posts to `<endpoint>/openai/deployments/<deployment>/chat/completions` with `response_format` set to a strict JSON schema and returns `(answer, Usage)`. Parts are text or base64 images (`text_part`, `image_part`). `shots` are worked examples sent as earlier user and assistant turns. A `Pacer` keeps the estimated tokens of the last minute under `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (default from `[llm]` in `system.toml`). It retries 429 and 5xx up to 5 times, honouring `Retry-After` up to 60 s; a cut-off answer (`finish_reason: length`) or unreadable JSON raises `LlmError`. A Static Web App cuts any request at 45 s, so callers on a request path (helper, voice) pass fewer attempts and a shorter timeout.
+- **Chat.** `llm.chat(system, parts, schema, deployment, effort, max_output, shots)` posts (URL by `endpoint.chat_url`; Foundry: `<endpoint>/openai/deployments/<deployment>/chat/completions`) with `response_format` set to a strict JSON schema and returns `(answer, Usage)`. Parts are text or base64 images (`text_part`, `image_part`). `shots` are worked examples sent as earlier user and assistant turns. A `Pacer` keeps the estimated tokens of the last minute under `FOUNDRY_CHAT_TOKENS_PER_MINUTE` (default from `[llm]` in `system.toml`). It retries 429 and 5xx up to 5 times, honouring `Retry-After` up to 60 s; a cut-off answer (`finish_reason: length`) or unreadable JSON raises `LlmError`. A Static Web App cuts any request at 45 s, so callers on a request path (helper, voice) pass fewer attempts and a shorter timeout.
 - **Prompts.** `prompts/` holds: `extract_system` and `extract_examples` (one PDF window to questions), `answer_lookup_system` (a choice question with no answer found), `area_sort_system` (sort questions into the areas the uploader listed), `completeness_system` (flag questions with a severe defect before they are added), `panel_rescue_system` (pick the case study or scenario a flagged question depends on), `convert_system` and `convert_rescue_note` (extracted question to one of the six editor shapes; the question assistant reuses `convert_system` and adds `question_helper_rules`), `image_text_system` (pictures to Markdown), `voice_prompt` (the voice page; read directly by the voice module, not through `prompt()`).
 - **Embeddings.** Each question has two unit vectors in table `embeddings` (full cleaned text, and the stem alone), stored as packed float32 with the text hash and model name. `similarity_text` keeps stem, choices, statements, dropdown labels and options, items, slot labels, template and the answer of a reveal question; it never uses the explanation or the case study. Markdown, URLs, tags, special characters, case and line breaks are removed, answers are sorted, and known exam-practice boilerplate is stripped. A hash that differs from the stored one marks a vector stale.
 - **Refreshing.** `refresh_later` only queues `{action: embed, exam, number}` on the import queue (the worker calls `refresh_queued`); with no queue it embeds at once. Failures are logged, never fail a save. `refresh_exam` embeds what `coverage` finds missing or stale in batches, falling back to one by one. Bulk jobs use it instead of queueing a message per question, because queue messages are handled in order.
@@ -63,7 +65,7 @@ flowchart TB
 
 ## Interfaces
 
-- Environment: `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_AUTH`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
+- Environment: `MODEL_PROVIDER`, `MODEL_NAME`, `FOUNDRY_ENDPOINT`, `FOUNDRY_API_KEY`, `FOUNDRY_AUTH`, `FOUNDRY_EMBEDDINGS_DEPLOYMENT`, `FOUNDRY_PDF_DEPLOYMENT`, `FOUNDRY_ASSISTANT_DEPLOYMENT`, `FOUNDRY_CHAT_TOKENS_PER_MINUTE`, `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`.
 - `system.toml`: `[similarity]` (threshold 0.85, strong_threshold 0.93, min_query_chars, max_results, text_chars, embedding_batch) and `[llm]`.
 - Table `embeddings` (partition exam, row question number); queue message `{action: embed, exam, number}` on `import-embed`.
 - Errors: `LlmError` (chat) and `EmbeddingUnavailable` (embeddings).

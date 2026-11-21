@@ -92,14 +92,18 @@ def model_env(name, default=""):
 
 
 FOUNDRY_ENDPOINT = model_env("ENDPOINT")
-FOUNDRY_API_KEY = os.environ.get("FOUNDRY_API_KEY", "")
+FOUNDRY_API_KEY = model_env("API_KEY")
+MODEL_PROVIDER = model_env("PROVIDER", "foundry")  # "openai" talks to any OpenAI-compatible server
+if MODEL_PROVIDER not in ("foundry", "openai"):
+    raise ImproperlyConfigured(f"MODEL_PROVIDER must be 'foundry' or 'openai', not {MODEL_PROVIDER!r}")
 FOUNDRY_AUTH = model_env("AUTH", "key")  # "entra" signs the model calls with the running identity
 AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID", "")
 IMPORT_AGENT_URL = os.environ.get("IMPORT_AGENT_URL", "")  # the queue triggers post messages to the agents
 VERIFY_AGENT_URL = os.environ.get("VERIFY_AGENT_URL", "")
 FOUNDRY_EMBEDDINGS_DEPLOYMENT = model_env("EMBEDDINGS_DEPLOYMENT")
-FOUNDRY_PDF_DEPLOYMENT = model_env("PDF_DEPLOYMENT", "pdf")
-FOUNDRY_ASSISTANT_DEPLOYMENT = model_env("ASSISTANT_DEPLOYMENT", "assistant")
+MODEL_NAME = model_env("NAME")  # one chat model for every use; the two settings below override it
+FOUNDRY_PDF_DEPLOYMENT = model_env("PDF_DEPLOYMENT", MODEL_NAME or "pdf")
+FOUNDRY_ASSISTANT_DEPLOYMENT = model_env("ASSISTANT_DEPLOYMENT", MODEL_NAME or "assistant")
 FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(
     os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute"))
 )

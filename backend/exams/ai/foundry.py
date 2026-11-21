@@ -2,16 +2,14 @@ import json
 import logging
 import math
 import zlib
-from urllib.parse import quote
 
 from django.conf import settings
 
-from exams.ai import auth, retry
+from exams.ai import auth, endpoint, retry
 from exams.ai.budget import BudgetExhausted
 
 logger = logging.getLogger(__name__)
 
-API_VERSION = "2024-10-21"
 BATCH_SIZE = 64
 ATTEMPTS = 3
 TIMEOUT = 10
@@ -46,13 +44,10 @@ def fake_embedding(text):
 
 
 def post_batch(texts):
-    url = (
-        f"{settings.FOUNDRY_ENDPOINT.rstrip('/')}/openai/deployments/"
-        f"{quote(settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT)}/embeddings?api-version={API_VERSION}"
-    )
+    model = settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT
     raw = retry.post_json(
-        url,
-        {"input": texts},
+        endpoint.embeddings_url(model),
+        endpoint.embeddings_body({"input": texts}, model),
         auth.headers(),
         ATTEMPTS,
         TIMEOUT,
