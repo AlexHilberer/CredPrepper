@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { analytics } from '../../../shared/lib/analytics.js';
+import { analytics } from '../../../shared/lib/usageEvents.js';
 import { api } from '../../../shared/lib/api.js';
 import { draftToSubmission } from '../../../domain/question/draftConvert.js';
 import { applyProposal } from './helperApply.js';

@@ -1,7 +1,7 @@
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import { IMPORT_HELP } from './importHelp.js';
 import { useState } from 'react';
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import { emptyChoice, isChoiceReady } from './examChoice.js';

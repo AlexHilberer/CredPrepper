@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';

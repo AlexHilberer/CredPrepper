@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { anonymize, createAnalytics, isEnabled, pageName, safeProperties, SDK_CONFIG } from './analytics.js';
+import { anonymize, createAnalytics, isEnabled, pageName, safeProperties, SDK_CONFIG } from './usageEvents.js';
 
 const CONNECTION = 'InstrumentationKey=abc;IngestionEndpoint=https://westeurope-5.in.applicationinsights.azure.com/';
 

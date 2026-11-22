@@ -1,4 +1,4 @@
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { FLAG_KINDS, MAX_TEXT, validateFlag } from '../../domain/question/flags.js';

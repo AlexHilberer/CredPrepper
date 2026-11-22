@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { analytics } from '../shared/lib/analytics.js';
+import { analytics } from '../shared/lib/usageEvents.js';
 import { useAuth } from '../shared/session/auth.jsx';
 import { useStartDataReady } from '../shared/session/bootData.js';
 import Banners from './Banners.jsx';

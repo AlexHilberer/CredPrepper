@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Status from '../../shared/ui/Status.jsx';

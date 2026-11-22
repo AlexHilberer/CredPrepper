@@ -14,7 +14,7 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 
 | File | What it does |
 |------|--------------|
-| `analytics.js` | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below). |
+| `usageEvents.js` | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below). |
 | `api.js` | The `api` object, one method per backend endpoint, built on one `request` function (see "How it works"). |
 | `apiErrors.js` | Reads error bodies: `fieldErrors` (DRF `{field: [message]}` to `{field: message}`), `isSessionExpired`, `readJson`, `failureOf` (an `Error` with `status` and `fields`). |
 | `authStart.js` | `currentUserOrNull`: a 401 or 403 from `/api/auth/me/` means signed out, anything else is rethrown. |
@@ -82,7 +82,7 @@ Pure rules for the messages that `hooks/useAction.js` pushes into `session/notif
 
 The choice is stored in `localStorage['theme']` as `dark` or `light`; Auto removes the key and follows `prefers-color-scheme`. `index.html` applies it before the first paint; `hooks/useTheme.js` keeps it live.
 
-### Analytics (`analytics.js`)
+### Analytics (`usageEvents.js`)
 
 Reports to Application Insights (workspace-based, so the data is also in Log Analytics). Without `VITE_APPINSIGHTS_CONNECTION_STRING` (a string containing `InstrumentationKey=`) nothing is loaded or sent and every call resolves to nothing. `deployment/azure/deploy.sh frontend` builds the connection string from the Terraform output `appinsights_connection_string` into the bundle.
 
@@ -119,4 +119,4 @@ exceptions
 
 ## Tests
 
-Run `docker compose exec frontend npm test`. `analytics.test.js` uses a fake SDK and checks that nothing is sent without a connection string and that identifiers and long or non-primitive properties are removed.
+Run `docker compose exec frontend npm test`. `usageEvents.test.js` uses a fake SDK and checks that nothing is sent without a connection string and that identifiers and long or non-primitive properties are removed.

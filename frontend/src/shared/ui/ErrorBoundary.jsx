@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import { analytics } from '../lib/analytics.js';
+import { analytics } from '../lib/usageEvents.js';
 
 /** Shows a message instead of a blank page when a component throws; `resetKey` (e.g. the path) clears it. */
 export default class ErrorBoundary extends Component {

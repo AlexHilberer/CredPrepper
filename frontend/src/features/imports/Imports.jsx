@@ -1,7 +1,7 @@
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import { IMPORT_HELP } from './importHelp.js';
 import { useRef, useState } from 'react';
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Chip from '../../shared/ui/Chip.jsx';

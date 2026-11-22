@@ -1,4 +1,4 @@
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import usePopover from '../../shared/hooks/usePopover.js';
 import { activeOptionCount, newSeed } from './preferences.js';
 import FilterMenu from './FilterMenu.jsx';

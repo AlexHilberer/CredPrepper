@@ -1,5 +1,5 @@
 import useLeaveWarning from '../../shared/hooks/useLeaveWarning.js';
-import { analytics } from '../../shared/lib/analytics.js';
+import { analytics } from '../../shared/lib/usageEvents.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
