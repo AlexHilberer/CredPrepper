@@ -36,17 +36,6 @@ class OutcomeAndBoxTests(SimpleTestCase):
         entry = saved.questions["1"]
         self.assertEqual((entry["cards"], entry["box"]), ([1, 0, 1], 1))
 
-    def test_memory_groups(self):
-        saved = fresh()
-        for box, number in [(0, 1), (2, 2), (3, 3), (5, 4)]:
-            saved.questions[str(number)] = {"box": box}
-        rows = [{"number": number} for number in range(1, 6)]
-        pick = lambda *names: [row["number"] for row in study.narrow(rows, saved, memory=names)]
-        self.assertEqual(
-            (pick("new"), pick("poor"), pick("medium"), pick("good"), pick("poor", "good")),
-            ([1, 5], [2], [3], [4], [2, 4]),
-        )
-
 
 class DeleteResultsTests(SimpleTestCase):
     def setUp(self):
@@ -109,18 +98,6 @@ class TagTests(SimpleTestCase):
         self.assertEqual(saved.tags, {})
         with self.assertRaises(ValidationError):
             study.delete_tag(saved, "b")
-
-    def test_narrow_by_tag_and_mark(self):
-        saved = fresh()
-        study.set_tags(saved, 1, ["a"], marked=True)
-        study.set_tags(saved, 2, ["a"])
-        study.set_tags(saved, 3, ["b"], marked=True)
-        rows = [{"number": number} for number in (1, 2, 3, 4)]
-        numbers = lambda **options: [row["number"] for row in study.narrow(rows, saved, **options)]
-        self.assertEqual(
-            (numbers(tags=["A"]), numbers(marked=True), numbers(tags=["a", "b"], marked=True), numbers()),
-            ([1, 2], [1, 3], [1, 3], [1, 2, 3, 4]),
-        )
 
     def test_the_payload_lists_boxes_marks_tags_stats_and_totals(self):
         saved = fresh()

@@ -16,7 +16,7 @@ It is on the fifth level of [`exams/`](../README.md), above `questions` and `cat
 |------|--------------|
 | `exam_mode.py` | `build_exam` (picks the questions of an exam), the area allocation, `is_passed`, and the constants `PASS_PERCENT` and `DEFAULT_COUNT`. |
 | `service.py` | `is_tracking(user)`: whether the user's `track_progress` preference is on. |
-| `study.py` | The shared study record: outcome of a result (good, partial, wrong), the Leitner box rules, per-mode counts, tags and the difficult mark (limits from `[study]`), deleting results, the payload, and `narrow` (the scope filter: tags, marked, memory group). |
+| `study.py` | The shared study record: outcome of a result (good, partial, wrong), the Leitner box rules, per-mode counts, tags and the difficult mark (limits from `[study]`), deleting results, the payload. |
 | `study_recording.py` | Validates checked results (`checked_results`, `known_numbers`) and stores them in the person's record (`record_results`); used by the progress, attempt and study endpoints. |
 | `study_views.py` | The study endpoints: the record (GET, DELETE), results, tags (PUT, DELETE), tag rename, delete one question's results. |
 | `urls.py` | Routes of progress, answers, study, exam start and attempts. |
@@ -62,7 +62,7 @@ All under `/api/`, signed in:
 
 - `GET`, `PUT`, `DELETE exams/<slug>/progress/` (PUT body `{number, total, correct, response?}`; a `response` of `null` forgets the stored answer)
 - `GET exams/<slug>/progress/answers/`
-- `POST exams/<slug>/exam/` `{count?, weights?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, default `min(60, available)`)
+- `POST exams/<slug>/exam/` `{count?, weights?, scope?}` (`scope` is `{tag, marked, memory}` lists that narrow the questions the exam draws from, see [`questions/scope.py`](../questions/README.md); `count` is checked against the narrowed verified total) (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, default `min(60, available)`)
 - `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{enabled, boxes, marked, tags, stats, totals}`
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
 - `PUT exams/<slug>/study/tags/` `{number, tags, marked?}`, `DELETE exams/<slug>/study/tags/?name=`, `POST exams/<slug>/study/tags/rename/` `{from, to}`

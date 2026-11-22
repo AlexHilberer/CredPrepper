@@ -12,7 +12,6 @@ MODES = ("practice", "exam", "cards")
 GOOD, PARTIAL, WRONG = 0, 1, 2
 OUTCOMES = {"good": GOOD, "partial": PARTIAL, "wrong": WRONG}
 TOP_BOX = 5
-MEMORY = {"new": (0,), "poor": (1, 2), "medium": (3,), "good": (4, 5)}
 MAX_TAGS_PER_EXAM = setting("study", "max_tags_per_exam")
 MAX_TAGS_PER_QUESTION = setting("study", "max_tags_per_question")
 MAX_TAG_LENGTH = setting("study", "max_tag_length")
@@ -125,10 +124,6 @@ def delete_tag(study, name):
         raise ValidationError("No such tag.")
 
 
-def memory_of(study, number):
-    return study.questions.get(str(number), {}).get("box", 0)
-
-
 def payload(study):
     stats = {key: {mode: entry[mode] for mode in MODES if entry.get(mode)} for key, entry in study.questions.items()}
     totals = {
@@ -142,22 +137,3 @@ def payload(study):
         "stats": {key: value for key, value in stats.items() if value},
         "totals": totals,
     }
-
-
-def narrow(rows, study, tags=(), marked=False, memory=()):
-    """The rows a study session may use: any of the tags, only marked ones, only the memory groups wanted."""
-    wanted = {
-        number
-        for name in tags
-        for tag, numbers in study.tags.items()
-        if tag.lower() == name.lower()
-        for number in numbers
-    }
-    boxes = {box for name in memory for box in MEMORY.get(name, ())}
-    return [
-        row
-        for row in rows
-        if (not tags or row["number"] in wanted)
-        and (not marked or row["number"] in study.marked)
-        and (not memory or memory_of(study, row["number"]) in boxes)
-    ]

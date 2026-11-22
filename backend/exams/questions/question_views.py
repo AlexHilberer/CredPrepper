@@ -10,6 +10,7 @@ from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import NO_AREA, NO_CONTEXT
 from exams.core.inputs import body, parse_int
 from exams.core.pagination import paginate
+from exams.questions import scope
 from exams.questions.lookups import (
     exam_questions,
     fetch_rows,
@@ -26,6 +27,7 @@ from exams.questions.submissions import create_submission, update_submission, ve
 from exams.questions.verification import restore_previous
 from exams.store import panels as panel_store
 from exams.store import questions
+from exams.store import study as study_store
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES
 
 
@@ -57,7 +59,7 @@ def retired_mode(request):
     return choice(request, "retired", questions.RETIRED_MODES, "hide")
 
 
-def filtered(request, rows):
+def filtered(request, slug, rows):
     if request.query_params.get("verified_only") == "1":
         rows = verified_rows(rows)
     for name, build in [("area", area_filter), ("context", context_filter), ("type", type_filter)]:
@@ -65,7 +67,16 @@ def filtered(request, rows):
         if values:
             keep = build(values)
             rows = [row for row in rows if keep(row)]
-    return rows
+    return personal(request, slug, rows)
+
+
+def personal(request, slug, rows):
+    """`?tag=`, `?marked=` and `?memory=` keep what this person tagged, marked or knows to a degree (their own record)."""
+    params = request.query_params
+    tags, marked, memory = scope.checked(params.getlist("tag"), params.getlist("marked"), params.getlist("memory"))
+    if not scope.is_personal(tags, marked, memory):
+        return rows
+    return scope.narrow(rows, study_store.get_study(request.user.id, slug), tags, marked, memory)
 
 
 MAX_SEARCH_CHARS = 200
@@ -120,7 +131,9 @@ class ExamQuestionList(APIView):
             request,
             seeded_order(
                 request,
-                text_filter(request, slug, filtered(request, questions.scan(slug, retired=retired_mode(request)))),
+                text_filter(
+                    request, slug, filtered(request, slug, questions.scan(slug, retired=retired_mode(request)))
+                ),
             ),
         )
         found = exam_questions(exam, [row["number"] for row in page_rows], Permissions(request.user))

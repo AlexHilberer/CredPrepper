@@ -15,10 +15,12 @@ from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
 from exams.practice import exam_mode, study
 from exams.practice.service import is_tracking
 from exams.practice.study_recording import checked_results, record_results
+from exams.questions import scope
 from exams.questions.lookups import exam_questions, verified_rows
 from exams.store import attempts as attempt_store
 from exams.store import progress as progress_store
 from exams.store import questions
+from exams.store import study as study_store
 from exams.store.records import Attempt
 
 FINISHED_BY = ["submitted", "time_up"]
@@ -122,12 +124,28 @@ def parse_weights(raw, exam):
     return {allowed[key]: value for key, value in raw.items()}
 
 
+def narrowed_rows(user, slug, wanted, rows):
+    """The rows an exam may draw from: all, or those matching the person's `scope` ({tag, marked, memory} lists)."""
+    if wanted is None:
+        return rows
+    if not isinstance(wanted, dict) or any(
+        not isinstance(wanted.get(name, []), list) for name in ("tag", "marked", "memory")
+    ):
+        raise ValidationError({"scope": "Send an object with lists named tag, marked and memory."})
+    tags, marked, memory = scope.checked(wanted.get("tag", []), wanted.get("marked", []), wanted.get("memory", []))
+    if not scope.is_personal(tags, marked, memory):
+        return rows
+    return scope.narrow(rows, study_store.get_study(user.id, slug), tags, marked, memory)
+
+
 class ExamStartView(APIView):
     def post(self, request, slug):
         exam = load_exam(slug)
         data = body(request)
-        rows = questions.scan(slug)
+        rows = narrowed_rows(request.user, slug, data.get("scope"), questions.scan(slug))
         available = len(verified_rows(rows))
+        if available == 0:
+            raise ValidationError({"scope": "No verified question matches."})
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
         if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
