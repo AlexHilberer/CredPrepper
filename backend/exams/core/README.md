@@ -19,7 +19,7 @@ It is the lowest layer of [`exams/`](../README.md). It imports only Django, Djan
 | `errors.py` | Exception types raised by the data layer: `UpdateConflict`, `DocumentTooLarge`, `QuestionChanged`, `BudgetBlocked` (the base of a used-up model budget). Defined here so `store` can raise them without importing the API. |
 | `exceptions.py` | The DRF exception handler `handle_exception` that turns those types into HTTP answers (503 with the reason for `BudgetBlocked`). |
 | `images.py` | What counts as an image: PNG, JPEG, GIF, WebP, at most 5 MB, detected by magic bytes (SVG is refused); `upload_url` builds the link a stored upload is served at. |
-| `inputs.py` | `body` (the request data must be a JSON object), `is_whole` (a real JSON integer, not a bool), `parse_int` (ASCII digits only, at most 18 digits). Odd input stays a 400. |
+| `inputs.py` | `body` (the request data must be a JSON object), `is_whole` (a real JSON integer, not a bool), `whole_number` (a required whole number field of at least a minimum), `parse_int` (ASCII digits only, at most 18 digits). Odd input stays a 400. |
 | `pagination.py` | `paginate(request, items)`: the page envelope `count/next/previous/results` over an in-memory list; `page_size` is capped. |
 | `tally.py` | `count_by(rows, key)` and `has_duplicates(names)` (case-insensitive). |
 | `text.py` | `plain_text(markdown)`: Markdown and HTML to text that can be read aloud, plus the list of pictures it refers to. |

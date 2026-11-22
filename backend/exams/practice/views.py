@@ -10,10 +10,11 @@ from config.system_config import setting
 from exams.accounts.permissions import Permissions
 from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import NO_AREA
-from exams.core.inputs import body, is_whole
+from exams.core.inputs import body, is_whole, whole_number
 from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
-from exams.practice import exam_mode
+from exams.practice import exam_mode, study
 from exams.practice.service import is_tracking
+from exams.practice.study_recording import checked_results, record_results
 from exams.questions.lookups import exam_questions, verified_rows
 from exams.store import attempts as attempt_store
 from exams.store import progress as progress_store
@@ -23,13 +24,6 @@ from exams.store.records import Attempt
 FINISHED_BY = ["submitted", "time_up"]
 MAX_WEIGHT = setting("exam_mode", "max_weight")
 MAX_RESPONSE_CHARS = setting("progress", "max_response_chars")
-
-
-def whole_number(data, name, minimum=0):
-    value = data.get(name)
-    if not is_whole(value) or value < minimum:
-        raise ValidationError({name: f"Send a whole number of at least {minimum}."})
-    return value
 
 
 def clean_response(response):
@@ -105,6 +99,7 @@ class ProgressView(APIView):
                 clean_response(data.get("response")),
                 forget_response="response" in data and data["response"] is None,
             )
+            record_results(request.user, slug, "practice", [(number, study.outcome_of(correct, total), False)])
         return Response(status=204)
 
     def delete(self, request, slug):
@@ -180,6 +175,7 @@ class AttemptListView(APIView):
             raise ValidationError({"points": "Cannot be more than max_points."})
         if data.get("finished_by") not in FINISHED_BY:
             raise ValidationError({"finished_by": f"Choose one of {FINISHED_BY}."})
+        results = checked_results(slug, data) if data.get("results") is not None else []
         if not is_tracking(request.user):
             return Response(status=204)
         moment = datetime.now(timezone.utc)
@@ -196,6 +192,7 @@ class AttemptListView(APIView):
             finished_by=data["finished_by"],
         )
         attempt_store.save_attempt(attempt)
+        record_results(request.user, slug, "exam", results)
         return Response(attempt_data(attempt), status=201)
 
     def delete(self, request, slug):
