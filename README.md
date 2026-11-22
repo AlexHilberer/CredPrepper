@@ -57,7 +57,7 @@ cp .env.example .env          # set the passwords, optionally the model
 docker compose up --build -d
 ```
 
-The first start creates the storage and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one, and queues every package in `exam_questions/` as an import job.
+The first start creates the storage and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job).
 
 | What | Where |
 |---|---|

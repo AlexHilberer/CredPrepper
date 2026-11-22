@@ -31,11 +31,12 @@ flowchart LR
 
 ## How it works
 
-- **Start.** `docker compose up --build -d` in this folder. The API container creates the storage and the accounts from `.env`, restores the newest archive from `backups/` when the system is empty, then queues every package in `exam_questions/` as an import job (existing exams are skipped).
+- **Start.** `docker compose up --build -d` in this folder. The API container creates the storage and the accounts from `.env`, restores the newest archive from `backups/` when the system is empty; without an archive it queues every package in `exam_questions/` as an import job (existing exams are skipped).
 - **Sign-in.** The `DJANGO_SUPERUSER_*` and `TEST_USER_*` accounts from `.env`; nothing about Microsoft Entra is needed.
 - **Models.** AI features stay off until `MODEL_ENDPOINT` is set. `MODEL_PROVIDER=foundry` talks to an Azure AI Foundry account; `openai` talks to any OpenAI-compatible server (OpenAI, OpenRouter, Ollama). See [`backend/exams/ai/`](../../backend/exams/ai/README.md).
 - **Backups.** Download an archive from Azure (or write one with `manage.py backup_data`), put it in `backups/` and start with an empty store. By hand: `docker compose exec backend python manage.py restore_data --file /backups/certprepper-<stamp>.zip` (add `--overwrite` for a system that holds data). The archive format is described in [`backend/exams/backup/`](../../backend/exams/backup/README.md).
-- **Data.** Azurite keeps its data in the Docker volume `exampreparer_azurite`; `docker compose down -v` deletes it.
+- **Embeddings.** A start-up restore leaves out the `embeddings` table: the vectors of the full bank are about 350 MB and Azurite's table store cannot serialise that much. Duplicate detection needs them; with a model configured, `docker compose exec backend python manage.py embed_questions` rebuilds them (or restore a smaller archive with `--skip-tables` unset).
+- **Data.** Azurite keeps its data in the Docker volume `certprepper_azurite`; `docker compose down -v` deletes it.
 
 ## Interfaces
 
