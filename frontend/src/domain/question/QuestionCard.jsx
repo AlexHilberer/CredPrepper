@@ -4,6 +4,7 @@ import { api } from '../../shared/lib/api.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ContextPanel from './ContextPanel.jsx';
 import FlagActions from './FlagActions.jsx';
+import TagControl from '../study/TagControl.jsx';
 import RichText from '../../shared/ui/RichText.jsx';
 import { formatDate } from '../../shared/lib/format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from './grading.js';
@@ -38,6 +39,7 @@ export default function QuestionCard({
   myFlags,
   onFlag,
   onRetireChange,
+  study,
 }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
@@ -99,6 +101,7 @@ export default function QuestionCard({
           </span>
         )}
         {question.status && <StatusChip status={question.status} />}
+        {study && <TagControl study={study} />}
         <span className="question-header-end">
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />

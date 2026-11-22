@@ -38,6 +38,18 @@ export function groupLabel(question) {
   return SCOPE_LABELS[question.panel?.kind] ?? question.area ?? 'No area';
 }
 
+/** One `{ number, correct, total }` per question for the study record: the points earned out of the points possible. */
+export function questionResults(questions, responses, selfGrades) {
+  return questions.map(question => {
+    const score = scoreQuestion(
+      question,
+      responses[question.number] ?? emptyResponse(question),
+      selfGrades[question.number] === true,
+    );
+    return { number: question.number, correct: score.points, total: score.max };
+  });
+}
+
 export function scoreExam(questions, responses, selfGrades) {
   const groups = new Map();
   let points = 0;

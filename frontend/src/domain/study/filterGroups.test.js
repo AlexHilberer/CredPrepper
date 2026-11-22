@@ -44,3 +44,40 @@ describe('summarize and knownSelection', () => {
     expect(knownSelection(groups, { area: ['1', '99'] })).toEqual({ area: ['1'], context: [] });
   });
 });
+
+describe('filterGroups with a study record', () => {
+  const exam = {
+    areas: [
+      { id: 1, name: 'Compute', count: 6 },
+      { id: 2, name: 'Network', count: 4 },
+    ],
+    contexts: [],
+  };
+
+  it('adds nothing for an empty record', () => {
+    expect(filterGroups(exam, { tags: {}, marked: [], boxes: {} }).map(group => group.key)).toEqual(['area']);
+  });
+
+  it('offers tags, the difficult mark and memory with counts', () => {
+    const study = { tags: { vnet: [1, 2], Alpha: [3] }, marked: [1, 4, 5], boxes: { 1: 1, 2: 3, 3: 5 } };
+    const groups = filterGroups(exam, study);
+    expect(groups.map(group => group.key)).toEqual(['area', 'tag', 'marked', 'memory']);
+    expect(groups[1].options).toEqual([
+      { value: 'Alpha', label: 'Alpha', count: 1 },
+      { value: 'vnet', label: 'vnet', count: 2 },
+    ]);
+    expect(groups[2].options.map(option => option.count)).toEqual([3, 7]);
+    expect(groups[3].options.map(option => [option.value, option.count])).toEqual([
+      ['new', 7],
+      ['poor', 1],
+      ['medium', 1],
+      ['good', 1],
+    ]);
+  });
+
+  it('summarises and cleans selections of the study groups', () => {
+    const groups = filterGroups(exam, { tags: { vnet: [1] }, marked: [], boxes: {} });
+    expect(summarize(groups, { tag: ['vnet'] })).toBe('vnet');
+    expect(knownSelection(groups, { tag: ['gone'] })).toEqual({ area: [], tag: [] });
+  });
+});

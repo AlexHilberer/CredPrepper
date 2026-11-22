@@ -18,11 +18,12 @@ flowchart TB
 
 `domain/` may import `shared/` and other files of `domain/`; it never imports `features/` or `app/` (enforced by `src/architecture.test.js`). It is used by catalog, practice, exam-mode, editor, imports, question-form, review and admin.
 
-| Folder | Contents |
-|--------|----------|
+| Folder                          | Contents                                                                                                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [question/](question/README.md) | `QuestionCard`, the renderers per type, grading, drag and drop rules, flag and retire pieces, draft conversion for the editor, similar-question logic, source pages of PDF imports. |
-| [check/](check/README.md) | The question check (verifier) pieces shared by the editor and the review tabs: `QuestionCheck`, `CheckResult`, polling and helpers. |
-| [exam/](exam/README.md) | Exam scoring and clock, the stored exam session, the PDF export dialog, the area editor, and the dialogs for new exams, providers and deletion. |
+| [check/](check/README.md)       | The question check (verifier) pieces shared by the editor and the review tabs: `QuestionCheck`, `CheckResult`, polling and helpers.                                                 |
+| [study/](study/README.md)       | The shared study pieces: the filter menu (areas, kinds, tags, difficult mark, memory), the Leitner box rules, the person's study record (`useStudy`) and the tag control. |
+| [exam/](exam/README.md)         | Exam scoring and clock, the stored exam session, the PDF export dialog, the area editor, and the dialogs for new exams, providers and deletion.                                     |
 
 ## How it works
 

@@ -3,8 +3,9 @@ import RichText from '../../shared/ui/RichText.jsx';
 import { RENDERERS } from '../../domain/question/renderers/renderers.js';
 import { maxPoints } from '../../domain/exam/examMode.js';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
+import TagControl from '../../domain/study/TagControl.jsx';
 
-export default function ExamQuestion({ question, response, onChange, index, total }) {
+export default function ExamQuestion({ question, response, onChange, index, total, study }) {
   const Renderer = RENDERERS[question.type];
   const points = maxPoints(question);
   return (
@@ -17,6 +18,7 @@ export default function ExamQuestion({ question, response, onChange, index, tota
         <span className="chip">
           {points} {points === 1 ? 'point' : 'points'}
         </span>
+        {study && <TagControl study={study} canTag={false} />}
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}
       <RichText markdown={question.stem} className="question-stem" />

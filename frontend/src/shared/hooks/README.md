@@ -12,27 +12,27 @@ Part of `shared/`; it imports only `shared/` (`lib/`, `session/`) and React. `do
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `action.js` | Pure core of `useAction`: `errorMessage` (readable text of anything thrown), `attempt` (runs a task, returns `{ ok, value }` or `{ ok: false, error }`, keeping the `fields` of an API error) and `fieldsOf` (per-field messages, or `{ form }`). |
-| `debounce.js` | `createDebouncer`: calls a callback with the last value once calls have been quiet for a delay; `cancel` drops a pending call. |
-| `fetchState.js` | The three states of `useFetch`: loading, succeeded, failed (a failure keeps the previous data). |
-| `latest.js` | `createLatest`: hands out a check per request that turns false once a newer request started or `cancel` was called. |
-| `maintained.js` | `maintainedExams`: the exams a person maintains (admins: all), narrowed by an optional predicate. |
-| `staleKey.js` | Pure core of `useIsStale`: `trackLoaded` remembers the query key the data on screen answers, `isStale` tells whether it is an older one. |
-| `useAction.js` | Wraps an async function so a failure becomes `error` instead of an unhandled rejection, with optional banners. |
-| `useClampedPage.js` | Moves to the last page once the data shows the current page is past the end. |
-| `useDebouncedValue.js` | A value as it was `delay` ms ago without a newer change. |
-| `useFetch.js` | Runs a loader when its dependencies change or `reload()` is called. |
-| `useIsStale.js` | True while the data of a `useFetch` still answers an older key than the current one. |
-| `useLeaveWarning.js` | While active, closing or reloading the tab asks for confirmation. |
-| `usePagedList.js` | A server-paged list kept in the query string (`useUrlParams`): reads a page, hides and restores items with optimistic bookkeeping, clamps the page, exposes `isSwitching` and `pageCountOf`. |
-| `useMaintainedExams.js` | `{ mine, all, isLoading, error, isLoaded }` from `api.allExams`; `mine` is what the person maintains, narrowed by `filter`. |
-| `useMediaQuery.js` | Whether a CSS media query currently matches, live. |
-| `useUrlParams.js` | The query string as list state: `get`, `getAll`, `update` of params (back to page 1) and the `q` search box (on submit or after a delay). |
-| `usePopover.js` | Open state for a dropdown: closes on an outside pointer press and on Escape, focus returns to the trigger. |
-| `usePollWhile.js` | Calls a function every interval while a flag is on, waiting for it to finish; a failed call is tried again next round. |
-| `useTheme.js` | The colour theme: the person's choice (`auto`, `dark`, `light`) and the theme it resolves to; all users of the hook stay in step. |
+| File                    | What it does                                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action.js`             | Pure core of `useAction`: `errorMessage` (readable text of anything thrown), `attempt` (runs a task, returns `{ ok, value }` or `{ ok: false, error }`, keeping the `fields` of an API error) and `fieldsOf` (per-field messages, or `{ form }`). |
+| `debounce.js`           | `createDebouncer`: calls a callback with the last value once calls have been quiet for a delay; `cancel` drops a pending call.                                                                                                                    |
+| `fetchState.js`         | The three states of `useFetch`: loading, succeeded, failed (a failure keeps the previous data).                                                                                                                                                   |
+| `latest.js`             | `createLatest`: hands out a check per request that turns false once a newer request started or `cancel` was called.                                                                                                                               |
+| `maintained.js`         | `maintainedExams`: the exams a person maintains (admins: all), narrowed by an optional predicate.                                                                                                                                                 |
+| `staleKey.js`           | Pure core of `useIsStale`: `trackLoaded` remembers the query key the data on screen answers, `isStale` tells whether it is an older one.                                                                                                          |
+| `useAction.js`          | Wraps an async function so a failure becomes `error` instead of an unhandled rejection, with optional banners.                                                                                                                                    |
+| `useClampedPage.js`     | Moves to the last page once the data shows the current page is past the end.                                                                                                                                                                      |
+| `useDebouncedValue.js`  | A value as it was `delay` ms ago without a newer change.                                                                                                                                                                                          |
+| `useFetch.js`           | Runs a loader when its dependencies change or `reload()` is called.                                                                                                                                                                               |
+| `useIsStale.js`         | True while the data of a `useFetch` still answers an older key than the current one.                                                                                                                                                              |
+| `useLeaveWarning.js`    | While active, closing or reloading the tab asks for confirmation.                                                                                                                                                                                 |
+| `usePagedList.js`       | A server-paged list kept in the query string (`useUrlParams`): reads a page, hides and restores items with optimistic bookkeeping, clamps the page, exposes `isSwitching` and `pageCountOf`.                                                      |
+| `useMaintainedExams.js` | `{ mine, all, isLoading, error, isLoaded }` from `api.allExams`; `mine` is what the person maintains, narrowed by `filter`.                                                                                                                       |
+| `useMediaQuery.js`      | Whether a CSS media query currently matches, live.                                                                                                                                                                                                |
+| `useUrlParams.js`       | The query string as list state: `get`, `getAll`, `update` of params (back to page 1) and the `q` search box (on submit or after a delay).                                                                                                         |
+| `usePopover.js`         | Open state for a dropdown: closes on an outside pointer press and on Escape, focus returns to the trigger.                                                                                                                                        |
+| `usePollWhile.js`       | Calls a function every interval while a flag is on, waiting for it to finish; a failed call is tried again next round.                                                                                                                            |
+| `useTheme.js`           | The colour theme: the person's choice (`auto`, `dark`, `light`) and the theme it resolves to; all users of the hook stay in step.                                                                                                                 |
 
 ## How it works
 

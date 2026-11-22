@@ -5,12 +5,22 @@ import useAction from '../../shared/hooks/useAction.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../domain/exam/examMode.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import FilterMenu from '../../domain/study/FilterMenu.jsx';
+import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
 
-export default function ExamSetup({ exam, onStarted }) {
+const PERSONAL = ['tag', 'marked', 'memory'];
+
+export default function ExamSetup({ exam, onStarted, studied }) {
   const available = exam.status_counts.Verified;
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
+  const [selected, setSelected] = useState({});
+  const { study } = studied;
+  const groups = study ? filterGroups(exam, study).filter(group => PERSONAL.includes(group.key)) : [];
+  const scope = Object.fromEntries(
+    Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length),
+  );
   const starting = useAction();
   const isValid =
     Number.isInteger(count) &&
@@ -28,7 +38,11 @@ export default function ExamSetup({ exam, onStarted }) {
   function start(event) {
     event.preventDefault();
     return starting.run(async () => {
-      const body = { count, ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}) };
+      const body = {
+        count,
+        ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}),
+        ...(Object.keys(scope).length ? { scope } : {}),
+      };
       const started = await api.startExam(exam.slug, body);
       analytics.trackEvent('exam_started', { questions: body.count ?? 0 });
       onStarted(started, minutes * 60);
@@ -66,6 +80,18 @@ export default function ExamSetup({ exam, onStarted }) {
           />
         </label>
       </div>
+      {groups.length > 0 && (
+        <div className="exam-scope">
+          <FilterMenu
+            groups={groups}
+            selected={selected}
+            onChange={(key, values) => setSelected(current => ({ ...current, [key]: values }))}
+          />
+          <p className="hint">
+            Draw the questions only from the ones you tagged, marked as difficult or know to a degree.
+          </p>
+        </div>
+      )}
       {exam.areas.length > 1 && (
         <details className="exam-weights">
           <summary>Choose how the questions are spread over the areas</summary>

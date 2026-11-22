@@ -12,7 +12,7 @@ import {
   startSession,
 } from './examFlow.js';
 import { clearSession, loadSession, saveSession } from '../../domain/exam/examSession.js';
-import { remainingSeconds, scoreExam } from '../../domain/exam/examMode.js';
+import { questionResults, remainingSeconds, scoreExam } from '../../domain/exam/examMode.js';
 import useAction from '../../shared/hooks/useAction.js';
 
 /**
@@ -37,6 +37,7 @@ export default function useExamSession(examSlug) {
       time_limit: session.limit,
       time_used: session.usedSeconds,
       finished_by: session.finishedBy,
+      results: questionResults(session.questions, session.responses, session.selfGrades),
     });
     setIsAttemptSaved(true);
   });

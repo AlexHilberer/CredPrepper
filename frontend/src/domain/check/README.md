@@ -12,11 +12,11 @@ Part of `domain/`: it imports `shared/` only. It is used by the editor (the chec
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `QuestionCheck.jsx` | The Check action of one question (admins only) and its verdict (maintainers see it); renders nothing when the provider has no documentation source. |
-| `CheckResult.jsx` | A verdict chip with a collapsible explanation, proposed answer and sources; shows a hint when the question changed since the check. |
-| `checks.js` | Verdict labels and chip tones, summary rows, text previews (`excerpt`, HTML stripped), safe source links, the poll intervals and the stop rules (`startRun`, `nextRun`, `isNewCheck`). |
+| File                | What it does                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QuestionCheck.jsx` | The Check action of one question (admins only) and its verdict (maintainers see it); renders nothing when the provider has no documentation source.                                    |
+| `CheckResult.jsx`   | A verdict chip with a collapsible explanation, proposed answer and sources; shows a hint when the question changed since the check.                                                    |
+| `checks.js`         | Verdict labels and chip tones, summary rows, text previews (`excerpt`, HTML stripped), safe source links, the poll intervals and the stop rules (`startRun`, `nextRun`, `isNewCheck`). |
 
 ## How it works
 

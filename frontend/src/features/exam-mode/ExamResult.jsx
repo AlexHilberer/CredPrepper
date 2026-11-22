@@ -3,7 +3,7 @@ import { formatClock, isPassed, scoreExam } from '../../domain/exam/examMode.js'
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 
-export default function ExamResult({ session, backUrl, onRetry, attempt }) {
+export default function ExamResult({ session, backUrl, onRetry, attempt, studied }) {
   const score = scoreExam(session.questions, session.responses, session.selfGrades);
   const passed = isPassed(score.points, score.max, session.passPercent);
   return (
@@ -67,6 +67,7 @@ export default function ExamResult({ session, backUrl, onRetry, attempt }) {
             question={{ ...question, can_edit: false, can_delete: false }}
             isRevealedByDefault
             initialResponse={session.responses[question.number]}
+            study={studied.forQuestion(question.number) ?? undefined}
           />
         ))}
       </div>

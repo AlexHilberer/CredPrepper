@@ -8,15 +8,17 @@ import SelfCheck from './SelfCheck.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useExamSession from './useExamSession.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import useStudy from '../../domain/study/useStudy.js';
 
 function ExamModePage({ providerSlug, examSlug }) {
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
   const flow = useExamSession(examSlug);
+  const studied = useStudy(examSlug);
   const { session, phase } = flow;
   const examUrl = `/${providerSlug}/${examSlug}`;
 
   if (phase === 'running' || phase === 'overview') {
-    return <ExamRunning session={session} now={flow.now} actions={flow} />;
+    return <ExamRunning session={session} now={flow.now} actions={flow} studied={studied} />;
   }
   if (phase === 'selfcheck') {
     return (
@@ -29,7 +31,9 @@ function ExamModePage({ providerSlug, examSlug }) {
     );
   }
   if (phase === 'result')
-    return <ExamResult session={session} backUrl={examUrl} onRetry={flow.discard} attempt={flow.attempt} />;
+    return (
+      <ExamResult session={session} backUrl={examUrl} onRetry={flow.discard} attempt={flow.attempt} studied={studied} />
+    );
 
   return (
     <>
@@ -41,7 +45,7 @@ function ExamModePage({ providerSlug, examSlug }) {
           {exam.data.status_counts.Verified === 0 ? (
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
-            <ExamSetup exam={exam.data} onStarted={flow.start} />
+            <ExamSetup exam={exam.data} onStarted={flow.start} studied={studied} />
           )}
         </>
       )}

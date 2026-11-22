@@ -12,31 +12,31 @@ Part of `shared/`: it imports only `shared/` (`lib/`, `hooks/`, itself) and thir
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `Breadcrumbs.jsx` | Providers / provider / exam / current page links; the last given level is plain text. |
-| `CheckGroup.jsx` | A titled group of checkboxes (`fieldset.filter-group`) over `{ value, label }` options. |
-| `Chip.jsx` | A small label with a `tone` (primary, success, danger, warning; anything else is the plain chip); `chipClass` gives the classes. |
-| `ConfirmDialog.jsx` | Asks before a destructive action; a failure stays in the dialog, success closes it; optional banners and one extra footer button. |
-| `CropEditor.jsx` | Drag a box over a picture in place, with eight handles and keyboard nudging; Apply uploads the cut copy and returns its link. |
-| `Dialog.jsx` | Modal shell with a title: portalled, focus trap, focus returns on close, the page behind is made `inert`, Escape closes unless busy. |
-| `ErrorBoundary.jsx` | Shows a message instead of a blank page when a child throws, reports the error to analytics, and clears when `resetKey` changes. |
-| `ErrorNote.jsx` | One red error line (a `FieldError`) for an `Error`, nothing when there is none. |
-| `FormDialog.jsx` | A dialog around one form: fields as children, an error line, Cancel plus a submit button, optional extra footer buttons. |
-| `FormBits.jsx` | `Field` (label, hint and error tied to a control), `FieldError`, `AddButton`, `RemoveButton`, `MoveButtons` (up and down for a list row) and `DialogFooter` (Cancel + submit, or just Close with extra buttons). |
-| `HelpTip.jsx` | A "?" button with an explanation that opens on hover, tap or Enter, stays inside the screen (it flips above the button near the bottom edge and sits above the floating user button; small circle with a 40px tap area on touch) and closes with Escape or a click elsewhere. |
-| `Icon.jsx` | Inline SVG line icons placed before button text; decorative (`aria-hidden`). `ICON_NAMES` lists the names. |
-| `ListFooter.jsx` | The bar under a long list: back to top and `Pagination` (a page change scrolls up). |
-| `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs. |
-| `Notice.jsx` | The green one-line message the previous page left in the router state (`navigate(path, { state: { notice } })`); nothing when there is none. |
-| `PageTitle.jsx` | The heading of a menu page with a close link back to `/`, and an optional `help` tip beside the title (headings with a tip use the `with-tip` class, which centres the "?" on the text). |
-| `Pagination.jsx` | Page number buttons with gaps, previous and next. |
-| `ProgressBar.jsx` | A bar with `role="progressbar"` for `done` of `total`; moves back and forth when the total is unknown. |
-| `RichText.jsx` | Renders Markdown (or ready HTML) sanitised with DOMPurify (forms, styles and embeds are forbidden; only `/api/` and `data:image/` images stay); links open in a new tab. |
-| `Segmented.jsx` | Pill-shaped radio group; options are `[value, label]` pairs or `{ value, label, isDisabled }`. |
-| `Status.jsx` | Spinner and error line for a request (pass a `useFetch` result as `fetch`, or `isLoading` and `error`); a "waking up" hint appears after 15 seconds. |
-| `Switch.jsx` | A labelled on/off switch; extra props go to the checkbox. |
-| `Tabs.jsx` | Tab strip with roving tabindex and arrow, Home and End keys; `tabPanelProps` gives the matching panel its ids and roles. |
+| File                | What it does                                                                                                                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Breadcrumbs.jsx`   | Providers / provider / exam / current page links; the last given level is plain text.                                                                                                                                                                                         |
+| `CheckGroup.jsx`    | A titled group of checkboxes (`fieldset.filter-group`) over `{ value, label }` options.                                                                                                                                                                                       |
+| `Chip.jsx`          | A small label with a `tone` (primary, success, danger, warning; anything else is the plain chip); `chipClass` gives the classes.                                                                                                                                              |
+| `ConfirmDialog.jsx` | Asks before a destructive action; a failure stays in the dialog, success closes it; optional banners and one extra footer button.                                                                                                                                             |
+| `CropEditor.jsx`    | Drag a box over a picture in place, with eight handles and keyboard nudging; Apply uploads the cut copy and returns its link.                                                                                                                                                 |
+| `Dialog.jsx`        | Modal shell with a title: portalled, focus trap, focus returns on close, the page behind is made `inert`, Escape closes unless busy.                                                                                                                                          |
+| `ErrorBoundary.jsx` | Shows a message instead of a blank page when a child throws, reports the error to analytics, and clears when `resetKey` changes.                                                                                                                                              |
+| `ErrorNote.jsx`     | One red error line (a `FieldError`) for an `Error`, nothing when there is none.                                                                                                                                                                                               |
+| `FormDialog.jsx`    | A dialog around one form: fields as children, an error line, Cancel plus a submit button, optional extra footer buttons.                                                                                                                                                      |
+| `FormBits.jsx`      | `Field` (label, hint and error tied to a control), `FieldError`, `AddButton`, `RemoveButton`, `MoveButtons` (up and down for a list row) and `DialogFooter` (Cancel + submit, or just Close with extra buttons).                                                              |
+| `HelpTip.jsx`       | A "?" button with an explanation that opens on hover, tap or Enter, stays inside the screen (it flips above the button near the bottom edge and sits above the floating user button; small circle with a 40px tap area on touch) and closes with Escape or a click elsewhere. |
+| `Icon.jsx`          | Inline SVG line icons placed before button text; decorative (`aria-hidden`). `ICON_NAMES` lists the names.                                                                                                                                                                    |
+| `ListFooter.jsx`    | The bar under a long list: back to top and `Pagination` (a page change scrolls up).                                                                                                                                                                                           |
+| `MarkdownField.jsx` | Markdown text field with formatting buttons, picture upload by button, paste or drop, pictures shown in place of their links, and optional Write/Preview tabs.                                                                                                                |
+| `Notice.jsx`        | The green one-line message the previous page left in the router state (`navigate(path, { state: { notice } })`); nothing when there is none.                                                                                                                                  |
+| `PageTitle.jsx`     | The heading of a menu page with a close link back to `/`, and an optional `help` tip beside the title (headings with a tip use the `with-tip` class, which centres the "?" on the text).                                                                                      |
+| `Pagination.jsx`    | Page number buttons with gaps, previous and next.                                                                                                                                                                                                                             |
+| `ProgressBar.jsx`   | A bar with `role="progressbar"` for `done` of `total`; moves back and forth when the total is unknown.                                                                                                                                                                        |
+| `RichText.jsx`      | Renders Markdown (or ready HTML) sanitised with DOMPurify (forms, styles and embeds are forbidden; only `/api/` and `data:image/` images stay); links open in a new tab.                                                                                                      |
+| `Segmented.jsx`     | Pill-shaped radio group; options are `[value, label]` pairs or `{ value, label, isDisabled }`.                                                                                                                                                                                |
+| `Status.jsx`        | Spinner and error line for a request (pass a `useFetch` result as `fetch`, or `isLoading` and `error`); a "waking up" hint appears after 15 seconds.                                                                                                                          |
+| `Switch.jsx`        | A labelled on/off switch; extra props go to the checkbox.                                                                                                                                                                                                                     |
+| `Tabs.jsx`          | Tab strip with roving tabindex and arrow, Home and End keys; `tabPanelProps` gives the matching panel its ids and roles.                                                                                                                                                      |
 
 ## How it works
 

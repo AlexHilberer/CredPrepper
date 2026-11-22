@@ -12,17 +12,14 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `ExamRunner.jsx` | The page: loads the exam and one page of questions, restores saved answers, renders a `QuestionCard` per question, pagination, export and flag dialogs. |
-| `useRunnerParams.js` | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them. |
-| `preferences.js` | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
-| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`). |
-| `FilterMenu.jsx` | The area and question-kind filter checklist inside the options popover. |
-| `filterGroups.js` | Builds the filter groups from the exam detail (areas, contexts), drops stale URL values, summarises the selection. |
-| `filters.js` | Selection helpers: an empty selection means "all"; `toggleOption` keeps at least one value. |
-| `shuffleOptions.js` | Repeatable answer-option shuffle by seed and question, and the conversion of a picked answer to and from the original option order. |
-| `FlagDialog.jsx` | The dialog that sends a flag (retired, wrong answer, other, with a reason and optional link) for a question. |
+| File                  | What it does                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExamRunner.jsx`      | The page: loads the exam and one page of questions, restores saved answers, renders a `QuestionCard` per question, pagination, export and flag dialogs.                     |
+| `useRunnerParams.js`  | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them.                                                        |
+| `preferences.js`      | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
+| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`).       |
+| `shuffleOptions.js`   | Repeatable answer-option shuffle by seed and question, and the conversion of a picked answer to and from the original option order.                                         |
+| `FlagDialog.jsx`      | The dialog that sends a flag (retired, wrong answer, other, with a reason and optional link) for a question.                                                                |
 
 ## How it works
 
@@ -36,7 +33,7 @@ flowchart LR
   cards -->|"onChecked"| save["PUT progress"]
 ```
 
-- The URL is the state: `page`, `size`, repeated `area` and `context`, `verified`, `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `verified_only`) are left out. Filters not offered by the exam are removed from the URL.
+- The URL is the state: `page`, `size`, repeated `area`, `context`, `tag`, `marked` and `memory` (the filters are built by [`domain/study`](../../domain/study/README.md)), `verified`, `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `verified_only`) are left out. Filters not offered by the exam are removed from the URL.
 - Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
 - Continue: `?focus=<number>` (from the landing page's Continue) scrolls that card into view once the page is loaded, outlines it briefly and is then removed from the URL with a replace; `runnerQuery` never writes it, so the person's own page changes drop it.
 - Remembered answers: when the preference `track_progress` is on, `GET .../progress/answers/` provides stored answers and `QuestionCard.onChecked` calls `saveProgress`; a failed save shows one error banner (`progress-not-saved`). Answers are always stored in the original option order (`toStoredResponse`) and shown in the mixed order (`fromStoredResponse`); a card is keyed by question and mix seed, so it remounts with the answer in the new order. A mixed question is graded against the original answers: `shuffleChoices` relabels the answers together with the choices and `mixMap` converts a stored response back.
@@ -51,4 +48,4 @@ Calls `GET /api/exams/<slug>/` (counts, areas, contexts), `GET /api/exams/<slug>
 
 ## Tests
 
-Vitest tests next to the files: `filters.test.js`, `filterGroups.test.js`, `preferences.test.js`, `shuffleOptions.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `runner` (options popover, both shuffles, remembered answers), `mobile_widths` (practice page and its sheet at 320 to 412 px), `mobile`.
+Vitest tests next to the files: `preferences.test.js`, `shuffleOptions.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `runner` (options popover, both shuffles, remembered answers), `mobile_widths` (practice page and its sheet at 320 to 412 px), `mobile`.

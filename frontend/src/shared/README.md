@@ -10,11 +10,11 @@ Code with no knowledge of exams or questions that every other layer can use: gen
 
 It imports nothing outside `shared/` (checked by `src/architecture.test.js`). `domain/`, `features/` and `app/` use it, and `main.jsx` mounts its two providers.
 
-| Folder | Contents |
-|--------|----------|
-| [ui/](ui/README.md) | Generic components: dialogs, tabs, switches, the Markdown field with picture crop, form pieces, help tips. |
-| [lib/](lib/README.md) | Pure logic and the API client; includes the analytics wrapper. |
-| [hooks/](hooks/README.md) | `useFetch`, `useAction`, `usePopover`, `useTheme` and other hooks. |
+| Folder                        | Contents                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [ui/](ui/README.md)           | Generic components: dialogs, tabs, switches, the Markdown field with picture crop, form pieces, help tips.     |
+| [lib/](lib/README.md)         | Pure logic and the API client; includes the analytics wrapper.                                                 |
+| [hooks/](hooks/README.md)     | `useFetch`, `useAction`, `usePopover`, `useTheme` and other hooks.                                             |
 | [session/](session/README.md) | `AuthProvider` and `NotifyProvider`, which hold the signed-in user and the banners, and the start-up sequence. |
 
 ## How it works

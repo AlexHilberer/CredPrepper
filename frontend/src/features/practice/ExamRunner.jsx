@@ -9,7 +9,8 @@ import PracticeOptions from './PracticeOptions.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import Status from '../../shared/ui/Status.jsx';
-import { filterGroups, knownSelection } from './filterGroups.js';
+import { FILTER_KEYS, filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
+import useStudy from '../../domain/study/useStudy.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
@@ -41,8 +42,10 @@ export default function ExamRunner() {
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
-  const groups = exam.data ? filterGroups(exam.data) : null;
-  const filters = groups ? { area: [], context: [], ...knownSelection(groups, urlFilters) } : urlFilters;
+  const studied = useStudy(examSlug);
+  const groups = exam.data && studied.study ? filterGroups(exam.data, studied.study) : null;
+  const emptyFilters = Object.fromEntries(FILTER_KEYS.map(key => [key, []]));
+  const filters = groups ? { ...emptyFilters, ...knownSelection(groups, urlFilters) } : urlFilters;
   const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random]);
   const questions = useFetch(
     () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
@@ -65,7 +68,7 @@ export default function ExamRunner() {
   useEffect(() => {
     if (groups && JSON.stringify(filters) !== JSON.stringify(urlFilters))
       goTo({ filters }, { replace: true, scroll: false });
-  }, [exam.data, JSON.stringify(urlFilters)]);
+  }, [exam.data, Boolean(studied.study), JSON.stringify(urlFilters)]);
 
   useClampedPage({
     page,
@@ -184,6 +187,7 @@ export default function ExamRunner() {
                   onChecked={preferences.track_progress ? saveProgress : undefined}
                   myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
                   onFlag={() => setFlagging(question)}
+                  study={studied.forQuestion(question.number) ?? undefined}
                 />
               );
             })}

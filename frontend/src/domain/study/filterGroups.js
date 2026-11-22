@@ -1,7 +1,53 @@
-import { CONTEXT_LABELS } from '../../domain/question/questionTypes.js';
+import { CONTEXT_LABELS } from '../question/questionTypes.js';
+import { MEMORY_GROUPS, memoryGroupOf } from './leitner.js';
 
-/** The filter groups an exam offers: areas and question kinds, each only when there is something to choose. */
-export function filterGroups(exam) {
+/** The URL and API names of every filter group, in the order the menu shows them. */
+export const FILTER_KEYS = ['area', 'context', 'tag', 'marked', 'memory'];
+
+/** The groups that come from what the person did: their tags, the difficult mark and how well they know a question. */
+function studyGroups(exam, study) {
+  const groups = [];
+  const total = exam.areas.reduce((sum, area) => sum + area.count, 0);
+  const tags = Object.entries(study.tags ?? {}).sort(([first], [second]) => first.localeCompare(second));
+  if (tags.length > 0) {
+    groups.push({
+      key: 'tag',
+      title: 'My tags',
+      unit: 'tags',
+      options: tags.map(([name, numbers]) => ({ value: name, label: name, count: numbers.length })),
+    });
+  }
+  const marked = (study.marked ?? []).length;
+  if (marked > 0) {
+    groups.push({
+      key: 'marked',
+      title: 'Difficult',
+      unit: 'marks',
+      options: [
+        { value: '1', label: 'Marked as difficult', count: marked },
+        { value: '0', label: 'Not marked', count: Math.max(0, total - marked) },
+      ],
+    });
+  }
+  const boxes = Object.values(study.boxes ?? {});
+  if (boxes.some(box => box > 0)) {
+    const counts = { new: Math.max(0, total - boxes.filter(box => box > 0).length), poor: 0, medium: 0, good: 0 };
+    for (const box of boxes) if (box > 0) counts[memoryGroupOf(box)] += 1;
+    groups.push({
+      key: 'memory',
+      title: 'How well I know it',
+      unit: 'levels',
+      options: MEMORY_GROUPS.map(group => ({ value: group.value, label: group.label, count: counts[group.value] })),
+    });
+  }
+  return groups;
+}
+
+/**
+ * The filter groups an exam offers: areas and question kinds, and with the person's `study` record their tags,
+ * difficult mark and memory; each only when there is something to choose.
+ */
+export function filterGroups(exam, study = null) {
   const groups = [];
   if (exam.areas.length > 1) {
     groups.push({
@@ -24,7 +70,7 @@ export function filterGroups(exam) {
       })),
     });
   }
-  return groups;
+  return study ? [...groups, ...studyGroups(exam, study)] : groups;
 }
 
 /** The selection without values the groups do not offer (a stale or hand-edited URL). */

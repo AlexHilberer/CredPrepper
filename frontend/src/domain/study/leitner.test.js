@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { boxAfter, memoryGroupOf, memoryOf, outcomeOf, pickNext } from './leitner.js';
+
+describe('outcomeOf', () => {
+  it('is good when everything is right, wrong when nothing is, else partial', () => {
+    expect(
+      [
+        { correct: 1, total: 1 },
+        { correct: 2, total: 3 },
+        { correct: 0, total: 2 },
+      ].map(outcomeOf),
+    ).toEqual(['good', 'partial', 'wrong']);
+  });
+});
+
+describe('boxAfter', () => {
+  it('moves up on good, stays on partial and goes back to 1 on wrong (a new question starts in box 1)', () => {
+    expect([0, 1, 2, 3, 4, 5].map(box => boxAfter(box, 'good'))).toEqual([2, 2, 3, 4, 5, 5]);
+    expect([0, 1, 2, 3, 4, 5].map(box => boxAfter(box, 'partial'))).toEqual([1, 1, 2, 3, 4, 5]);
+    expect([0, 1, 2, 3, 4, 5].map(box => boxAfter(box, 'wrong'))).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+});
+
+describe('memory', () => {
+  it('names the group of a box and reads a question without a box as new', () => {
+    expect([0, 1, 2, 3, 4, 5].map(memoryGroupOf)).toEqual(['new', 'poor', 'poor', 'medium', 'good', 'good']);
+    expect(memoryOf({ 7: 3 }, 7)).toBe(3);
+    expect(memoryOf({}, 8)).toBe(0);
+  });
+});
+
+describe('pickNext', () => {
+  const boxes = { 1: 1, 2: 5 };
+
+  it('draws weak questions more often than strong ones', () => {
+    // weights: question 1 in box 1 = 8, question 2 in box 5 = 0.5
+    expect(pickNext([1, 2], boxes, () => 0.5)).toBe(1);
+    expect(pickNext([1, 2], boxes, () => 0.99)).toBe(2);
+  });
+
+  it('never repeats the question just shown while another is left', () => {
+    expect(pickNext([1, 2], boxes, () => 0, 1)).toBe(2);
+    expect(pickNext([1], boxes, () => 0, 1)).toBe(1);
+  });
+
+  it('answers null for no questions and always returns one of the numbers', () => {
+    expect(pickNext([], boxes)).toBeNull();
+    const seen = new Set(Array.from({ length: 200 }, () => pickNext([1, 2, 3], boxes)));
+    expect([...seen].every(number => [1, 2, 3].includes(number))).toBe(true);
+  });
+});

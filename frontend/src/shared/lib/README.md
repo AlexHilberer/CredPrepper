@@ -12,31 +12,31 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `usageEvents.js` | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below). |
-| `api.js` | The `api` object, one method per backend endpoint, built on one `request` function (see "How it works"). |
-| `apiErrors.js` | Reads error bodies: `fieldErrors` (DRF `{field: [message]}` to `{field: message}`), `isSessionExpired`, `readJson`, `failureOf` (an `Error` with `status` and `fields`). |
-| `authStart.js` | `currentUserOrNull`: a 401 or 403 from `/api/auth/me/` means signed out, anything else is rethrown. |
-| `cropBox.js` | Box maths for the picture cropper: clamp inside the image, drag a handle, build a box between two points, compare boxes. |
-| `focusTrap.js` | The focusable selector and the Tab wrap-around index used by `Dialog`. |
-| `format.js` | Number, date, date-time and short-day formatting in one locale (`en-GB`; an unparsable date gives an empty string) and `pluralize(count, noun, verbs?)`. |
-| `listOps.js` | Immutable list helpers (`insertAt` for text, `replaceAt`, `removeAt`, `move`, `toggleItem`, `shiftAnswer`, `nextId`, `removePlaceholder`). |
-| `markdownFormat.js` | `applyFormat(text, start, end, kind)`: wraps or prefixes a selection for bold, italic, underline, strike, code, heading, bullet, numbered and link. |
-| `markdownImages.js` | Finds the app's own pictures in Markdown, replaces a link, and splits a text into text and image segments and back. |
-| `notifications.js` | Banner logic: tones, lifetime (success 6 s), failure and slow wording, `showBanner` and `dismissBanner`. |
-| `optimistic.js` | `optimistically({ apply, revert, save })` and set helpers `withId` and `withoutId`. |
-| `pagination.js` | Page size constants, page number list with gaps, parsing of `page` and `size` from the URL, `clampPage`. |
-| `polling.js` | `pollUntil` (ask until an answer, a timeout or cancellation), `pause` and the wake-up timings. |
-| `query.js` | `queryString(params)` (`?a=1&a=2`; arrays repeat the key; '', null, undefined and false are skipped) and `paramValues`. |
-| `storage.js` | `safeStorage(storage, onError)`: `get`, `set` and `remove` that never throw. |
-| `requestCache.js` | The five-minute read cache and the rules of what is cached and what clears it. |
-| `search.js` | Accent- and punctuation-insensitive search; `searchExams` puts exams whose code starts with the query first. |
-| `swaAuth.js` | Static Web Apps sign-in and sign-out URLs, the person's name from `/.auth/me`, and `readEdgeSignIn` (who the platform says is signed in, answered without waking the API; unknown outside Static Web Apps). |
-| `tabKeys.js` | Which tab an arrow, Home or End key moves to. |
-| `textPreview.js` | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks). |
-| `clampShift.js` | How far to shift a popover sideways to stay inside the screen, and whether it should open above its button instead of running off the bottom (used by `HelpTip`). |
-| `theme.js` | Theme choices (`auto`, `dark`, `light`), resolving auto from the system, reading and writing the saved choice. |
+| File                | What it does                                                                                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usageEvents.js`    | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below).                                                                                             |
+| `api.js`            | The `api` object, one method per backend endpoint, built on one `request` function (see "How it works").                                                                                                    |
+| `apiErrors.js`      | Reads error bodies: `fieldErrors` (DRF `{field: [message]}` to `{field: message}`), `isSessionExpired`, `readJson`, `failureOf` (an `Error` with `status` and `fields`).                                    |
+| `authStart.js`      | `currentUserOrNull`: a 401 or 403 from `/api/auth/me/` means signed out, anything else is rethrown.                                                                                                         |
+| `cropBox.js`        | Box maths for the picture cropper: clamp inside the image, drag a handle, build a box between two points, compare boxes.                                                                                    |
+| `focusTrap.js`      | The focusable selector and the Tab wrap-around index used by `Dialog`.                                                                                                                                      |
+| `format.js`         | Number, date, date-time and short-day formatting in one locale (`en-GB`; an unparsable date gives an empty string) and `pluralize(count, noun, verbs?)`.                                                    |
+| `listOps.js`        | Immutable list helpers (`insertAt` for text, `replaceAt`, `removeAt`, `move`, `toggleItem`, `shiftAnswer`, `nextId`, `removePlaceholder`).                                                                  |
+| `markdownFormat.js` | `applyFormat(text, start, end, kind)`: wraps or prefixes a selection for bold, italic, underline, strike, code, heading, bullet, numbered and link.                                                         |
+| `markdownImages.js` | Finds the app's own pictures in Markdown, replaces a link, and splits a text into text and image segments and back.                                                                                         |
+| `notifications.js`  | Banner logic: tones, lifetime (success 6 s), failure and slow wording, `showBanner` and `dismissBanner`.                                                                                                    |
+| `optimistic.js`     | `optimistically({ apply, revert, save })` and set helpers `withId` and `withoutId`.                                                                                                                         |
+| `pagination.js`     | Page size constants, page number list with gaps, parsing of `page` and `size` from the URL, `clampPage`.                                                                                                    |
+| `polling.js`        | `pollUntil` (ask until an answer, a timeout or cancellation), `pause` and the wake-up timings.                                                                                                              |
+| `query.js`          | `queryString(params)` (`?a=1&a=2`; arrays repeat the key; '', null, undefined and false are skipped) and `paramValues`.                                                                                     |
+| `storage.js`        | `safeStorage(storage, onError)`: `get`, `set` and `remove` that never throw.                                                                                                                                |
+| `requestCache.js`   | The five-minute read cache and the rules of what is cached and what clears it.                                                                                                                              |
+| `search.js`         | Accent- and punctuation-insensitive search; `searchExams` puts exams whose code starts with the query first.                                                                                                |
+| `swaAuth.js`        | Static Web Apps sign-in and sign-out URLs, the person's name from `/.auth/me`, and `readEdgeSignIn` (who the platform says is signed in, answered without waking the API; unknown outside Static Web Apps). |
+| `tabKeys.js`        | Which tab an arrow, Home or End key moves to.                                                                                                                                                               |
+| `textPreview.js`    | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks).                                                           |
+| `clampShift.js`     | How far to shift a popover sideways to stay inside the screen, and whether it should open above its button instead of running off the bottom (used by `HelpTip`).                                           |
+| `theme.js`          | Theme choices (`auto`, `dark`, `light`), resolving auto from the system, reading and writing the saved choice.                                                                                              |
 
 ## How it works
 
@@ -88,12 +88,12 @@ Reports to Application Insights (workspace-based, so the data is also in Log Ana
 
 Privacy: no cookies (`disableCookiesUsage`), no browser storage (`isStorageUseDisabled`), no user or session ids (`anonymize` removes the `ai.user.*` and `ai.session.id` tags), and only the path is reported (no query string or fragment). `safeProperties` keeps only finite numbers and strings up to 40 characters without runs of whitespace, so no text a person typed is sent; booleans are dropped, so a count or a short word is sent instead. Properties arrive in `customDimensions` as text (use `toint(...)` in queries). The workspace is capped at 0.1 GB per day in the Terraform monitoring settings.
 
-| Application Insights table | What is reported | Source |
-|---|---|---|
-| `pageViews` | Path of every screen, for example `/microsoft/az-104/questions` | `trackPage` on every route change in `app/App.jsx` |
-| `exceptions` | React render errors, `source` = `react` | `shared/ui/ErrorBoundary.jsx` via `trackError` |
-| `customEvents` | `exam_started`, `random_practice_started`, `mixed_practice_started`, `import_started`, `import_uploaded`, `import_committed`, `assistant_disconnected`, `helper_turn`, `question_submitted`, `question_edited`, `question_flagged`, `progress_reset` | `trackEvent` in the features |
-| `requests`, `traces`, `exceptions` (server) | The API's own telemetry | Functions host, not this code |
+| Application Insights table                  | What is reported                                                                                                                                                                                                                                     | Source                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `pageViews`                                 | Path of every screen, for example `/microsoft/az-104/questions`                                                                                                                                                                                      | `trackPage` on every route change in `app/App.jsx` |
+| `exceptions`                                | React render errors, `source` = `react`                                                                                                                                                                                                              | `shared/ui/ErrorBoundary.jsx` via `trackError`     |
+| `customEvents`                              | `exam_started`, `random_practice_started`, `mixed_practice_started`, `import_started`, `import_uploaded`, `import_committed`, `assistant_disconnected`, `helper_turn`, `question_submitted`, `question_edited`, `question_flagged`, `progress_reset` | `trackEvent` in the features                       |
+| `requests`, `traces`, `exceptions` (server) | The API's own telemetry                                                                                                                                                                                                                              | Functions host, not this code                      |
 
 Events are added with `analytics.trackEvent('name', { count: 3 })`: names in `snake_case`, never text a person typed.
 

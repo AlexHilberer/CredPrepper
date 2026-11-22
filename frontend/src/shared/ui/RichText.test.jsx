@@ -18,23 +18,14 @@ describe('sanitize', () => {
     expect(parse('<a href="javascript:alert(1)">x</a>').querySelector('a').hasAttribute('href')).toBe(false);
   });
 
-  it.each([
-    'style',
-    'form',
-    'input',
-    'button',
-    'select',
-    'textarea',
-    'iframe',
-    'object',
-    'embed',
-    'link',
-    'meta',
-  ])('removes <%s>', tag => {
-    const out = parse(`<p>keep</p><${tag}></${tag}>`);
-    expect(out.querySelector(tag)).toBeNull();
-    expect(out.textContent).toContain('keep');
-  });
+  it.each(['style', 'form', 'input', 'button', 'select', 'textarea', 'iframe', 'object', 'embed', 'link', 'meta'])(
+    'removes <%s>',
+    tag => {
+      const out = parse(`<p>keep</p><${tag}></${tag}>`);
+      expect(out.querySelector(tag)).toBeNull();
+      expect(out.textContent).toContain('keep');
+    },
+  );
 
   it('removes style, action and formaction attributes', () => {
     const out = parse('<p style="color:red">a</p><a href="https://x.org" action="/x" formaction="/y">b</a>');
@@ -69,7 +60,10 @@ describe('sanitize', () => {
 describe('RichText', () => {
   it('renders markdown as sanitised HTML', () => {
     const markup = renderToStaticMarkup(
-      <RichText markdown={'**bold** and [site](https://example.org)\n\n- a\n- b\n\n<script>x()</script>'} className="q" />
+      <RichText
+        markdown={'**bold** and [site](https://example.org)\n\n- a\n- b\n\n<script>x()</script>'}
+        className="q"
+      />,
     );
     expect(markup).toContain('class="rich-text q"');
     expect(markup).toContain('<strong>bold</strong>');

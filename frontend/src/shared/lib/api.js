@@ -139,6 +139,22 @@ export const api = {
       method: 'PUT',
       body: { number, correct: result.correct, total: result.total, ...(response === undefined ? {} : { response }) },
     }),
+  study: examSlug => request(`/api/exams/${examSlug}/study/`),
+  studyResults: (examSlug, mode, results) =>
+    request(`/api/exams/${examSlug}/study/results/`, { method: 'POST', body: { mode, results } }),
+  setStudyTags: (examSlug, number, tags, marked) =>
+    request(`/api/exams/${examSlug}/study/tags/`, {
+      method: 'PUT',
+      body: { number, tags, ...(marked === undefined ? {} : { marked }) },
+    }),
+  renameStudyTag: (examSlug, from, to) =>
+    request(`/api/exams/${examSlug}/study/tags/rename/`, { method: 'POST', body: { from, to } }),
+  deleteStudyTag: (examSlug, name) =>
+    request(`/api/exams/${examSlug}/study/tags/${queryString({ name })}`, { method: 'DELETE' }),
+  deleteStudyResults: (examSlug, { number, mode } = {}) =>
+    request(`/api/exams/${examSlug}/study/${number ? `${number}/` : ''}${queryString({ mode })}`, {
+      method: 'DELETE',
+    }),
   progressAnswers: examSlug => request(`/api/exams/${examSlug}/progress/answers/`),
   voiceTurn: body => request('/api/voice/turn/', { method: 'POST', body }),
   assistants: () => request('/api/auth/assistants/'),
@@ -169,6 +185,9 @@ export const api = {
         verified_only: verifiedOnly && 1,
         area: filters.area,
         context: filters.context,
+        tag: filters.tag,
+        marked: filters.marked,
+        memory: filters.memory,
         retired: retired !== 'hide' && retired,
         seed,
       })}`,

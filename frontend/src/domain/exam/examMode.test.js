@@ -11,6 +11,7 @@ import {
   lockAfterLeaving,
   maxPoints,
   needsSelfCheck,
+  questionResults,
   reachableIndexes,
   remainingSeconds,
   scoreExam,
@@ -95,6 +96,18 @@ describe('scoreExam', () => {
     expect(groupLabel(caseQuestion)).toBe('Case study');
     expect(groupLabel({ panel: { kind: 'scenario' }, area: 'X' })).toBe('Scenario');
     expect(groupLabel({ area: null })).toBe('No area');
+  });
+});
+
+describe('questionResults', () => {
+  it('gives the points earned out of the points possible for each question, blank ones as zero', () => {
+    const questions = [dragDrop, choice, reveal];
+    expect(questionResults(questions, { 1: { a: 'x', b: 'y', c: 'q' }, 2: ['A'] }, { 4: true })).toEqual([
+      { number: 1, correct: 2, total: 3 },
+      { number: 2, correct: 1, total: 2 },
+      { number: 4, correct: 1, total: 1 },
+    ]);
+    expect(questionResults([choice], {}, {})).toEqual([{ number: 2, correct: 0, total: 2 }]);
   });
 });
 

@@ -8,7 +8,7 @@ const HARMLESS_WRITES = new RegExp(
   '^/api/(' +
     [
       'auth/(?!login|logout)',
-      'exams/[^/]+/(progress|attempts|exam|exports|checks|questions/similar)/',
+      'exams/[^/]+/(progress|attempts|exam|exports|checks|study|questions/similar)/',
       'questions/[^/]+/(flags|check)/',
       'imports/([^/]+/(start|bulk|items)/|$)',
       'flags/(seen/|[^/]+/[^/]+/$)',
@@ -17,7 +17,10 @@ const HARMLESS_WRITES = new RegExp(
     ')',
 );
 
-export const isCacheable = path => CACHEABLE.test(path);
+// A list narrowed by what the person did (tags, mark, memory) changes with every answer.
+const PERSONAL = /[?&](tag|marked|memory)=/;
+
+export const isCacheable = path => CACHEABLE.test(path) && !PERSONAL.test(path);
 
 export const invalidates = (path, method) => method !== 'GET' && !HARMLESS_WRITES.test(path);
 

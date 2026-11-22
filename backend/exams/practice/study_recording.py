@@ -6,7 +6,7 @@ from exams.practice.service import is_tracking
 from exams.store import questions
 from exams.store import study as study_store
 
-MAX_RESULTS = 200
+MAX_RESULTS = 1000
 
 
 def mode_of(value, required=True):

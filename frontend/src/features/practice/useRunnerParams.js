@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../shared/session/auth.jsx';
+import { FILTER_KEYS } from '../../domain/study/filterGroups.js';
 import { parseFocus, parseRetired, parseSeed, runnerQuery, runnerSettings } from './preferences.js';
 
 /**
@@ -10,7 +11,7 @@ export default function useRunnerParams() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { preferences } = useAuth().user;
   const { page, pageSize, isVerifiedOnly } = runnerSettings(searchParams, preferences);
-  const filters = { area: searchParams.getAll('area'), context: searchParams.getAll('context') };
+  const filters = Object.fromEntries(FILTER_KEYS.map(key => [key, searchParams.getAll(key)]));
   const retired = parseRetired(searchParams.get('retired'));
   const random = parseSeed(searchParams.get('random'));
   const mix = parseSeed(searchParams.get('mix'));

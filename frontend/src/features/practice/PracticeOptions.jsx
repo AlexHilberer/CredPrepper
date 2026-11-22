@@ -1,7 +1,7 @@
 import { analytics } from '../../shared/lib/usageEvents.js';
 import usePopover from '../../shared/hooks/usePopover.js';
 import { activeOptionCount, newSeed } from './preferences.js';
-import FilterMenu from './FilterMenu.jsx';
+import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Switch from '../../shared/ui/Switch.jsx';

@@ -18,7 +18,7 @@ import { pluralize } from '../../shared/lib/format.js';
 const LOW_TIME_SECONDS = 300;
 
 /** The exam while the clock runs: one question at a time, or the overview of all of them. */
-export default function ExamRunning({ session, now, actions }) {
+export default function ExamRunning({ session, now, actions, studied }) {
   const [confirming, setConfirming] = useState(null);
   const remaining = remainingSeconds(session.deadline, now);
   const reachable = reachableIndexes(session.questions, session.locked, session.index, isShown(session));
@@ -112,6 +112,7 @@ export default function ExamRunning({ session, now, actions }) {
             onChange={next => actions.answer(question, next)}
             index={session.index}
             total={session.questions.length}
+            study={studied.forQuestion(question.number) ?? undefined}
           />
         </>
       )}

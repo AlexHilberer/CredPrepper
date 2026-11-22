@@ -12,19 +12,19 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `auth`, `Bre
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `ExamMode.jsx` | Page that picks the phase screen: setup, running or overview, self-check, result. |
-| `useExamSession.js` | Hook that holds the session: `localStorage` persistence, one-second timer against a stored deadline, saving the attempt at the end. |
-| `examFlow.js` | Pure session transitions: start, answer, go to a question, overview, finish, scenario acknowledgement, `answeredCount`, `unansweredCount` and `answerStates` (one state per question for the overview and the question buttons). |
-| `ExamSetup.jsx` | Setup form: question count, minutes, optional weights per area; starts the exam through the API. |
-| `ExamRunning.jsx` | The running screen: clock, question, navigation, finish and abandon confirmations. |
-| `ExamQuestion.jsx` | One question with its case study or scenario panel and the answer renderer for its type. |
-| `QuestionNav.jsx` | The row of numbered buttons with answered and locked state. |
-| `Overview.jsx` | The overview grid of all questions before finishing. |
-| `ScenarioWarning.jsx` | The warning shown before the scenario group, with "Not yet, go back". |
-| `SelfCheck.jsx` | After the exam: the person marks each reveal question as right or wrong. |
-| `ExamResult.jsx` | Verdict, score, time, retry saving the attempt, and every question with its solution. |
+| File                  | What it does                                                                                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExamMode.jsx`        | Page that picks the phase screen: setup, running or overview, self-check, result.                                                                                                                                                |
+| `useExamSession.js`   | Hook that holds the session: `localStorage` persistence, one-second timer against a stored deadline, saving the attempt at the end.                                                                                              |
+| `examFlow.js`         | Pure session transitions: start, answer, go to a question, overview, finish, scenario acknowledgement, `answeredCount`, `unansweredCount` and `answerStates` (one state per question for the overview and the question buttons). |
+| `ExamSetup.jsx`       | Setup form: question count, minutes, optional weights per area and an optional scope (my tags, difficult, memory); starts the exam through the API.                                                                                                                                 |
+| `ExamRunning.jsx`     | The running screen: clock, question, navigation, finish and abandon confirmations.                                                                                                                                               |
+| `ExamQuestion.jsx`    | One question with its case study or scenario panel, the answer renderer for its type and the difficult star (no tags and no hints while the exam runs).                                                                                                                                         |
+| `QuestionNav.jsx`     | The row of numbered buttons with answered and locked state.                                                                                                                                                                      |
+| `Overview.jsx`        | The overview grid of all questions before finishing.                                                                                                                                                                             |
+| `ScenarioWarning.jsx` | The warning shown before the scenario group, with "Not yet, go back".                                                                                                                                                            |
+| `SelfCheck.jsx`       | After the exam: the person marks each reveal question as right or wrong.                                                                                                                                                         |
+| `ExamResult.jsx`      | Verdict, score, time, retry saving the attempt, and every question with its solution.                                                                                                                                            |
 
 ## How it works
 
