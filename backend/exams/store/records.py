@@ -211,6 +211,20 @@ class Progress(Record):
 
 
 @dataclass
+class Study(Record):
+    """What one person knows and thinks of the questions of one exam, shared by every study mode."""
+
+    user: str
+    exam: str
+    questions: dict = field(
+        default_factory=dict
+    )  # "number" -> {box, last, last_at, practice|exam|cards: [good, partial, wrong]}
+    tags: dict = field(default_factory=dict)  # tag name -> [numbers]
+    marked: list = field(default_factory=list)  # numbers the person marked as difficult
+    updated_at: str = ""
+
+
+@dataclass
 class Attempt(Record):
     user: str
     exam: str

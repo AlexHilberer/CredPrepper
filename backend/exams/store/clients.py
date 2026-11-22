@@ -13,6 +13,7 @@ TABLES = [
     "users",
     "exports",
     "progress",
+    "study",
     "attempts",
     "flags",
     "embeddings",

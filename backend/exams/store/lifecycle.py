@@ -1,4 +1,4 @@
-from exams.store import attempts, checks, embeddings, exports, files, flags, panels, progress, questions
+from exams.store import attempts, checks, embeddings, exports, files, flags, panels, progress, questions, study
 from exams.store.catalog import (
     get_exam,
     get_provider,
@@ -70,6 +70,7 @@ def delete_exam(slug):
     panels.delete_panels(slug)
     exports.delete_for_exam(slug)
     progress.delete_for_exam(slug)
+    study.delete_for_exam(slug)
     attempts.delete_for_exam(slug)
     flags.delete_for_exam(slug)
     delete_partition(embeddings.EMBEDDINGS, slug)

@@ -38,11 +38,12 @@ flowchart LR
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the import queue messages (`queue_of(action)` picks the queue), progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`; the counts are computed inside the optimistic retry). |
 | `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
+| `study.py` | One row per user and exam: what the person knows of each question (Leitner box, results per study mode), their tags and difficult marks, merged safely under concurrent saves. |
 | `panels.py` | Panels store (case studies and scenarios of an exam). |
 | `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |
 | `questions.py` | Questions store (create, save with version check, batch save, scan, fetch, delete, numbering). |
 | `question_text.py` | `clean`, `similarity_parts` and `search_text`: the cleaned text of a question, shared by the embeddings and the `search` column. |
-| `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Attempt`, `User`) and `now_iso`. |
+| `records.py` | The dataclasses (`Provider`, `Exam`, `Panel`, `Question`, `Flag`, `ExportRecord`, `Progress`, `Study`, `Attempt`, `User`) and `now_iso`. |
 | `tables.py` | Shared helpers over one partition: `get_record`, `list_records`, `save_record`, `delete_row`, `delete_rows`, `delete_partition`, `upsert_batched` (100 rows / 3 MB per transaction), `query_by_rows` (OR-queries of `FETCH_SIZE` 40 keys) and `number_key` (the zero-padded row key `000042`). Also the shared `BATCH_SIZE`, `BATCH_BYTES`, `FETCH_SIZE`. |
 | `users.py` | Users store (list, find by username, concurrency-safe update). |
 
@@ -52,7 +53,7 @@ flowchart LR
 |--------|----------------------------|
 | `catalog.py` | `providers` (partition `p`, row slug), `exams` (partition `e`, row slug) |
 | `panels.py`, `questions.py`, `embeddings.py` | `panels`, `questions`, `embeddings` (partition exam slug, row question number or panel id) |
-| `users.py`, `progress.py`, `attempts.py`, `flags.py` | `users`, `progress`, `attempts`, `flags` |
+| `users.py`, `progress.py`, `study.py`, `attempts.py`, `flags.py` | `users`, `progress`, `study` (partition user id, row exam slug), `attempts`, `flags` |
 | `exports.py`, `checks.py`, `backups.py` | `exports`, `qchecks`, `backuprequests` |
 | `imports.py` | `imports`, `importitems` |
 | `mcp_vault.py` | `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens` |
@@ -79,7 +80,7 @@ flowchart TB
 
 ## Interfaces
 
-- Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `attempts`, `flags`, `embeddings`, `qchecks`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`, `backuprequests`.
+- Tables: `providers`, `exams`, `panels`, `questions`, `users`, `exports`, `progress`, `study`, `attempts`, `flags`, `embeddings`, `qchecks`, `imports`, `importitems`, `mcpclients`, `mcpstates`, `mcpcodes`, `mcptokens`, `backuprequests`.
 - Blob containers: `media`, `uploads`, `exports`, `imports`, `backups`. Queues: `verify-requests` (the verifier agent), `backup-requests` (`{id}` of a `backuprequests` record, see `backups.py`), `export-requests` and one per kind of import work: `import-jobs` (`process`, `delete`, `bulk`), `import-commit` (`commit`) and `import-embed` (`embed`); import messages look like `{job, action, ...}`.
 - Settings: `STORAGE_CONNECTION_STRING`, `STORAGE_ACCOUNT_NAME`, `STORAGE_PREFIX` (read in `config/settings.py`), `[progress] max_responses_chars` in `system.toml`.
 - `clients.create_storage()` creates every table, container and queue that is missing; the backend calls it on start. In Azure with shared-key access off, a connection string does not work; the identity needs a storage data role.

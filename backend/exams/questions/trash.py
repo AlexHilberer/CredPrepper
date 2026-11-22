@@ -3,7 +3,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from exams.ai import embeddings
 from exams.questions.lookups import exam_ref, parse_id
 from exams.questions.retirement import set_deleted
-from exams.store import catalog, files, flags, lifecycle, progress, questions
+from exams.store import catalog, files, flags, lifecycle, progress, questions, study
 
 KINDS = ("question", "exam", "provider")
 LISTED_QUESTIONS = 200
@@ -120,6 +120,7 @@ def purge(kind, item_id):
         questions.delete_question(question.exam, question.number)
         embeddings.remove_question(question.exam, question.number)
         progress.forget_question(question.exam, question.number)
+        study.forget_question(question.exam, question.number)
         flags.delete_for_question(question.exam, question.number)
         lifecycle.recount(question.exam)
     elif kind == "exam":
