@@ -16,7 +16,7 @@ export default function EditorFooter({
   returnUrl,
   onCancel,
   onOpenRail,
-  onSaveAndVerify,
+  onSaveUnverified,
 }) {
   const { count, level } = compareCue(similar);
   return (
@@ -55,11 +55,11 @@ export default function EditorFooter({
               type="button"
               className="button button-text"
               data-saves
-              onClick={onSaveAndVerify}
+              onClick={onSaveUnverified}
               disabled={isSubmitting}
             >
-              <Icon name="verify" />
-              Save &amp; verify
+              <Icon name="retire" />
+              Save as unverified
             </button>
           )}
           <button type="submit" className="button button-primary" disabled={isSubmitting || !canSave}>

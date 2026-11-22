@@ -114,6 +114,14 @@ export default function QuestionsTab({ onChanged }) {
     afterWrite(question, 'verified');
     if (!leaves) list.reload();
   });
+  const unverify = useAction(
+    { label: 'Setting the question to unverified', success: 'Question set to unverified.' },
+    async question => {
+      await api.unverifyQuestion(question.id, question.version);
+      afterWrite(question, 'set to unverified');
+      list.reload();
+    },
+  );
   const problemActions = useProblemActions(
     text => onChanged(text),
     (question, problemId) =>
@@ -321,6 +329,7 @@ export default function QuestionsTab({ onChanged }) {
             onPick={() => check.toggle(result.id)}
             problemActions={problemActions}
             onVerify={verify.run}
+            onUnverify={unverify.run}
             onRestored={question => changed(`Question #${question.number} of ${question.exam_code} restored.`)}
             onRetireChange={question => {
               if (leavesOnRetire) list.hide(question.id);

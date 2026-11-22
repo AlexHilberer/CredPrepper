@@ -41,6 +41,7 @@ export default function ReviewQuestionItem({
   onPick,
   problemActions,
   onVerify,
+  onUnverify,
   onRestored,
   onRetireChange,
   onDeleting,
@@ -91,6 +92,12 @@ export default function ReviewQuestionItem({
             <button type="button" className="button button-primary review-verify" onClick={() => onVerify(question)}>
               <Icon name="verify" />
               Verify
+            </button>
+          )}
+          {question.can_verify && question.status === 'Verified' && !question.retired && (
+            <button type="button" className="button button-text" onClick={() => onUnverify(question)}>
+              <Icon name="undo" />
+              Set to unverified
             </button>
           )}
         </div>

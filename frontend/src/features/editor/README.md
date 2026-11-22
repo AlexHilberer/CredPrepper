@@ -26,7 +26,7 @@ The catalog landing page, the question cards of the practice feature and the rev
 | `useSimilarQuestions.js` | Debounced (700 ms) call of the similar-question search for the draft, with states idle, checking, ready, unavailable, disabled. |
 | `EditorRail.jsx` | The rail's tabs: Preview, Compare (with a count chip), Assistant. |
 | `PreviewPane.jsx` | The draft rendered as a `QuestionCard`, with a Show answers switch. |
-| `EditorFooter.jsx` | Sticky footer; the problem summary sits above it as a normal block. On phones it is two compact rows (chips that scroll sideways, then the buttons). Cancel, Submit for review (new) or Save, and Save & verify (for maintainers). |
+| `EditorFooter.jsx` | Sticky footer; the problem summary sits above it as a normal block. On phones it is two compact rows (chips that scroll sideways, then the buttons). Cancel, Submit for review (new) or Save (a maintainer's save verifies the question), and Save as unverified (for maintainers). |
 | `ErrorSummary.jsx` | The problem count; a popover lists each problem and jumps to its field. |
 | `DuplicateConfirm.jsx` | The confirmation shown once before saving when a very likely duplicate exists, with a view of that question. |
 | `PanelPicker.jsx` | Attach no case study or scenario, an existing one, or write a new one. |
@@ -48,7 +48,7 @@ flowchart LR
 ```
 
 - `useQuestionEditor` keeps `initial` and `draft`; `liveProblems` come from `validateDraft` while typing, shown as section status, and full errors appear after the first save attempt. Server errors are keyed by field path and mapped to the same fields.
-- Saving a new question calls `POST /api/exams/<slug>/questions/` and lands on the exam page with a notice; it is Unverified until a maintainer verifies it. Editing sends `PATCH /api/questions/<id>/` with the question's `version` (an `If-Match` guard: a 409 means someone else changed it) and an edit resets the status to Unverified. Save & verify then calls the verify endpoint with the new version.
+- Saving a new question calls `POST /api/exams/<slug>/questions/` and lands on the exam page with a notice; it is Unverified until a maintainer verifies it. Editing sends `PATCH /api/questions/<id>/` with the question's `version` (an `If-Match` guard: a 409 means someone else changed it) and an edit by a maintainer verifies the question. Save as unverified then calls `POST /api/questions/<id>/unverify/` with the new version.
 - The rail: at 1100 px and wider it sits beside the form (it widens while comparing); below that a footer chip opens it as a bottom sheet dialog.
 - While typing, once the question text has at least 15 characters (and the case study is not a new one), the draft is compared with existing questions; a score at or above the strong threshold makes the Compare count red and asks once before saving.
 - Section numbers: the editor's sections use the numbers given in `question-form/editorProblems.js`, which place each problem under its card.

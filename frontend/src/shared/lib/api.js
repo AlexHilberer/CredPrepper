@@ -99,6 +99,8 @@ export const api = {
       headers: seen(version),
     }),
   verifyQuestion: (id, version) => request(`/api/questions/${id}/verify/`, { method: 'POST', headers: seen(version) }),
+  unverifyQuestion: (id, version) =>
+    request(`/api/questions/${id}/unverify/`, { method: 'POST', headers: seen(version) }),
   restoreQuestion: (id, version) =>
     request(`/api/questions/${id}/restore/`, { method: 'POST', headers: seen(version) }),
   questionCheck: id => request(`/api/questions/${id}/check/`),

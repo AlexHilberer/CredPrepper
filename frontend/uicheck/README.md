@@ -24,7 +24,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `helper.js` | The question assistant with a stubbed model: paste, apply, undo, chat memory, sessions, the import dialog, phone width. |
 | `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, the Areas tab, and one problem badge per row (closed and opened). |
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
-| `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save & verify; in review mode the bar is at most 120 px tall, its buttons do not overlap and the problem count sits outside it. |
+| `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save as unverified; in review mode the bar is at most 120 px tall, its buttons do not overlap and the problem count sits outside it. |
 | `help_tips_all.js` | Every "?" tip on every screen (`WIDTH`, default 360): a real touch tap opens the popover fully on screen and on top (nothing covers or clips it), changes nothing else, and an outside tap closes it. |
 | `help_tips.js` | The "?" tips at 320 px on Exam maintenance, Users, Imports: small "?" with a 40px tap area, opens on tap, stays on screen, closes on Escape and outside tap. |
 | `checks_tab.js` | The Questions tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and tap-sized checkboxes on every row, a row opens to the whole question, select all, search. |

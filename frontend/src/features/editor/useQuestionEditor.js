@@ -54,7 +54,7 @@ export default function useQuestionEditor() {
   useLeaveWarning(shouldWarn);
 
   /** `shouldProceed` runs after validation passes and can hold the save back (return false). */
-  async function save({ andVerify = false } = {}, shouldProceed = () => true) {
+  async function save({ andUnverify = false } = {}, shouldProceed = () => true) {
     const draftErrors = validateDraft(draft);
     setHasTriedSaving(true);
     setErrors(draftErrors);
@@ -77,9 +77,9 @@ export default function useQuestionEditor() {
         return;
       }
       knownVersion.current ??= { version: existing.data?.version };
-      const question = await saveEdit(api, questionId, draftToSubmission(draft), knownVersion.current, andVerify);
-      analytics.trackEvent('question_edited', { verified: Boolean(andVerify) });
-      const outcome = andVerify ? 'saved and verified' : 'saved; it is back in review';
+      const question = await saveEdit(api, questionId, draftToSubmission(draft), knownVersion.current, andUnverify);
+      analytics.trackEvent('question_edited', { unverified: andUnverify });
+      const outcome = andUnverify ? 'saved and set to unverified' : 'saved and verified';
       setIsSaved(true);
       navigate(returnUrl, { state: { notice: `Question #${question.number} ${outcome}.` } });
     } catch (submitError) {

@@ -164,12 +164,12 @@ export default function QuestionEditor() {
             similar={similar}
             isSubmitting={editor.isSubmitting}
             isEditing={isEditing}
-            canVerify={editor.canVerify && editor.isFromReview}
+            canVerify={editor.canVerify}
             canSave={areas.length > 0}
             isDirty={editor.isDirty}
             returnUrl={editor.returnUrl}
             onCancel={() => setIsDiscarding(true)}
-            onSaveAndVerify={() => requestSave({ andVerify: true })}
+            onSaveUnverified={() => requestSave({ andUnverify: true })}
             onOpenRail={tab => {
               setRailTab(tab);
               setIsSheetOpen(true);
