@@ -23,7 +23,7 @@ from exams.questions.params import choice
 from exams.questions.problems import accepted_ids, problems_of, question_row
 from exams.questions.question_validation import validate_submission
 from exams.questions.retirement import MAX_REASON, set_deleted, set_retired
-from exams.questions.submissions import create_submission, update_submission, verify_question
+from exams.questions.submissions import create_submission, unverify_question, update_submission, verify_question
 from exams.questions.verification import restore_previous
 from exams.store import panels as panel_store
 from exams.store import questions
@@ -174,6 +174,15 @@ class QuestionVerify(APIView):
             request, pk, "Only maintainers of this exam can verify questions."
         )
         verify_question(question, request.user)
+        return question_response(question, exam, permissions)
+
+
+class QuestionUnverify(APIView):
+    def post(self, request, pk):
+        question, exam, permissions = maintained_question(
+            request, pk, "Only maintainers of this exam can set a question to unverified."
+        )
+        unverify_question(question)
         return question_response(question, exam, permissions)
 
 

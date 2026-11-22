@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from exams.accounts.permissions import Permissions
 from exams.core.exceptions import TemporarilyUnavailable
 from exams.questions import source_pages
 from exams.questions.saving import commit_question, settle
@@ -67,13 +68,26 @@ def create_submission(exam, cleaned, user):
 
 
 def update_submission(question, exam, cleaned, user):
+    """Save an edit; the question goes back to review unless a maintainer of the exam made it, which verifies it."""
+
     def save(panel):
         apply_content(question, cleaned, panel)
         question.updated_by, question.updated_at = user.username, now_iso()
+        if Permissions(user).can_maintain(exam.slug):
+            question.status, question.verified_by, question.verified_at = STATUS_VERIFIED, user.username, now_iso()
+            question.previous = {}
+            source_pages.release(question)
         questions.save_question(question)
 
     save_with_panel(cleaned, exam, user, save)
     settle(question, embed=True)
+    return question
+
+
+def unverify_question(question):
+    """Send a verified question back to review (an unverified one stays as it is)."""
+    question.status, question.verified_by, question.verified_at = STATUS_UNVERIFIED, "", ""
+    commit_question(question)
     return question
 
 

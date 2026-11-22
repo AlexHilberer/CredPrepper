@@ -60,14 +60,14 @@ class DeleteResultsTests(SimpleTestCase):
 
 
 class TagTests(SimpleTestCase):
-    def test_tags_are_set_replaced_and_merged_case_insensitively(self):
+    def test_tags_are_stored_in_lowercase_with_spaces_hyphens_and_underscores_as_one_hyphen(self):
         saved = fresh()
         study.set_tags(saved, 1, ["Networking", " vnet  basics "])
-        study.set_tags(saved, 2, ["networking"], marked=True)
-        self.assertEqual(saved.tags, {"Networking": [1, 2], "vnet basics": [1]})
+        study.set_tags(saved, 2, ["NETWORKING", "VNet_Basics", "vnet-basics"], marked=True)
+        self.assertEqual(saved.tags, {"networking": [1, 2], "vnet-basics": [1, 2]})
         self.assertEqual(saved.marked, [2])
         study.set_tags(saved, 1, [], marked=False)
-        self.assertEqual(saved.tags, {"Networking": [2]})
+        self.assertEqual(saved.tags, {"networking": [2], "vnet-basics": [2]})
 
     def test_the_mark_is_left_alone_when_not_sent(self):
         saved = fresh()
@@ -78,7 +78,7 @@ class TagTests(SimpleTestCase):
     def test_limits_and_bad_names_are_refused(self):
         saved = fresh()
         with self.assertRaises(ValidationError):
-            study.set_tags(saved, 1, [" "])
+            study.set_tags(saved, 1, [" - _ "])
         with self.assertRaises(ValidationError):
             study.set_tags(saved, 1, ["x" * (study.MAX_TAG_LENGTH + 1)])
         with self.assertRaises(ValidationError):
@@ -92,12 +92,14 @@ class TagTests(SimpleTestCase):
         saved = fresh()
         study.set_tags(saved, 1, ["a"])
         study.set_tags(saved, 2, ["b"])
-        study.rename_tag(saved, "A", "b")
+        study.rename_tag(saved, "A", "B")
         self.assertEqual(saved.tags, {"b": [1, 2]})
-        study.delete_tag(saved, "B")
+        study.rename_tag(saved, "b", "my tag")
+        self.assertEqual(saved.tags, {"my-tag": [1, 2]})
+        study.delete_tag(saved, "My_Tag")
         self.assertEqual(saved.tags, {})
         with self.assertRaises(ValidationError):
-            study.delete_tag(saved, "b")
+            study.delete_tag(saved, "my-tag")
 
     def test_the_payload_lists_boxes_marks_tags_stats_and_totals(self):
         saved = fresh()

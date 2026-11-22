@@ -20,6 +20,7 @@ urlpatterns = [
     path("questions/browse/", browse_views.BrowseQuestions.as_view()),
     path("questions/<str:pk>/", question_views.QuestionDetail.as_view()),
     path("questions/<str:pk>/verify/", question_views.QuestionVerify.as_view()),
+    path("questions/<str:pk>/unverify/", question_views.QuestionUnverify.as_view()),
     path("questions/<str:pk>/restore/", question_views.QuestionRestore.as_view()),
     path("questions/<str:pk>/accept/", question_views.QuestionAccept.as_view()),
     path("questions/<str:pk>/retire/", question_views.QuestionRetire.as_view()),

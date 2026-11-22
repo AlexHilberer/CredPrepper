@@ -53,7 +53,7 @@ class QuestionVersionTests(StorageTestCase):
         self.patch("Edited by someone else", self.first)
         stale = self.send("post", f"/api/questions/{self.id}/verify/", None, self.first)
         self.assertEqual(stale.status_code, 409)
-        self.assertEqual(self.client.get(f"/api/questions/{self.id}/").json()["status"], "Unverified")
+        self.assertEqual(self.client.get(f"/api/questions/{self.id}/").json()["status"], "Verified")
         current = self.client.get(f"/api/questions/{self.id}/").json()["version"]
         self.assertEqual(
             self.send("post", f"/api/questions/{self.id}/verify/", None, current).json()["status"], "Verified"

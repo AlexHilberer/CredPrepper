@@ -1,9 +1,16 @@
 """The questions a person's study session may use, narrowed by what they did: tags, difficult mark, memory."""
 
+import re
+
 from rest_framework.exceptions import ValidationError
 
 MEMORY = {"new": (0,), "poor": (1, 2), "medium": (3,), "good": (4, 5)}
 MARKED = ("1", "0")  # marked as difficult, not marked
+
+
+def normalize_tag(name):
+    """A tag as stored: lowercase, with spaces, hyphens and underscores as one hyphen ("My_Tag" is "my-tag")."""
+    return re.sub(r"[\s_-]+", "-", str(name).strip().lower()).strip("-")
 
 
 def memory_of(study, number):
@@ -29,13 +36,7 @@ def narrow(rows, study, tags=(), marked=(), memory=()):
     """Rows with any of the tags, any of the marked values ("1" marked, "0" not marked; both mean all) and a box in any
     of the memory groups.
     """
-    wanted = {
-        number
-        for name in tags
-        for tag, numbers in study.tags.items()
-        if tag.lower() == name.lower()
-        for number in numbers
-    }
+    wanted = {number for name in tags for number in study.tags.get(normalize_tag(name), [])}
     boxes = {box for name in memory for box in MEMORY[name]}
     marks = set(marked)
     keep_marked = len(marks) == 1

@@ -15,7 +15,7 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 | File | What it does |
 |------|--------------|
 | `urls.py` | The routes of this area (questions, panels, flags, review, trash, badges, similar search). |
-| `scope.py` | `narrow`: keeps the rows with a person's tags, difficult mark or memory group (Leitner box) from their study record; `checked` validates the filter values. Used by the question list and the exam start. |
+| `scope.py` | `normalize_tag` (the stored form of a tag) and `narrow`: keeps the rows with a person's tags, difficult mark or memory group (Leitner box) from their study record; `checked` validates the filter values. Used by the question list (practice and index cards); an exam always draws from all verified questions. |
 | `question_views.py` | Question list with filters (`area`, `context`, `type`, `tag`, `marked`, `memory`, `verified_only`, `retired`, `q`, `seed`; the last three personal ones use the person's study record), create, read, edit, delete, verify, restore the version before the verifier's change, accept a problem, retire. |
 | `lookups.py` | The shared view helpers: `load_question` (404 for missing or deleted, takes `If-Match` as the version), `maintained_question` and `maintained_by_slug` (the permission preambles), `question_view` / `question_response`, `exam_ref`, `cards_of` / `question_cards` / `exam_questions` (full questions behind light rows, panels included), `fetch_rows` (documents: one partition query for more than `FETCH_SIZE` rows, point lookups otherwise), `group_by_exam`, `verified_rows`, panel lookups. |
 | `params.py` | `choice`: a query parameter that must be one of a set (400 otherwise). |
@@ -48,15 +48,17 @@ Question ids are `<exam-slug>.<number>`; numbers are never reused (a deleted que
 ```mermaid
 stateDiagram-v2
     [*] --> Unverified: submit or import commit
-    Unverified --> Unverified: edit
     Unverified --> Verified: maintainer verifies
-    Verified --> Unverified: edit
+    Unverified --> Unverified: creator edits
+    Unverified --> Verified: maintainer edits
+    Verified --> Verified: maintainer edits
+    Verified --> Unverified: maintainer sets it back
     Verified --> Unverified: verifier applies a proposal
     Unverified --> Verified: restore previous (old status)
 ```
 
 Retired and deleted are marks on the row (`retired`, `deleted_at`), not statuses, so the status survives them: retiring hides the question from practice, and a soft delete hides it everywhere until it is restored or purged.
-**Lifecycle.** Anyone signed in may submit a question (`POST /api/exams/<slug>/questions/`); it is saved Unverified, numbered after the exam's last question, its embedding is queued and the exam's counts and version are refreshed (`lifecycle.recount`, which also marks the PDFs outdated). The creator may edit it while it is Unverified; maintainers (admins or the exam's listed maintainers) may edit any question. Every edit resets the question to Unverified. A maintainer verifies it (`.../verify/`), which also clears `previous` and deletes its source pages. Delete is soft (`deleted_at`, `deleted_by`); the Deleted tab of the admin page restores or purges it. Purge removes uploaded images no other question of the exam uses, the question row, its embedding, its progress and its flags. Every write path calls `lifecycle.recount` through `settle`, which keeps counts, review badges and the PDF version current.
+**Lifecycle.** Anyone signed in may submit a question (`POST /api/exams/<slug>/questions/`); it is saved Unverified, numbered after the exam's last question, its embedding is queued and the exam's counts and version are refreshed (`lifecycle.recount`, which also marks the PDFs outdated). The creator may edit a question while it is Unverified (it stays Unverified); maintainers (admins or the exam's listed maintainers) may edit any question, and a maintainer's edit verifies the question at once (it also clears `previous` and deletes its source pages), and a maintainer can set a verified question back with `.../unverify/`. A change the verifier proposes and applies returns it to Unverified; `.../verify/` verifies without an edit. Delete is soft (`deleted_at`, `deleted_by`); the Deleted tab of the admin page restores or purges it. Purge removes uploaded images no other question of the exam uses, the question row, its embedding, its progress and its flags. Every write path calls `lifecycle.recount` through `settle`, which keeps counts, review badges and the PDF version current.
 
 **Verifier changes.** The verifier agent stores a check per question (verdict, sources, proposal). For the verdicts `outdated`, `answer_differs` and `ambiguous` its proposal (text, explanation and, for multiple choice, the correct choices by exact text) is applied: the question becomes Unverified and the earlier version is kept in `previous`. `POST .../restore/` puts it back while nobody has edited the question since. A check is `stale` when the question text hash no longer matches. Checks need an exam whose provider has a documentation source (`SOURCES` in `verification.py`), and are queued on `verify-requests`.
 
@@ -80,7 +82,7 @@ Retired and deleted are marks on the row (`retired`, `deleted_at`), not statuses
 
 ## Interfaces
 
-Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|restore|accept|retire|check|flags/`, `exams/<slug>/checks/`, `checks/selected/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/flags/`, `questions/browse/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`. Queue: `verify-requests`.
+Endpoints (all under `/api/`, all need a sign-in): `exams/<slug>/questions/` (GET, POST), `exams/<slug>/questions/similar/`, `exams/<slug>/panels/` and `.../panels/<id>/`, `questions/<id>/` (GET, PATCH, DELETE), `questions/<id>/verify|unverify|restore|accept|retire|check|flags/`, `exams/<slug>/checks/`, `checks/selected/`, `flags/mine/`, `flags/seen/`, `flags/<exam>/<id>/` and `.../resolve/`, `review/flags/`, `questions/browse/`, `auth/badges/` (`{flag_review_count, unseen_flags}`), and the admin-only `admin/deleted/`, `admin/deleted/questions/<id>/`, `admin/deleted/restore/`, `admin/deleted/purge/` (body `{kind: question|exam|provider, id}`). The area assignment `POST exams/<slug>/questions/area/` lives in `catalog`. The list envelope is `{count, next, previous, results}`. Queue: `verify-requests`.
 
 ## Tests
 

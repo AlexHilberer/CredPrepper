@@ -7,6 +7,7 @@ answers. Tags and the "difficult" mark sit next to them, so one record gives the
 from rest_framework.exceptions import ValidationError
 
 from config.system_config import setting
+from exams.questions.scope import normalize_tag
 
 MODES = ("practice", "exam", "cards")
 GOOD, PARTIAL, WRONG = 0, 1, 2
@@ -72,7 +73,7 @@ def delete_results(study, number=None, mode=None):
 
 
 def clean_tag(name):
-    tag = " ".join(str(name).split())
+    tag = normalize_tag(name)
     if not tag:
         raise ValidationError("A tag needs a name.")
     if len(tag) > MAX_TAG_LENGTH:
@@ -80,16 +81,12 @@ def clean_tag(name):
     return tag
 
 
-def existing_spelling(study, tag):
-    return next((name for name in study.tags if name.lower() == tag.lower()), tag)
-
-
 def set_tags(study, number, tags, marked=None):
     """Replace the tags of one question (and set or clear its difficult mark when `marked` is given)."""
     wanted = []
     for name in tags:
-        tag = existing_spelling(study, clean_tag(name))
-        if tag.lower() not in [item.lower() for item in wanted]:
+        tag = clean_tag(name)
+        if tag not in wanted:
             wanted.append(tag)
     if len(wanted) > MAX_TAGS_PER_QUESTION:
         raise ValidationError(f"A question can have at most {MAX_TAGS_PER_QUESTION} tags.")
@@ -110,17 +107,15 @@ def set_tags(study, number, tags, marked=None):
 
 def rename_tag(study, old, new):
     """Rename a tag; a name that exists already merges the two."""
-    source = existing_spelling(study, clean_tag(old))
+    source, target = clean_tag(old), clean_tag(new)
     if source not in study.tags:
         raise ValidationError("No such tag.")
-    target = existing_spelling(study, clean_tag(new))
     numbers = study.tags.pop(source)
     study.tags[target] = sorted({*study.tags.get(target, []), *numbers})
 
 
 def delete_tag(study, name):
-    source = existing_spelling(study, clean_tag(name))
-    if study.tags.pop(source, None) is None:
+    if study.tags.pop(clean_tag(name), None) is None:
         raise ValidationError("No such tag.")
 
 

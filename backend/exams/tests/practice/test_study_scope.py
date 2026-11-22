@@ -20,10 +20,10 @@ class NarrowTests(SimpleTestCase):
     def test_no_filter_keeps_everything(self):
         self.assertEqual(numbers(scope.narrow(ROWS, study_with())), [1, 2, 3, 4, 5])
 
-    def test_tags_match_any_of_them_ignoring_case(self):
-        saved = study_with(tags={"Net": [1, 2], "vm": [2, 3]})
-        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["net"])), [1, 2])
-        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["NET", "vm"])), [1, 2, 3])
+    def test_tags_match_any_of_them_ignoring_case_and_the_kind_of_separator(self):
+        saved = study_with(tags={"net": [1, 2], "my-vm": [2, 3]})
+        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["Net"])), [1, 2])
+        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["NET", "My VM"])), [1, 2, 3])
         self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["other"])), [])
 
     def test_marked_and_not_marked(self):
@@ -84,17 +84,3 @@ class ScopeApiTests(StorageTestCase):
     def test_another_person_sees_their_own_scope(self):
         self.login(self.make_user("other"))
         self.assertEqual(self.listed("tag=net"), [])
-
-    def test_an_exam_draws_only_from_the_scope(self):
-        response = self.send("post", "/api/exams/demo-100/exam/", {"count": 2, "scope": {"tag": ["net"]}})
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(sorted(item["number"] for item in response.json()["questions"]), [1, 2])
-
-    def test_an_exam_cannot_ask_for_more_than_the_scope_holds_or_an_empty_scope(self):
-        self.assertEqual(
-            self.send("post", "/api/exams/demo-100/exam/", {"count": 3, "scope": {"tag": ["net"]}}).status_code, 400
-        )
-        self.assertEqual(
-            self.send("post", "/api/exams/demo-100/exam/", {"count": 1, "scope": {"tag": ["none"]}}).status_code, 400
-        )
-        self.assertEqual(self.send("post", "/api/exams/demo-100/exam/", {"count": 1, "scope": [1]}).status_code, 400)

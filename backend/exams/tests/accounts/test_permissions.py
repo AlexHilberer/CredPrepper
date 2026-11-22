@@ -57,16 +57,36 @@ class PermissionTests(StorageTestCase):
         self.login(self.creator)
         self.assertEqual(self.edit(self.own).status_code, 403)
 
-    def test_any_edit_sends_the_question_back_to_review(self):
+    def test_an_edit_by_a_maintainer_verifies_the_question(self):
         self.login(self.maintainer)
-        response = self.edit(self.verified, stem="Better wording?")
+        response = self.edit(self.own, stem="Better wording?")
         self.assertEqual(
             (response.json()["status"], response.json()["stem"], response.json()["verified_by"]),
-            ("Unverified", "Better wording?", None),
+            ("Verified", "Better wording?", "maintainer"),
         )
+        saved = questions.get_question("demo-100", 4)
+        self.assertEqual((saved.updated_by, saved.status, saved.verified_by), ("maintainer", "Verified", "maintainer"))
+        self.assertTrue(saved.verified_at)
+        self.assertEqual(catalog.get_exam("demo-100").counts["Unverified"], 0)
+
+    def test_an_edit_by_the_creator_leaves_the_question_unverified(self):
+        self.login(self.creator)
+        response = self.edit(self.own, stem="Clearer?")
+        self.assertEqual(
+            (response.status_code, response.json()["status"], response.json()["verified_by"]), (200, "Unverified", None)
+        )
+        self.assertEqual(questions.get_question("demo-100", 4).status, "Unverified")
+
+    def test_a_maintainer_can_set_a_verified_question_back_to_unverified(self):
+        for user, status in [(self.user, 403), (self.creator, 403), (self.outsider, 403), (self.maintainer, 200)]:
+            with self.subTest(user=user.username):
+                self.login(user)
+                self.assertEqual(self.client.post(f"/api/questions/{self.verified.id}/unverify/").status_code, status)
         saved = questions.get_question("demo-100", 1)
-        self.assertEqual((saved.updated_by, saved.status), ("maintainer", "Unverified"))
+        self.assertEqual((saved.status, saved.verified_by, saved.verified_at), ("Unverified", "", ""))
         self.assertEqual(catalog.get_exam("demo-100").counts["Unverified"], 2)
+        self.login(self.admin)
+        self.assertEqual(self.client.post(f"/api/questions/{self.verified.id}/unverify/").status_code, 200)
 
     def test_edit_is_validated(self):
         self.login(self.admin)
