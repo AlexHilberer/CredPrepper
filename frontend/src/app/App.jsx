@@ -17,6 +17,8 @@ import Imports from '../features/imports/Imports.jsx';
 import ExamList from '../features/catalog/ExamList.jsx';
 import ExamLanding from '../features/catalog/ExamLanding.jsx';
 import ExamMode from '../features/exam-mode/ExamMode.jsx';
+import CardsMode from '../features/cards/CardsMode.jsx';
+import Statistics from '../features/statistics/Statistics.jsx';
 import ExamRunner from '../features/practice/ExamRunner.jsx';
 import Login from '../features/account/Login.jsx';
 import MyFlags from '../features/review/MyFlags.jsx';
@@ -52,6 +54,8 @@ export default function App() {
               <Route path="/:providerSlug/:examSlug" element={<ExamLanding />} />
               <Route path="/:providerSlug/:examSlug/questions" element={<ExamRunner />} />
               <Route path="/:providerSlug/:examSlug/exam" element={<ExamMode />} />
+              <Route path="/:providerSlug/:examSlug/cards" element={<CardsMode />} />
+              <Route path="/:providerSlug/:examSlug/statistics" element={<Statistics />} />
               <Route path="/:providerSlug/:examSlug/new" element={<QuestionEditor />} />
               <Route path="/:providerSlug/:examSlug/questions/:questionId/edit" element={<QuestionEditor />} />
               <Route path="/import" element={<Imports />} />

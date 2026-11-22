@@ -23,15 +23,16 @@ Features never import each other, so everything they share about studying lives 
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `FilterMenu.jsx` | The checklist popover for the filter groups. |
-| `filterGroups.js` | Builds the groups from the exam detail and the study record (areas, question kinds, My tags, Difficult, How well I know it), drops stale URL values (`knownSelection`), summarises a selection; `FILTER_KEYS` names the URL parameters. |
-| `filters.js` | Selection helpers: an empty selection means "all"; `toggleOption` keeps at least one value. |
-| `leitner.js` | The memory groups (New, Poor, Medium, Good), `outcomeOf`, `boxAfter` (as the server moves the box), the box weights and `pickNext`, the weighted draw of the next card. |
-| `studyRecord.js` | Pure helpers over the record: a question's tags and mark, `withTags` and `withResult` (the record as the server will have it, for instant screens). |
-| `useStudy.js` | Loads the record and offers `setTags`, `report` (a checked result), `renameTag`, `deleteTag` and `forQuestion` (what a card needs). An unloadable record counts as empty. |
-| `TagControl.jsx` | The difficult star, the tag chips and the tag picker of a question; `canTag={false}` shows only the star (exam mode hides everything else while the exam runs). |
+| File               | What it does                                                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FilterMenu.jsx`   | The checklist popover for the filter groups.                                                                                                                                                                                            |
+| `filterGroups.js`  | Builds the groups from the exam detail and the study record (areas, question kinds, My tags, Difficult, How well I know it), drops stale URL values (`knownSelection`), summarises a selection; `FILTER_KEYS` names the URL parameters. |
+| `filters.js`       | Selection helpers: an empty selection means "all"; `toggleOption` keeps at least one value.                                                                                                                                             |
+| `leitner.js`       | The memory groups (New, Poor, Medium, Good), `outcomeOf`, `boxAfter` (as the server moves the box), the box weights and `pickNext`, the weighted draw of the next card.                                                                 |
+| `studyRecord.js`   | Pure helpers over the record: a question's tags and mark, `withTags` and `withResult` (the record as the server will have it, for instant screens).                                                                                     |
+| `loadQuestions.js` | `loadAllQuestions`: every question of an exam that matches the filters, page after page, for screens that work on the whole set (index cards, statistics).                                                                              |
+| `useStudy.js`      | Loads the record and offers `setTags`, `report` (a checked result), `renameTag`, `deleteTag` and `forQuestion` (what a card needs). An unloadable record counts as empty.                                                               |
+| `TagControl.jsx`   | The difficult star, the tag chips and the tag picker of a question; `canTag={false}` shows only the star (exam mode hides everything else while the exam runs).                                                                         |
 
 ## How it works
 
@@ -45,4 +46,4 @@ Features never import each other, so everything they share about studying lives 
 
 ## Testing
 
-Vitest next to the files: `filters.test.js`, `filterGroups.test.js`, `leitner.test.js`, `studyRecord.test.js`.
+Vitest next to the files: `filters.test.js`, `filterGroups.test.js`, `leitner.test.js`, `studyRecord.test.js`, `loadQuestions.test.js`.

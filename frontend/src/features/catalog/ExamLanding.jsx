@@ -94,6 +94,14 @@ export default function ExamLanding() {
                 {loadSession(user.id, examSlug) ? 'Resume exam' : 'Start exam'}
               </Link>
             )}
+            {exam.status_counts.Verified > 0 && (
+              <Link to={`/${providerSlug}/${examSlug}/cards`} className="button button-text">
+                Index cards
+              </Link>
+            )}
+            <Link to={`/${providerSlug}/${examSlug}/statistics`} className="button button-text">
+              Statistics
+            </Link>
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">
               <Icon name="plus" />
               Add a question
