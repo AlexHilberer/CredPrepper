@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
-import { FLAG_KINDS, flagKindLabel } from './flags.js';
 import useAction from '../../shared/hooks/useAction.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import RetireDialog from './RetireDialog.jsx';
@@ -17,13 +16,18 @@ export default function FlagActions({ question, myFlags = [], onFlag, onRetireCh
 
   return (
     <>
-      {open.map(flag => (
-        <span key={flag.id} className="chip" title="A maintainer will answer; see My flags">
-          You flagged this: {flagKindLabel(flag.kind).toLowerCase()}
-        </span>
-      ))}
-      {onFlag && !question.retired && open.length < Object.keys(FLAG_KINDS).length && (
-        <button type="button" className="card-action" onClick={onFlag}>
+      {onFlag && !question.retired && (
+        <button
+          type="button"
+          className={`card-action flag-button ${open.length > 0 ? 'is-on' : ''}`}
+          aria-pressed={open.length > 0}
+          title={
+            open.length > 0
+              ? 'You flagged this; a maintainer will answer (see My flags). You can send another.'
+              : undefined
+          }
+          onClick={onFlag}
+        >
           <Icon name="flag" />
           Flag
         </button>

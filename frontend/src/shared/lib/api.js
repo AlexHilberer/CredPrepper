@@ -197,6 +197,10 @@ export const api = {
   flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),
   myFlags: ({ exam } = {}) => request(`/api/flags/mine/${queryString({ exam })}`),
   flagsSeen: () => request('/api/flags/seen/', { method: 'POST' }),
+  flag: (examSlug, flagId) => request(`/api/flags/${examSlug}/${flagId}/`),
+  editFlag: (examSlug, flagId, body) => request(`/api/flags/${examSlug}/${flagId}/`, { method: 'PATCH', body }),
+  flagMessage: (examSlug, flagId, text) =>
+    request(`/api/flags/${examSlug}/${flagId}/messages/`, { method: 'POST', body: { text } }),
   withdrawFlag: (exam, id) => request(`/api/flags/${exam}/${id}/`, { method: 'DELETE' }),
   resolveFlag: (exam, id, body) => request(`/api/flags/${exam}/${id}/resolve/`, { method: 'POST', body }),
   reviewFlags: ({ exam } = {}) => request(`/api/review/flags/${queryString({ exam })}`),

@@ -4,7 +4,7 @@ import { SELF_RATINGS } from './session.js';
 export default function SelfRating({ onRate }) {
   return (
     <div className="cards-rating">
-      <p className="hint">Show the solution, then rate yourself.</p>
+      <p className="hint">Were you right?</p>
       <div className="cards-actions">
         {SELF_RATINGS.map(rating => (
           <button key={rating.label} type="button" className="button" onClick={() => onRate(rating.result)}>

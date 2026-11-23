@@ -25,17 +25,31 @@ export default function EditorFooter({
       <div className="editor-footer">
         {isNarrow && (
           <div className="editor-footer-group editor-footer-chips">
-            <button type="button" className="footer-chip" onClick={() => onOpenRail('preview')}>
+            <button
+              type="button"
+              className="footer-chip"
+              title="See the question as learners will"
+              onClick={() => onOpenRail('preview')}
+            >
+              <Icon name="eye" />
               Preview
             </button>
             <button
               type="button"
               className={`footer-chip ${level === 'strong' ? 'is-alert' : ''}`}
+              title="Check for similar questions"
               onClick={() => onOpenRail('similar')}
             >
+              <Icon name="swap" />
               Compare{count === null ? '' : ` (${count})`}
             </button>
-            <button type="button" className="footer-chip" onClick={() => onOpenRail('assistant')}>
+            <button
+              type="button"
+              className="footer-chip"
+              title="Let the assistant fill in the question"
+              onClick={() => onOpenRail('assistant')}
+            >
+              <Icon name="chat" />
               Assistant
             </button>
           </div>

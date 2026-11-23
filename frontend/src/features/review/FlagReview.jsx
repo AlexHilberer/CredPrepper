@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
-import { formatDateTime } from '../../shared/lib/format.js';
 import { flagKindLabel, MAX_TEXT, validateResolution } from '../../domain/question/flags.js';
 import { optimistically, withId, withoutId } from '../../shared/lib/optimistic.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
 import useAction from '../../shared/hooks/useAction.js';
-import FlagReason from '../../domain/question/FlagReason.jsx';
+import MaintainerFlag from './MaintainerFlag.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import Chip from '../../shared/ui/Chip.jsx';
 import Status from '../../shared/ui/Status.jsx';
@@ -143,13 +142,7 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
                 </div>
                 <ul className="flag-list">
                   {group.flags.map(flag => (
-                    <li key={flag.id} className="flag-item">
-                      <div className="flag-item-head">
-                        <strong>{flag.username}</strong>
-                        <span className="hint">{formatDateTime(flag.created_at)}</span>
-                      </div>
-                      <FlagReason flag={flag} />
-                    </li>
+                    <MaintainerFlag key={flag.id} flag={flag} examSlug={group.exam_slug} />
                   ))}
                 </ul>
                 <ResolveForm

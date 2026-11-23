@@ -22,6 +22,7 @@ import Statistics from '../features/statistics/Statistics.jsx';
 import ExamRunner from '../features/practice/ExamRunner.jsx';
 import Login from '../features/account/Login.jsx';
 import MyFlags from '../features/review/MyFlags.jsx';
+import FlagDetail from '../features/review/FlagDetail.jsx';
 import ExamMaintenance from '../features/review/ExamMaintenance.jsx';
 import QuestionEditor from '../features/editor/QuestionEditor.jsx';
 import Settings from '../features/account/Settings.jsx';
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="/import/:jobId" element={<ImportJob />} />
               <Route path="/review" element={<ExamMaintenance />} />
               <Route path="/flags" element={<MyFlags />} />
+              <Route path="/flags/:examSlug/:flagId" element={<FlagDetail />} />
               <Route path="/settings" element={<Settings />} />
               <Route
                 path="/admin"

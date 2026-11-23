@@ -19,6 +19,9 @@ export default function useQuestionFlags(examSlug) {
     dialog: flagging && (
       <FlagDialog
         question={flagging}
+        openKinds={(myFlags.data?.results ?? [])
+          .filter(flag => flag.number === flagging.number && flag.status === 'open')
+          .map(flag => flag.kind)}
         onClose={() => setFlagging(null)}
         onFlagged={() => {
           setFlagging(null);

@@ -76,11 +76,7 @@ export default function HelperPanel({ helper }) {
       aria-label="Question assistant"
     >
       {messages.length === 0 ? (
-        <p className="helper-empty">
-          Paste (Ctrl+V) or drop a screenshot of a question and it becomes the question layout. Then ask for changes,
-          for example “the correct answer is C” or “make this a dropdown”. I remember this conversation for this
-          question.
-        </p>
+        <p className="helper-empty">Paste or drop a screenshot of a question, then say what to change.</p>
       ) : (
         <ul className="helper-log" ref={log} role="log" aria-live="polite">
           {messages.map(message => (
@@ -143,15 +139,22 @@ export default function HelperPanel({ helper }) {
           <button
             type="button"
             className="button button-text"
+            title="Attach a picture"
             onClick={() => fileInput.current.click()}
             disabled={isSending}
           >
             <Icon name="upload" />
-            Attach picture
+            Attach
           </button>
           {messages.length > 0 && (
-            <button type="button" className="button button-text" onClick={clear} disabled={isSending}>
-              New conversation
+            <button
+              type="button"
+              className="button button-text"
+              title="Start a new conversation"
+              onClick={clear}
+              disabled={isSending}
+            >
+              New chat
             </button>
           )}
           <button

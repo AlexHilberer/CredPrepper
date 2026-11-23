@@ -5,7 +5,7 @@ import { FLAG_KINDS, MAX_TEXT, validateFlag } from './flags.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
 import { Field, FieldError } from '../../shared/ui/FormBits.jsx';
 
-export default function FlagDialog({ question, onClose, onFlagged }) {
+export default function FlagDialog({ question, openKinds = [], onClose, onFlagged }) {
   const [form, setForm] = useState({ kind: '', reason: '', link: '' });
   const [errors, setErrors] = useState({});
   const [isSending, setIsSending] = useState(false);
@@ -47,10 +47,11 @@ export default function FlagDialog({ question, onClose, onFlagged }) {
                     name="kind"
                     value={id}
                     checked={form.kind === id}
+                    disabled={openKinds.includes(id)}
                     onChange={() => change({ kind: id })}
                   />
                   <strong>{kind.label}</strong>
-                  <span>{kind.hint}</span>
+                  <span>{openKinds.includes(id) ? 'You already have an open flag of this kind.' : kind.hint}</span>
                 </label>
               ))}
             </div>

@@ -32,7 +32,7 @@ Features never import each other, so everything they share about studying lives 
 | `studyRecord.js`   | Pure helpers over the record: `normalizeTag` (lowercase; spaces, hyphens and underscores as one hyphen, as the server stores it), a question's tags and mark, `withTags` and `withResult` (the record as the server will have it, for instant screens).                                                                                     |
 | `loadQuestions.js` | `loadAllQuestions`: every question of an exam that matches the filters, page after page, for screens that work on the whole set (index cards, statistics).                                                                              |
 | `useStudy.js`      | Loads the record and offers `setTags`, `report` (a checked result), `renameTag`, `deleteTag` and `forQuestion` (what a card needs). An unloadable record counts as empty.                                                               |
-| `TagControl.jsx`   | The difficult star, the tag chips and the tag picker of a question; `canTag={false}` shows only the star (exam mode hides everything else while the exam runs).                                                                         |
+| `TagControl.jsx`   | The difficult star and a Tags button that opens a popup with the question's tags (a field to add one, a button to remove each); the tags are not shown on the card; `canTag={false}` shows only the star (exam mode hides everything else while the exam runs).                                                                         |
 
 ## How it works
 

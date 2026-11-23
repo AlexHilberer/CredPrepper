@@ -1,6 +1,7 @@
 import { compareCue } from '../../domain/question/similarity.js';
 import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
 import HelperPanel from '../question-form/assistant/HelperPanel.jsx';
+import Icon from '../../shared/ui/Icon.jsx';
 import PreviewPane from './PreviewPane.jsx';
 import SimilarPanel from '../question-form/SimilarPanel.jsx';
 
@@ -8,11 +9,20 @@ import SimilarPanel from '../question-form/SimilarPanel.jsx';
 export default function EditorRail({ similar, question, examCode, tab, onTab, helper }) {
   const { count, level } = compareCue(similar);
   const tabs = [
-    { id: 'preview', label: 'Preview' },
+    {
+      id: 'preview',
+      label: (
+        <>
+          <Icon name="eye" />
+          Preview
+        </>
+      ),
+    },
     {
       id: 'similar',
       label: (
         <>
+          <Icon name="swap" />
           Compare
           {count !== null && (
             <span className={`chip ${level === 'strong' ? 'chip-danger is-alert' : count > 0 ? 'chip-warning' : ''}`}>
@@ -22,7 +32,15 @@ export default function EditorRail({ similar, question, examCode, tab, onTab, he
         </>
       ),
     },
-    { id: 'assistant', label: 'Assistant' },
+    {
+      id: 'assistant',
+      label: (
+        <>
+          <Icon name="chat" />
+          Assistant
+        </>
+      ),
+    },
   ];
   return (
     <div className="editor-rail-content">

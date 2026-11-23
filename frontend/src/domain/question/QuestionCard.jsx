@@ -37,6 +37,7 @@ export default function QuestionCard({
   onFlag,
   onRetireChange,
   study,
+  onRevealChange,
 }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
@@ -62,6 +63,8 @@ export default function QuestionCard({
     previousDefault.current = isRevealedByDefault;
     setIsRevealed(isRevealedByDefault);
   }, [isRevealedByDefault]);
+
+  useEffect(() => onRevealChange?.(isRevealed), [isRevealed]);
 
   function handleChange(next) {
     setResponse(next);

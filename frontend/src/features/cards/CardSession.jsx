@@ -22,6 +22,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
   }));
   const [counts, setCounts] = useState(initial?.counts ?? EMPTY_COUNTS);
   const [reported, setReported] = useState(null);
+  const [isRevealed, setIsRevealed] = useState(false);
   const question = byNumber.current.get(draw.number);
 
   useEffect(
@@ -62,8 +63,9 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
         returnTo={`${examUrl}/cards?resume=1`}
         {...flags.cardProps(question)}
         onChecked={(_question, result) => handleResult(result)}
+        onRevealChange={setIsRevealed}
       />
-      {question.type === 'answer_reveal' && !reported && <SelfRating onRate={handleResult} />}
+      {question.type === 'answer_reveal' && isRevealed && !reported && <SelfRating onRate={handleResult} />}
       {reported && <ResultPanel reported={reported} isRemembered={study.enabled} onAdjust={adjust} />}
       {flags.dialog}
       <div className="cards-actions cards-session-actions">

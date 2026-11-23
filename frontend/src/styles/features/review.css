@@ -109,3 +109,83 @@
 
 .check-title[aria-expanded='true']::before { content: '▾ '; }
 
+
+.flag-cards { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+
+.flag-card { display: grid; gap: 6px; min-width: 0; padding: 14px 16px; border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-decoration: none; }
+
+.flag-card:hover { border-color: var(--color-primary); }
+
+.flag-card.is-new { border-left: 3px solid var(--color-warning); }
+
+.flag-card-stem { color: var(--color-text-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+
+.flag-card .hint { margin: 0; }
+
+.flag-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; }
+
+.flag-detail { display: grid; gap: 16px; min-width: 0; }
+
+.flag-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+
+.flag-main, .flag-question { display: grid; gap: 16px; min-width: 0; align-content: start; }
+
+.flag-group { margin-top: 20px; }
+
+.flag-group .panel-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+
+.flag-appeal, .flag-conversation { display: grid; gap: 12px; min-width: 0; margin: 0; }
+
+.flag-appeal .panel-title, .flag-conversation .panel-title, .flag-question .panel-title { margin: 0; }
+
+.flag-appeal .flag-reason, .flag-appeal a { overflow-wrap: anywhere; }
+
+.flag-appeal-edit { margin-left: auto; min-height: 44px; }
+
+.flag-edit, .flag-reply-form { display: grid; gap: 8px; min-width: 0; }
+
+.flag-reply-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+
+.flag-reply-actions .hint { margin: 0 auto 0 0; }
+
+.flag-reply-actions .button { min-height: 44px; }
+
+.flag-thread { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.flag-bubble { display: grid; gap: 4px; max-width: min(90%, 40rem); padding: 10px 14px; border: var(--border); border-radius: var(--radius); background: var(--color-surface-2); }
+
+.flag-bubble.is-mine { align-self: flex-end; border-color: var(--color-primary); background: var(--color-primary-soft); }
+
+.flag-bubble.is-theirs { align-self: flex-start; }
+
+.flag-bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.flag-bubble-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+.flag-bubble-head .hint { margin: 0; }
+
+.flag-decision { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 14px; border-left: 3px solid var(--tone); border-radius: var(--radius-sm); background: var(--tone-soft); overflow-wrap: anywhere; }
+
+.flag-decision.is-accepted { --tone: var(--color-success); --tone-soft: var(--color-success-soft); }
+
+.flag-decision.is-denied { --tone: var(--color-danger); --tone-soft: var(--color-danger-soft); }
+
+.flag-decision .hint { margin: 0; }
+
+.flag-waiting { color: var(--color-text-muted); }
+
+.flag-open-link { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; }
+
+.flag-conversation-fold summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 500 0.82rem var(--font-mono); }
+
+.flag-conversation-fold .flag-thread { margin-bottom: 10px; }
+
+@media (max-width: 900px) {
+  .flag-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .flag-card { padding: 12px; }
+  .flag-bubble { max-width: 94%; }
+  .flag-reply-actions .button { flex: 1 1 auto; justify-content: center; }
+}

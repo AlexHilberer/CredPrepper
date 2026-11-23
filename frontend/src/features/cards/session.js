@@ -6,8 +6,8 @@ const OUTCOME_TEXT = { good: 'Good', partial: 'Partly right', wrong: 'Wrong' };
 
 /** The two ratings of a card that cannot be graded (the solution is only shown). */
 export const SELF_RATINGS = [
-  { label: 'I knew it', result: { correct: 1, total: 1 } },
-  { label: 'I did not', result: { correct: 0, total: 1 } },
+  { label: 'I was right', result: { correct: 1, total: 1 } },
+  { label: 'I was wrong', result: { correct: 0, total: 1 } },
 ];
 
 export const countResult = (counts, outcome) => ({ ...counts, seen: counts.seen + 1, [outcome]: counts[outcome] + 1 });

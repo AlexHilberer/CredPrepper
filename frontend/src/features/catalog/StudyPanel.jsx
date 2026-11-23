@@ -16,10 +16,13 @@ const MODES = [
   { mode: 'exam', label: 'Exam' },
 ];
 
-function ModeTile({ title, text, to, action }) {
+function ModeTile({ icon, title, text, to, action }) {
   return (
     <div className="study-tile">
-      <h3>{title}</h3>
+      <h3>
+        <Icon name={icon} />
+        {title}
+      </h3>
       <p className="hint">{text}</p>
       <Link to={to} className="button button-primary">
         <Icon name="arrow-right" />
@@ -46,6 +49,7 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
       <h2 className="panel-title">Study</h2>
       <div className="study-tiles">
         <ModeTile
+          icon="book"
           title="Practice"
           text={
             hasProgress
@@ -57,6 +61,7 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
         />
         {verified > 0 && (
           <ModeTile
+            icon="cards"
             title="Index cards"
             text="One question at a time. The ones you know less well come back more often."
             to={modeUrl(examUrl, 'cards')}
@@ -65,6 +70,7 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
         )}
         {verified > 0 && (
           <ModeTile
+            icon="clock"
             title="Exam"
             text="A timed mock exam with a pass mark. You see the solutions at the end."
             to={modeUrl(examUrl, 'exam')}
@@ -76,6 +82,7 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
       <Status fetch={progress} />
       <div className="study-footer">
         <Link to={`${examUrl}/statistics`} className="button button-text">
+          <Icon name="chart" />
           Statistics and tags
         </Link>
         {hasProgress && (

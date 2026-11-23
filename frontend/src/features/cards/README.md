@@ -13,17 +13,17 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 
 ## Files
 
-| File                | What it does                                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `CardsMode.jsx`     | The page: loads the exam and the study record and moves between setup, running and summary.                                   |
-| `CardSetup.jsx`     | The scope screen: filter menu, how many cards match (one-item request, read from `count`), the not-remembered note and Start. |
-| `CardSession.jsx`   | The running session: draws the next card, shows a `QuestionCard`, reports and corrects results, Skip, Next and End.           |
-| `ProgressStrip.jsx` | The compact line of cards seen and good, partly right and wrong counts.                                                       |
-| `ResultPanel.jsx`   | The result line (outcome and new box) and the correction buttons.                                                             |
-| `SelfRating.jsx`    | "I knew it" and "I did not" for `answer_reveal` cards, which are not graded automatically.                                    |
-| `Summary.jsx`       | The end screen: session counts, New/Poor/Medium/Good distribution of the pool, Study again and Back to the exam page.         |
-| `cardsStore.js` | The running session (filter, current card, counts) kept in `sessionStorage` per person and exam, so a trip to the editor or a reload continues where the person was. |
-| `session.js`        | Pure logic: counters, result and corrected result with boxes, result line text, correction options, pool distribution.        |
+| File                | What it does                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CardsMode.jsx`     | The page: loads the exam and the study record and moves between setup, running and summary.                                                                                     |
+| `CardSetup.jsx`     | The scope screen: filter menu, how many cards match (one-item request, read from `count`), the not-remembered note and Start.                                                   |
+| `CardSession.jsx`   | The running session: draws the next card, shows a `QuestionCard`, reports and corrects results, Skip, Next and End.                                                             |
+| `ProgressStrip.jsx` | The compact line of cards seen and good, partly right and wrong counts.                                                                                                         |
+| `ResultPanel.jsx`   | The result line (outcome and new box) and the correction buttons.                                                                                                               |
+| `SelfRating.jsx`    | "I was right" and "I was wrong" for `answer_reveal` cards, which are not graded automatically; they appear once the person has shown the solution, as in the exam's self check. |
+| `Summary.jsx`       | The end screen: session counts, New/Poor/Medium/Good distribution of the pool, Study again and Back to the exam page.                                                           |
+| `cardsStore.js`     | The running session (filter, current card, counts) kept in `sessionStorage` per person and exam, so a trip to the editor or a reload continues where the person was.            |
+| `session.js`        | Pure logic: counters, result and corrected result with boxes, result line text, correction options, pool distribution.                                                          |
 
 ## How it works
 
@@ -31,7 +31,7 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 
 - Start loads every matching verified question with `loadAllQuestions`; the next card comes from `pickNext(numbers, study.boxes, random, last)`, so it never repeats the card just shown unless it is the only one.
 - When `QuestionCard` calls `onChecked`, the result is reported at once and the box shown is `boxAfter(previousBox, outcome)`. A correction re-reports with `replace: true` and the box from before the first report, and moves the session count instead of adding one. Checking the same card again after "Try again" counts as a correction.
-- `answer_reveal` questions are never graded by `QuestionCard`, which does not expose that its solution is shown, so the rating buttons are always visible under such a card until the person rates it.
+- `answer_reveal` questions are never graded by `QuestionCard`: the solution stays hidden until the person shows it (`onRevealChange`), then they say whether they were right.
 - With remembering turned off the setup says so and results show no box.
 - On phones the buttons are full width, at least 44 px high, and the Skip/Next/End row sticks to the bottom; the filter panel opens inline.
 

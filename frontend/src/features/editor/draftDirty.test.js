@@ -18,6 +18,14 @@ describe('isDirty', () => {
     ).toBe(true);
   });
 
+  it('ignores switching the question type until something is filled in', () => {
+    const initial = emptyDraft();
+    const switched = { ...initial, type: 'dropdown' };
+    expect(isDirty(initial, switched)).toBe(false);
+    expect(isDirty(initial, { ...switched, stem: 'x' })).toBe(true);
+    expect(isDirty(initial, { ...switched, dropdown: { ...initial.dropdown, template: 'x' } })).toBe(true);
+  });
+
   it('is false again when the change is undone', () => {
     const initial = emptyDraft();
     expect(isDirty(initial, JSON.parse(JSON.stringify(initial)))).toBe(false);

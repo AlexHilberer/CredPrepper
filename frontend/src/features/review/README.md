@@ -4,7 +4,7 @@ Exam maintenance for the people who look after exams, and My flags for readers w
 
 ## Purpose
 
-What people who maintain exams use, and what readers use to follow their own flags. Exam maintenance (page `/review`) is the maintainers' hub: one Questions list (what needs review, problems, retired, check results, everything) with search and filters, answering flags, correcting case studies and scenarios, and managing the areas. My flags (page `/flags`) lists the flags a person sent with the answers.
+What people who maintain exams use, and what readers use to follow their own flags. Exam maintenance (page `/review`) is the maintainers' hub: one Questions list (what needs review, problems, retired, check results, everything) with search and filters, answering flags, correcting case studies and scenarios, and managing the areas. My flags (page `/flags`) lists the flags a person sent as cards; a card opens the flag's page (`/flags/<exam>/<id>`) with the whole question, the appeal and the conversation with the maintainers.
 
 ## Where it fits
 
@@ -14,6 +14,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`QuestionC
 |-------|-----------|
 | `/review` | `ExamMaintenance` |
 | `/flags` | `MyFlags` |
+| `/flags/:examSlug/:flagId` | `FlagDetail` |
 
 Both are opened from the user menu, which shows the badge counts (`GET /api/auth/badges/`). Admins see every exam in Exam maintenance; a maintainer sees the exams assigned to them; the server enforces this. The editor opens from a question's Edit link with `?review=1`, so saving returns here.
 
@@ -30,7 +31,13 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 | `browse.js` | Presets and verifier states, filter constants, how the URL becomes the request (`browseRequest`, which maps the verifier states onto the backend presets), `rowQuestion`, the 3-character cross-exam search rule and `migrateKind` (a `kind` value that names a preset opens the Questions tab with it). |
 | `useCheckRun.js` | The admin's selection of questions to check and the run it starts, with progress polling. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
-| `MyFlags.jsx` | A person's own flags with the maintainer's answer, withdraw, and marking answers as seen. |
+| `MaintainerFlag.jsx` | One flagger inside a review card: appeal, the conversation so far (folded when empty), a reply box and a link to the flag's page. |
+| `MyFlags.jsx` | A person's own flags as clickable cards (exam, question, stem preview, status, "New answer", message count and last activity), new answers and open flags first. |
+| `FlagDetail.jsx` | The flag page: the whole question (read-only, solution shown), the appeal, the conversation, reply, and Withdraw for the owner of an open flag; a maintainer sees the flagger's name and the reply box. |
+| `AppealCard.jsx` | The appeal (kind, reason, proof link, dates) and its edit form for the owner of an open flag. |
+| `FlagThread.jsx` | The conversation as chat bubbles (own side right, the other side left) ending with the decision. |
+| `ReplyForm.jsx` | A message box with Send (1 to 2000 characters) used on the flag page and in review cards. |
+| `flagThread.js` | Pure logic: last activity, overview text and order, thread entries and the decision, message validation, load failure texts. |
 | `PanelsManager.jsx` | The Cases & scenarios tab: every panel of an exam with its questions, read and edit. |
 | `PanelEditDialog.jsx` | Edits a panel's title, kind and text; its id stays, so questions stay linked. |
 | `AreasTab.jsx` | Re-export of `domain/exam/AreasPanel.jsx`, the Areas tab (the Admin page uses the same panel). |
@@ -58,7 +65,7 @@ flowchart TB
 - Opening a row shows the whole `QuestionCard`; for a question the verifier changed, the earlier-version note opens the side-by-side compare dialog and a maintainer can restore the earlier version (`domain/question/PreviousVersion`).
 - Roles: a maintainer sees only their exams and the results of checks; only admins get checkboxes, "Select all (N)" (the server sends the ids of up to 300 matches, "the first 300 of M" beyond that), "Check selected (n)" and the per-question Check button. Verify, Edit, Retire and Delete follow the question's `can_verify`, `can_edit` and `can_delete`.
 - Verifying, accepting a problem, setting an area, retiring and deleting leave the list at once (`optimistically`) and come back if the call fails. Every write sends the question's `version` as `If-Match`; a 409 means someone changed it first.
-- Flags: an accept needs no note, a denial needs one and settles every open flag of that kind on the question; accepting a retired flag can retire the question. The person who flagged sees the answer in My flags and a badge until they open it.
+- Flags: an accept needs no note, a denial needs one and settles every open flag of that kind on the question; accepting a retired flag can retire the question. The person who flagged sees the answer in My flags and a badge until they open that flag's page (opening it marks it as seen). Either side can write messages while the flag is open; the owner can edit the appeal or withdraw it.
 - The Questions tab is where maintainers work; the admin page has only what needs the admin role.
 - A new filter, search, preset or page hides the old rows behind the spinner (`usePagedList().isSwitching`); a reload after verify, retire, delete or restore keeps them. The page is re-clamped after a change (`useClampedPage`), so deleting the last row of a page leaves no empty page.
 - Still correct and All both use `preset=all`; the Check result filter is hidden for Still correct because that state is itself a verdict filter.
@@ -68,8 +75,8 @@ flowchart TB
 
 ## Interfaces
 
-Calls `GET /api/questions/browse/`, `GET /api/auth/badges/` (the Flags count), `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `POST /api/flags/seen/`, `DELETE /api/flags/<exam>/<id>/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`, `GET` and `POST /api/checks/selected/`.
+Calls `GET /api/questions/browse/`, `GET /api/auth/badges/` (the Flags count), `GET /api/review/flags/`, `POST /api/flags/<exam>/<id>/resolve/`, `GET /api/flags/mine/`, `GET`, `PATCH` and `DELETE /api/flags/<exam>/<id>/`, `POST /api/flags/<exam>/<id>/messages/`, `GET` and `PATCH /api/exams/<slug>/panels/`, `GET` and `PUT /api/exams/<slug>/areas/`, `POST /api/exams/<slug>/questions/area/`, `POST /api/questions/<id>/verify/`, `/accept/`, `/retire/`, `GET` and `POST /api/questions/<id>/check/`, `GET` and `POST /api/exams/<slug>/checks/`, `GET` and `POST /api/checks/selected/`.
 
 ## Tests
 
-`problemNotices.test.js` and `browse.test.js` sit next to their files. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (verify with delayed and failing requests, delete, import decisions), `maintenance` (Questions tab search and Areas), `checks_tab` (Questions tab at phone widths: selection, opening a row), `review_layout` (source pages beside a question), `previous_version`, `touch`, `admin` (Cases & scenarios), `mobile`.
+`problemNotices.test.js`, `browse.test.js` and `flagThread.test.js` sit next to their files. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `review_flows` (verify with delayed and failing requests, delete, import decisions), `maintenance` (Questions tab search and Areas), `checks_tab` (Questions tab at phone widths: selection, opening a row), `review_layout` (source pages beside a question), `previous_version`, `touch`, `admin` (Cases & scenarios), `mobile`.
