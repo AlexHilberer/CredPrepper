@@ -110,22 +110,9 @@ class BrowseTests(StorageTestCase):
         for bad in ("verdict=nope", "type=nope", "area=x", "preset=nope"):
             self.assertEqual(self.get(bad).status_code, 400, bad)
 
-    def test_counts_cover_every_preset_and_ignore_q_and_the_preset(self):
-        self.add_question("dp-700", 1, area_id=1, type="multiple_choice", status=STATUS_UNVERIFIED, stem="Archive tier")
-        self.question("dp-700", 2, stem="Other thing")
-        self.question("dp-700", 3, retired=True)
-        self.add_question("dp-700", 4, status=STATUS_VERIFIED, area_id=0, type="multiple_choice")
-        self.question("dp-700", 5)
-        self.check("dp-700", 2, "outdated")
-        self.check("dp-700", 5, "ok")
-        expected = {"unverified": 1, "problems": 1, "retired": 1, "unchecked": 2, "findings": 1, "all": 4}
-        self.assertEqual(self.get().json()["counts"], expected)
-        body = self.get("preset=all&q=archive").json()
-        self.assertEqual((body["all_ids"], body["counts"]), (["dp-700.1"], expected))
-        narrowed = self.get("area=1&type=multiple_choice").json()["counts"]
-        self.assertEqual((narrowed["all"], narrowed["problems"]), (3, 0))
-        self.assertEqual(self.get("verdict=ok").json()["counts"]["all"], 1)
-        self.assertEqual(self.get("exam=dp-800").json()["counts"], dict.fromkeys(expected, 0))
+    def test_the_response_has_no_counts(self):
+        self.question("dp-700", 1)
+        self.assertNotIn("counts", self.get("preset=all").json())
 
     def test_search_finds_words_and_numbers_and_needs_three_characters_across_exams(self):
         self.question("dp-700", 1, stem="Which storage tier is cheapest for archives?")

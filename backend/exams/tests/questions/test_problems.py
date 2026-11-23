@@ -50,15 +50,25 @@ class AcceptProblemTests(StorageTestCase):
             (200, [{"id": "reveal_only", "label": "Reveal only", "accepted": True}]),
         )
         after = self.review()
-        self.assertEqual(([q["question"]["number"] for q in after["results"]], after["counts"]["problems"]), ([2], 1))
+        self.assertEqual(
+            (
+                [q["question"]["number"] for q in after["results"]],
+                self.client.get("/api/review/overview/").json()["counts"]["problems"],
+            ),
+            ([2], 1),
+        )
         self.assertEqual(
             (catalog.get_exam("demo-100").version, questions.get_question("demo-100", 3).status), (version, status)
         )
 
     def test_the_problems_tab_can_be_narrowed_to_one_kind(self):
         self.add_question("demo-100", 9, type="answer_reveal", area_id=0)
-        self.assertEqual([q["question"]["number"] for q in self.review("?preset=problems&problem=reveal_only")["results"]], [3, 9])
-        self.assertEqual([q["question"]["number"] for q in self.review("?preset=problems&problem=no_area")["results"]], [2, 9])
+        self.assertEqual(
+            [q["question"]["number"] for q in self.review("?preset=problems&problem=reveal_only")["results"]], [3, 9]
+        )
+        self.assertEqual(
+            [q["question"]["number"] for q in self.review("?preset=problems&problem=no_area")["results"]], [2, 9]
+        )
         self.accept(3)
         narrowed = self.review("?preset=problems&problem=reveal_only")
         self.assertEqual([q["question"]["number"] for q in narrowed["results"]], [9])
@@ -112,7 +122,7 @@ class AcceptProblemTests(StorageTestCase):
             (questions.get_question("demo-100", 2).area_id, questions.get_question("demo-100", 3).accepted),
             (self.area_id("Compute"), "reveal_only"),
         )
-        self.assertEqual(self.review()["counts"]["problems"], 0)
+        self.assertEqual(self.client.get("/api/review/overview/").json()["counts"]["problems"], 0)
 
 
 class ProblemListTests(StorageTestCase):
@@ -126,7 +136,9 @@ class ProblemListTests(StorageTestCase):
 
     def listing(self, query=""):
         extra = query.replace("?", "&", 1) if query else ""
-        response = self.client.get(f"/api/questions/browse/?preset=problems{'' if 'state=' in query else '&state=all'}{extra}")
+        response = self.client.get(
+            f"/api/questions/browse/?preset=problems{'' if 'state=' in query else '&state=all'}{extra}"
+        )
         return response.status_code, response.json()
 
     def numbers(self, query=""):

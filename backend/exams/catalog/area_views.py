@@ -42,8 +42,9 @@ def clean_areas(request, exam):
     return areas
 
 
-def area_summary(exam):
-    counts = count_by(questions.scan(exam.slug), "area_id")
+def area_summary(exam, rows=None):
+    """The areas with their live question counts; `rows` are the exam's live light rows if the caller has them."""
+    counts = count_by(questions.scan(exam.slug) if rows is None else rows, "area_id")
     return {
         "areas": area_list(exam, counts),
         "without_area": counts.get(0, 0),

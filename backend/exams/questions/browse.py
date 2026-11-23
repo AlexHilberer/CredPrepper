@@ -1,10 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
 
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
 from exams.ai import embeddings
 from exams.questions import verification
 from exams.questions.lookups import fetch_rows, group_by_exam
 from exams.questions.problems import matches_filter, problems_of
-from exams.questions.question_views import text_filter
+from exams.questions.question_views import area_filter, text_filter, type_filter
 from exams.store import checks, questions
 from exams.store.records import STATUS_UNVERIFIED
 
@@ -19,6 +21,30 @@ def stored_checks(exams):
     with ThreadPoolExecutor(SEARCH_THREADS) as pool:
         listed = pool.map(checks.list_checks, slugs)
         return {slug: {c.number: c for c in found} for slug, found in zip(slugs, listed)}
+
+
+def scoped_exams(request, exams):
+    """The exams to list: the one named by `?exam=` (it must be maintained) or all of them."""
+    slug = request.query_params.get("exam", "")
+    if not slug:
+        return exams
+    if slug not in exams:
+        raise PermissionDenied("Only maintainers of this exam can browse its questions.")
+    return {slug: exams[slug]}
+
+
+def request_filters(request):
+    """The `area`, `type` and `verdict` params as the filters `narrowed` takes."""
+    verdicts = request.query_params.getlist("verdict")
+    unknown = [verdict for verdict in verdicts if verdict not in verification.VERDICTS]
+    if unknown:
+        raise ValidationError({"verdict": f"Unknown verdict {unknown}; expected any of {list(verification.VERDICTS)}."})
+    areas, types = request.query_params.getlist("area"), request.query_params.getlist("type")
+    return {
+        "area": area_filter(areas) if areas else None,
+        "kind": type_filter(types) if types else None,
+        "verdict": verdicts,
+    }
 
 
 def verdict_of(row, stored):
@@ -75,14 +101,10 @@ def lean_rows(exams):
     return [row for row in questions.scan(slug, retired="show", columns=questions.LEAN_COLUMNS) if row["exam"] in exams]
 
 
-def rows_for(preset, exams, stored=None, problem="", state="open", loose=False, lean=None, **filters):
-    """Light rows of the preset in the given exams (slug -> exam) with the cheap filters applied; `lean` is
-    the result of `lean_rows`, which spares a table query (unverified rows need `created_at`, so they are
-    always queried).
-    """
+def rows_for(preset, exams, stored=None, problem="", state="open", loose=False, **filters):
+    """Light rows of the preset in the given exams (slug -> exam) with the cheap filters applied."""
     stored = stored if stored is not None else {}
-    scanned = lean if lean is not None and preset != "unverified" else narrow_scan(preset)
-    rows = [row for row in scanned if row["exam"] in exams]
+    rows = [row for row in narrow_scan(preset) if row["exam"] in exams]
     rows = [row for row in rows if in_preset(preset, row, stored, problem, state, loose)]
     return narrowed(rows, stored=stored, **filters)
 

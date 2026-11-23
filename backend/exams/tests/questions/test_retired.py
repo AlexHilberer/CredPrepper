@@ -53,7 +53,13 @@ class RetiredQuestionTests(StorageTestCase):
         self.retire(self.keeper)
         self.as_user(self.keeper)
         review = self.client.get("/api/questions/browse/?preset=retired").json()
-        self.assertEqual(([q["question"]["number"] for q in review["results"]], review["counts"]["retired"]), ([2], 1))
+        self.assertEqual(
+            (
+                [q["question"]["number"] for q in review["results"]],
+                self.client.get("/api/review/overview/").json()["counts"]["retired"],
+            ),
+            ([2], 1),
+        )
         self.as_user(self.other)
         self.assertEqual(self.client.get("/api/questions/browse/?preset=retired").json()["results"], [])
 

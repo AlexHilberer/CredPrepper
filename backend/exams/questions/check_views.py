@@ -45,32 +45,36 @@ class QuestionCheck(APIView):
         return Response({"queued": 1}, status=202)
 
 
+def exam_checks(exam, stored=None, rows=None):
+    """What the checks of an exam found; `stored` (its checks) and `rows` (its live light rows) may be passed in."""
+    found = checks.list_checks(exam.slug) if stored is None else stored
+    if rows is None:
+        rows = [row for row in questions.scan(exam.slug) if not row["retired"]]
+    pending = set(verification.pending(exam.slug, stored=found, rows=rows))
+    current = {
+        row["number"] for row in rows
+    } - pending  # the same rule a run follows: failed, stale and missing are pending
+    summary = {}
+    for check in found:
+        if check.number in current:
+            summary[check.verdict] = summary.get(check.verdict, 0) + 1
+    return {
+        "checkable": verification.checkable(exam),
+        "checked": len(current),
+        "pending": len(pending),
+        "summary": summary,
+        "findings": [
+            {"number": check.number, **verification.check_data(check)} for check in found if check.verdict in FINDINGS
+        ],
+    }
+
+
 class ExamChecks(APIView):
     """What the checks of an exam found (GET, maintainers), or a request to check its unchecked questions (POST, admins)."""
 
     def get(self, request, slug):
         exam = exam_for(slug, Permissions(request.user))
-        found = checks.list_checks(exam.slug)
-        pending = set(verification.pending(exam.slug))
-        live = {row["number"] for row in questions.scan(exam.slug) if not row["retired"]}
-        current = live - pending  # the same rule a run follows: failed, stale and missing checks are pending
-        summary = {}
-        for check in found:
-            if check.number in current:
-                summary[check.verdict] = summary.get(check.verdict, 0) + 1
-        return Response(
-            {
-                "checkable": verification.checkable(exam),
-                "checked": len(current),
-                "pending": len(pending),
-                "summary": summary,
-                "findings": [
-                    {"number": check.number, **verification.check_data(check)}
-                    for check in found
-                    if check.verdict in FINDINGS
-                ],
-            }
-        )
+        return Response(exam_checks(exam))
 
     def post(self, request, slug):
         require_admin(request)

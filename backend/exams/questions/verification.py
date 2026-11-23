@@ -167,11 +167,15 @@ def save_result(question, raw, run_id, model, seconds, may_apply=True):
     return record
 
 
-def pending(exam_slug, limit=0):
-    """Numbers of the live questions that have no current check (a failed one does not count), in order."""
-    done = {check.number: check.text_hash for check in checks.list_checks(exam_slug) if check.verdict != "failed"}
+def pending(exam_slug, limit=0, stored=None, rows=None):
+    """Numbers of the live questions that have no current check (a failed one does not count), in order; the
+    stored checks and live light rows may be passed in when the caller already has them.
+    """
+    stored = checks.list_checks(exam_slug) if stored is None else stored
+    done = {check.number: check.text_hash for check in stored if check.verdict != "failed"}
     found = []
-    rows = [row for row in questions.scan(exam_slug) if not row["retired"]]
+    if rows is None:
+        rows = [row for row in questions.scan(exam_slug) if not row["retired"]]
     for _, question in fetch_rows(exam_slug, rows):
         if done.get(question.number) != embeddings.digest_of(question):
             found.append(question.number)

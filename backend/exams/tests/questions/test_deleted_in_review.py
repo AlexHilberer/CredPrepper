@@ -23,7 +23,7 @@ class DeletedExamsAreNotReviewedTests(StorageTestCase):
         self.assertEqual(
             (
                 [q["exam_slug"] for q in listed["results"]],
-                listed["counts"]["unverified"],
+                self.client.get("/api/review/overview/").json()["counts"]["unverified"],
             ),
             (["kept"], 1),
         )
