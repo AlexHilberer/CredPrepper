@@ -121,6 +121,9 @@ max_picture_kb = 1536             # larger pictures are only mentioned
 max_response_chars = 2000   # size of one stored answer
 max_responses_chars = 200000   # all stored answers of one exam; beyond it answers are not kept, results still are
 
+[flags]
+max_messages = 100   # messages in the conversation about one flag
+
 [study]
 max_tags_per_exam = 50      # different tags one person may use in one exam
 max_tags_per_question = 10  # tags one person may put on one question

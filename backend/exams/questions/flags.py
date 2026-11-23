@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from rest_framework.exceptions import APIException, ValidationError
 
+from config.system_config import setting
 from exams.questions.retirement import set_retired
 from exams.store import flags as flag_store
 from exams.store import questions
@@ -15,6 +16,8 @@ KINDS = {
 }
 MIN_TEXT, MAX_TEXT, MAX_LINK = 10, 2000, 500
 ACCEPTED, DENIED = "accepted", "denied"
+MAX_MESSAGES = setting("flags", "max_messages")
+USER, MAINTAINER = "user", "maintainer"
 
 
 class Conflict(APIException):
@@ -82,6 +85,55 @@ def create_flag(question, user, data):
     return flag
 
 
+def message_of(user, role, text):
+    return {"id": uuid4().hex[:8], "role": role, "username": user.username, "text": text, "at": now_iso()}
+
+
+def thread_of(flag):
+    """The conversation about a flag; an answer stored only as the flag's note (an older flag) counts as a message."""
+    thread = list(flag.messages)
+    if flag.note and not any(item["role"] == MAINTAINER and item["text"] == flag.note for item in thread):
+        thread.append(
+            {"id": "note", "role": MAINTAINER, "username": flag.resolved_by, "text": flag.note, "at": flag.resolved_at}
+        )
+    return thread
+
+
+def last_answer_at(flag):
+    """When a maintainer last wrote to the person (a message or the decision), or an empty string."""
+    times = [item["at"] for item in thread_of(flag) if item["role"] == MAINTAINER]
+    return max([*times, flag.resolved_at or ""])
+
+
+def edit_flag(flag, data):
+    """The owner changes the reason or the link of a flag that is still open."""
+    reason = clean_text(data, "reason") if "reason" in data else None
+    link = clean_link(data) if "link" in data else None
+
+    def change(stored):
+        if stored.status != flag_store.STATUS_OPEN:
+            raise Conflict()
+        stored.reason = stored.reason if reason is None else reason
+        stored.link = stored.link if link is None else link
+        stored.edited_at = now_iso()
+
+    return flag_store.update_flag(flag, change)
+
+
+def add_message(flag, user, role, data):
+    """Add a message of the owner or of a maintainer to a flag that is still open."""
+    entry = message_of(user, role, clean_text(data, "text", minimum=1))
+
+    def change(stored):
+        if stored.status != flag_store.STATUS_OPEN:
+            raise Conflict()
+        if len(stored.messages) >= MAX_MESSAGES:
+            raise ValidationError({"text": "This conversation is full."})
+        stored.messages = [*stored.messages, entry]
+
+    return flag_store.update_flag(flag, change)
+
+
 def reopen(flag):
     def change(stored):
         stored.status, stored.resolved_by, stored.resolved_at, stored.note, stored.retired_question = (
@@ -121,6 +173,8 @@ def resolve(flag, question, user, data):
                 note,
                 retire,
             )
+            if note:
+                stored.messages = [*stored.messages, message_of(user, MAINTAINER, note)]
 
         return flag_store.update_flag(item, change)
 

@@ -153,6 +153,8 @@ class Flag(Record):
     note: str = ""
     retired_question: bool = False
     seen_at: str = ""
+    messages: list = field(default_factory=list)  # the conversation: {id, role, username, text, at}
+    edited_at: str = ""
 
 
 @dataclass

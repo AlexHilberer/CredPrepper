@@ -31,6 +31,7 @@ urlpatterns = [
     path("flags/mine/", flag_views.MyFlags.as_view()),
     path("flags/seen/", flag_views.FlagsSeen.as_view()),
     path("flags/<str:exam_slug>/<str:flag_id>/", flag_views.FlagDetail.as_view()),
+    path("flags/<str:exam_slug>/<str:flag_id>/messages/", flag_views.FlagMessages.as_view()),
     path("flags/<str:exam_slug>/<str:flag_id>/resolve/", flag_views.FlagResolve.as_view()),
     path("review/flags/", flag_views.ReviewFlags.as_view()),
     path("admin/deleted/", trash_views.DeletedItems.as_view()),

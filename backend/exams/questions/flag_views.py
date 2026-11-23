@@ -13,6 +13,7 @@ from exams.store.records import now_iso
 
 
 def flag_data(flag, show_user=False):
+    thread = flags.thread_of(flag)
     data = {
         "id": flag_store.public_id(flag),
         "exam": flag.exam,
@@ -25,13 +26,17 @@ def flag_data(flag, show_user=False):
         "retired_question": flag.retired_question,
         "created_at": flag.created_at,
         "resolved_at": flag.resolved_at or None,
+        "resolved_by": flag.resolved_by or None,
+        "edited_at": flag.edited_at or None,
+        "messages": thread,
     }
     return {**data, "username": flag.username} if show_user else data
 
 
 def is_unseen(flag):
-    """Answered by a maintainer and not yet looked at by the person who raised it."""
-    return flag.status != flag_store.STATUS_OPEN and not flag.seen_at
+    """A maintainer wrote to the person (a message or the decision) after they last looked."""
+    answered = flags.last_answer_at(flag)
+    return bool(answered) and (not flag.seen_at or flag.seen_at < answered)
 
 
 def load_flag(exam_slug, public):
@@ -91,12 +96,53 @@ class FlagsSeen(APIView):
 
 
 class FlagDetail(APIView):
+    """One flag with its conversation and question, for the person who raised it and for the exam's maintainers."""
+
+    def get(self, request, exam_slug, flag_id):
+        flag = load_flag(exam_slug, flag_id)
+        permissions = Permissions(request.user)
+        is_owner, is_maintainer = flag.user == request.user.id, permissions.can_maintain(exam_slug)
+        if not (is_owner or is_maintainer):
+            raise PermissionDenied("You can only open your own flags, or flags of exams you maintain.")
+        question, exam = load_question(f"{exam_slug}.{flag.number}")
+        if is_owner and is_unseen(flag):
+            flag = flag_store.update_flag(flag, lambda stored: setattr(stored, "seen_at", now_iso()))
+        is_open = flag.status == flag_store.STATUS_OPEN
+        return Response(
+            {
+                "flag": flag_data(flag, show_user=is_maintainer),
+                "question": question_view(question, exam, permissions),
+                **exam_ref(exam),
+                "is_owner": is_owner,
+                "can_edit": is_owner and is_open,
+                "can_reply": is_open and (is_owner or is_maintainer),
+            }
+        )
+
+    def patch(self, request, exam_slug, flag_id):
+        flag = load_flag(exam_slug, flag_id)
+        if flag.user != request.user.id or flag.status != flag_store.STATUS_OPEN:
+            raise PermissionDenied("You can only change your own open flags.")
+        return Response(flag_data(flags.edit_flag(flag, body(request))))
+
     def delete(self, request, exam_slug, flag_id):
         flag = load_flag(exam_slug, flag_id)
         if flag.user != request.user.id or flag.status != flag_store.STATUS_OPEN:
             raise PermissionDenied("You can only withdraw your own open flags.")
         flag_store.delete_flag(flag)
         return Response(status=204)
+
+
+class FlagMessages(APIView):
+    def post(self, request, exam_slug, flag_id):
+        flag = load_flag(exam_slug, flag_id)
+        is_owner, is_maintainer = flag.user == request.user.id, Permissions(request.user).can_maintain(exam_slug)
+        if not (is_owner or is_maintainer):
+            raise PermissionDenied("Only the person who raised a flag and the maintainers of the exam can write here.")
+        role = flags.USER if is_owner else flags.MAINTAINER
+        return Response(
+            flag_data(flags.add_message(flag, request.user, role, body(request)), show_user=is_maintainer), status=201
+        )
 
 
 class FlagResolve(APIView):
