@@ -64,3 +64,40 @@ class TrackingPerModeTests(StorageTestCase):
     def test_the_old_switch_is_no_longer_accepted(self):
         response = self.send("patch", "/api/auth/preferences/", {"track_progress": False})
         self.assertEqual(response.status_code, 400)
+
+
+class StudyOptionPreferenceTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.login(self.make_user("tester"))
+
+    def preferences(self):
+        return self.client.get("/api/auth/me/").json()["preferences"]
+
+    def patch(self, changes):
+        return self.client.patch("/api/auth/preferences/", changes, content_type="application/json")
+
+    def test_the_seeds_and_the_card_order_are_remembered_per_mode(self):
+        defaults = self.preferences()
+        self.assertEqual(
+            [defaults[key] for key in ("random_practice", "mix_practice", "mix_cards", "mix_exam")], ["", "", "", ""]
+        )
+        self.assertTrue(defaults["random_cards"])
+        changes = {"random_practice": "123456789", "mix_cards": "42", "mix_exam": "7", "random_cards": False}
+        self.assertEqual(self.patch(changes).status_code, 200)
+        saved = self.preferences()
+        self.assertEqual({key: saved[key] for key in changes}, changes)
+        self.assertEqual(saved["mix_practice"], "")
+
+    def test_a_seed_can_be_changed_and_switched_off(self):
+        self.patch({"mix_practice": "11"})
+        self.patch({"mix_practice": "22"})
+        self.assertEqual(self.preferences()["mix_practice"], "22")
+        self.patch({"mix_practice": ""})
+        self.assertEqual(self.preferences()["mix_practice"], "")
+
+    def test_bad_seeds_and_the_missing_exam_order_are_refused(self):
+        for value in ("abc", "1234567890", "-1", 5, True, None, "1 2"):
+            with self.subTest(value=value):
+                self.assertEqual(self.patch({"mix_cards": value}).status_code, 400)
+        self.assertEqual(self.patch({"random_exam": "5"}).status_code, 400)
