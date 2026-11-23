@@ -1,7 +1,14 @@
 import { boxAfter, outcomeOf } from './leitner.js';
 
-/** What the API sends for a person and an exam: `{ enabled, boxes, marked, tags, stats, totals }`. */
-export const EMPTY_STUDY = { enabled: true, boxes: {}, marked: [], tags: {}, stats: {}, totals: {} };
+/** What the API sends for a person and an exam: `{ tracking, boxes, marked, tags, stats, totals }`; `tracking` says per mode whether results are kept. */
+export const EMPTY_STUDY = {
+  tracking: { practice: true, exam: true, cards: true },
+  boxes: {},
+  marked: [],
+  tags: {},
+  stats: {},
+  totals: {},
+};
 
 export const tagsOf = (study, number) =>
   Object.keys(study.tags)
@@ -33,8 +40,8 @@ export function withTags(study, number, tags, marked) {
 }
 
 /** The record after one checked result (`previousBox` replaces the box of an earlier result being corrected). */
-export function withResult(study, number, result, previousBox) {
-  if (!study.enabled) return study;
+export function withResult(study, number, result, previousBox, mode = 'cards') {
+  if (!study.tracking?.[mode]) return study;
   const start = previousBox ?? study.boxes[String(number)] ?? 0;
   return { ...study, boxes: { ...study.boxes, [String(number)]: boxAfter(start, outcomeOf(result)) } };
 }

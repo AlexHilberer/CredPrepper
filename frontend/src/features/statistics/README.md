@@ -32,7 +32,7 @@ Styles: [`../../styles/features/statistics.css`](../../styles/features/statistic
 - The table lists only questions with a trace (results, a box, a tag or a difficult mark), sorted by most wrong answers over all modes, then most partial, then the lowest Leitner box. Filters: All, Poor, Good, Marked difficult (client-side) and a tag name text; 25 rows per page.
 - All questions are loaded (unverified too, since practice can use them); New is the question count minus the questions that have a box.
 - Deleting results calls `api.deleteStudyResults` with `{mode}`, `{number}` or nothing and then reloads the record. Deleting every mode of a question also resets its box (done by the server).
-- When `study.enabled` is false a note says new results are not recorded; existing records stay visible and deletable.
+- When a mode is not remembered (`study.tracking`) a note names it and says new results are not recorded; existing records stay visible and deletable.
 - Below 640 px the tiles stack, the table rows reflow into cards (mode counts in a row) and buttons are at least 44 px high.
 
 ## Interfaces

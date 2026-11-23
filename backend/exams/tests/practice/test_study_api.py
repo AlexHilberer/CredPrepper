@@ -27,7 +27,7 @@ class StudyApiTests(StorageTestCase):
         self.assertEqual(
             self.get(),
             {
-                "enabled": True,
+                "tracking": {"practice": True, "exam": True, "cards": True},
                 "boxes": {},
                 "marked": [],
                 "tags": {},
@@ -57,10 +57,10 @@ class StudyApiTests(StorageTestCase):
         self.assertEqual(self.results("cards", (999, 1, 1)).status_code, 400)
         self.assertEqual(self.send("post", URL + "results/", {"mode": "cards", "results": []}).status_code, 400)
 
-    def test_nothing_is_stored_while_progress_is_off_but_tags_are(self):
-        self.send("patch", "/api/auth/preferences/", {"track_progress": False})
+    def test_nothing_is_stored_while_a_mode_is_off_but_tags_are(self):
+        self.send("patch", "/api/auth/preferences/", {"track_cards": False})
         self.assertEqual(self.results("cards", (1, 1, 1)).status_code, 204)
-        self.assertEqual(self.get()["enabled"], False)
+        self.assertEqual(self.get()["tracking"], {"practice": True, "exam": True, "cards": False})
         self.assertEqual(self.get()["boxes"], {})
         self.assertEqual(self.send("put", URL + "tags/", {"number": 1, "tags": ["a"]}).status_code, 200)
         self.assertEqual(self.get()["tags"], {"a": [1]})

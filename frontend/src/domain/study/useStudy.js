@@ -40,7 +40,7 @@ export default function useStudy(examSlug) {
   const report = useCallback(
     async (mode, number, result, { replace = false, previousBox } = {}) => {
       setRecord(current =>
-        current ? withResult(current, number, result, replace ? previousBox : undefined) : current,
+        current ? withResult(current, number, result, replace ? previousBox : undefined, mode) : current,
       );
       try {
         await api.studyResults(examSlug, mode, [

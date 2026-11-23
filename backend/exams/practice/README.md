@@ -15,7 +15,7 @@ It is on the fifth level of [`exams/`](../README.md), above `questions` and `cat
 | File | What it does |
 |------|--------------|
 | `exam_mode.py` | `build_exam` (picks the questions of an exam), the area allocation, `is_passed`, and the constants `PASS_PERCENT` and `DEFAULT_COUNT`. |
-| `service.py` | `is_tracking(user)`: whether the user's `track_progress` preference is on. |
+| `service.py` | `is_tracking(user, mode)`: whether the user keeps the results of a study mode (`track_practice`, `track_exam` or `track_cards`). |
 | `study.py` | The shared study record: outcome of a result (good, partial, wrong), the Leitner box rules, per-mode counts, tags and the difficult mark (limits from `[study]`), deleting results, the payload. |
 | `study_recording.py` | Validates checked results (`checked_results`, `known_numbers`) and stores them in the person's record (`record_results`); used by the progress, attempt and study endpoints. |
 | `study_views.py` | The study endpoints: the record (GET, DELETE), results, tags (PUT, DELETE), tag rename, delete one question's results. |
@@ -46,11 +46,11 @@ flowchart LR
 
 **Progress** is stored per user and exam: for every question the pair `(correct, possible)`, the number of the last question answered, and optionally the picked answer (`response`, a JSON object or list of at most `[progress] max_response_chars` = 2000 characters; all answers of an exam together at most 200,000, beyond which only the result is kept).
 
-- `PUT` writes nothing when the user's `track_progress` preference is off, and still answers 204; the client reads `enabled` from the GET.
+- `PUT` writes nothing when the user's `track_practice` preference is off, and still answers 204; the client reads `enabled` from the GET (`tracking` per mode in `GET study/`).
 - `GET .../progress/` returns `{enabled, total, answered, correct, last_number, resume_page}`. `resume_page` is the page holding the first question after the last one answered, for a given `size`. Only questions that are currently visible (not retired, not deleted) count, so the numbers move when a question is retired.
 - `GET .../progress/answers/` returns the stored answers (empty when tracking is off) so the runner shows checked answers again.
 - **Study record.** One row per person and exam (`study` table) holds, for every question, a Leitner box (0 never answered, 1 to 5) and counts of good, partial and wrong answers per mode (`practice`, `exam`, `cards`), plus the person's tags and difficult marks. Every mode feeds the same box: right moves up one box, partly right stays, wrong goes back to box 1. A result is good when `correct == total`, wrong when `correct == 0`, else partial. Memory groups: New (0), Poor (1 to 2), Medium (3), Good (4 to 5).
-- Practice results arrive through `PUT .../progress/`, exam results through the optional `results` of `POST .../attempts/`, card results through `POST .../study/results/`. Nothing is recorded while `track_progress` is off; tags and marks are always stored.
+- Practice results arrive through `PUT .../progress/`, exam results through the optional `results` of `POST .../attempts/`, card results through `POST .../study/results/`. Nothing is recorded for a mode while its switch (`track_practice`, `track_exam` or `track_cards`) is off; tags and marks are always stored.
 - Tags are per person and exam and not case sensitive: they are stored in lowercase, with spaces, hyphens and underscores as one hyphen ("My_Tag", "my tag" and "my-tag" are the tag `my-tag`), at most `[study]` `max_tags_per_exam`, `max_tags_per_question` and `max_tag_length`. Renaming into an existing tag merges the two.
 - Purging a question or deleting a user removes their progress and attempts (see [`questions`](../questions/README.md) and [`accounts`](../accounts/README.md)).
 
@@ -63,7 +63,7 @@ All under `/api/`, signed in:
 - `GET`, `PUT`, `DELETE exams/<slug>/progress/` (PUT body `{number, total, correct, response?}`; a `response` of `null` forgets the stored answer)
 - `GET exams/<slug>/progress/answers/`
 - `POST exams/<slug>/exam/` `{count?, weights?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, default `min(60, available)`)
-- `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{enabled, boxes, marked, tags, stats, totals}`
+- `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{tracking, boxes, marked, tags, stats, totals}` (`tracking` says per mode whether results are kept)
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
 - `PUT exams/<slug>/study/tags/` `{number, tags, marked?}`, `DELETE exams/<slug>/study/tags/?name=`, `POST exams/<slug>/study/tags/rename/` `{from, to}`
 - `DELETE exams/<slug>/study/<number>/` (`?mode=` for one mode)

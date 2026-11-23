@@ -103,7 +103,7 @@ function CardsPage({ providerSlug, examSlug }) {
               counts={counts}
               numbers={questions.map(question => question.number)}
               boxes={studied.study.boxes}
-              isRemembered={studied.study.enabled}
+              isRemembered={studied.study.tracking.cards}
               examUrl={examUrl}
               onAgain={() => setPhase('setup')}
             />

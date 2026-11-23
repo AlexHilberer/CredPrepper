@@ -45,7 +45,7 @@ def checked_results(slug, data):
 
 def record_results(user, slug, mode, results):
     """Store checked results in the person's record; nothing is stored while they do not keep progress."""
-    if not results or not is_tracking(user):
+    if not results or not is_tracking(user, mode):
         return
 
     def change(saved):

@@ -50,7 +50,9 @@ class ProgressAnswersView(APIView):
     def get(self, request, slug):
         load_exam(slug)
         return Response(
-            progress_store.get_progress(request.user.id, slug).responses if is_tracking(request.user) else {}
+            progress_store.get_progress(request.user.id, slug).responses
+            if is_tracking(request.user, "practice")
+            else {}
         )
 
 
@@ -70,7 +72,7 @@ class ProgressView(APIView):
         unanswered = first_unanswered(numbers, saved.results)
         return Response(
             {
-                "enabled": is_tracking(request.user),
+                "enabled": is_tracking(request.user, "practice"),
                 "total": len(numbers),
                 "answered": len(results),
                 "correct": sum(correct == possible for correct, possible in results),
@@ -89,7 +91,7 @@ class ProgressView(APIView):
             raise ValidationError({"correct": "Cannot be more than total."})
         if questions.get_question(slug, number) is None:
             raise ValidationError({"number": "No such question."})
-        if is_tracking(request.user):
+        if is_tracking(request.user, "practice"):
             progress_store.record_result(
                 request.user.id,
                 slug,
@@ -176,7 +178,7 @@ class AttemptListView(APIView):
         if data.get("finished_by") not in FINISHED_BY:
             raise ValidationError({"finished_by": f"Choose one of {FINISHED_BY}."})
         results = checked_results(slug, data) if data.get("results") is not None else []
-        if not is_tracking(request.user):
+        if not is_tracking(request.user, "exam"):
             return Response(status=204)
         moment = datetime.now(timezone.utc)
         attempt = Attempt(

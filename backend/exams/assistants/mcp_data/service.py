@@ -124,7 +124,7 @@ def overview(user, reference):
         "all_correct": sum(correct == total for correct, total in answered),
         "last_question": saved.last_number or None,
         "areas": areas,
-        "progress_is_saved": is_tracking(user),
+        "progress_is_saved": is_tracking(user, "practice"),
     }
 
 
@@ -190,7 +190,7 @@ def check_answer(user, token, answer):
     """
     exam, question = load_question(user, token)
     result = grading.grade(question, answer)
-    saved = is_tracking(user)
+    saved = is_tracking(user, "practice")
     if saved:
         progress_store.record_result(
             user.id, exam.slug, question.number, result["correct"], result["total"], forget_response=True

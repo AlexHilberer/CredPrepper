@@ -44,7 +44,7 @@ export default function ImportJob() {
       <p className="breadcrumbs">
         <Link to="/import">Imports</Link>
       </p>
-      <PageTitle>{data?.filename || 'Import'}</PageTitle>
+      <PageTitle to="/import">{data?.filename || 'Import'}</PageTitle>
       <Status fetch={job} />
       {data && (
         <>

@@ -54,7 +54,7 @@ export default function ExamRunner() {
     [queryKey],
   );
   const isSwitching = useIsStale(questions.data, queryKey);
-  const isRestoring = preferences.track_progress;
+  const isRestoring = preferences.track_practice;
   const answers = useFetch(
     () => (isRestoring ? api.progressAnswers(examSlug) : Promise.resolve({})),
     [examSlug, isRestoring],
@@ -178,7 +178,7 @@ export default function ExamRunner() {
                     exam.reload();
                     questions.reload();
                   }}
-                  onChecked={preferences.track_progress ? saveProgress : undefined}
+                  onChecked={preferences.track_practice ? saveProgress : undefined}
                   {...flags.cardProps(question)}
                   study={studied.forQuestion(question.number) ?? undefined}
                 />

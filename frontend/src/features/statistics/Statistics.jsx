@@ -14,6 +14,12 @@ import QuestionTable from './QuestionTable.jsx';
 import TagManager from './TagManager.jsx';
 import TagQuestions from './TagQuestions.jsx';
 
+const MODE_NAMES = [
+  ['practice', 'practice'],
+  ['exam', 'exams'],
+  ['cards', 'index cards'],
+];
+
 export default function Statistics() {
   const { providerSlug, examSlug } = useParams();
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
@@ -23,6 +29,7 @@ export default function Statistics() {
   const openTag = searchParams.get('tag');
   const [request, setRequest] = useState(null);
   const hasData = exam.data && questions.data && study;
+  const unrecorded = study ? MODE_NAMES.filter(([mode]) => !study.tracking[mode]).map(([, name]) => name) : [];
 
   useEffect(() => {
     document.title = 'Statistics';
@@ -42,16 +49,18 @@ export default function Statistics() {
   return (
     <div className="statistics-page">
       <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="statistics" />
-      <PageTitle>Statistics{exam.data?.title ? `: ${exam.data.title}` : ''}</PageTitle>
+      <PageTitle to={`/${providerSlug}/${examSlug}`}>
+        Statistics{exam.data?.title ? `: ${exam.data.title}` : ''}
+      </PageTitle>
       <Status fetch={exam} />
       <Status fetch={questions} />
       <Status isLoading={!study && !error} error={null} />
       {hasData && (
         <>
-          {!study.enabled && (
+          {unrecorded.length > 0 && (
             <p className="message">
-              New results are not recorded while "remember my progress" is off. Existing records are still shown and can
-              be deleted.
+              New results are not recorded for {unrecorded.join(', ')} because remembering is turned off in Settings.
+              Existing records are still shown and can be deleted.
             </p>
           )}
           <ModeTiles study={study} onDelete={removeResults} />

@@ -10,16 +10,24 @@ CHOICES = {
     "page_size": [25, 1, 5, 10, 50],
     "verified_only": [True, False],
     "reveal_solutions": [False, True],
-    "track_progress": [True, False],
+    "track_practice": [True, False],
+    "track_exam": [True, False],
+    "track_cards": [True, False],
 }
 # Preferences that are a list of exam slugs, with the most they may hold.
 SLUG_LISTS = {"pinned_exams": 50}
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,119}$")
+# Before each study mode had its own switch there was one, "track_progress"; it stays the answer until a mode is set.
+LEGACY_TRACKING = "track_progress"
+TRACKING = ("track_practice", "track_exam", "track_cards")
 DEFAULT_PREFERENCES = {**{key: values[0] for key, values in CHOICES.items()}, **{key: [] for key in SLUG_LISTS}}
 
 
 def preferences_of(user):
     stored = {key: value for key, value in user.preferences.items() if key in CHOICES}
+    legacy = user.preferences.get(LEGACY_TRACKING)
+    if isinstance(legacy, bool):
+        stored = {**{key: legacy for key in TRACKING}, **stored}
     lists = {key: list(user.preferences.get(key) or []) for key in SLUG_LISTS}
     return {**{key: values[0] for key, values in CHOICES.items()}, **stored, **lists}
 

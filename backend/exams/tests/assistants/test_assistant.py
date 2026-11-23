@@ -262,7 +262,7 @@ class ServiceTests(StorageTestCase):
             (saved.results[str(shown["number"])], saved.last_number),
             ([result["correct"], result["total"]], shown["number"]),
         )
-        self.user.preferences = {"track_progress": False}
+        self.user.preferences = {"track_practice": False}
         again = service.next_question(self.user, "az-1", areas=["Storage"], focus="any", rng=random.Random(4))
         self.assertFalse(service.check_answer(self.user, again["question_token"], ["B"])["progress_saved"])
         self.assertEqual(len(progress_store.get_progress(self.user.id, "az-1").results), 1)

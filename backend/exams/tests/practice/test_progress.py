@@ -79,7 +79,7 @@ class ProgressTests(StorageTestCase):
         self.assertEqual((scoped["total"], scoped["answered"]), (10, 1))
 
     def test_tracking_off_stores_nothing_and_says_so(self):
-        self.client.patch("/api/auth/preferences/", {"track_progress": False}, content_type="application/json")
+        self.client.patch("/api/auth/preferences/", {"track_practice": False}, content_type="application/json")
         self.assertEqual(self.record(1).status_code, 204)
         self.assertEqual(progress_store.get_progress(self.user.id, "demo-100").results, {})
         self.assertFalse(self.get()["enabled"])

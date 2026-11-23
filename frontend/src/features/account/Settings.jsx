@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../shared/session/auth.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import { PAGE_SIZES } from '../../shared/lib/pagination.js';
@@ -10,6 +9,12 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import { SETTINGS_HELP } from './settingsHelp.js';
 import ConnectedAssistants from './ConnectedAssistants.jsx';
+
+const REMEMBER = [
+  { key: 'track_practice', label: 'Practice', help: 'trackPractice' },
+  { key: 'track_exam', label: 'Exam', help: 'trackExam' },
+  { key: 'track_cards', label: 'Index cards', help: 'trackCards' },
+];
 
 export default function Settings() {
   const { user, authMode, savePreferences } = useAuth();
@@ -73,25 +78,19 @@ export default function Settings() {
           <Switch checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>
             Show solutions immediately
           </Switch>
-          <div className="switch-row">
-            <Switch checked={preferences.track_progress} onChange={track_progress => save({ track_progress })}>
-              Remember my progress and exam history
-            </Switch>
-            <HelpTip label="remembering progress">{SETTINGS_HELP.trackProgress}</HelpTip>
-          </div>
+          <h3 className="settings-group">Remember my results</h3>
+          <p className="setting-hint">
+            Switch it off for a mode, for example on a shared device. Nothing new is saved for it.
+          </p>
+          {REMEMBER.map(({ key, label, help }) => (
+            <div key={key} className="switch-row">
+              <Switch checked={preferences[key]} onChange={checked => save({ [key]: checked })}>
+                {label}
+              </Switch>
+              <HelpTip label={`remembering ${label.toLowerCase()}`}>{SETTINGS_HELP[help]}</HelpTip>
+            </div>
+          ))}
         </section>
-        {(user.is_admin || user.maintained_exams.length > 0) && (
-          <section className="exam-panel settings-card">
-            <h2 className="panel-title">Exam maintenance</h2>
-            <p className="setting-hint">
-              {user.review_count} question{user.review_count === 1 ? '' : 's'} waiting for verification in the exams you
-              maintain.
-            </p>
-            <Link to="/review" className="button button-primary settings-link">
-              Open exam maintenance
-            </Link>
-          </section>
-        )}
         <ConnectedAssistants />
         <section className="exam-panel settings-card">
           <h2 className="panel-title">Account</h2>

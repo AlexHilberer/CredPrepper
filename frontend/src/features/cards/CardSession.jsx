@@ -66,7 +66,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
         onRevealChange={setIsRevealed}
       />
       {question.type === 'answer_reveal' && isRevealed && !reported && <SelfRating onRate={handleResult} />}
-      {reported && <ResultPanel reported={reported} isRemembered={study.enabled} onAdjust={adjust} />}
+      {reported && <ResultPanel reported={reported} isRemembered={study.tracking.cards} onAdjust={adjust} />}
       {flags.dialog}
       <div className="cards-actions cards-session-actions">
         {reported ? (

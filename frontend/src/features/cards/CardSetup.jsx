@@ -17,8 +17,10 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
   return (
     <section className="exam-panel cards-setup">
       <p>Index cards show one question at a time. The ones you know less well come back more often.</p>
-      {!study.enabled && (
-        <p className="message">Remembering your progress is turned off, so nothing is remembered from this session.</p>
+      {!study.tracking.cards && (
+        <p className="message">
+          Remembering index cards is turned off in Settings, so nothing is remembered from this session.
+        </p>
       )}
       {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
       <Status fetch={matching} />

@@ -29,10 +29,12 @@ describe('withTags', () => {
 });
 
 describe('withResult', () => {
-  it('moves the box like the server and leaves the record alone when progress is not kept', () => {
+  it('moves the box like the server and leaves the record alone when the mode is not kept', () => {
     expect(withResult(study, 1, { correct: 1, total: 1 }).boxes).toEqual({ 1: 3 });
     expect(withResult(study, 5, { correct: 0, total: 1 }).boxes).toEqual({ 1: 2, 5: 1 });
-    expect(withResult({ ...study, enabled: false }, 1, { correct: 1, total: 1 })).toEqual({ ...study, enabled: false });
+    const off = { ...study, tracking: { practice: true, exam: true, cards: false } };
+    expect(withResult(off, 1, { correct: 1, total: 1 })).toEqual(off);
+    expect(withResult(off, 1, { correct: 1, total: 1 }, undefined, 'practice').boxes).toEqual({ 1: 3 });
   });
 
   it('starts from the earlier box when a result is corrected', () => {

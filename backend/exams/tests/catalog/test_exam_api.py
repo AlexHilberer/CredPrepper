@@ -92,9 +92,7 @@ class ExamModeApiTests(StorageTestCase):
     def test_bad_attempts_are_rejected_and_tracking_off_saves_nothing(self):
         for changes in ({"points": 11}, {"max_points": 0}, {"finished_by": "gave_up"}, {"time_used": -1}):
             self.assertEqual(self.attempt(**changes).status_code, 400, changes)
-        self.client.patch(
-            "/api/auth/preferences/", json.dumps({"track_progress": False}), content_type="application/json"
-        )
+        self.client.patch("/api/auth/preferences/", json.dumps({"track_exam": False}), content_type="application/json")
         self.assertEqual(self.attempt().status_code, 204)
         self.assertEqual(self.client.get("/api/exams/quiz-1/attempts/").json(), [])
 

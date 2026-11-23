@@ -44,7 +44,7 @@ flowchart LR
 - Grading is client-side because the API response carries the answers; the stored session therefore holds them too. `restoreSession` fills fields a stored session lacks.
 - Scoring: one point per solution; a multiple choice earns a point per correct tick and loses one per wrong tick, never below zero; blank questions score 0; reveal questions are worth 1 by self-grading.
 - Scenario lock: entering the scenario group shows `ScenarioWarning`; after confirming, a scenario question that is left is locked, and scenario questions open strictly in order (`reachableIndexes`, `lockAfterLeaving`). Ordinary questions stay reachable until the end.
-- When time runs out the session finishes with reason `time_up`. The attempt is saved (`POST /api/exams/<slug>/attempts/`) only when the `track_progress` preference is on; the stored session stays until the save succeeded, so "Retry saving" works after a reload.
+- When time runs out the session finishes with reason `time_up`. The attempt is saved (`POST /api/exams/<slug>/attempts/`) only when the `track_exam` preference is on; the stored session stays until the save succeeded, so "Retry saving" works after a reload.
 
 ## Interfaces
 

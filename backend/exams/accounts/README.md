@@ -51,7 +51,7 @@ flowchart TB
   - `can_edit_question`: a maintainer of the exam, or the creator (by username) while the question is Unverified.
   - `require_maintainer` raises 403; `IsAppAdmin` guards admin-only endpoints; `AdminOnlyForWrites` leaves list views open and makes POST admin-only.
   - The other rules (verify, delete, retire need a maintainer; delete exams and providers, restore, purge need an admin) are applied in the views with these helpers.
-- **Preferences.** `page_size` (25, 1, 5, 10, 50), `verified_only`, `reveal_solutions`, `track_progress` and the slug list `pinned_exams`; the first value is the default and unknown keys or values give a 400. Saving `pinned_exams` drops slugs of unknown exams before the cap of 50 is checked.
+- **Preferences.** `page_size` (25, 1, 5, 10, 50), `verified_only`, `reveal_solutions`, `track_practice`, `track_exam` and `track_cards` (what each study mode remembers; an older single `track_progress` stays the answer for a mode until it is set) and the slug list `pinned_exams`; the first value is the default and unknown keys or values give a 400. Saving `pinned_exams` drops slugs of unknown exams before the cap of 50 is checked.
 - **Deleting a user.** `DELETE /api/users/<id>/` (admin) is refused for yourself and while the person has an import in progress. It removes the account first, then their progress, exam attempts and MCP tokens. Questions, flags, panels and finished imports stay. With Microsoft sign-in the person is registered again as a plain user on their next request.
 - **Last seen.** Sign-in and requests set `last_seen_at`, throttled to 15 minutes. The write touches only that field, so a role change made meanwhile is kept.
 

@@ -13,9 +13,8 @@ from exams.store import study as study_store
 class StudyView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        return Response(
-            {"enabled": is_tracking(request.user), **study.payload(study_store.get_study(request.user.id, slug))}
-        )
+        tracking = {mode: is_tracking(request.user, mode) for mode in study.MODES}
+        return Response({"tracking": tracking, **study.payload(study_store.get_study(request.user.id, slug))})
 
     def delete(self, request, slug):
         load_exam(slug)

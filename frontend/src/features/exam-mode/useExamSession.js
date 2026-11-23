@@ -25,7 +25,7 @@ export default function useExamSession(examSlug) {
   const [now, setNow] = useState(Date.now());
   const [isAttemptSaved, setIsAttemptSaved] = useState(false);
   const phase = session?.phase;
-  const isTracking = user.preferences.track_progress;
+  const isTracking = user.preferences.track_exam;
   const isAttemptPending = phase === 'result' && isTracking && !isAttemptSaved;
 
   const saveAttempt = useAction(async () => {
