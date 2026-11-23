@@ -1,39 +1,19 @@
-import { useState } from 'react';
-import { searchExams } from '../../shared/lib/search.js';
+import { useMemo } from 'react';
+import SearchSelect from '../../shared/ui/SearchSelect.jsx';
 
-/** A search box that narrows a select of exams (`exams`: slug, code, title); the chosen slug goes to `onChange`; `counts` (slug to number) adds a count to each option. */
-export default function ExamPicker({
-  exams,
-  exam,
-  onChange,
-  searchLabel = 'Search exams',
-  emptyLabel = 'Choose an exam…',
-  counts,
-}) {
-  const [search, setSearch] = useState('');
-  const matches = (search.trim() ? searchExams(exams, search) : exams).slice(0, 200);
+/** A searchable single choice over exams (`exams`: slug, code, title, provider_name); the chosen slug goes to `onChange`; `counts` (slug to number) adds a count to each option. */
+export default function ExamPicker({ exams, exam, onChange, emptyLabel = 'Choose an exam…', counts }) {
+  const options = useMemo(
+    () =>
+      exams.map(item => ({
+        value: item.slug,
+        label: `${item.code} · ${item.title}`,
+        keywords: item.provider_name,
+        count: counts ? (counts[item.slug] ?? 0) : undefined,
+      })),
+    [exams, counts],
+  );
   return (
-    <>
-      <input
-        className="search"
-        type="search"
-        placeholder="Search exams"
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        aria-label={searchLabel}
-      />
-      <label className="field">
-        Exam
-        <select value={exam} onChange={event => onChange(event.target.value)}>
-          <option value="">{emptyLabel}</option>
-          {matches.map(item => (
-            <option key={item.slug} value={item.slug}>
-              {item.code} · {item.title}
-              {counts && ` (${counts[item.slug] ?? 0})`}
-            </option>
-          ))}
-        </select>
-      </label>
-    </>
+    <SearchSelect label="Exam" options={options} value={exam} onChange={onChange} allLabel={emptyLabel} searchable />
   );
 }

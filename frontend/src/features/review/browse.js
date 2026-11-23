@@ -94,14 +94,6 @@ export function emptyText(preset, verifierState, isNarrowed = false) {
     : PRESETS.find(item => item.id === preset).empty;
 }
 
-/** The sizes behind the verifier switch from two answers of the browse endpoint: all live questions, and those still correct. */
-export const verifierCounts = (all, ok) => ({
-  findings: all.counts.findings,
-  unchecked: all.counts.unchecked,
-  ok: ok.count,
-  all: all.count,
-});
-
 /** The presets to offer: the check ones only when something is (or can be) checked in the scope, or one is open. */
 export function visiblePresets(counts, summary, active) {
   const isCheckable = Boolean(summary?.checkable) || (counts?.unchecked ?? 0) > 0 || (counts?.findings ?? 0) > 0;
@@ -134,6 +126,12 @@ export function browseRequest({ get, getAll, page }) {
     pageSize: PAGE_SIZE,
   };
 }
+
+/** The URL params of the tab as the overview endpoint wants them: the scope its counts are about. */
+export const overviewRequest = ({ get, getAll }) => {
+  const exam = get('exam');
+  return { exam, area: exam ? getAll('area') : [], type: getAll('type'), verdict: getAll('verdict') };
+};
 
 /** The problem chips of a closed row; an opened row shows them in its problem block instead, so a label never appears twice. */
 export const headProblems = (problems, isOpen) => (isOpen ? [] : problems.filter(problem => !problem.accepted));

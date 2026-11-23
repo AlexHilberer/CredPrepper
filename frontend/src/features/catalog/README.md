@@ -35,10 +35,10 @@ The landing page links to the other features: `/<provider>/<exam>/questions` (pr
 | `PinnedExams.jsx` | The pinned section of the start page: a card per pinned exam, in pin order, each with an unpin button; nothing when none is pinned. |
 | `catalogHelp.js` | The text behind the "?" on Pinned exams. |
 | `QuickActions.jsx` | The shortcuts under the search of the start page: Import questions (PDF), Exam maintenance (only for people who maintain an exam) and My flags, with their badges. |
-| `StudyPanel.jsx` | The "Study" panel of the exam page: tiles for practice (with Continue), index cards and exam (with Resume), the link to the statistics and a confirmed Reset progress. What narrows the questions is chosen when a mode starts; the numbers about the person's results are on the statistics page. |
+| `StudyPanel.jsx` | The "Study" panel of the exam page: tiles for practice (with its progress bar, Continue and a confirmed Reset progress), index cards and exam (with Resume and the exam history), and the link to the statistics. What narrows the questions is chosen when a mode starts; the numbers about the person's results are on the statistics page. |
 | `studyPanel.js` | `modeUrl`: a mode's route, optionally with a filter in its query. |
 | `progress.js` | `describeProgress` (percent answered and correct), `continueUrl` (runner link with `page` and `focus` of the first unanswered question). |
-| `AttemptHistory.jsx` | Table of the person's exam-mode attempts with delete one and delete all. |
+| `AttemptHistory.jsx` | The person's exam-mode attempts as a fold-out inside the Exam tile (count and last result in its heading), with delete one and delete all. |
 
 ## How it works
 

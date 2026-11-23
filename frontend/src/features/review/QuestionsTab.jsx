@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { summaryRows, verdictLabel, verdictTone } from '../../domain/check/checks.js';
-import ExamPicker from '../../domain/exam/ExamPicker.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
-import useMaintainedExams from '../../shared/hooks/useMaintainedExams.js';
 import usePagedList from '../../shared/hooks/usePagedList.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import { optimistically } from '../../shared/lib/optimistic.js';
@@ -13,6 +11,7 @@ import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import ListFooter from '../../shared/ui/ListFooter.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
+import SearchSelect from '../../shared/ui/SearchSelect.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import BrowseFilters from './BrowseFilters.jsx';
@@ -24,6 +23,7 @@ import {
   VERIFIER_STATES,
   browseRequest,
   emptyText,
+  overviewRequest,
   presetOf,
   searchHint,
   verifierStateOf,
@@ -35,7 +35,6 @@ import { leavesOpenList } from './problemNotices.js';
 import ReviewQuestionItem from './ReviewQuestionItem.jsx';
 import useCheckRun from './useCheckRun.js';
 import useProblemActions from './useProblemActions.js';
-import useVerifierCounts from './useVerifierCounts.js';
 
 const STOPPED = {
   done: 'Finished.',
@@ -49,7 +48,6 @@ const STOPPED = {
  */
 export default function QuestionsTab({ onChanged }) {
   const { user } = useAuth();
-  const scope = useMaintainedExams();
   const list = usePagedList({ load: params => api.browseQuestions(browseRequest(params)), pageSize: PAGE_SIZE });
   const { get, getAll, update, search, data } = list;
   const exam = get('exam');
@@ -61,20 +59,18 @@ export default function QuestionsTab({ onChanged }) {
   const hint = searchHint(search.text, exam);
   const isNarrowed = Boolean(search.query || problem) || Object.values(selected).some(values => values.length > 0);
 
-  const summary = useFetch(() => (exam ? api.examChecks(exam) : Promise.resolve(null)), [exam]);
-  const areas = useFetch(() => (exam ? api.examAreas(exam) : Promise.resolve(null)), [exam]);
-  const counts = data?.counts;
+  const overview = useFetch(
+    () => api.reviewOverview(overviewRequest({ get, getAll })),
+    [exam, ...selected.area, '|', ...selected.type, '|', ...selected.verdict],
+  );
+  const summary = { data: overview.data?.checks ?? null };
+  const areas = { data: overview.data?.areas ?? null };
+  const counts = overview.data?.counts;
+  const stateCounts = { data: overview.data?.verifier };
   const presets = visiblePresets(counts, summary.data, preset);
   const isCheckable = presets.some(item => item.needsCheck);
   const isVerifier = preset === 'verifier';
   const describe = PRESETS.find(item => item.id === preset).describe;
-
-  const verifierScope = [exam, search.query, ...selected.area, ...selected.type].join('|');
-  const stateCounts = useVerifierCounts({
-    request: browseRequest({ get, getAll, page: 1 }),
-    isActive: isVerifier,
-    key: verifierScope,
-  });
   const scopeKey = [
     exam,
     preset,
@@ -88,7 +84,7 @@ export default function QuestionsTab({ onChanged }) {
   ].join('|');
   const reloadAll = () => {
     list.reload();
-    stateCounts.reload();
+    overview.reload();
   };
   const check = useCheckRun({ scopeKey, onFinished: reloadAll });
   const [isAsking, setIsAsking] = useState(false);
@@ -131,47 +127,17 @@ export default function QuestionsTab({ onChanged }) {
   );
   const leavesOnRetire = ['unverified', 'retired'].includes(preset);
 
-  const setExam = next => update({ exam: next, area: [] });
   const submitSearch = event => {
     event.preventDefault();
     if (!hint) search.submit();
   };
+  const clearFilters = () => update({ area: [], type: [], verdict: [], problem: '' });
   const tabCount = item =>
     counts && !item.needsCheck ? counts[item.id] - (item.id === preset ? list.hiddenCount : 0) : null;
   const stateCount = item => stateCounts.data?.[item.id];
 
   return (
     <section className="questions-tab">
-      <div className="toolbar">
-        <ExamPicker
-          exams={scope.mine}
-          exam={exam}
-          onChange={setExam}
-          searchLabel="Search exams for questions"
-          emptyLabel="All exams"
-        />
-      </div>
-      <form className="toolbar" role="search" onSubmit={submitSearch}>
-        <input
-          className="search"
-          type="search"
-          placeholder={exam ? 'Search the question text or number' : 'Search the text of all exams'}
-          aria-label="Search the question text"
-          value={search.text}
-          onChange={event => search.setText(event.target.value)}
-        />
-        <button type="submit" className="button button-secondary">
-          Search
-        </button>
-        {hint && (
-          <span className="hint" role="status">
-            {hint}
-          </span>
-        )}
-        {!exam && <HelpTip label="searching all exams">{REVIEW_HELP.search}</HelpTip>}
-      </form>
-      <Status fetch={scope} />
-      {scope.isLoaded && scope.mine.length === 0 && <p className="message">You do not maintain any exam.</p>}
       <div className="browse-presets">
         <Segmented
           label="Show questions"
@@ -193,62 +159,70 @@ export default function QuestionsTab({ onChanged }) {
             <HelpTip label="Reveal only">{REVIEW_HELP.revealOnly}</HelpTip>
           </>
         )}
+        {isVerifier && <HelpTip label="the verifier">{REVIEW_HELP.verifier}</HelpTip>}
       </p>
-      {isVerifier && (
-        <>
-          <div className="browse-presets">
-            <Segmented
-              label="Verifier state"
-              value={verifierState}
-              onChange={next => update({ preset: 'verifier', check: next === 'findings' ? '' : next, verdict: [] })}
-              options={VERIFIER_STATES.map(item => [
-                item.id,
-                stateCount(item) === undefined ? item.label : `${item.label} (${stateCount(item)})`,
-              ])}
+      <div className="browse-narrow" role="group" aria-label="Narrow down">
+        <form className="browse-search" role="search" onSubmit={submitSearch}>
+          <input
+            className="search"
+            type="search"
+            placeholder={exam ? 'Search the question text or number' : 'Search the text of all exams'}
+            aria-label="Search the question text"
+            value={search.text}
+            onChange={event => search.setText(event.target.value)}
+          />
+          <button type="submit" className="button button-secondary">
+            Search
+          </button>
+          {!exam && <HelpTip label="searching all exams">{REVIEW_HELP.search}</HelpTip>}
+        </form>
+        <BrowseFilters
+          areas={areas.data?.areas ?? []}
+          selected={selected}
+          onChange={(key, values) => update({ [key]: values })}
+          showVerdicts={isCheckable && !(isVerifier && verifierState === 'ok')}
+          counts={summary.data?.summary}
+        />
+        {isVerifier && (
+          <SearchSelect
+            label="Verifier state"
+            showLabel={false}
+            options={VERIFIER_STATES.map(item => ({ value: item.id, label: item.label, count: stateCount(item) }))}
+            value={verifierState}
+            onChange={next => update({ preset: 'verifier', check: next === 'findings' ? '' : next, verdict: [] })}
+          />
+        )}
+        {preset === 'problems' && (
+          <>
+            <SearchSelect
+              label="Problem"
+              showLabel={false}
+              allLabel="All problems"
+              options={Object.entries(PROBLEM_LABELS).map(([value, label]) => ({ value, label }))}
+              value={problem}
+              onChange={next => update({ problem: next })}
             />
-          </div>
-          <p className="hint">
-            {VERIFIER_STATES.find(item => item.id === verifierState).describe}
-            <HelpTip label="the verifier">{REVIEW_HELP.verifier}</HelpTip>
-          </p>
-        </>
-      )}
-      {preset === 'problems' && (
-        <div className="toolbar">
-          <label className="field">
-            Problem
-            <select value={problem} onChange={event => update({ problem: event.target.value })}>
-              <option value="">All problems</option>
-              {Object.entries(PROBLEM_LABELS).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Show
-            <select
+            <SearchSelect
+              label="Show"
+              showLabel={false}
+              options={STATES.map(([value, label]) => ({ value, label }))}
               value={state}
-              onChange={event => update({ state: event.target.value === 'open' ? '' : event.target.value })}
-            >
-              {STATES.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+              onChange={next => update({ state: next === 'open' ? '' : next })}
+            />
+          </>
+        )}
+        {isNarrowed && (
+          <button type="button" className="button button-text" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
+      {hint && (
+        <p className="hint" role="status">
+          {hint}
+        </p>
       )}
-      <BrowseFilters
-        areas={areas.data?.areas ?? []}
-        selected={selected}
-        onChange={(key, values) => update({ [key]: values })}
-        showVerdicts={isCheckable && !(isVerifier && verifierState === 'ok')}
-        counts={summary.data?.summary}
-      />
-      {summary.data && (
+      {isVerifier && summary.data && (
         <>
           <p className="hint">
             {summary.data.checkable
@@ -265,36 +239,6 @@ export default function QuestionsTab({ onChanged }) {
             </ul>
           )}
         </>
-      )}
-      {user.is_admin && (
-        <div className="check-actions">
-          <label className="check-select-all">
-            <input
-              type="checkbox"
-              checked={isAllPicked}
-              disabled={allIds.length === 0}
-              onChange={() => check.setPicked(isAllPicked ? new Set() : new Set(allIds))}
-            />
-            {isCapped ? `Select the first ${allIds.length} of ${data.count}` : `Select all (${allIds.length})`}
-          </label>
-          {isCapped && <HelpTip label="the selection limit">{REVIEW_HELP.selectCap}</HelpTip>}
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={() => setIsAsking(true)}
-            disabled={check.picked.size === 0 || check.start.isBusy || check.isRunning}
-            title={
-              check.isRunning
-                ? 'A check is already running.'
-                : check.picked.size === 0
-                  ? 'Select questions to check first.'
-                  : undefined
-            }
-          >
-            <Icon name="verify" />
-            Check selected ({check.picked.size})
-          </button>
-        </div>
       )}
       {check.run?.status === 'running' && (
         <p className="hint" role="status">
@@ -315,6 +259,31 @@ export default function QuestionsTab({ onChanged }) {
               : `${list.remaining} ${list.remaining === 1 ? 'question' : 'questions'}`}
           </span>
           {list.remaining > 0 && <HelpTip label="actions on a question">{REVIEW_HELP.actions}</HelpTip>}
+          {user.is_admin && allIds.length > 0 && (
+            <span className="review-bulk">
+              <label className="check-select-all">
+                <input
+                  type="checkbox"
+                  checked={isAllPicked}
+                  onChange={() => check.setPicked(isAllPicked ? new Set() : new Set(allIds))}
+                />
+                {isCapped ? `Select the first ${allIds.length}` : 'Select all'}
+              </label>
+              {isCapped && <HelpTip label="the selection limit">{REVIEW_HELP.selectCap}</HelpTip>}
+              {check.picked.size > 0 && (
+                <button
+                  type="button"
+                  className="button button-primary"
+                  onClick={() => setIsAsking(true)}
+                  disabled={check.start.isBusy || check.isRunning}
+                  title={check.isRunning ? 'A check is already running.' : undefined}
+                >
+                  <Icon name="verify" />
+                  Check selected ({check.picked.size})
+                </button>
+              )}
+            </span>
+          )}
           {list.remaining > 0 && (
             <Pagination page={list.page} pageCount={list.pageCount} onChange={next => update({ page: next })} />
           )}

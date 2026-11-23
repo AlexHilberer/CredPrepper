@@ -5,6 +5,7 @@ import { api } from '../../shared/lib/api.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import ProgressBar from '../../shared/ui/ProgressBar.jsx';
+import AttemptHistory from './AttemptHistory.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { loadSession } from '../../domain/exam/examSession.js';
 import { modeUrl } from './studyPanel.js';
@@ -16,7 +17,7 @@ const MODES = [
   { mode: 'exam', label: 'Exam' },
 ];
 
-function ModeTile({ icon, title, text, to, action }) {
+function ModeTile({ icon, title, text, to, action, children }) {
   return (
     <div className="study-tile">
       <h3>
@@ -24,6 +25,7 @@ function ModeTile({ icon, title, text, to, action }) {
         {title}
       </h3>
       <p className="hint">{text}</p>
+      {children}
       <Link to={to} className="button button-primary">
         <Icon name="arrow-right" />
         {action}
@@ -58,7 +60,17 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
           }
           to={hasProgress ? continueUrl(`${examUrl}/questions`, data) : modeUrl(examUrl, 'practice')}
           action={hasProgress ? 'Continue practicing' : 'Start practicing'}
-        />
+        >
+          {hasProgress && (
+            <>
+              <ProgressBar done={percentDone} total={100} label="Questions checked" />
+              <button type="button" className="button button-text study-reset" onClick={() => setIsConfirming(true)}>
+                <Icon name="undo" />
+                Reset progress
+              </button>
+            </>
+          )}
+        </ModeTile>
         {verified > 0 && (
           <ModeTile
             icon="cards"
@@ -75,22 +87,17 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
             text="A timed mock exam with a pass mark. You see the solutions at the end."
             to={modeUrl(examUrl, 'exam')}
             action={loadSession(user.id, exam.slug) ? 'Resume exam' : 'Start exam'}
-          />
+          >
+            <AttemptHistory examSlug={exam.slug} />
+          </ModeTile>
         )}
       </div>
-      {hasProgress && <ProgressBar done={percentDone} total={100} label="Questions checked" />}
       <Status fetch={progress} />
       <div className="study-footer">
         <Link to={`${examUrl}/statistics`} className="button button-text">
           <Icon name="chart" />
           Statistics and tags
         </Link>
-        {hasProgress && (
-          <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>
-            <Icon name="undo" />
-            Reset progress
-          </button>
-        )}
       </div>
       {isConfirming && (
         <ConfirmDialog

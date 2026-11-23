@@ -8,6 +8,7 @@ import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Status from '../../shared/ui/Status.jsx';
 
+/** The person's earlier attempts of an exam as a fold-out inside the Exam tile, with delete one or all. */
 export default function AttemptHistory({ examSlug }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const attempts = useFetch(() => api.attempts(examSlug), [examSlug]);
@@ -18,55 +19,42 @@ export default function AttemptHistory({ examSlug }) {
   const { data } = attempts;
   if (attempts.error) return <Status fetch={attempts} />;
   if (!data || data.length === 0) return null;
+  const last = data[0];
 
   return (
-    <section className="exam-panel admin-card" aria-label="Exam history">
-      <div className="catalog-head">
-        <h2 className="panel-title">Exam history</h2>
-        <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>
-          Delete all
-        </button>
-      </div>
+    <details className="study-history">
+      <summary>
+        Exam history ({data.length}) · last{' '}
+        <span className={`chip ${last.passed ? 'chip-success' : 'chip-danger'}`}>{last.percent}%</span>
+      </summary>
       <ErrorNote error={remove.error} />
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Taken</th>
-            <th className="number">Score</th>
-            <th>Result</th>
-            <th className="number">Time</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {data.map(attempt => (
-            <tr key={attempt.id}>
-              <td>{formatDateTime(attempt.taken_at)}</td>
-              <td className="number">
-                {attempt.points} / {attempt.max_points} · {attempt.percent}%
-              </td>
-              <td>
-                <span className={`chip ${attempt.passed ? 'chip-success' : 'chip-danger'}`}>
-                  {attempt.passed ? 'Passed' : 'Not passed'}
-                </span>
-              </td>
-              <td className="number">
-                {formatClock(attempt.time_used)} / {formatClock(attempt.time_limit)}
-              </td>
-              <td className="catalog-actions">
-                <button
-                  type="button"
-                  className="card-action is-danger"
-                  disabled={remove.isBusy}
-                  onClick={() => remove.run(attempt.id)}
-                >
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="attempt-list">
+        {data.map(attempt => (
+          <li key={attempt.id}>
+            <span className="attempt-when">{formatDateTime(attempt.taken_at)}</span>
+            <span className="attempt-score">
+              {attempt.points} / {attempt.max_points} · {attempt.percent}%
+            </span>
+            <span className={`chip ${attempt.passed ? 'chip-success' : 'chip-danger'}`}>
+              {attempt.passed ? 'Passed' : 'Not passed'}
+            </span>
+            <span className="hint">
+              {formatClock(attempt.time_used)} / {formatClock(attempt.time_limit)}
+            </span>
+            <button
+              type="button"
+              className="card-action is-danger"
+              disabled={remove.isBusy}
+              onClick={() => remove.run(attempt.id)}
+            >
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>
+        Delete all
+      </button>
       {isConfirming && (
         <ConfirmDialog
           title="Delete your exam history?"
@@ -79,6 +67,6 @@ export default function AttemptHistory({ examSlug }) {
           onClose={() => setIsConfirming(false)}
         />
       )}
-    </section>
+    </details>
   );
 }

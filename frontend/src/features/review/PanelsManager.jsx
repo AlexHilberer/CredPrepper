@@ -19,7 +19,7 @@ const hasPanels = exam => exam.has_panels;
  * Every case study and scenario of the exams the person maintains (admins: all exams), to read and
  * correct; the questions that use one stay linked.
  */
-export default function PanelsManager({ exam, onExamChange }) {
+export default function PanelsManager({ exam }) {
   const [editing, setEditing] = useState(null);
   const scope = useMaintainedExams({ filter: hasPanels });
   const panels = useFetch(() => (exam ? api.examPanels(exam) : Promise.resolve([])), [exam]);
@@ -31,8 +31,8 @@ export default function PanelsManager({ exam, onExamChange }) {
       className="panels-manager"
       scope={scope}
       exam={exam}
-      onExamChange={onExamChange}
-      searchLabel="Search exams for case studies"
+      showPicker={false}
+      chooseMessage="Choose an exam above to see its case studies and scenarios."
       noneMessage="None of your exams has case studies or scenarios."
     >
       <Status isLoading={(panels.isLoading && !panels.data) || isSwitching} error={panels.error} />

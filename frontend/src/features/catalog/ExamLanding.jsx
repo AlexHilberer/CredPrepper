@@ -9,7 +9,6 @@ import ProviderLogo from './ProviderLogo.jsx';
 import RetiredChip from './RetiredChip.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
-import AttemptHistory from './AttemptHistory.jsx';
 import StudyPanel from './StudyPanel.jsx';
 import PinButton from '../../domain/exam/PinButton.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -98,8 +97,6 @@ export default function ExamLanding() {
               </button>
             )}
           </div>
-
-          <AttemptHistory examSlug={examSlug} />
 
           <div className="exam-columns">
             <ExamAbout exam={exam} onSaved={examFetch.reload} />

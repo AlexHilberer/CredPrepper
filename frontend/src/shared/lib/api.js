@@ -106,6 +106,7 @@ export const api = {
   questionCheck: id => request(`/api/questions/${id}/check/`),
   checkQuestion: id => request(`/api/questions/${id}/check/`, { method: 'POST' }),
   examChecks: examSlug => request(`/api/exams/${examSlug}/checks/`),
+  reviewOverview: filters => request(`/api/review/overview/${queryString(filters)}`),
   browseQuestions: ({ page, pageSize, ...filters }) =>
     request(`/api/questions/browse/${queryString({ page, page_size: pageSize, ...filters })}`),
   checkSelected: ids => request('/api/checks/selected/', { method: 'POST', body: { questions: ids } }),

@@ -75,7 +75,7 @@ function ResolveForm({ group, onHide, onRestore, onResolved }) {
 }
 
 /** Open flags of the exams the user maintains, one card per question and kind. */
-export default function FlagReview({ exam, onExamChange, onChanged }) {
+export default function FlagReview({ exam }) {
   const { refreshUser } = useAuth();
   const [notice, setNotice] = useState(null);
   const flags = useFetch(() => api.reviewFlags({ exam }), [exam]);
@@ -102,7 +102,6 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
           : null,
     });
     refreshUser();
-    onChanged();
   }
 
   return (
@@ -115,19 +114,6 @@ export default function FlagReview({ exam, onExamChange, onChanged }) {
       <Status isLoading={(flags.isLoading && !flags.data) || isSwitching} error={flags.error} />
       {flags.data && (
         <>
-          <div className="toolbar">
-            <label className="field">
-              Exam
-              <select value={exam} onChange={event => onExamChange(event.target.value)}>
-                <option value="">All exams ({flags.data.exams.reduce((sum, item) => sum + item.count, 0)})</option>
-                {flags.data.exams.map(item => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.code} ({item.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           {!isSwitching && flags.data.count - hidden.size === 0 && <p className="message">No open flags.</p>}
           <div className={`question-list ${flags.isLoading ? 'is-loading' : ''}`}>
             {(isSwitching ? [] : flags.data.results).map(group => (

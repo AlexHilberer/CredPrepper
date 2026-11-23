@@ -3,11 +3,11 @@ import {
   browseRequest,
   emptyText,
   headProblems,
+  overviewRequest,
   migrateKind,
   presetOf,
   rowQuestion,
   searchHint,
-  verifierCounts,
   verifierStateOf,
   visiblePresets,
 } from './browse.js';
@@ -67,10 +67,20 @@ describe('emptyText', () => {
   });
 });
 
-describe('verifierCounts', () => {
-  it('takes the sizes from the two answers', () => {
-    const all = { count: 40, counts: { findings: 3, unchecked: 7 } };
-    expect(verifierCounts(all, { count: 25 })).toEqual({ findings: 3, unchecked: 7, ok: 25, all: 40 });
+describe('overviewRequest', () => {
+  const params = values => ({ get: key => values[key] ?? '', getAll: key => [].concat(values[key] ?? []) });
+
+  it('asks for the scope of the counts: the exam, its areas, types and check results', () => {
+    expect(overviewRequest(params({ exam: 'az-900', area: ['1', '2'], type: ['dropdown'], verdict: ['ok'] }))).toEqual({
+      exam: 'az-900',
+      area: ['1', '2'],
+      type: ['dropdown'],
+      verdict: ['ok'],
+    });
+  });
+
+  it('leaves areas out without an exam, since areas belong to one exam', () => {
+    expect(overviewRequest(params({ area: ['1'] })).area).toEqual([]);
   });
 });
 

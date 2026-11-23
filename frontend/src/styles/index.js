@@ -1,6 +1,7 @@
 // The cascade order matters: shared first, then the areas, then the phone overrides and the light theme.
 import './shared/base.css';
 import './shared/controls.css';
+import './shared/search-select.css';
 import './shared/tabs.css';
 import './shared/dialog.css';
 import './app/shell.css';

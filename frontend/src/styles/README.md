@@ -28,6 +28,7 @@ One dark theme (terminal look) and one light theme (modern look) share the same 
 |--------|------|----------|
 | `shared/` | `base.css` | `:root` tokens (the dark theme), body, headings, links, focus ring, page container, breadcrumbs, page title. |
 | `shared/` | `controls.css` | Chips, buttons, inputs, switches, segmented controls, messages, spinners, pagination, help tips, rich text. |
+| `shared/` | `search-select.css` | The `SearchSelect` trigger, popover and its phone bottom sheet. |
 | `shared/` | `tabs.css` | Tab strip. |
 | `shared/` | `dialog.css` | Dialogs and the crop editor. |
 | `shared/` | `mobile.css` | Phone overrides (`max-width: 640px`, including a taller `--app-bar-height` and the sticky exam bar) and the `pointer: coarse` tap targets (40px). |
@@ -50,7 +51,7 @@ flowchart LR
   L --> O["light-only overrides: shadows, decorations"]
 ```
 
-- Cascade order (`index.js`): `shared/base`, `shared/controls`, `shared/tabs`, `shared/dialog`, `app/shell`, `app/loader`, `domain/question`, `domain/exam`, every feature file, then `shared/mobile` and finally `shared/light`. Later files win on equal specificity, which is why the phone rules and the light theme come last. A new file must be added to `index.js` at the right place or it is not loaded.
+- Cascade order (`index.js`): `shared/base`, `shared/controls`, `shared/search-select`, `shared/tabs`, `shared/dialog`, `app/shell`, `app/loader`, `domain/question`, `domain/exam`, every feature file, then `shared/mobile` and finally `shared/light`. Later files win on equal specificity, which is why the phone rules and the light theme come last. A new file must be added to `index.js` at the right place or it is not loaded.
 - Tokens in `shared/base.css`: colours, radii, fonts, shadows, `--app-bar-height` (56px; 64px on phones), `--page-width` (1240px), `--border` and `--border-dashed`, `--pill`, `--tap` (40px touch target), `--picture-bg` (white behind question pictures), `--user-clear` (room for the fixed user button: 232px, 64px on phones), the layers `--z-sticky`, `--z-bar`, `--z-menu`, `--z-user-menu`, `--z-popover`, `--z-dialog`, `--z-toast`, `--z-loader`, the chart series colours and `--color-on-danger`. Feature stylesheets use tokens and write no raw colours. Sticky bars below the app bar use `--app-bar-height`, because the phone bar is taller.
 - Dark is `:root`. Light is `:root[data-theme='light']` in `shared/light.css`, which redefines the tokens and overrides the rules that tokens cannot express, all under `[data-theme='light']`. `--font-mono` maps to Inter in light; real code uses `--font-code` in both.
 - Terminal decorations (`# `, `## `, `_`, `:~$`, `cd ~/`, `)`, the card bar and the window dots) are `content: var(--deco-*)`. Light sets all `--deco-*` to `none`, so a new decoration needs only a variable, not a light rule.

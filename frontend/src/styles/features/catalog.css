@@ -212,3 +212,11 @@
   .study-tile .button { width: 100%; justify-content: center; min-height: var(--tap); }
   .study-footer .button { min-height: var(--tap); }
 }
+
+.study-tile .study-reset { min-height: 32px; padding: 0 8px; }
+.study-history { width: 100%; font-size: 0.85rem; }
+.study-history summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: var(--tap); }
+.attempt-list { display: grid; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.attempt-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: var(--border-dashed); }
+.attempt-list .hint { margin: 0; }
+.attempt-list .card-action { margin-left: auto; }
