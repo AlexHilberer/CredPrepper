@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Chip from '../../shared/ui/Chip.jsx';
+import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -14,6 +16,8 @@ const TONES = { accepted: 'success', denied: 'danger' };
 export default function MyFlags() {
   const flags = useFetch(() => api.myFlags(), []);
   const groups = flags.data ? groupFlags(flags.data.results) : [];
+  const [isClearing, setIsClearing] = useState(false);
+  const answered = groups.find(group => group.key === 'answered')?.items ?? [];
 
   return (
     <>
@@ -29,6 +33,11 @@ export default function MyFlags() {
         <section key={group.key} className="flag-group" aria-label={group.title}>
           <h2 className="panel-title">
             {group.title} <span className="chip">{group.items.length}</span>
+            {group.key === 'answered' && (
+              <button type="button" className="button button-text flag-clear" onClick={() => setIsClearing(true)}>
+                Remove all
+              </button>
+            )}
           </h2>
           <ul className="flag-cards">
             {group.items.map(flag => (
@@ -50,6 +59,20 @@ export default function MyFlags() {
           </ul>
         </section>
       ))}
+      {isClearing && (
+        <ConfirmDialog
+          title="Remove all answered flags?"
+          message="The answered flags and their conversations are deleted from your list. The questions and the decisions stay as they are."
+          confirmLabel="Remove all"
+          actionLabel="Removing the flags"
+          successMessage="Flags removed."
+          onConfirm={async () => {
+            await Promise.all(answered.map(flag => api.withdrawFlag(flag.exam, flag.id)));
+            flags.reload();
+          }}
+          onClose={() => setIsClearing(false)}
+        />
+      )}
     </>
   );
 }

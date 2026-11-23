@@ -127,8 +127,8 @@ class FlagDetail(APIView):
 
     def delete(self, request, exam_slug, flag_id):
         flag = load_flag(exam_slug, flag_id)
-        if flag.user != request.user.id or flag.status != flag_store.STATUS_OPEN:
-            raise PermissionDenied("You can only withdraw your own open flags.")
+        if flag.user != request.user.id:
+            raise PermissionDenied("You can only remove your own flags.")
         flag_store.delete_flag(flag)
         return Response(status=204)
 

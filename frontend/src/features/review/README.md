@@ -32,8 +32,8 @@ Both are opened from the user menu, which shows the badge counts (`GET /api/auth
 | `useCheckRun.js` | The admin's selection of questions to check and the run it starts, with progress polling. |
 | `FlagReview.jsx` | The Flags tab: one card per question and kind, accept or deny with a note, optionally retire the question. |
 | `MaintainerFlag.jsx` | One flagger inside a review card: appeal, the conversation so far (folded when empty), a reply box and a link to the flag's page. |
-| `MyFlags.jsx` | A person's own flags as clickable cards (exam, question, stem preview, status, "New answer", message count and last activity), new answers and open flags first. |
-| `FlagDetail.jsx` | The flag page: the whole question (read-only, solution shown), the appeal, the conversation, reply, and Withdraw for the owner of an open flag; a maintainer sees the flagger's name and the reply box. |
+| `MyFlags.jsx` | A person's own flags as clickable cards (exam, question, stem preview, status, "New answer", message count and last activity), new answers and open flags first, with sections and a "Remove all" for the answered ones. |
+| `FlagDetail.jsx` | The flag page: the whole question (read-only, solution shown), the appeal, the conversation, reply, and, for the owner, Withdraw while the flag is open or Remove after the decision; a maintainer sees the flagger's name and the reply box. |
 | `AppealCard.jsx` | The appeal (kind, reason, proof link, dates) and its edit form for the owner of an open flag. |
 | `FlagThread.jsx` | The conversation as chat bubbles (own side right, the other side left) ending with the decision. |
 | `ReplyForm.jsx` | A message box with Send (1 to 2000 characters) used on the flag page and in review cards. |

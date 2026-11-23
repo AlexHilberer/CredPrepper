@@ -70,10 +70,10 @@ export default function FlagDetail() {
                   />
                 )}
               </section>
-              {isOwner && isOpen && (
+              {isOwner && (
                 <div>
                   <button type="button" className="button button-text" onClick={() => setIsWithdrawing(true)}>
-                    Withdraw this flag
+                    {isOpen ? 'Withdraw this flag' : 'Remove from my flags'}
                   </button>
                 </div>
               )}
@@ -87,11 +87,15 @@ export default function FlagDetail() {
       )}
       {isWithdrawing && (
         <ConfirmDialog
-          title="Withdraw this flag?"
-          message="The flag and its conversation are deleted. This cannot be undone."
-          confirmLabel="Withdraw"
-          actionLabel="Withdrawing the flag"
-          successMessage="Flag withdrawn."
+          title={isOpen ? 'Withdraw this flag?' : 'Remove this flag?'}
+          message={
+            isOpen
+              ? 'The flag and its conversation are deleted. This cannot be undone.'
+              : 'The flag and its conversation are deleted from your list. The question and the decision stay as they are.'
+          }
+          confirmLabel={isOpen ? 'Withdraw' : 'Remove'}
+          actionLabel={isOpen ? 'Withdrawing the flag' : 'Removing the flag'}
+          successMessage={isOpen ? 'Flag withdrawn.' : 'Flag removed.'}
           onConfirm={async () => {
             await api.withdrawFlag(examSlug, flag.id);
             refreshUser();

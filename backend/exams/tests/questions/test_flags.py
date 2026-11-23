@@ -146,6 +146,18 @@ class FlagTests(StorageTestCase):
         self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 204)
         self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
 
+    def test_an_answered_flag_can_be_removed_by_its_owner_too(self):
+        flag_id = self.flag().json()["id"]
+        self.resolve(flag_id, decision="deny", note="The answer is still correct.")
+        self.as_user(self.second)
+        self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 403)
+        self.as_user(self.keeper)
+        self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 403)
+        self.as_user(self.reader)
+        self.assertEqual(self.client.delete(f"/api/flags/demo-100/{flag_id}/").status_code, 204)
+        self.assertEqual(self.client.get("/api/flags/mine/").json()["results"], [])
+        self.assertFalse(questions.get_question("demo-100", 2).retired)
+
     def test_purging_a_question_or_an_exam_removes_its_flags(self):
         self.flag()
         self.flag(number=3)

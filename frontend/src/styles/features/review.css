@@ -189,3 +189,5 @@
   .flag-bubble { max-width: 94%; }
   .flag-reply-actions .button { flex: 1 1 auto; justify-content: center; }
 }
+
+.flag-clear { margin-left: auto; min-height: 36px; }
