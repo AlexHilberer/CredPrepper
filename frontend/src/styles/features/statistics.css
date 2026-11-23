@@ -49,7 +49,7 @@
 }
 
 .stats-tag-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.stats-tag-button { cursor: pointer; border: none; font: inherit; }
+.stats-tag-button { border: none; font: inherit; }
 .stats-tag-button.is-active { outline: 2px solid var(--color-primary); }
 .stats-tag-questions { margin: 0; padding: 0; list-style: none; }
 .stats-tag-questions li { display: grid; gap: 8px; padding: 12px 0; border-bottom: var(--border-dashed); }

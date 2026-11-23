@@ -20,7 +20,7 @@
 
 .section-expand {
   padding: 10px 14px; border: var(--border-dashed); border-radius: var(--radius-sm); background: none;
-  color: var(--color-text-muted); font: 500 0.82rem var(--font-mono); text-align: left; cursor: pointer;
+  color: var(--color-text-muted); font: 500 0.82rem var(--font-mono); text-align: left;
 }
 
 .section-expand:hover { border-color: var(--color-primary); color: var(--color-primary-text); }
@@ -70,7 +70,7 @@
 
 .placeholder-id { flex: 1; color: var(--color-primary-text); font: 600 0.82rem var(--font-mono); }
 
-.correct-toggle { display: flex; align-items: center; gap: 4px; flex: none; color: var(--color-text-muted); font: 600 0.8rem var(--font-mono); cursor: pointer; }
+.correct-toggle { display: flex; align-items: center; gap: 4px; flex: none; color: var(--color-text-muted); font: 600 0.8rem var(--font-mono); }
 
 .correct-toggle input { width: 16px; height: 16px; }
 
@@ -78,7 +78,7 @@
 
 .editor-example[open] { gap: 10px; padding-bottom: 14px; }
 
-.editor-example summary { padding: 7px 0; font-size: 0.88rem; cursor: pointer; font-weight: 600; }
+.editor-example summary { padding: 7px 0; font-size: 0.88rem; font-weight: 600; }
 
 .editor-example > .hint, .editor-example > p { margin: 0; }
 
@@ -88,7 +88,7 @@
 
 .compare-pick {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: var(--border); border-radius: var(--pill);
-  background: var(--color-surface-2); color: var(--color-text); font: 500 0.82rem var(--font-mono); cursor: pointer;
+  background: var(--color-surface-2); color: var(--color-text); font: 500 0.82rem var(--font-mono);
 }
 
 .compare-pick.is-active { border-color: var(--color-primary); background: var(--color-primary-soft); }
@@ -103,7 +103,7 @@
 
 .helper-section { border: var(--border); border-radius: var(--radius-sm); padding: 10px 14px; }
 
-.helper-section > summary { cursor: pointer; font: 600 0.85rem var(--font-mono); }
+.helper-section > summary { font: 600 0.85rem var(--font-mono); }
 
 .helper-section[open] > summary { margin-bottom: 10px; }
 
@@ -135,7 +135,7 @@
 
 .helper-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 
-.helper-attachments .chip button { margin-left: 6px; padding: 0 2px; border: none; background: none; color: inherit; cursor: pointer; }
+.helper-attachments .chip button { margin-left: 6px; padding: 0 2px; border: none; background: none; color: inherit; }
 
 .helper-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
 

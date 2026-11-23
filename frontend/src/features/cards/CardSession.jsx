@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
-import { pickNext } from '../../domain/study/leitner.js';
+import { pickInOrder, pickNext } from '../../domain/study/leitner.js';
+import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
+import { useAuth } from '../../shared/session/auth.jsx';
 import useQuestionFlags from '../../domain/question/useQuestionFlags.jsx';
 import ProgressStrip from './ProgressStrip.jsx';
 import ResultPanel from './ResultPanel.jsx';
@@ -10,15 +12,23 @@ import { EMPTY_COUNTS, correctedResult, countResult, recountResult, resultOf } f
 /** One card at a time from `questions`, drawn by box; results are reported as the person checks. */
 export default function CardSession({ questions, studied, examUrl, examSlug, initial, onProgress, onEnd }) {
   const { study, forQuestion, report } = studied;
+  const { random_cards: isRandom, mix_cards: mixSeed } = useAuth().user.preferences;
+  const shown = useMemo(
+    () => (mixSeed ? questions.map(item => shuffleQuestion(item, mixSeed)) : questions),
+    // the options are chosen before the session starts and stay as they were
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const choose = (boxes, last) =>
+    isRandom ? pickNext(numbers.current, boxes, Math.random, last) : pickInOrder(numbers.current, last);
   const flags = useQuestionFlags(examSlug);
-  const byNumber = useRef(new Map(questions.map(question => [question.number, question])));
-  const numbers = useRef(questions.map(question => question.number));
+  const byNumber = useRef(new Map(shown.map(question => [question.number, question])));
+  const numbers = useRef(shown.map(question => question.number));
   const [draw, setDraw] = useState(() => ({
     id: 0,
     number:
       initial?.number && !initial.answered && byNumber.current.has(initial.number)
         ? initial.number
-        : pickNext(numbers.current, study.boxes, Math.random, initial?.number ?? null),
+        : choose(study.boxes, initial?.number ?? null),
   }));
   const [counts, setCounts] = useState(initial?.counts ?? EMPTY_COUNTS);
   const [reported, setReported] = useState(null);
@@ -32,7 +42,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
 
   function next(boxes = study.boxes) {
     setReported(null);
-    setDraw(current => ({ id: current.id + 1, number: pickNext(numbers.current, boxes, Math.random, current.number) }));
+    setDraw(current => ({ id: current.id + 1, number: choose(boxes, current.number) }));
   }
 
   function handleResult(result) {

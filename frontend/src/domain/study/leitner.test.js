@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxAfter, memoryGroupOf, memoryOf, outcomeOf, pickNext } from './leitner.js';
+import { boxAfter, memoryGroupOf, memoryOf, outcomeOf, pickInOrder, pickNext } from './leitner.js';
 
 describe('outcomeOf', () => {
   it('is good when everything is right, wrong when nothing is, else partial', () => {
@@ -47,5 +47,15 @@ describe('pickNext', () => {
     expect(pickNext([], boxes)).toBeNull();
     const seen = new Set(Array.from({ length: 200 }, () => pickNext([1, 2, 3], boxes)));
     expect([...seen].every(number => [1, 2, 3].includes(number))).toBe(true);
+  });
+});
+
+describe('pickInOrder', () => {
+  it('goes on with the next question number and wraps around', () => {
+    expect(pickInOrder([4, 7, 9])).toBe(4);
+    expect(pickInOrder([4, 7, 9], 4)).toBe(7);
+    expect(pickInOrder([4, 7, 9], 9)).toBe(4);
+    expect(pickInOrder([4, 7, 9], 5)).toBe(4);
+    expect(pickInOrder([])).toBeNull();
   });
 });

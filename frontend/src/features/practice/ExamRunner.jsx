@@ -19,8 +19,9 @@ import useIsStale from '../../shared/hooks/useIsStale.js';
 import useRunnerParams from './useRunnerParams.js';
 import { withId, withoutId } from '../../shared/lib/optimistic.js';
 import { useNotify } from '../../shared/session/notify.jsx';
+import { useAuth } from '../../shared/session/auth.jsx';
 import { PAGE_SIZES } from '../../shared/lib/pagination.js';
-import { fromStoredResponse, shuffleQuestion, toStoredResponse } from './shuffleOptions.js';
+import { fromStoredResponse, shuffleQuestion, toStoredResponse } from '../../domain/question/shuffleOptions.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
 export default function ExamRunner() {
@@ -39,6 +40,7 @@ export default function ExamRunner() {
     preferences,
   } = useRunnerParams();
   const banners = useNotify();
+  const { savePreferences } = useAuth();
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
@@ -48,6 +50,13 @@ export default function ExamRunner() {
   const groups = exam.data && studied.study ? filterGroups(exam.data, studied.study) : null;
   const emptyFilters = Object.fromEntries(FILTER_KEYS.map(key => [key, []]));
   const filters = groups ? { ...emptyFilters, ...knownSelection(groups, urlFilters) } : urlFilters;
+  // The order and mixing the person left on come back, with the same seeds, when they return to practice.
+  useEffect(() => {
+    const wanted = {};
+    if (preferences.random_practice && !random) wanted.random = preferences.random_practice;
+    if (preferences.mix_practice && !mix) wanted.mix = preferences.mix_practice;
+    if (Object.keys(wanted).length > 0) goTo(wanted, { replace: true, scroll: false });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random]);
   const questions = useFetch(
     () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
@@ -138,6 +147,7 @@ export default function ExamRunner() {
             random={random}
             mix={mix}
             onChange={changes => goTo({ page: 1, ...changes })}
+            onRemember={(key, value) => savePreferences({ [key]: value }).catch(() => {})}
             onRevealChange={setIsRevealedByDefault}
           />
           <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>

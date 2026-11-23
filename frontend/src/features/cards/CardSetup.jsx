@@ -1,5 +1,6 @@
 import { api } from '../../shared/lib/api.js';
 import FilterMenu from '../../domain/study/FilterMenu.jsx';
+import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -23,6 +24,7 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
         </p>
       )}
       {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
+      <StudyOptions mode="cards" />
       <Status fetch={matching} />
       {count !== undefined && (
         <p className="hint">

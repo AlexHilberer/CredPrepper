@@ -34,7 +34,7 @@ export const parseSeed = text => (isWholeNumber(text) ? text : '');
 /** The question number to scroll to from the URL: whole digits only, else none. */
 export const parseFocus = text => (isWholeNumber(text) ? Number(text) : null);
 
-export const newSeed = () => String(Math.floor(Math.random() * 1e9));
+export { newSeed } from '../../domain/question/shuffleOptions.js';
 
 /** How many of the practice options are on, for the badge of the options button. */
 export const activeOptionCount = ({ filters, retired, isVerifiedOnly, isRevealed, random, mix }) =>

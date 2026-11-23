@@ -12,7 +12,7 @@
 .filter-button {
   display: inline-flex; align-items: center; gap: 4px; height: 34px; max-width: 320px; padding: 0 4px 0 8px;
   border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface-2);
-  color: var(--color-text); font: 0.8rem var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  color: var(--color-text); font: 0.8rem var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .filter-button svg { width: 18px; height: 18px; flex: none; fill: currentColor; margin-left: auto; }
@@ -37,7 +37,7 @@
 
 .filter-group legend::before { content: var(--deco-hash); margin-right: 0.6ch; color: var(--color-primary-text); }
 
-.filter-option { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius-sm); color: var(--color-text); font: 0.85rem var(--font); cursor: pointer; }
+.filter-option { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius-sm); color: var(--color-text); font: 0.85rem var(--font); }
 
 .filter-option:hover { background: var(--color-surface-2); }
 

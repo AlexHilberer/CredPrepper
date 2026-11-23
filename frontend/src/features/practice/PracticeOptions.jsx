@@ -39,13 +39,16 @@ export default function PracticeOptions({
   random,
   mix,
   onChange,
+  onRemember,
   onRevealChange,
 }) {
   const { isOpen, toggle, container } = usePopover();
   const active = activeOptionCount({ filters, retired, isVerifiedOnly, isRevealed, random, mix });
   const shuffle = (key, isOn, isAgain = false) => {
     if (isOn && !isAgain) analytics.trackEvent(key === 'random' ? 'random_practice_started' : 'mixed_practice_started');
-    onChange({ [key]: isOn ? newSeed() : '' });
+    const seed = isOn ? newSeed() : '';
+    onChange({ [key]: seed });
+    onRemember(`${key}_practice`, seed);
   };
 
   return (

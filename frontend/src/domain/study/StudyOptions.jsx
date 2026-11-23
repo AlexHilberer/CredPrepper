@@ -1,0 +1,64 @@
+import { newSeed } from '../question/shuffleOptions.js';
+import { useAuth } from '../../shared/session/auth.jsx';
+import { useNotify } from '../../shared/session/notify.jsx';
+import HelpTip from '../../shared/ui/HelpTip.jsx';
+import Icon from '../../shared/ui/Icon.jsx';
+import Switch from '../../shared/ui/Switch.jsx';
+
+const MIX_HELP =
+  'Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. The same mix comes back every time until you mix again.';
+
+/**
+ * The order and answer-mixing choices of a study mode. A shuffle is saved as its seed (empty when off), so the
+ * same order comes back on the next visit; `againLabel` adds a button that draws a new seed (not on index cards).
+ */
+const OPTIONS = {
+  cards: [
+    {
+      key: 'random_cards',
+      label: 'Random order, weak cards more often',
+      help: 'The next card is drawn at random, and the ones you know less well come up more often. Off: the cards come in question order.',
+    },
+    { key: 'mix_cards', label: 'Mix answer options', help: MIX_HELP, isSeed: true },
+  ],
+  exam: [{ key: 'mix_exam', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' }],
+};
+
+export default function StudyOptions({ mode }) {
+  const { user, savePreferences } = useAuth();
+  const banners = useNotify();
+  const save = changes =>
+    savePreferences(changes).catch(error =>
+      banners.show({
+        id: 'study-option-not-saved',
+        tone: 'error',
+        text: `The setting could not be saved: ${error.message}`,
+      }),
+    );
+  return (
+    <div className="study-options">
+      {OPTIONS[mode].map(({ key, label, help, isSeed, againLabel }) => {
+        const value = user.preferences[key];
+        const change = checked => save({ [key]: isSeed ? (checked ? newSeed() : '') : checked });
+        return (
+          <div key={key} className="setting-row">
+            <Switch checked={Boolean(value)} onChange={change}>
+              {label}
+            </Switch>
+            <HelpTip label={label}>{help}</HelpTip>
+            {againLabel && value && (
+              <button
+                type="button"
+                className="button button-text settings-again"
+                onClick={() => save({ [key]: newSeed() })}
+              >
+                <Icon name="swap" />
+                {againLabel}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

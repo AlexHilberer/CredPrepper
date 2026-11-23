@@ -21,14 +21,14 @@
 .button {
   display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: var(--border);
   border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text);
-  font: 500 0.8rem var(--font-mono); cursor: pointer; transition: border-color 0.15s, color 0.15s, filter 0.15s, background-color 0.15s;
+  font: 500 0.8rem var(--font-mono); transition: border-color 0.15s, color 0.15s, filter 0.15s, background-color 0.15s;
 }
 
 .button-primary { border-color: var(--color-primary-fill); background: var(--color-primary-fill); color: var(--color-on-primary); }
 
 .button-primary:hover:not(:disabled) { filter: brightness(1.08); }
 
-.button-primary:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); cursor: default; }
+.button-primary:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); }
 
 .button-text:hover { border-color: var(--color-primary); color: var(--color-primary-text); }
 
@@ -36,12 +36,12 @@
 
 .icon-button {
   display: grid; place-items: center; width: 32px; height: 32px; border: none; border-radius: var(--radius-sm);
-  background: transparent; color: var(--color-text-muted); font: 1rem var(--font-mono); cursor: pointer;
+  background: transparent; color: var(--color-text-muted); font: 1rem var(--font-mono);
 }
 
 .icon-button:hover:not(:disabled) { background: var(--color-surface-2); color: var(--color-primary-text); }
 
-.icon-button:disabled { opacity: 0.3; cursor: default; }
+.icon-button:disabled { opacity: 0.3; }
 
 input, select, button { font-family: inherit; }
 
@@ -84,7 +84,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .page-button {
   min-width: 30px; height: 30px; padding: 0 6px; border: none; border-radius: var(--radius-sm); background: transparent;
-  color: var(--color-text-muted); font: 0.78rem var(--font-mono); cursor: pointer;
+  color: var(--color-text-muted); font: 0.78rem var(--font-mono);
 }
 
 .page-button:hover { background: var(--color-surface-2); color: var(--color-text); }
@@ -93,7 +93,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .page-gap { padding: 0 4px; }
 
-.switch { display: flex; align-items: center; gap: 10px; color: var(--color-text); cursor: pointer; }
+.switch { display: flex; align-items: center; gap: 10px; color: var(--color-text); }
 
 .switch input { position: absolute; opacity: 0; }
 
@@ -131,7 +131,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .link-button {
   margin-left: auto; padding: 2px 6px; border: none; border-radius: var(--radius-sm); background: none;
-  color: var(--color-primary-text); font: 0.72rem var(--font-mono); cursor: pointer;
+  color: var(--color-primary-text); font: 0.72rem var(--font-mono);
 }
 
 .link-button:hover { background: var(--color-primary-soft); }
@@ -141,7 +141,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   .field select, .filter-button { flex: 1; min-width: 0; max-width: 100%; }
 }
 
-.card-action { padding: 2px 6px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-primary-text); font: 0.75rem var(--font-mono); cursor: pointer; text-decoration: none; }
+.card-action { padding: 2px 6px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-primary-text); font: 0.75rem var(--font-mono); text-decoration: none; }
 
 .card-action:hover { background: var(--color-primary-soft); }
 
@@ -184,7 +184,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .editor-field select { width: 100%; max-width: 420px; }
 
-.add-button, .row-remove { border: none; background: none; cursor: pointer; font: 0.78rem var(--font-mono); }
+.add-button, .row-remove { border: none; background: none; font: 0.78rem var(--font-mono); }
 
 .add-button { align-self: flex-start; padding: 4px 6px; border-radius: var(--radius-sm); color: var(--color-primary-text); }
 
@@ -194,7 +194,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .row-remove:hover:not(:disabled) { background: var(--color-danger-soft); color: var(--color-danger); }
 
-.add-button:disabled, .row-remove:disabled { opacity: 0.3; cursor: default; }
+.add-button:disabled, .row-remove:disabled { opacity: 0.3; }
 
 .markdown-field { display: flex; flex-direction: column; border: var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 
@@ -202,7 +202,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .markdown-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-bottom: var(--border); background: var(--color-surface-2); }
 
-.markdown-toolbar button { padding: 3px 8px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); font: 0.72rem var(--font-mono); cursor: pointer; }
+.markdown-toolbar button { padding: 3px 8px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
 .markdown-toolbar button.is-active { background: var(--color-surface); color: var(--color-text); }
 
@@ -224,7 +224,7 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .help-tip-button {
   position: relative; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: var(--border); border-radius: 50%;
-  background: var(--color-surface-2); color: var(--color-text-muted); font: 600 0.68rem var(--font-mono); cursor: help;
+  background: var(--color-surface-2); color: var(--color-text-muted); font: 600 0.68rem var(--font-mono);
 }
 
 /* The tap area stays 40px on touch screens without making the "?" bigger or taller than a line of text. */
@@ -250,13 +250,13 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .button-danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-on-danger); }
 
-.button-danger:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); cursor: default; }
+.button-danger:disabled { border-color: var(--color-border); background: transparent; color: var(--color-text-muted); }
 
 .button-text.is-danger { color: var(--color-danger); }
 
 .button-text.is-danger:hover { border-color: var(--color-danger); color: var(--color-danger); }
 
-.switch:has(input:disabled) { opacity: 0.45; cursor: default; }
+.switch:has(input:disabled) { opacity: 0.45; }
 
 @keyframes task-slide { from { left: -35%; } to { left: 100%; } }
 .crop-inline { width: 100%; }
@@ -264,10 +264,10 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-segments { display: flex; flex-direction: column; }
 .markdown-segments .editor-textarea { resize: none; overflow: hidden; }
 .markdown-picture { position: relative; padding: 6px 10px; background: var(--color-surface-2); }
-.markdown-picture-button { display: block; max-width: 100%; padding: 0; border: 1px dashed transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.markdown-picture-button { display: block; max-width: 100%; padding: 0; border: 1px dashed transparent; border-radius: var(--radius-sm); background: none; }
 .markdown-picture-button:hover, .markdown-picture-button:focus-visible { border-color: var(--color-primary); outline: none; }
 .markdown-picture-button img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--radius-sm); }
-.markdown-picture-remove { position: absolute; top: 10px; right: 14px; width: 24px; height: 24px; border: none; border-radius: 50%; background: var(--overlay); color: var(--color-text); font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0; }
+.markdown-picture-remove { position: absolute; top: 10px; right: 14px; width: 24px; height: 24px; border: none; border-radius: 50%; background: var(--overlay); color: var(--color-text); font-size: 1rem; line-height: 1; opacity: 0; }
 .markdown-picture:hover .markdown-picture-remove, .markdown-picture-remove:focus-visible { opacity: 1; }
 @media (hover: none) {
   .markdown-picture-remove { width: 32px; height: 32px; opacity: 1; }

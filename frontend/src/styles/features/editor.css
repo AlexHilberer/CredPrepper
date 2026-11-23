@@ -48,11 +48,11 @@
   .editor-footer .editor-footer-end .button .icon { display: none; }
 }
 
-.footer-chip { flex: none; padding: 6px 12px; border: var(--border); border-radius: var(--pill); background: var(--color-surface-2); color: var(--color-text); font: 500 0.78rem var(--font-mono); cursor: pointer; }
+.footer-chip { flex: none; padding: 6px 12px; border: var(--border); border-radius: var(--pill); background: var(--color-surface-2); color: var(--color-text); font: 500 0.78rem var(--font-mono); }
 
 .error-summary { position: relative; margin-top: 8px; }
 
-.error-count { padding: 6px 10px; border: 1px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger-soft); color: var(--color-danger); font: 0.78rem var(--font-mono); cursor: pointer; }
+.error-count { padding: 6px 10px; border: 1px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger-soft); color: var(--color-danger); font: 0.78rem var(--font-mono); }
 
 .error-summary-panel {
   position: absolute; bottom: calc(100% + 8px); left: 0; z-index: var(--z-menu); width: min(420px, calc(100vw - 32px)); max-height: 50vh; max-height: 50dvh; overflow-y: auto;
@@ -61,7 +61,7 @@
 
 .error-summary-item { display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 0; padding: 8px 10px; border: none; border-radius: var(--radius-sm); background: none; color: var(--color-text); font: 0.8rem var(--font-mono); text-align: left; }
 
-button.error-summary-item { cursor: pointer; }
+button.error-summary-item { }
 
 button.error-summary-item:hover { background: var(--color-danger-soft); }
 

@@ -5,6 +5,9 @@ import useAction from '../../shared/hooks/useAction.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../domain/exam/examMode.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import StudyOptions from '../../domain/study/StudyOptions.jsx';
+import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
+import { useAuth } from '../../shared/session/auth.jsx';
 
 export default function ExamSetup({ exam, onStarted }) {
   const available = exam.status_counts.Verified;
@@ -12,6 +15,7 @@ export default function ExamSetup({ exam, onStarted }) {
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
   const starting = useAction();
+  const mixSeed = useAuth().user.preferences.mix_exam;
   const isValid =
     Number.isInteger(count) &&
     count >= 1 &&
@@ -34,7 +38,10 @@ export default function ExamSetup({ exam, onStarted }) {
       };
       const started = await api.startExam(exam.slug, body);
       analytics.trackEvent('exam_started', { questions: body.count ?? 0 });
-      onStarted(started, minutes * 60);
+      const questions = mixSeed
+        ? started.questions.map(question => shuffleQuestion(question, mixSeed))
+        : started.questions;
+      onStarted({ ...started, questions }, minutes * 60);
     });
   }
 
@@ -69,6 +76,7 @@ export default function ExamSetup({ exam, onStarted }) {
           />
         </label>
       </div>
+      <StudyOptions mode="exam" />
       {exam.areas.length > 1 && (
         <details className="exam-weights">
           <summary>Choose how the questions are spread over the areas</summary>

@@ -42,3 +42,10 @@ export function pickNext(numbers, boxes, random = Math.random, last = null) {
   }
   return pool[pool.length - 1];
 }
+
+/** The card after `last` in question order (the first when there is no last or it was the final one). */
+export function pickInOrder(numbers, last = null) {
+  if (numbers.length === 0) return null;
+  const at = numbers.indexOf(last);
+  return numbers[(at + 1) % numbers.length];
+}

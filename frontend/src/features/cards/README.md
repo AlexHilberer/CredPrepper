@@ -27,6 +27,8 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 
 ## How it works
 
+- The setup screen offers the order (random with weak cards more often, or in question order) and mixed answer options; the order is remembered as `random_cards` and the mix as its seed `mix_cards`, so the same options come back in the same mix.
+
 - Flag and Edit (for maintainers) are on every card. Editing returns to `cards?resume=1`, which restores the saved session.
 
 - Start loads every matching verified question with `loadAllQuestions`; the next card comes from `pickNext(numbers, study.boxes, random, last)`, so it never repeats the card just shown unless it is the only one.

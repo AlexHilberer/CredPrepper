@@ -99,3 +99,6 @@ export const toStoredResponse = (question, response) =>
 
 /** A saved answer in the order the mixed question shows its options. */
 export const fromStoredResponse = (question, stored) => (stored == null ? stored : remap(question, stored, 'show'));
+
+/** A new seed for a shuffle: whole digits, as the practice URL carries it. */
+export const newSeed = () => String(Math.floor(Math.random() * 1e9));

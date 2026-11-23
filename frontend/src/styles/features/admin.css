@@ -115,7 +115,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .catalog-provider { border-top: var(--border); }
 
-.catalog-provider summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 4px; cursor: pointer; list-style: none; }
+.catalog-provider summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 4px; list-style: none; }
 
 .catalog-provider summary::-webkit-details-marker { display: none; }
 
@@ -161,7 +161,7 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .export-error { margin-top: 6px; font-size: 0.8rem; }
 
-.export-error summary { cursor: pointer; color: var(--color-danger); }
+.export-error summary { color: var(--color-danger); }
 
 .export-error pre { margin: 6px 0 0; padding: 8px 10px; max-width: 60ch; white-space: pre-wrap; word-break: break-word; border-radius: var(--radius-sm); background: var(--color-danger-soft); font: 0.75rem var(--font-code); user-select: text; }
 
@@ -181,9 +181,9 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 
-.activity-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: var(--border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font-size: 0.9rem; cursor: pointer; }
+.activity-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: var(--border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font-size: 0.9rem; }
 
-.activity-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.activity-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 
 .activity-chip:has(input:checked) { border-color: var(--color-primary); color: var(--color-primary-text); font-weight: 600; }
 

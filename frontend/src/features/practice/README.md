@@ -18,7 +18,6 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 | `useRunnerParams.js`  | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them.                                                        |
 | `preferences.js`      | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
 | `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`).       |
-| `shuffleOptions.js`   | Repeatable answer-option shuffle by seed and question, and the conversion of a picked answer to and from the original option order.                                         |
 
 ## How it works
 
@@ -33,7 +32,7 @@ flowchart LR
 ```
 
 - The URL is the state: `page`, `size`, repeated `area`, `context`, `tag`, `marked` and `memory` (the filters are built by [`domain/study`](../../domain/study/README.md)), `verified`, `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `verified_only`) are left out. Filters not offered by the exam are removed from the URL.
-- Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
+- Random order and mixed options are remembered per person as their seeds (`random_practice`, `mix_practice`; empty when off): switching one on or "again" saves the new seed, and returning to practice without a seed in the address uses the saved ones, so the same order and mix come back. Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
 - Continue: `?focus=<number>` (from the landing page's Continue) scrolls that card into view once the page is loaded, outlines it briefly and is then removed from the URL with a replace; `runnerQuery` never writes it, so the person's own page changes drop it.
 - Remembered answers: when the preference `track_practice` is on, `GET .../progress/answers/` provides stored answers and `QuestionCard.onChecked` calls `saveProgress`; a failed save shows one error banner (`progress-not-saved`). Answers are always stored in the original option order (`toStoredResponse`) and shown in the mixed order (`fromStoredResponse`); a card is keyed by question and mix seed, so it remounts with the answer in the new order. A mixed question is graded against the original answers: `shuffleChoices` relabels the answers together with the choices and `mixMap` converts a stored response back.
 - A new query (filter, page, size, shuffle) hides the old page at once and shows the `Status` spinner until the new page arrives (`useIsStale`); a reload of the same query (after deleting a question) keeps the list in place.
@@ -47,4 +46,4 @@ Calls `GET /api/exams/<slug>/` (counts, areas, contexts), `GET /api/exams/<slug>
 
 ## Tests
 
-Vitest tests next to the files: `preferences.test.js`, `shuffleOptions.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `runner` (options popover, both shuffles, remembered answers), `mobile_widths` (practice page and its sheet at 320 to 412 px), `mobile`.
+Vitest tests next to the files: `preferences.test.js`. Run `docker compose exec frontend npm test`. UI checks (`frontend/uicheck/run.sh <name>`, backend with `AUTH_MODE=local`): `runner` (options popover, both shuffles, remembered answers), `mobile_widths` (practice page and its sheet at 320 to 412 px), `mobile`.

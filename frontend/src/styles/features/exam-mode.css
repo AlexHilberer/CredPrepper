@@ -4,7 +4,7 @@
 
 .exam-setup .field { display: flex; flex-direction: column; gap: 6px; }
 
-.exam-weights summary { cursor: pointer; font-weight: 600; }
+.exam-weights summary { font-weight: 600; }
 
 .exam-weights .area-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
@@ -24,14 +24,14 @@
 
 .exam-nav-item {
   min-width: 36px; height: 34px; padding: 0 8px; border: var(--border); border-radius: var(--radius-sm);
-  background: transparent; color: var(--color-text-muted); font: 0.8rem var(--font-mono); cursor: pointer;
+  background: transparent; color: var(--color-text-muted); font: 0.8rem var(--font-mono);
 }
 
 .exam-nav-item.is-done { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); }
 
 .exam-nav-item.is-locked { opacity: 0.45; }
 
-.exam-nav-item:disabled { cursor: not-allowed; opacity: 0.45; }
+.exam-nav-item:disabled { opacity: 0.45; }
 
 .exam-nav-item.is-current { border-color: var(--color-primary-fill); background: var(--color-primary-fill); color: var(--color-on-primary); }
 
