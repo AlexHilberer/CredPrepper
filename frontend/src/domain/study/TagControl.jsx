@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import usePopover from '../../shared/hooks/usePopover.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import { normalizeTag } from './studyRecord.js';
 
 /**
  * The person's own tags and difficult mark on a question: a star to mark it, its tags as chips and (with
@@ -18,10 +19,9 @@ export default function TagControl({ study, canTag = true }) {
 
   function addDraft(event) {
     event.preventDefault();
-    const name = draft.trim();
+    const name = normalizeTag(draft);
     if (!name) return;
-    const known = options.find(option => option.toLowerCase() === name.toLowerCase()) ?? name;
-    if (!study.tags.includes(known)) study.onChange([...study.tags, known]);
+    if (!study.tags.includes(name)) study.onChange([...study.tags, name]);
     setDraft('');
   }
 

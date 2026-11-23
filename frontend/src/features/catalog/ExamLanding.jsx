@@ -10,10 +10,8 @@ import RetiredChip from './RetiredChip.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
 import AttemptHistory from './AttemptHistory.jsx';
-import ProgressPanel from './ProgressPanel.jsx';
-import { continueUrl } from './progress.js';
+import StudyPanel from './StudyPanel.jsx';
 import PinButton from '../../domain/exam/PinButton.jsx';
-import { loadSession } from '../../domain/exam/examSession.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ExamAbout from './ExamAbout.jsx';
 import { CONTEXT_LABELS, TYPE_LABELS } from '../../domain/question/questionTypes.js';
@@ -52,7 +50,6 @@ export default function ExamLanding() {
     () => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }),
     [examSlug],
   );
-  const hasProgress = Boolean(progress.data?.enabled && progress.data.answered > 0);
 
   return (
     <>
@@ -79,29 +76,9 @@ export default function ExamLanding() {
             </div>
           </section>
 
+          <StudyPanel exam={exam} providerSlug={providerSlug} user={user} progress={progress} />
+
           <div className="exam-actions">
-            <Link
-              to={hasProgress ? continueUrl(questionsUrl, progress.data) : questionsUrl}
-              className="button button-primary"
-            >
-              <>
-                <Icon name="arrow-right" />
-                {hasProgress ? 'Continue practicing' : 'Start practicing'}
-              </>
-            </Link>
-            {exam.status_counts.Verified > 0 && (
-              <Link to={`/${providerSlug}/${examSlug}/exam`} className="button button-text">
-                {loadSession(user.id, examSlug) ? 'Resume exam' : 'Start exam'}
-              </Link>
-            )}
-            {exam.status_counts.Verified > 0 && (
-              <Link to={`/${providerSlug}/${examSlug}/cards`} className="button button-text">
-                Index cards
-              </Link>
-            )}
-            <Link to={`/${providerSlug}/${examSlug}/statistics`} className="button button-text">
-              Statistics
-            </Link>
             <Link to={`/${providerSlug}/${examSlug}/new`} className="button button-text">
               <Icon name="plus" />
               Add a question
@@ -122,7 +99,6 @@ export default function ExamLanding() {
             )}
           </div>
 
-          <ProgressPanel examSlug={examSlug} questionsUrl={questionsUrl} progress={progress} />
           <AttemptHistory examSlug={examSlug} />
 
           <div className="exam-columns">

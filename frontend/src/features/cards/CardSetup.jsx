@@ -1,0 +1,41 @@
+import { api } from '../../shared/lib/api.js';
+import FilterMenu from '../../domain/study/FilterMenu.jsx';
+import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
+import Status from '../../shared/ui/Status.jsx';
+import useFetch from '../../shared/hooks/useFetch.js';
+
+export function activeFilters(groups, selected) {
+  return Object.fromEntries(Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length));
+}
+
+export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading }) {
+  const groups = filterGroups(exam, study);
+  const filters = activeFilters(groups, selected);
+  const matching = useFetch(() => api.questions(exam.slug, 1, 1, filters, true), [exam.slug, JSON.stringify(filters)]);
+  const count = matching.data?.count;
+
+  return (
+    <section className="exam-panel cards-setup">
+      <p>Index cards show one question at a time. The ones you know less well come back more often.</p>
+      {!study.enabled && (
+        <p className="message">Remembering your progress is turned off, so nothing is remembered from this session.</p>
+      )}
+      {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
+      <Status fetch={matching} />
+      {count !== undefined && (
+        <p className="hint">
+          {count} {count === 1 ? 'card matches' : 'cards match'}
+        </p>
+      )}
+      <Status isLoading={isLoading} />
+      <button
+        type="button"
+        className="button button-primary"
+        disabled={!count || isLoading}
+        onClick={() => onStart(filters)}
+      >
+        Start
+      </button>
+    </section>
+  );
+}

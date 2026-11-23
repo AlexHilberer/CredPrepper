@@ -19,7 +19,6 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 | `preferences.js`      | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
 | `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`).       |
 | `shuffleOptions.js`   | Repeatable answer-option shuffle by seed and question, and the conversion of a picked answer to and from the original option order.                                         |
-| `FlagDialog.jsx`      | The dialog that sends a flag (retired, wrong answer, other, with a reason and optional link) for a question.                                                                |
 
 ## How it works
 

@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react';
+import QuestionCard from '../../domain/question/QuestionCard.jsx';
+import { pickNext } from '../../domain/study/leitner.js';
+import useQuestionFlags from '../../domain/question/useQuestionFlags.jsx';
+import ProgressStrip from './ProgressStrip.jsx';
+import ResultPanel from './ResultPanel.jsx';
+import SelfRating from './SelfRating.jsx';
+import { EMPTY_COUNTS, correctedResult, countResult, recountResult, resultOf } from './session.js';
+
+/** One card at a time from `questions`, drawn by box; results are reported as the person checks. */
+export default function CardSession({ questions, studied, examUrl, examSlug, initial, onProgress, onEnd }) {
+  const { study, forQuestion, report } = studied;
+  const flags = useQuestionFlags(examSlug);
+  const byNumber = useRef(new Map(questions.map(question => [question.number, question])));
+  const numbers = useRef(questions.map(question => question.number));
+  const [draw, setDraw] = useState(() => ({
+    id: 0,
+    number:
+      initial?.number && !initial.answered && byNumber.current.has(initial.number)
+        ? initial.number
+        : pickNext(numbers.current, study.boxes, Math.random, initial?.number ?? null),
+  }));
+  const [counts, setCounts] = useState(initial?.counts ?? EMPTY_COUNTS);
+  const [reported, setReported] = useState(null);
+  const question = byNumber.current.get(draw.number);
+
+  useEffect(
+    () => onProgress?.({ number: draw.number, answered: Boolean(reported), counts }),
+    [draw.number, reported, counts],
+  );
+
+  function next(boxes = study.boxes) {
+    setReported(null);
+    setDraw(current => ({ id: current.id + 1, number: pickNext(numbers.current, boxes, Math.random, current.number) }));
+  }
+
+  function handleResult(result) {
+    // A repeated check of the same card (Try again) replaces its earlier result.
+    if (reported) return adjust(result);
+    const entry = resultOf(study.boxes, question.number, result);
+    setReported(entry);
+    setCounts(current => countResult(current, entry.outcome));
+    report('cards', question.number, result);
+  }
+
+  function adjust(result) {
+    const entry = correctedResult(reported, resultOf({}, question.number, result).outcome);
+    setCounts(current => recountResult(current, reported.outcome, entry.outcome));
+    setReported(entry);
+    report('cards', question.number, result, { replace: true, previousBox: reported.previousBox });
+  }
+
+  return (
+    <>
+      <ProgressStrip counts={counts} total={questions.length} />
+      <QuestionCard
+        key={draw.id}
+        question={question}
+        isRevealedByDefault={false}
+        study={forQuestion(question.number)}
+        editUrl={`${examUrl}/questions/${question.id}/edit`}
+        returnTo={`${examUrl}/cards?resume=1`}
+        {...flags.cardProps(question)}
+        onChecked={(_question, result) => handleResult(result)}
+      />
+      {question.type === 'answer_reveal' && !reported && <SelfRating onRate={handleResult} />}
+      {reported && <ResultPanel reported={reported} isRemembered={study.enabled} onAdjust={adjust} />}
+      {flags.dialog}
+      <div className="cards-actions cards-session-actions">
+        {reported ? (
+          <button type="button" className="button button-primary" onClick={() => next()}>
+            Next card
+          </button>
+        ) : (
+          <button type="button" className="button" onClick={() => next()}>
+            Skip
+          </button>
+        )}
+        <button type="button" className="button button-text" onClick={() => onEnd(counts)}>
+          End session
+        </button>
+      </div>
+    </>
+  );
+}

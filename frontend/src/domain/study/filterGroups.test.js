@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterGroups, knownSelection, summarize } from './filterGroups.js';
+import { filterGroups, knownSelection, queryOfSelection, selectionFromParams, summarize } from './filterGroups.js';
 
 const EXAM = {
   areas: [
@@ -59,11 +59,11 @@ describe('filterGroups with a study record', () => {
   });
 
   it('offers tags, the difficult mark and memory with counts', () => {
-    const study = { tags: { vnet: [1, 2], Alpha: [3] }, marked: [1, 4, 5], boxes: { 1: 1, 2: 3, 3: 5 } };
+    const study = { tags: { vnet: [1, 2], alpha: [3] }, marked: [1, 4, 5], boxes: { 1: 1, 2: 3, 3: 5 } };
     const groups = filterGroups(exam, study);
     expect(groups.map(group => group.key)).toEqual(['area', 'tag', 'marked', 'memory']);
     expect(groups[1].options).toEqual([
-      { value: 'Alpha', label: 'Alpha', count: 1 },
+      { value: 'alpha', label: 'alpha', count: 1 },
       { value: 'vnet', label: 'vnet', count: 2 },
     ]);
     expect(groups[2].options.map(option => option.count)).toEqual([3, 7]);
@@ -79,5 +79,19 @@ describe('filterGroups with a study record', () => {
     const groups = filterGroups(exam, { tags: { vnet: [1] }, marked: [], boxes: {} });
     expect(summarize(groups, { tag: ['vnet'] })).toBe('vnet');
     expect(knownSelection(groups, { tag: ['gone'] })).toEqual({ area: [], tag: [] });
+  });
+});
+
+describe('selection and query string', () => {
+  it('reads a selection from the query and writes it back', () => {
+    const params = new URLSearchParams('tag=VNet&tag=vm&memory=poor&page=3');
+    const selection = selectionFromParams(params);
+    expect(selection).toEqual({ area: [], context: [], tag: ['vnet', 'vm'], marked: [], memory: ['poor'] });
+    expect(queryOfSelection(selection)).toBe('tag=vnet&tag=vm&memory=poor');
+    expect(queryOfSelection({})).toBe('');
+  });
+
+  it('escapes a tag name', () => {
+    expect(queryOfSelection({ tag: ['a-b&c'] })).toBe('tag=a-b%26c');
   });
 });

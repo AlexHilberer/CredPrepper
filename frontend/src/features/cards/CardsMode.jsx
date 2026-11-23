@@ -1,3 +1,120 @@
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../../shared/lib/api.js';
+import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
+import Status from '../../shared/ui/Status.jsx';
+import useFetch from '../../shared/hooks/useFetch.js';
+import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
+import useStudy from '../../domain/study/useStudy.js';
+import { useAuth } from '../../shared/session/auth.jsx';
+import { cardsStore } from './cardsStore.js';
+import { EMPTY_COUNTS } from './session.js';
+import { selectionFromParams } from '../../domain/study/filterGroups.js';
+import CardSession from './CardSession.jsx';
+import CardSetup from './CardSetup.jsx';
+import Summary from './Summary.jsx';
+
+function CardsPage({ providerSlug, examSlug }) {
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
+  const studied = useStudy(examSlug);
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [saved] = useState(() => (searchParams.get('resume') ? cardsStore.load(user.id, examSlug) : null));
+  const [selected, setSelected] = useState(() => saved?.selected ?? selectionFromParams(searchParams));
+  const [phase, setPhase] = useState(saved ? 'loading' : 'setup');
+  const [questions, setQuestions] = useState([]);
+  const [counts, setCounts] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const examUrl = `/${providerSlug}/${examSlug}`;
+
+  async function start(filters, resumed = null) {
+    setPhase('loading');
+    setLoadError(null);
+    try {
+      const loaded = await loadAllQuestions(examSlug, filters);
+      setQuestions(loaded);
+      if (loaded.length === 0) return setPhase('setup');
+      if (!resumed) {
+        cardsStore.save(user.id, examSlug, { selected: filters, number: null, answered: false, counts: EMPTY_COUNTS });
+        setSearchParams({ resume: '1' }, { replace: true });
+      }
+      return setPhase('running');
+    } catch (error) {
+      setLoadError(error);
+      return setPhase('setup');
+    }
+  }
+
+  // Coming back from editing a question continues the saved session.
+  useEffect(() => {
+    if (saved) start(saved.selected, saved);
+  }, []);
+
+  function remember(progress) {
+    cardsStore.save(user.id, examSlug, { selected, ...progress });
+  }
+
+  function end(finalCounts) {
+    cardsStore.clear(user.id, examSlug);
+    setSearchParams({}, { replace: true });
+    setCounts(finalCounts);
+    setPhase('summary');
+  }
+
+  const ready = exam.data && studied.study;
+  return (
+    <>
+      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="index cards" />
+      <Status fetch={exam} />
+      {!ready && !exam.error && <Status isLoading />}
+      {ready && (
+        <>
+          <PageTitle to={examUrl}>Index cards · {exam.data.code}</PageTitle>
+          {exam.data.status_counts.Verified === 0 && (
+            <p className="message">This exam has no verified questions yet.</p>
+          )}
+          {exam.data.status_counts.Verified > 0 && (phase === 'setup' || phase === 'loading') && (
+            <>
+              <Status error={loadError} />
+              <CardSetup
+                exam={exam.data}
+                study={studied.study}
+                selected={selected}
+                onSelect={(key, values) => setSelected(current => ({ ...current, [key]: values }))}
+                onStart={start}
+                isLoading={phase === 'loading'}
+              />
+            </>
+          )}
+          {phase === 'running' && (
+            <CardSession
+              questions={questions}
+              studied={studied}
+              examUrl={examUrl}
+              examSlug={examSlug}
+              initial={saved}
+              onProgress={remember}
+              onEnd={end}
+            />
+          )}
+          {phase === 'summary' && (
+            <Summary
+              counts={counts}
+              numbers={questions.map(question => question.number)}
+              boxes={studied.study.boxes}
+              isRemembered={studied.study.enabled}
+              examUrl={examUrl}
+              onAgain={() => setPhase('setup')}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
 export default function CardsMode() {
-  return <h1>Index cards</h1>;
+  const { providerSlug, examSlug } = useParams();
+  return <CardsPage key={examSlug} providerSlug={providerSlug} examSlug={examSlug} />;
 }

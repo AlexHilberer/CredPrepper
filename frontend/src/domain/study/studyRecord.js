@@ -10,11 +10,17 @@ export const tagsOf = (study, number) =>
 
 export const isMarked = (study, number) => study.marked.includes(number);
 
+/** A tag as stored: lowercase, with spaces, hyphens and underscores as one hyphen ("My_Tag" is "my-tag"). */
+export const normalizeTag = name =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
 /** The record as the server will have it after `PUT study/tags/`, so the screen can change before the answer. */
 export function withTags(study, number, tags, marked) {
-  const spelled = tags.map(
-    tag => Object.keys(study.tags).find(name => name.toLowerCase() === tag.toLowerCase()) ?? tag,
-  );
+  const spelled = [...new Set(tags.map(normalizeTag).filter(Boolean))];
   const next = {};
   for (const [name, numbers] of Object.entries(study.tags)) {
     const kept = numbers.filter(item => item !== number);

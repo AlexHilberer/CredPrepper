@@ -87,12 +87,30 @@ erDiagram
     questions ||--o| qchecks : "verifier verdict"
     questions ||--o{ flags : "reported by users"
     users ||--o{ progress : "per exam"
+    users ||--o{ study : "memory, tags, marks per exam"
     users ||--o{ attempts : "exam mode"
     exams ||--o{ exports : "PDF per kind"
     imports ||--o{ importitems : "one per candidate"
 ```
 
 Details and the ownership of tables and containers: [`backend/exams/store/`](../backend/exams/store/README.md).
+
+## Study modes
+
+Practice, exam and index cards share one memory; practice and index cards also share one scope. The scope narrows which questions a mode uses (areas, question kinds and, per person, tags, the difficult mark and memory); an exam always draws at random from all verified questions. The memory is a Leitner box per question in the person's `study` record, fed by the results of every mode.
+
+```mermaid
+flowchart LR
+    Scope["Scope<br/>areas, kinds, my tags,<br/>difficult, memory"] --> Practice["Practice"]
+    Scope --> Cards["Index cards"]
+    Practice -->|"results"| Study[("study record<br/>box, counts per mode,<br/>tags, marks")]
+    Exam -->|"results"| Study
+    Cards -->|"results"| Study
+    Study -->|"memory, tags"| Scope
+    Study --> Stats["Statistics<br/>delete per question, mode or all"]
+```
+
+See [`backend/exams/practice/`](../backend/exams/practice/README.md) and [`frontend/src/domain/study/`](../frontend/src/domain/study/README.md).
 
 ## Sign-in and start-up
 
@@ -145,13 +163,16 @@ See [`backend/exams/imports/`](../backend/exams/imports/README.md) and its sub-f
 
 ## Question lifecycle and verification
 
-A question is Unverified until a maintainer verifies it. Any edit returns it to Unverified, as does a change the verifier proposes and applies; the earlier version is kept and can be restored while nobody has edited the question since. Retired and deleted are marks on the row, not statuses.
+A question is Unverified until a maintainer verifies it. The creator can edit it while it is Unverified and it stays so, an edit by a maintainer or admin verifies it at once, a maintainer can set a verified question back to Unverified, and a change the verifier proposes and applies returns it to Unverified; the earlier version is kept and can be restored while nobody has edited the question since. Retired and deleted are marks on the row, not statuses.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Unverified: submitted or imported
     Unverified --> Verified: maintainer verifies
-    Verified --> Unverified: edited
+    Unverified --> Unverified: creator edits
+    Unverified --> Verified: maintainer edits
+    Verified --> Verified: maintainer edits
+    Verified --> Unverified: maintainer sets it back
     Verified --> Unverified: verifier proposal applied
     Unverified --> Verified: previous version restored
 ```

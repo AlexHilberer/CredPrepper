@@ -22,7 +22,7 @@ flowchart TB
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [question/](question/README.md) | `QuestionCard`, the renderers per type, grading, drag and drop rules, flag and retire pieces, draft conversion for the editor, similar-question logic, source pages of PDF imports. |
 | [check/](check/README.md)       | The question check (verifier) pieces shared by the editor and the review tabs: `QuestionCheck`, `CheckResult`, polling and helpers.                                                 |
-| [study/](study/README.md)       | The shared study pieces: the filter menu (areas, kinds, tags, difficult mark, memory), the Leitner box rules, the person's study record (`useStudy`) and the tag control. |
+| [study/](study/README.md)       | The shared study pieces: the filter menu (areas, kinds, tags, difficult mark, memory), the Leitner box rules, the person's study record (`useStudy`) and the tag control.           |
 | [exam/](exam/README.md)         | Exam scoring and clock, the stored exam session, the PDF export dialog, the area editor, and the dialogs for new exams, providers and deletion.                                     |
 
 ## How it works

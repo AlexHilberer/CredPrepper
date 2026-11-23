@@ -1,0 +1,103 @@
+import { analytics } from '../../shared/lib/usageEvents.js';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../../shared/lib/api.js';
+import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import Icon from '../../shared/ui/Icon.jsx';
+import ProgressBar from '../../shared/ui/ProgressBar.jsx';
+import Status from '../../shared/ui/Status.jsx';
+import { loadSession } from '../../domain/exam/examSession.js';
+import { modeUrl } from './studyPanel.js';
+import { continueUrl, describeProgress } from './progress.js';
+
+const MODES = [
+  { mode: 'practice', label: 'Practice' },
+  { mode: 'cards', label: 'Index cards' },
+  { mode: 'exam', label: 'Exam' },
+];
+
+function ModeTile({ title, text, to, action }) {
+  return (
+    <div className="study-tile">
+      <h3>{title}</h3>
+      <p className="hint">{text}</p>
+      <Link to={to} className="button button-primary">
+        <Icon name="arrow-right" />
+        {action}
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * The way into the three study modes of an exam. What narrows the questions (tags, difficult, memory) is chosen
+ * when a mode starts, and the numbers about the person's results are on the statistics page.
+ */
+export default function StudyPanel({ exam, providerSlug, user, progress }) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const examUrl = `/${providerSlug}/${exam.slug}`;
+  const data = progress.data;
+  const hasProgress = Boolean(data?.enabled && data.answered > 0);
+  const verified = exam.status_counts.Verified;
+  const { percentDone, percentCorrect } = data ? describeProgress(data) : { percentDone: 0, percentCorrect: 0 };
+
+  return (
+    <section className="exam-panel study-panel" aria-label="Study">
+      <h2 className="panel-title">Study</h2>
+      <div className="study-tiles">
+        <ModeTile
+          title="Practice"
+          text={
+            hasProgress
+              ? `${data.answered} of ${data.total} checked · ${percentCorrect}% correct`
+              : 'Work through the questions at your own pace, with solutions on request.'
+          }
+          to={hasProgress ? continueUrl(`${examUrl}/questions`, data) : modeUrl(examUrl, 'practice')}
+          action={hasProgress ? 'Continue practicing' : 'Start practicing'}
+        />
+        {verified > 0 && (
+          <ModeTile
+            title="Index cards"
+            text="One question at a time. The ones you know less well come back more often."
+            to={modeUrl(examUrl, 'cards')}
+            action="Start cards"
+          />
+        )}
+        {verified > 0 && (
+          <ModeTile
+            title="Exam"
+            text="A timed mock exam with a pass mark. You see the solutions at the end."
+            to={modeUrl(examUrl, 'exam')}
+            action={loadSession(user.id, exam.slug) ? 'Resume exam' : 'Start exam'}
+          />
+        )}
+      </div>
+      {hasProgress && <ProgressBar done={percentDone} total={100} label="Questions checked" />}
+      <Status fetch={progress} />
+      <div className="study-footer">
+        <Link to={`${examUrl}/statistics`} className="button button-text">
+          Statistics and tags
+        </Link>
+        {hasProgress && (
+          <button type="button" className="button button-text" onClick={() => setIsConfirming(true)}>
+            <Icon name="undo" />
+            Reset progress
+          </button>
+        )}
+      </div>
+      {isConfirming && (
+        <ConfirmDialog
+          title="Reset your progress?"
+          message="Your progress in this exam is deleted. This cannot be undone."
+          confirmLabel="Reset progress"
+          onConfirm={async () => {
+            await api.resetProgress(exam.slug);
+            analytics.trackEvent('progress_reset');
+            progress.reload();
+          }}
+          onClose={() => setIsConfirming(false)}
+        />
+      )}
+    </section>
+  );
+}

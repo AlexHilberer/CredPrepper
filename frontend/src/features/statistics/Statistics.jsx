@@ -1,3 +1,91 @@
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../../shared/lib/api.js';
+import useFetch from '../../shared/hooks/useFetch.js';
+import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
+import useStudy from '../../domain/study/useStudy.js';
+import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
+import Status from '../../shared/ui/Status.jsx';
+import KnowledgeBoxes from './KnowledgeBoxes.jsx';
+import ModeTiles from './ModeTiles.jsx';
+import QuestionTable from './QuestionTable.jsx';
+import TagManager from './TagManager.jsx';
+import TagQuestions from './TagQuestions.jsx';
+
 export default function Statistics() {
-  return <h1>Statistics</h1>;
+  const { providerSlug, examSlug } = useParams();
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
+  const questions = useFetch(() => loadAllQuestions(examSlug, {}, { verifiedOnly: false }), [examSlug]);
+  const { study, error, reload, renameTag, deleteTag, forQuestion } = useStudy(examSlug);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openTag = searchParams.get('tag');
+  const [request, setRequest] = useState(null);
+  const hasData = exam.data && questions.data && study;
+
+  useEffect(() => {
+    document.title = 'Statistics';
+  }, []);
+
+  const removeResults = (title, message, confirmLabel, selection) =>
+    setRequest({
+      title,
+      message,
+      confirmLabel,
+      run: async () => {
+        await api.deleteStudyResults(examSlug, selection);
+        reload();
+      },
+    });
+
+  return (
+    <div className="statistics-page">
+      <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="statistics" />
+      <PageTitle>Statistics{exam.data?.title ? `: ${exam.data.title}` : ''}</PageTitle>
+      <Status fetch={exam} />
+      <Status fetch={questions} />
+      <Status isLoading={!study && !error} error={null} />
+      {hasData && (
+        <>
+          {!study.enabled && (
+            <p className="message">
+              New results are not recorded while "remember my progress" is off. Existing records are still shown and can
+              be deleted.
+            </p>
+          )}
+          <ModeTiles study={study} onDelete={removeResults} />
+          <KnowledgeBoxes study={study} questionCount={questions.data.length} />
+          <QuestionTable questions={questions.data} study={study} onDelete={removeResults} />
+          <TagManager
+            study={study}
+            selected={openTag}
+            onOpen={name => setSearchParams({ tag: name })}
+            onRename={renameTag}
+            onDelete={deleteTag}
+          />
+          {openTag && Object.hasOwn(study.tags, openTag) && (
+            <TagQuestions
+              key={openTag}
+              name={openTag}
+              questions={questions.data}
+              study={study}
+              forQuestion={forQuestion}
+              examUrl={`/${providerSlug}/${examSlug}`}
+              onClose={() => setSearchParams({})}
+            />
+          )}
+        </>
+      )}
+      {request && (
+        <ConfirmDialog
+          title={request.title}
+          message={request.message}
+          confirmLabel={request.confirmLabel}
+          onConfirm={request.run}
+          onClose={() => setRequest(null)}
+        />
+      )}
+    </div>
+  );
 }

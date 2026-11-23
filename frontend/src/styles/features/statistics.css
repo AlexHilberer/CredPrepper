@@ -1,1 +1,63 @@
 /* Study statistics. */
+.stats-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+.stats-tile { margin: 0; }
+.stats-percent { margin: 4px 0 8px; font: 600 1.4rem var(--font-mono); }
+.stats-bar { display: flex; height: 10px; overflow: hidden; border-radius: var(--pill); background: var(--color-surface-3); }
+.stats-bar-good { background: var(--color-success); }
+.stats-bar-partial { background: var(--color-warning); }
+.stats-bar-wrong { background: var(--color-danger); }
+.stats-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.stats-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
+
+.stats-boxes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 0; }
+.stats-box { padding: 10px 12px; border: var(--border); border-radius: var(--radius-sm); }
+.stats-box dt { color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
+.stats-box dd { margin: 2px 0 0; font: 600 1.4rem var(--font-mono); }
+.stats-box-poor { border-color: var(--color-danger); }
+.stats-box-medium { border-color: var(--color-warning); }
+.stats-box-good { border-color: var(--color-success); }
+
+.stats-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+.stats-memory { display: flex; flex-wrap: wrap; gap: 6px; }
+.stats-memory .is-active { border-color: var(--color-primary); color: var(--color-primary-text); background: var(--color-primary-soft); }
+.stats-tag-filter { min-height: var(--tap); padding: 0 12px; border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface); min-width: 0; }
+.stats-question { max-width: 420px; }
+.stats-preview { display: block; margin-top: 4px; }
+.stats-number { font: 0.8rem var(--font-mono); }
+.stats-count { white-space: nowrap; }
+
+.stats-tags { margin: 0; padding: 0; list-style: none; }
+.stats-tags li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: var(--border-dashed); }
+.stats-tag-actions, .stats-rename { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.stats-rename input { min-height: var(--tap); padding: 0 12px; border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface); min-width: 0; }
+
+@media (max-width: 640px) {
+  .stats-tiles { grid-template-columns: 1fr; }
+  .stats-boxes { grid-template-columns: repeat(2, 1fr); }
+  .stats-memory .button, .stats-tag-actions .button, .stats-rename .button, .stats-tile .button { min-height: 44px; }
+  .stats-tag-filter { flex: 1 1 100%; min-height: 44px; }
+  .stats-table, .stats-table thead, .stats-table tbody, .stats-table tr, .stats-table td { display: block; overflow-x: visible; }
+  .stats-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stats-table tr { padding: 10px 0; border-bottom: var(--border); }
+  .stats-table td { padding: 4px 0; border: 0; white-space: normal; text-align: left; }
+  .stats-table .number { text-align: left; }
+  .stats-table td[data-label]::before { content: attr(data-label) ': '; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
+  .stats-table td.stats-count { display: inline-block; margin-right: 14px; }
+  .stats-question { max-width: none; }
+  .stats-table td.catalog-actions { display: flex; justify-content: flex-start; }
+  .stats-table .card-action { min-height: 44px; padding: 0 12px; }
+}
+
+.stats-tag-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.stats-tag-button { cursor: pointer; border: none; font: inherit; }
+.stats-tag-button.is-active { outline: 2px solid var(--color-primary); }
+.stats-tag-questions { margin: 0; padding: 0; list-style: none; }
+.stats-tag-questions li { display: grid; gap: 8px; padding: 12px 0; border-bottom: var(--border-dashed); }
+.stats-tag-questions li.is-removed { opacity: 0.55; }
+.stats-tag-question { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.stats-tag-question .stats-preview { flex: 1 1 100%; margin: 0; }
+.stats-tag-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+@media (max-width: 640px) {
+  .stats-tag-head .button, .stats-tag-row-actions .card-action { min-height: 44px; }
+}

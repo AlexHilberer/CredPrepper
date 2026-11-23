@@ -1,6 +1,7 @@
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
 import ExamResult from './ExamResult.jsx';
 import ExamRunning from './ExamRunning.jsx';
 import ExamSetup from './ExamSetup.jsx';
@@ -16,9 +17,18 @@ function ExamModePage({ providerSlug, examSlug }) {
   const studied = useStudy(examSlug);
   const { session, phase } = flow;
   const examUrl = `/${providerSlug}/${examSlug}`;
+  const navigate = useNavigate();
 
   if (phase === 'running' || phase === 'overview') {
-    return <ExamRunning session={session} now={flow.now} actions={flow} studied={studied} />;
+    return (
+      <ExamRunning
+        session={session}
+        now={flow.now}
+        actions={flow}
+        studied={studied}
+        onLeave={() => navigate(examUrl)}
+      />
+    );
   }
   if (phase === 'selfcheck') {
     return (
@@ -32,7 +42,14 @@ function ExamModePage({ providerSlug, examSlug }) {
   }
   if (phase === 'result')
     return (
-      <ExamResult session={session} backUrl={examUrl} onRetry={flow.discard} attempt={flow.attempt} studied={studied} />
+      <ExamResult
+        session={session}
+        examSlug={examSlug}
+        backUrl={examUrl}
+        onRetry={flow.discard}
+        attempt={flow.attempt}
+        studied={studied}
+      />
     );
 
   return (
@@ -41,11 +58,11 @@ function ExamModePage({ providerSlug, examSlug }) {
       <Status fetch={exam} />
       {exam.data && (
         <>
-          <h1>Exam mode · {exam.data.code}</h1>
+          <PageTitle to={examUrl}>Exam mode · {exam.data.code}</PageTitle>
           {exam.data.status_counts.Verified === 0 ? (
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
-            <ExamSetup exam={exam.data} onStarted={flow.start} studied={studied} />
+            <ExamSetup exam={exam.data} onStarted={flow.start} />
           )}
         </>
       )}

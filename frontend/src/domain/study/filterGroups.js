@@ -1,8 +1,23 @@
 import { CONTEXT_LABELS } from '../question/questionTypes.js';
 import { MEMORY_GROUPS, memoryGroupOf } from './leitner.js';
+import { normalizeTag } from './studyRecord.js';
 
 /** The URL and API names of every filter group, in the order the menu shows them. */
 export const FILTER_KEYS = ['area', 'context', 'tag', 'marked', 'memory'];
+
+/** The filter selection a link carries in its query string (`?tag=vnet&memory=poor`), for the screens that start from it. */
+export function selectionFromParams(params) {
+  return Object.fromEntries(
+    FILTER_KEYS.map(key => [key, key === 'tag' ? params.getAll(key).map(normalizeTag) : params.getAll(key)]),
+  );
+}
+
+/** The query string of a selection (`tag=vnet`), without the question mark; empty groups are left out. */
+export function queryOfSelection(selection) {
+  const params = new URLSearchParams();
+  for (const key of FILTER_KEYS) for (const value of selection[key] ?? []) params.append(key, value);
+  return params.toString();
+}
 
 /** The groups that come from what the person did: their tags, the difficult mark and how well they know a question. */
 function studyGroups(exam, study) {

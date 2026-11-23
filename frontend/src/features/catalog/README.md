@@ -16,7 +16,7 @@ A feature folder of the frontend. It imports only `shared/` (api, auth session, 
 | `/:providerSlug` | `ExamList` |
 | `/:providerSlug/:examSlug` | `ExamLanding` |
 
-The landing page links to the other features: `/<provider>/<exam>/questions` (practice), `/exam` (exam mode), `/new` (the editor).
+The landing page links to the other features: `/<provider>/<exam>/questions` (practice), `/cards` (index cards), `/exam` (exam mode), `/statistics` and `/new` (the editor). Every mode accepts a filter in its query (`?tag=vnet`, `?marked=1`, `?memory=poor`) and offers it in its own setup.
 
 ## Files
 
@@ -35,7 +35,8 @@ The landing page links to the other features: `/<provider>/<exam>/questions` (pr
 | `PinnedExams.jsx` | The pinned section of the start page: a card per pinned exam, in pin order, each with an unpin button; nothing when none is pinned. |
 | `catalogHelp.js` | The text behind the "?" on Pinned exams. |
 | `QuickActions.jsx` | The shortcuts under the search of the start page: Import questions (PDF), Exam maintenance (only for people who maintain an exam) and My flags, with their badges. |
-| `ProgressPanel.jsx` | "Your progress" bar with Continue and a confirmed Reset progress; hidden when progress tracking is off or nothing was answered. |
+| `StudyPanel.jsx` | The "Study" panel of the exam page: tiles for practice (with Continue), index cards and exam (with Resume), the link to the statistics and a confirmed Reset progress. What narrows the questions is chosen when a mode starts; the numbers about the person's results are on the statistics page. |
+| `studyPanel.js` | `modeUrl`: a mode's route, optionally with a filter in its query. |
 | `progress.js` | `describeProgress` (percent answered and correct), `continueUrl` (runner link with `page` and `focus` of the first unanswered question). |
 | `AttemptHistory.jsx` | Table of the person's exam-mode attempts with delete one and delete all. |
 

@@ -1,7 +1,7 @@
 import { analytics } from '../../shared/lib/usageEvents.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
-import { FLAG_KINDS, MAX_TEXT, validateFlag } from '../../domain/question/flags.js';
+import { FLAG_KINDS, MAX_TEXT, validateFlag } from './flags.js';
 import Dialog from '../../shared/ui/Dialog.jsx';
 import { Field, FieldError } from '../../shared/ui/FormBits.jsx';
 

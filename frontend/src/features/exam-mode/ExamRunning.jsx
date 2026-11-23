@@ -8,6 +8,7 @@ import {
 } from '../../domain/exam/examMode.js';
 import { answeredCount, answerStates, isShown, responseOf, unansweredCount } from './examFlow.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
 import ExamQuestion from './ExamQuestion.jsx';
 import Overview from './Overview.jsx';
 import QuestionNav from './QuestionNav.jsx';
@@ -18,8 +19,13 @@ import { pluralize } from '../../shared/lib/format.js';
 const LOW_TIME_SECONDS = 300;
 
 /** The exam while the clock runs: one question at a time, or the overview of all of them. */
-export default function ExamRunning({ session, now, actions, studied }) {
+export default function ExamRunning({ session, now, actions, studied, onLeave }) {
   const [confirming, setConfirming] = useState(null);
+  const [leavesPage, setLeavesPage] = useState(false);
+  const closeDialog = () => {
+    setConfirming(null);
+    setLeavesPage(false);
+  };
   const remaining = remainingSeconds(session.deadline, now);
   const reachable = reachableIndexes(session.questions, session.locked, session.index, isShown(session));
   const clock = (
@@ -45,18 +51,33 @@ export default function ExamRunning({ session, now, actions, studied }) {
     ) : (
       confirming === 'abandon' && (
         <ConfirmDialog
-          title="Abandon this exam?"
-          message="Nothing is saved."
-          confirmLabel="Abandon"
-          onConfirm={actions.discard}
-          onClose={() => setConfirming(null)}
+          title="Leave this exam?"
+          message="Leaving forfeits the exam: nothing is saved and you cannot continue it later."
+          confirmLabel="Leave and forfeit"
+          onConfirm={() => {
+            actions.discard();
+            if (leavesPage) onLeave();
+          }}
+          onClose={closeDialog}
         />
       )
     );
 
+  const title = (
+    <PageTitle
+      onClose={() => {
+        setLeavesPage(true);
+        setConfirming('abandon');
+      }}
+    >
+      Exam
+    </PageTitle>
+  );
+
   if (session.phase === 'overview') {
     return (
       <>
+        {title}
         <div className="runner-controls exam-bar">
           <span>Overview</span>
           {clock}
@@ -80,6 +101,7 @@ export default function ExamRunning({ session, now, actions, studied }) {
   const isWarningShown = isScenario(question) && !session.scenarioAcknowledged;
   return (
     <>
+      {title}
       <div className="runner-controls exam-bar">
         <span>
           Question {session.index + 1} of {session.questions.length} · {answeredCount(session)} answered

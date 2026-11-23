@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
 import { formatClock, isPassed, scoreExam } from '../../domain/exam/examMode.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
+import useQuestionFlags from '../../domain/question/useQuestionFlags.jsx';
 
-export default function ExamResult({ session, backUrl, onRetry, attempt, studied }) {
+export default function ExamResult({ session, examSlug, backUrl, onRetry, attempt, studied }) {
+  const flags = useQuestionFlags(examSlug);
   const score = scoreExam(session.questions, session.responses, session.selfGrades);
   const passed = isPassed(score.points, score.max, session.passPercent);
   return (
     <>
+      <PageTitle to={backUrl}>Exam result</PageTitle>
       <section className={`exam-panel exam-verdict ${passed ? 'is-passed' : 'is-failed'}`}>
         <span className={`chip ${passed ? 'chip-success' : 'chip-danger'}`}>{passed ? 'Passed' : 'Not passed'}</span>
         <strong className="exam-score">
@@ -68,9 +72,11 @@ export default function ExamResult({ session, backUrl, onRetry, attempt, studied
             isRevealedByDefault
             initialResponse={session.responses[question.number]}
             study={studied.forQuestion(question.number) ?? undefined}
+            {...flags.cardProps(question)}
           />
         ))}
       </div>
+      {flags.dialog}
     </>
   );
 }

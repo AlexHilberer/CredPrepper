@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
+import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Notice from '../../shared/ui/Notice.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
-import FlagDialog from './FlagDialog.jsx';
+import useQuestionFlags from '../../domain/question/useQuestionFlags.jsx';
+import { returnUrl } from '../../domain/question/returnUrl.js';
 import PracticeOptions from './PracticeOptions.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
@@ -23,6 +25,7 @@ import Icon from '../../shared/ui/Icon.jsx';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
+  const location = useLocation();
   const {
     page,
     pageSize,
@@ -38,7 +41,6 @@ export default function ExamRunner() {
   const banners = useNotify();
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
-  const [flagging, setFlagging] = useState(null);
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
@@ -58,7 +60,7 @@ export default function ExamRunner() {
     [examSlug, isRestoring],
   );
   if (answers.data) savedAnswers.current = { ...answers.data, ...savedAnswers.current };
-  const myFlags = useFetch(() => api.myFlags({ exam: examSlug }), [examSlug]);
+  const flags = useQuestionFlags(examSlug);
   useEffect(() => setHidden(new Set()), [questions.data]);
   const total = Math.max(0, (questions.data?.count ?? 0) - hidden.size);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -110,7 +112,7 @@ export default function ExamRunner() {
         <section className="exam-header">
           <div>
             <span className="exam-code">{exam.data.code}</span>
-            <h1>{exam.data.title}</h1>
+            <PageTitle to={`/${providerSlug}/${examSlug}`}>{exam.data.title}</PageTitle>
           </div>
         </section>
       )}
@@ -152,16 +154,7 @@ export default function ExamRunner() {
           </div>
         )}
       </div>
-      {flagging && (
-        <FlagDialog
-          question={flagging}
-          onClose={() => setFlagging(null)}
-          onFlagged={() => {
-            setFlagging(null);
-            myFlags.reload();
-          }}
-        />
-      )}
+      {flags.dialog}
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status isLoading={(questions.isLoading && !questions.data) || isSwitching} error={questions.error} />
       <Status isLoading={answers.isLoading && !isListShown} error={answers.error} />
@@ -178,6 +171,7 @@ export default function ExamRunner() {
                   initialResponse={fromStoredResponse(question, savedAnswers.current[question.number])}
                   isRevealedByDefault={isRevealedByDefault}
                   editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
+                  returnTo={returnUrl(location, question.number)}
                   onDeleting={() => setHidden(previous => withId(previous, question.id))}
                   onDeleteFailed={() => setHidden(previous => withoutId(previous, question.id))}
                   onDeleted={() => {
@@ -185,8 +179,7 @@ export default function ExamRunner() {
                     questions.reload();
                   }}
                   onChecked={preferences.track_progress ? saveProgress : undefined}
-                  myFlags={myFlags.data?.results.filter(flag => flag.number === question.number)}
-                  onFlag={() => setFlagging(question)}
+                  {...flags.cardProps(question)}
                   study={studied.forQuestion(question.number) ?? undefined}
                 />
               );

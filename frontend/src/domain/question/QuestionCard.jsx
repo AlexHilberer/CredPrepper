@@ -16,12 +16,8 @@ import Icon from '../../shared/ui/Icon.jsx';
 
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
-  if (question.status === 'Verified') {
-    parts.push(
-      question.verified_by
-        ? `verified by ${question.verified_by} on ${formatDate(question.verified_at)}`
-        : 'verified at import',
-    );
+  if (question.status === 'Verified' && question.verified_by) {
+    parts.push(`verified by ${question.verified_by} on ${formatDate(question.verified_at)}`);
   }
   return parts.join(' · ');
 }
@@ -31,6 +27,7 @@ export default function QuestionCard({
   isRevealedByDefault,
   isExplanationOpen = false,
   editUrl,
+  returnTo,
   onDeleting,
   onDeleteFailed,
   onDeleted,
@@ -106,7 +103,11 @@ export default function QuestionCard({
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
           {editUrl && question.can_edit && (
-            <Link to={editUrl} state={{ from: location.pathname + location.search }} className="card-action">
+            <Link
+              to={editUrl}
+              state={{ from: returnTo ?? location.pathname + location.search }}
+              className="card-action"
+            >
               <Icon name="edit" />
               Edit
             </Link>
