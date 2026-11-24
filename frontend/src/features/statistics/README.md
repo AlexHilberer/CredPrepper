@@ -17,6 +17,7 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `useFetch`, 
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `Statistics.jsx`     | The page: loads the exam, all its questions and the study record, hosts the one confirm dialog for every delete.            |
 | `ModeTiles.jsx`      | One tile per mode: counts, share good, a stacked bar with text values and a confirmed Delete.                               |
+| `HiddenQuestions.jsx` | The questions the person hid for themselves, each with Restore. |
 | `KnowledgeBoxes.jsx` | The New, Poor, Medium and Good counts.                                                                                      |
 | `QuestionTable.jsx`  | The question table with memory and tag filters, paging, per-row Delete and Delete all; rows become stacked cards on phones. |
 | `TagManager.jsx`     | Every tag (click it to list its questions) with its question count, inline Rename (merges into an existing tag) and a confirmed Delete.                      |

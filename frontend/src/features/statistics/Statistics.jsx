@@ -8,6 +8,7 @@ import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
+import HiddenQuestions from './HiddenQuestions.jsx';
 import KnowledgeBoxes from './KnowledgeBoxes.jsx';
 import ModeTiles from './ModeTiles.jsx';
 import QuestionTable from './QuestionTable.jsx';
@@ -23,8 +24,11 @@ const MODE_NAMES = [
 export default function Statistics() {
   const { providerSlug, examSlug } = useParams();
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
-  const questions = useFetch(() => loadAllQuestions(examSlug, {}, { verifiedOnly: false }), [examSlug]);
-  const { study, error, reload, renameTag, deleteTag, forQuestion } = useStudy(examSlug);
+  const questions = useFetch(
+    () => loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false }),
+    [examSlug],
+  );
+  const { study, error, reload, renameTag, deleteTag, forQuestion, setHidden } = useStudy(examSlug);
   const [searchParams, setSearchParams] = useSearchParams();
   const openTag = searchParams.get('tag');
   const [request, setRequest] = useState(null);
@@ -64,8 +68,9 @@ export default function Statistics() {
             </p>
           )}
           <ModeTiles study={study} onDelete={removeResults} />
-          <KnowledgeBoxes study={study} questionCount={questions.data.length} />
+          <KnowledgeBoxes study={study} questionCount={questions.data.length - study.hidden.length} />
           <QuestionTable questions={questions.data} study={study} onDelete={removeResults} />
+          <HiddenQuestions questions={questions.data} study={study} onRestore={number => setHidden(number, false)} />
           <TagManager
             study={study}
             selected={openTag}

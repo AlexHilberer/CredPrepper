@@ -60,6 +60,20 @@ class StudyTagsView(APIView):
         return Response(status=204)
 
 
+class StudyHiddenView(APIView):
+    def put(self, request, slug):
+        load_exam(slug)
+        data = body(request)
+        number = whole_number(data, "number", 1)
+        hidden = data.get("hidden")
+        if not isinstance(hidden, bool):
+            raise ValidationError({"hidden": "Send true or false."})
+        if hidden and not known_numbers(slug, [number]):
+            raise NotFound("No such question.")
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.set_hidden(saved, number, hidden))
+        return Response(memory.payload(study_store.get_study(request.user.id, slug)))
+
+
 class TagRenameView(APIView):
     def post(self, request, slug):
         load_exam(slug)

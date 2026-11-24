@@ -63,6 +63,7 @@ All under `/api/`, signed in:
 - `POST exams/<slug>/exam/` `{count?, weights?, include_unverified?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, or the verified and unverified total with `include_unverified: true`, default `min(60, available)`)
 - `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{tracking, boxes, marked, tags, stats, totals}` (`tracking` says per mode whether results are kept)
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
+- `PUT exams/<slug>/study/hidden/` `{number, hidden}` hides a question for the person only (stored in the record as `hidden`, not tied to the `track_*` preferences); hidden questions leave the question list (unless `include_hidden=1`), exam start, practice progress and the voice assistant
 - `PUT exams/<slug>/study/tags/` `{number, tags, marked?}`, `DELETE exams/<slug>/study/tags/?name=`, `POST exams/<slug>/study/tags/rename/` `{from, to}`
 - `DELETE exams/<slug>/study/<number>/` (`?mode=` for one mode)
 - `GET`, `POST`, `DELETE exams/<slug>/attempts/` (`POST` also takes `results: [{number, correct, total}]`) and `DELETE exams/<slug>/attempts/<id>/`

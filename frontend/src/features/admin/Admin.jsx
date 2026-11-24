@@ -7,6 +7,7 @@ import ActivityLog from './ActivityLog.jsx';
 import Backups from './Backups.jsx';
 import CatalogManager from './CatalogManager.jsx';
 import DeletedItems from './DeletedItems.jsx';
+import HiddenQuestions from './HiddenQuestions.jsx';
 import ExportsManager from './ExportsManager.jsx';
 import Overview from './Overview.jsx';
 import UsersTable from './UsersTable.jsx';
@@ -33,6 +34,7 @@ export default function Admin() {
       <div {...tabPanelProps('admin', tab)}>
         {tab === 'overview' && <Overview version={version} />}
         {tab === 'activity' && <ActivityLog />}
+        {tab === 'hidden' && <HiddenQuestions />}
         {tab === 'catalog' && (
           <>
             <CatalogManager onChanged={changed} />

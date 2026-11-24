@@ -50,6 +50,7 @@ def forget_question(exam_slug, number):
     def change(saved):
         saved.questions.pop(key, None)
         saved.marked = [item for item in saved.marked if item != number]
+        saved.hidden.pop(key, None)
         saved.tags = {name: [item for item in numbers if item != number] for name, numbers in saved.tags.items()}
         saved.tags = {name: numbers for name, numbers in saved.tags.items() if numbers}
 
@@ -58,9 +59,18 @@ def forget_question(exam_slug, number):
         if (
             key in saved.questions
             or number in saved.marked
+            or key in saved.hidden
             or any(number in numbers for numbers in saved.tags.values())
         ):
             try:
                 modify_study(row["PartitionKey"], row["RowKey"], change)
             except ResourceNotFoundError:
                 pass  # the person's record was removed meanwhile
+
+
+def hidden_rows():
+    """(person id, exam slug, {"number": when}) of every record that hides at least one question."""
+    for row in table(STUDY).query_entities("RowKey ne ''"):
+        saved = Study.from_dict(decode(row))
+        if saved.hidden:
+            yield saved.user, saved.exam, saved.hidden

@@ -30,6 +30,7 @@ class StudyApiTests(StorageTestCase):
                 "tracking": {"practice": True, "exam": True, "cards": True},
                 "boxes": {},
                 "marked": [],
+                "hidden": [],
                 "tags": {},
                 "stats": {},
                 "totals": {"practice": [0, 0, 0], "exam": [0, 0, 0], "cards": [0, 0, 0]},

@@ -11,7 +11,7 @@ import { EMPTY_COUNTS, correctedResult, countResult, recountResult, resultOf } f
 
 /** One card at a time from `questions`, drawn by box; results are reported as the person checks. */
 export default function CardSession({ questions, studied, examUrl, examSlug, initial, onProgress, onEnd }) {
-  const { study, forQuestion, report } = studied;
+  const { study, forQuestion, report, setHidden } = studied;
   const { random_cards: isRandom, mix_cards: mixSeed } = useAuth().user.preferences;
   const shown = useMemo(
     () => (mixSeed ? questions.map(item => shuffleQuestion(item, mixSeed)) : questions),
@@ -33,6 +33,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
   const [counts, setCounts] = useState(initial?.counts ?? EMPTY_COUNTS);
   const [reported, setReported] = useState(null);
   const [isRevealed, setIsRevealed] = useState(false);
+  const [removed, setRemoved] = useState(0);
   const question = byNumber.current.get(draw.number);
 
   useEffect(
@@ -43,6 +44,14 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
   function next(boxes = study.boxes) {
     setReported(null);
     setDraw(current => ({ id: current.id + 1, number: choose(boxes, current.number) }));
+  }
+
+  /** Takes the card out of this session (the person hid it, or it was deleted for everyone) and goes on. */
+  function leave(number) {
+    numbers.current = numbers.current.filter(item => item !== number);
+    setRemoved(count => count + 1);
+    if (numbers.current.length === 0) return onEnd(counts);
+    return next();
   }
 
   function handleResult(result) {
@@ -63,7 +72,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
 
   return (
     <>
-      <ProgressStrip counts={counts} total={questions.length} />
+      <ProgressStrip counts={counts} total={questions.length - removed} />
       <QuestionCard
         key={draw.id}
         question={question}
@@ -72,6 +81,11 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
         editUrl={`${examUrl}/questions/${question.id}/edit`}
         returnTo={`${examUrl}/cards?resume=1`}
         {...flags.cardProps(question)}
+        onHide={async () => {
+          await setHidden(question.number, true);
+          leave(question.number);
+        }}
+        onDeleted={() => leave(question.number)}
         onChecked={(_question, result) => handleResult(result)}
         onRevealChange={setIsRevealed}
       />

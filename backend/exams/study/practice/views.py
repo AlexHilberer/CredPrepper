@@ -9,9 +9,11 @@ from config.system_config import setting
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body, whole_number
 from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
+from exams.questions import scope
 from exams.questions.lookups import verified_rows
 from exams.store import progress as progress_store
 from exams.store import questions
+from exams.store import study as study_store
 from exams.study.record import memory
 from exams.study.record.recording import record_results
 from exams.study.service import is_tracking
@@ -56,11 +58,11 @@ class ProgressView(APIView):
         if size is None:
             raise ValidationError({"size": "Send a whole number."})
         size = min(max(size, 1), MAX_SIZE)
-        rows = questions.scan(slug)
+        saved = progress_store.get_progress(request.user.id, slug)
+        rows = scope.without_hidden(questions.scan(slug), study_store.get_study(request.user.id, slug))
         if request.query_params.get("verified_only") == "1":
             rows = verified_rows(rows)
         numbers = [row["number"] for row in rows]
-        saved = progress_store.get_progress(request.user.id, slug)
         results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
         unanswered = first_unanswered(numbers, saved.results)
         return Response(

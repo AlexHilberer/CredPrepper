@@ -16,8 +16,9 @@ It is on the fifth level of [`exams/`](../README.md), beside `practice`, `import
 |------|--------------|
 | `activity_log.py` | `GET /api/admin/activity/`: a feed of added and verified questions, imports, flags and PDF builds, newest first, each entry with a link to where it can be handled. |
 | `backups.py` | The backup endpoints: list the archives, queue a backup, delete an archive, download one. |
+| `hidden_questions.py` | `GET /api/admin/hidden-questions/?exam=&limit=`: the questions people hid for themselves, most hidden first, with who hid them and when (admin only). |
 | `stats.py` | `GET /api/admin/stats/`: user counts by role, question totals, weekly activity, top contributors and reviewers, the review queue and the providers. |
-| `urls.py` | The routes `admin/stats/`, `admin/activity/` and `admin/backups/`. |
+| `urls.py` | The routes `admin/stats/`, `admin/activity/`, `admin/hidden-questions/` and `admin/backups/`. |
 
 ## How it works
 

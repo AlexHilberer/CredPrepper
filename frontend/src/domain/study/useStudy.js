@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { useNotify } from '../../shared/session/notify.jsx';
-import { EMPTY_STUDY, allTags, isMarked, tagsOf, withResult, withTags } from './studyRecord.js';
+import { EMPTY_STUDY, allTags, isMarked, tagsOf, withHidden, withResult, withTags } from './studyRecord.js';
 
 /**
  * The person's study record of one exam (boxes, tags, difficult marks, results per mode) and the actions that
@@ -34,6 +34,20 @@ export default function useStudy(examSlug) {
       }
     },
     [examSlug, fail],
+  );
+
+  /** Hides a question for the person only (or brings it back); a failure is thrown after the record is read again. */
+  const setHidden = useCallback(
+    async (number, hidden) => {
+      setRecord(current => (current ? withHidden(current, number, hidden) : current));
+      try {
+        await api.setStudyHidden(examSlug, number, hidden);
+      } catch (error) {
+        fetched.reload();
+        throw error;
+      }
+    },
+    [examSlug, fetched.reload],
   );
 
   /** Reports one checked question; `replace` corrects the result just reported (`previousBox` is the box before it). */
@@ -99,6 +113,7 @@ export default function useStudy(examSlug) {
     isLoading: study === null,
     reload: fetched.reload,
     setTags,
+    setHidden,
     report,
     renameTag,
     deleteTag,

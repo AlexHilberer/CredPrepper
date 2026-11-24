@@ -154,6 +154,9 @@ export const api = {
     request(`/api/exams/${examSlug}/study/tags/rename/`, { method: 'POST', body: { from, to } }),
   deleteStudyTag: (examSlug, name) =>
     request(`/api/exams/${examSlug}/study/tags/${queryString({ name })}`, { method: 'DELETE' }),
+  setStudyHidden: (examSlug, number, hidden) =>
+    request(`/api/exams/${examSlug}/study/hidden/`, { method: 'PUT', body: { number, hidden } }),
+  hiddenQuestions: ({ exam, limit } = {}) => request(`/api/admin/hidden-questions/${queryString({ exam, limit })}`),
   deleteStudyResults: (examSlug, { number, mode } = {}) =>
     request(`/api/exams/${examSlug}/study/${number ? `${number}/` : ''}${queryString({ mode })}`, {
       method: 'DELETE',
@@ -191,6 +194,7 @@ export const api = {
         tag: filters.tag,
         marked: filters.marked,
         memory: filters.memory,
+        include_hidden: filters.includeHidden && 1,
         retired: retired !== 'hide' && retired,
         seed,
       })}`,

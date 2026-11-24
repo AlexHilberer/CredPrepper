@@ -223,6 +223,7 @@ class Study(Record):
     )  # "number" -> {box, last, last_at, practice|exam|cards: [good, partial, wrong]}
     tags: dict = field(default_factory=dict)  # tag name -> [numbers]
     marked: list = field(default_factory=list)  # numbers the person marked as difficult
+    hidden: dict = field(default_factory=dict)  # "number" -> when the person hid the question for themselves
     updated_at: str = ""
 
 

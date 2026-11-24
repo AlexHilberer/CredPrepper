@@ -1,6 +1,7 @@
 export const ADMIN_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'activity', label: 'Activity' },
+  { id: 'hidden', label: 'Hidden' },
   { id: 'catalog', label: 'Catalog' },
   { id: 'pdfs', label: 'PDFs' },
   { id: 'backups', label: 'Backups' },

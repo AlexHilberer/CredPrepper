@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import HideQuestionDialog from './HideQuestionDialog.jsx';
 import ContextPanel from './ContextPanel.jsx';
 import FlagActions from './FlagActions.jsx';
 import TagControl from '../study/TagControl.jsx';
@@ -31,6 +32,7 @@ export default function QuestionCard({
   onDeleting,
   onDeleteFailed,
   onDeleted,
+  onHide,
   onChecked,
   initialResponse,
   myFlags,
@@ -80,6 +82,10 @@ export default function QuestionCard({
     onDeleted(question);
   }
 
+  async function handleHide() {
+    await onHide(question);
+  }
+
   function reset() {
     setResponse(emptyResponse(question));
     setIsRevealed(false);
@@ -115,7 +121,7 @@ export default function QuestionCard({
               Edit
             </Link>
           )}
-          {onDeleted && question.can_delete && (
+          {(onHide || (onDeleted && question.can_delete)) && (
             <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>
               <Icon name="trash" />
               Delete
@@ -178,7 +184,16 @@ export default function QuestionCard({
           )}
         </details>
       )}
-      {isConfirmingDelete && (
+      {isConfirmingDelete && onHide && (
+        <HideQuestionDialog
+          question={question}
+          canDelete={Boolean(onDeleted && question.can_delete)}
+          onHide={handleHide}
+          onDelete={handleDelete}
+          onClose={() => setIsConfirmingDelete(false)}
+        />
+      )}
+      {isConfirmingDelete && !onHide && (
         <ConfirmDialog
           title={`Delete question ${question.number}?`}
           message={`Question ${question.number} of ${question.exam_code ?? 'this exam'} moves to the trash and disappears for everyone, from practice, exams and PDFs. An admin can restore it from Deleted items.`}

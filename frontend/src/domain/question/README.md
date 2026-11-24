@@ -18,6 +18,7 @@ Part of `domain/`: it imports `shared/` and `domain/` only. Used by practice, ex
 | `QuestionCard.jsx`          | One question: header chips, stem, the renderer for its type, Check answer / Show solution, result, explanation, flags, edit and delete.                                            |
 | `ContextPanel.jsx`          | A collapsible case study or scenario text shown above its questions.                                                                                                               |
 | `FlagActions.jsx`           | Flag, retire and reactivate buttons of a card. The Flag button is highlighted while the person has an open flag on the question (a maintainer's answer removes it) and stays usable for another flag.                                                                                         |
+| `HideQuestionDialog.jsx` | The delete popup of a question in a study mode: hide it for yourself, or (maintainers and admins) delete it for everyone. |
 | `FlagDialog.jsx`            | The dialog that sends a flag (retired, wrong answer, other, with a reason and optional link) for a question.                                                                       |
 | `useQuestionFlags.jsx`      | A person's own flags of one exam plus the flag dialog; `cardProps(question)` gives a `QuestionCard` its `myFlags` and `onFlag`. Used by practice, index cards and the exam review. |
 | `returnUrl.js` | `returnUrl(location, number)`: the current page with `focus=<number>`, so the editor returns to the question that was edited. |

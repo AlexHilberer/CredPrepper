@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 
 from config.system_config import setting
 from exams.questions.scope import normalize_tag
+from exams.store.records import now_iso
 
 MODES = ("practice", "exam", "cards")
 GOOD, PARTIAL, WRONG = 0, 1, 2
@@ -105,6 +106,13 @@ def set_tags(study, number, tags, marked=None):
         study.marked = sorted([*others, number] if marked else others)
 
 
+def set_hidden(study, number, hidden):
+    if hidden:
+        study.hidden[str(number)] = now_iso()
+    else:
+        study.hidden.pop(str(number), None)
+
+
 def rename_tag(study, old, new):
     """Rename a tag; a name that exists already merges the two."""
     source, target = clean_tag(old), clean_tag(new)
@@ -128,6 +136,7 @@ def payload(study):
     return {
         "boxes": {key: entry["box"] for key, entry in study.questions.items()},
         "marked": study.marked,
+        "hidden": sorted(int(key) for key in study.hidden),
         "tags": study.tags,
         "stats": {key: value for key, value in stats.items() if value},
         "totals": totals,

@@ -188,6 +188,17 @@ export default function ExamRunner() {
                     exam.reload();
                     questions.reload();
                   }}
+                  onHide={async () => {
+                    setHidden(previous => withId(previous, question.id));
+                    try {
+                      await studied.setHidden(question.number, true);
+                    } catch (error) {
+                      setHidden(previous => withoutId(previous, question.id));
+                      throw error;
+                    }
+                    exam.reload();
+                    questions.reload();
+                  }}
                   onChecked={preferences.track_practice ? saveProgress : undefined}
                   {...flags.cardProps(question)}
                   study={studied.forQuestion(question.number) ?? undefined}

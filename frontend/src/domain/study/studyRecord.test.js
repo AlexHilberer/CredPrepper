@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { allTags, EMPTY_STUDY, isMarked, isUnseen, normalizeTag, tagsOf, withResult, withTags } from './studyRecord.js';
+import { withHidden, describe, expect, it } from 'vitest';
+import {
+  allTags,
+  EMPTY_STUDY,
+  isMarked,
+  isUnseen,
+  normalizeTag,
+  tagsOf,
+  withResult,
+  withHidden,
+  withTags,
+} from './studyRecord.js';
 
 const study = { ...EMPTY_STUDY, tags: { net: [1, 2], vm: [2] }, marked: [2], boxes: { 1: 2 } };
 
@@ -55,5 +65,13 @@ describe('isUnseen', () => {
     expect(isUnseen({ boxes: { 1: 2 } }, 1)).toBe(false);
     expect(isUnseen({ boxes: { 1: 2 } }, 2)).toBe(true);
     expect(isUnseen({ boxes: { 3: 0 } }, 3)).toBe(true);
+  });
+});
+
+describe('withHidden', () => {
+  it('adds a question once and removes it again', () => {
+    const hidden = withHidden(withHidden(EMPTY_STUDY, 4, true), 4, true);
+    expect(hidden.hidden).toEqual([4]);
+    expect(withHidden(hidden, 4, false).hidden).toEqual([]);
   });
 });

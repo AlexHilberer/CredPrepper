@@ -32,6 +32,11 @@ def checked(tags, marked, memory):
     return list(tags), list(marked), list(memory)
 
 
+def without_hidden(rows, study):
+    """The rows the person did not hide for themselves."""
+    return [row for row in rows if str(row["number"]) not in study.hidden] if study.hidden else rows
+
+
 def narrow(rows, study, tags=(), marked=(), memory=()):
     """Rows with any of the tags, any of the marked values ("1" marked, "0" not marked; both mean all) and a box in any
     of the memory groups.

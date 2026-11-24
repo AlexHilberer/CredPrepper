@@ -29,6 +29,7 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 | `ExamRow.jsx` | One exam row: level select, retired switch, rename, delete. |
 | `RenameExamDialog.jsx` | Changes an exam's code and title (admins); the address and questions stay. |
 | `examRename.js` | The fields of a rename that differ from the saved exam, trimmed; null when nothing changes or a field is empty. |
+| `HiddenQuestions.jsx` | Admin → Hidden: the questions people hid for themselves, most hidden first, with who hid them. |
 | `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
 | `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
 | `MaintainedExamsField.jsx` | Multi `SearchSelect` grouped by provider that picks the exams a maintainer looks after (Users page); empty means none. |

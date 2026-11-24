@@ -9,9 +9,11 @@ from django.core import signing
 from exams.assistants.mcp_data import grade as grading
 from exams.assistants.mcp_data import present
 from exams.core.text import plain_text
+from exams.questions import scope
 from exams.store import catalog, questions
 from exams.store import panels as panel_store
 from exams.store import progress as progress_store
+from exams.store import study as study_store
 from exams.store.records import STATUS_VERIFIED
 from exams.study.service import is_tracking
 
@@ -152,7 +154,8 @@ def next_question(user, reference, areas=None, focus="unanswered", rng=random, a
         raise AssistantError(f"focus must be one of {', '.join(FOCUSES)}.")
     exam = find_exam(reference)
     allowed = area_filter(exam, areas)
-    rows = [row for row in practisable(exam) if allowed is None or row["area_id"] in allowed]
+    rows = scope.without_hidden(practisable(exam), study_store.get_study(user.id, exam.slug))
+    rows = [row for row in rows if allowed is None or row["area_id"] in allowed]
     saved = progress_store.get_progress(user.id, exam.slug)
     left = candidates(rows, saved, focus)
     if not left:

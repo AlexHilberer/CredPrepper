@@ -71,12 +71,18 @@ def filtered(request, slug, rows):
 
 
 def personal(request, slug, rows):
-    """`?tag=`, `?marked=` and `?memory=` keep what this person tagged, marked or knows to a degree (their own record)."""
+    """Leaves out what this person hid for themselves (`?include_hidden=1` keeps it); `?tag=`, `?marked=` and
+    `?memory=` keep what they tagged, marked or know to a degree (their own record).
+    """
     params = request.query_params
     tags, marked, memory = scope.checked(params.getlist("tag"), params.getlist("marked"), params.getlist("memory"))
-    if not scope.is_personal(tags, marked, memory):
+    shows_hidden = params.get("include_hidden") == "1"
+    if shows_hidden and not scope.is_personal(tags, marked, memory):
         return rows
-    return scope.narrow(rows, study_store.get_study(request.user.id, slug), tags, marked, memory)
+    saved = study_store.get_study(request.user.id, slug)
+    if not shows_hidden:
+        rows = scope.without_hidden(rows, saved)
+    return scope.narrow(rows, saved, tags, marked, memory) if scope.is_personal(tags, marked, memory) else rows
 
 
 MAX_SEARCH_CHARS = 200

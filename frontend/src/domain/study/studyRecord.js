@@ -5,6 +5,7 @@ export const EMPTY_STUDY = {
   tracking: { practice: true, exam: true, cards: true },
   boxes: {},
   marked: [],
+  hidden: [],
   tags: {},
   stats: {},
   totals: {},
@@ -29,6 +30,11 @@ export const normalizeTag = name =>
     .replace(/^-+|-+$/g, '');
 
 /** The record as the server will have it after `PUT study/tags/`, so the screen can change before the answer. */
+export const withHidden = (study, number, hidden) => ({
+  ...study,
+  hidden: hidden ? [...new Set([...study.hidden, number])] : study.hidden.filter(item => item !== number),
+});
+
 export function withTags(study, number, tags, marked) {
   const spelled = [...new Set(tags.map(normalizeTag).filter(Boolean))];
   const next = {};

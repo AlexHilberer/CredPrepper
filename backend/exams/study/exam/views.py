@@ -10,9 +10,11 @@ from exams.accounts.permissions import Permissions
 from exams.catalog.lookups import load_exam
 from exams.catalog.serializers import NO_AREA
 from exams.core.inputs import body, is_whole, whole_number
+from exams.questions import scope
 from exams.questions.lookups import exam_questions, verified_rows
 from exams.store import attempts as attempt_store
 from exams.store import questions
+from exams.store import study as study_store
 from exams.store.records import Attempt
 from exams.study.exam import exam_mode
 from exams.study.record.recording import checked_results, record_results
@@ -40,7 +42,7 @@ class ExamStartView(APIView):
     def post(self, request, slug):
         exam = load_exam(slug)
         data = body(request)
-        rows = questions.scan(slug)
+        rows = scope.without_hidden(questions.scan(slug), study_store.get_study(request.user.id, slug))
         include_unverified = data.get("include_unverified") is True
         available = len(rows if include_unverified else verified_rows(rows))
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
