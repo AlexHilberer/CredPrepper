@@ -14,6 +14,7 @@ Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reu
 
 | File                      | What it does                                                                                                                                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AttemptHistory.jsx` | The person's exam attempts as a fold-out (count and last result in its heading) with delete one and delete all; shut inside the Exam tile of the exam page, an open panel of its own on the start page of exam mode. |
 | `AreaEditor.jsx`          | Edits the areas of one exam (rename, add, reorder, remove) and saves them in one call; reports unsaved changes through `onDirtyChange`.                                                                             |
 | `AreasPanel.jsx`          | Exam picker plus `AreaEditor` with a discard-changes dialog when switching exams; used by Exam maintenance and Admin, only `canRemove` follows the role (admins).                                                   |
 | `ExamPicker.jsx`          | A single-select `SearchSelect` of exams (code, title, provider searchable); `emptyLabel` is the clearing row, optional per-exam `counts`. |

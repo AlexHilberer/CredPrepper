@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
-import { formatClock } from '../../domain/exam/examMode.js';
+import { formatClock } from './examMode.js';
 import { formatDateTime } from '../../shared/lib/format.js';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -8,8 +8,11 @@ import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import Status from '../../shared/ui/Status.jsx';
 
-/** The person's earlier attempts of an exam as a fold-out inside the Exam tile, with delete one or all. */
-export default function AttemptHistory({ examSlug }) {
+/**
+ * The person's earlier attempts of an exam as a fold-out, with delete one or all. In the Exam tile of the exam page it
+ * starts shut; `standalone` (the start page of exam mode) makes it a panel of its own, open.
+ */
+export default function AttemptHistory({ examSlug, standalone = false }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const attempts = useFetch(() => api.attempts(examSlug), [examSlug]);
   const remove = useAction({ label: 'Removing the attempt', success: 'Attempt removed.' }, async attemptId => {
@@ -22,7 +25,7 @@ export default function AttemptHistory({ examSlug }) {
   const last = data[0];
 
   return (
-    <details className="study-history">
+    <details className={`study-history ${standalone ? 'exam-panel' : ''}`} open={standalone || undefined}>
       <summary>
         Exam history ({data.length}) · last{' '}
         <span className={`chip ${last.passed ? 'chip-success' : 'chip-danger'}`}>{last.percent}%</span>

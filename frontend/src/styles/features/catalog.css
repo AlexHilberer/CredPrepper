@@ -220,3 +220,6 @@
 .attempt-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: var(--border-dashed); }
 .attempt-list .hint { margin: 0; }
 .attempt-list .card-action { margin-left: auto; }
+
+.exam-header > div:has(> .page-title) { flex: 1 1 100%; min-width: 0; }
+.exam-setup + .study-history { max-width: 640px; margin-top: 16px; }

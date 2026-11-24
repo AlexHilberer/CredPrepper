@@ -5,7 +5,7 @@ import { api } from '../../shared/lib/api.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import ProgressBar from '../../shared/ui/ProgressBar.jsx';
-import AttemptHistory from './AttemptHistory.jsx';
+import AttemptHistory from '../../domain/exam/AttemptHistory.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { loadSession } from '../../domain/exam/examSession.js';
 import { modeUrl } from './studyPanel.js';

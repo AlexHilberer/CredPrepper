@@ -5,6 +5,7 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import ExamResult from './ExamResult.jsx';
 import ExamRunning from './ExamRunning.jsx';
 import ExamSetup from './ExamSetup.jsx';
+import AttemptHistory from '../../domain/exam/AttemptHistory.jsx';
 import SelfCheck from './SelfCheck.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useExamSession from './useExamSession.js';
@@ -62,7 +63,10 @@ function ExamModePage({ providerSlug, examSlug }) {
           {exam.data.status_counts.Verified === 0 ? (
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
-            <ExamSetup exam={exam.data} onStarted={flow.start} />
+            <>
+              <ExamSetup exam={exam.data} onStarted={flow.start} />
+              <AttemptHistory examSlug={examSlug} standalone />
+            </>
           )}
         </>
       )}
