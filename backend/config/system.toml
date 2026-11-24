@@ -89,6 +89,7 @@ max_limit = 300
 pass_percent = 70
 default_count = 60
 max_weight = 1000           # weight of an area when composing an exam
+max_boost = 10              # how much likelier weak or difficult questions can be made
 
 [pagination]
 default_size = 10

@@ -72,7 +72,7 @@ function ExamModePage({ providerSlug, examSlug }) {
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
             <>
-              <ExamSetup exam={exam.data} onStarted={flow.start} />
+              <ExamSetup exam={exam.data} study={studied.study} onStarted={flow.start} />
               <SetupHistory examSlug={examSlug} />
             </>
           )}

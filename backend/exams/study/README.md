@@ -60,7 +60,7 @@ All under `/api/`, signed in:
 
 - `GET`, `PUT`, `DELETE exams/<slug>/progress/` (PUT body `{number, total, correct, response?}`; a `response` of `null` forgets the stored answer)
 - `GET exams/<slug>/progress/answers/`
-- `POST exams/<slug>/exam/` `{count?, weights?, include_unverified?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, or the verified and unverified total with `include_unverified: true`, default `min(60, available)`)
+- `POST exams/<slug>/exam/` `{count?, weights?, include_unverified?, boost?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, or the verified and unverified total with `include_unverified: true`, default `min(60, available)`; `boost` is `{weak?, marked?}`, whole numbers 1 to `max_boost`, how much likelier poorly known (box 1-2) and difficult-marked questions are in the middle part of the exam)
 - `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{tracking, boxes, marked, tags, stats, totals}` (`tracking` says per mode whether results are kept)
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
 - `PUT exams/<slug>/study/hidden/` `{number, hidden}` hides a question for the person only (stored in the record as `hidden`, not tied to the `track_*` preferences); hidden questions leave the question list (unless `include_hidden=1`), exam start, practice progress and the voice assistant
@@ -68,7 +68,7 @@ All under `/api/`, signed in:
 - `DELETE exams/<slug>/study/<number>/` (`?mode=` for one mode)
 - `GET`, `POST`, `DELETE exams/<slug>/attempts/` (`POST` also takes `results: [{number, correct, total}]`) and `DELETE exams/<slug>/attempts/<id>/`
 
-Settings in [`../../config/system.toml`](../../config/README.md): `[exam_mode] pass_percent, default_count, max_weight` and `[progress] max_response_chars, max_responses_chars`, each overridable with `CERTPREPPER_<SECTION>_<KEY>`. Tables: `progress` and `attempts` (in `store`).
+Settings in [`../../config/system.toml`](../../config/README.md): `[exam_mode] pass_percent, default_count, max_weight, max_boost` and `[progress] max_response_chars, max_responses_chars`, each overridable with `CERTPREPPER_<SECTION>_<KEY>`. Tables: `progress` and `attempts` (in `store`).
 
 ## Tests
 

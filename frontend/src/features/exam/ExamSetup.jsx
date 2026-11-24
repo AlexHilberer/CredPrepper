@@ -9,12 +9,32 @@ import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 
-export default function ExamSetup({ exam, onStarted }) {
+const BOOSTS = [1, 2, 3, 5];
+
+function BoostSelect({ label, count, value, onChange }) {
+  return (
+    <label className="field">
+      {label} ({count})
+      <select value={value} onChange={event => onChange(Number(event.target.value))}>
+        {BOOSTS.map(boost => (
+          <option key={boost} value={boost}>
+            {boost === 1 ? 'Normal' : `${boost} times as likely`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export default function ExamSetup({ exam, study, onStarted }) {
   const includeUnverified = useAuth().user.preferences.unverified_exam;
   const available = exam.status_counts.Verified + (includeUnverified ? exam.status_counts.Unverified : 0);
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
+  const [boost, setBoost] = useState({ weak: 1, marked: 1 });
+  const weakCount = study ? Object.values(study.boxes).filter(box => box === 1 || box === 2).length : 0;
+  const markedCount = study ? study.marked.length : 0;
   const starting = useAction();
   const mixSeed = useAuth().user.preferences.mix_exam;
   const isValid =
@@ -36,6 +56,7 @@ export default function ExamSetup({ exam, onStarted }) {
       const body = {
         count,
         include_unverified: includeUnverified,
+        ...(boost.weak > 1 || boost.marked > 1 ? { boost } : {}),
         ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}),
       };
       const started = await api.startExam(exam.slug, body);
@@ -79,6 +100,33 @@ export default function ExamSetup({ exam, onStarted }) {
         </label>
       </div>
       <StudyOptions mode="exam" />
+      {(weakCount > 0 || markedCount > 0) && (
+        <fieldset className="exam-boost">
+          <legend>Favour what you struggle with</legend>
+          <p className="hint">
+            Make questions you know poorly or marked as difficult more likely to be in this exam. They are still drawn
+            at random, so the exam stays a mix.
+          </p>
+          <div className="exam-setup-fields">
+            {weakCount > 0 && (
+              <BoostSelect
+                label="Poorly known questions"
+                count={weakCount}
+                value={boost.weak}
+                onChange={weak => setBoost(current => ({ ...current, weak }))}
+              />
+            )}
+            {markedCount > 0 && (
+              <BoostSelect
+                label="Marked as difficult"
+                count={markedCount}
+                value={boost.marked}
+                onChange={marked => setBoost(current => ({ ...current, marked }))}
+              />
+            )}
+          </div>
+        </fieldset>
+      )}
       {exam.areas.length > 1 && (
         <details className="exam-weights">
           <summary>Choose how the questions are spread over the areas</summary>

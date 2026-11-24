@@ -46,3 +46,7 @@
 .scenario-warning p { margin: 0; }
 
 .scenario-warning .exam-actions { margin: 4px 0 0; }
+
+.exam-boost { margin: 0; padding: 12px 14px; border: var(--border); border-radius: var(--radius-sm); }
+
+.exam-boost legend { padding: 0 6px; font-weight: 600; }

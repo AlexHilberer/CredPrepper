@@ -22,6 +22,32 @@ from exams.study.service import is_tracking
 
 FINISHED_BY = ["submitted", "time_up"]
 MAX_WEIGHT = setting("exam_mode", "max_weight")
+MAX_BOOST = setting("exam_mode", "max_boost")
+WEAK_BOXES = scope.MEMORY["poor"]
+
+
+def parse_boost(raw):
+    """`{weak, marked}` multipliers (whole numbers from 1 to MAX_BOOST, 1 when left out)."""
+    if raw is None:
+        return {"weak": 1, "marked": 1}
+    if not isinstance(raw, dict) or any(key not in ("weak", "marked") for key in raw):
+        raise ValidationError({"boost": "Use an object with weak and marked."})
+    if any(not is_whole(value) or not 1 <= value <= MAX_BOOST for value in raw.values()):
+        raise ValidationError({"boost": f"Use whole numbers from 1 to {MAX_BOOST}."})
+    return {"weak": raw.get("weak", 1), "marked": raw.get("marked", 1)}
+
+
+def favoured(rows, saved, boost):
+    """{number: multiplier} of the questions the person struggles with or marked as difficult."""
+    favour = {}
+    for row in rows:
+        number = row["number"]
+        multiplier = (boost["weak"] if scope.memory_of(saved, number) in WEAK_BOXES else 1) * (
+            boost["marked"] if number in saved.marked else 1
+        )
+        if multiplier > 1:
+            favour[number] = multiplier
+    return favour
 
 
 def parse_weights(raw, exam):
@@ -42,14 +68,20 @@ class ExamStartView(APIView):
     def post(self, request, slug):
         exam = load_exam(slug)
         data = body(request)
-        rows = scope.without_hidden(questions.scan(slug), study_store.get_study(request.user.id, slug))
+        saved = study_store.get_study(request.user.id, slug)
+        rows = scope.without_hidden(questions.scan(slug), saved)
+        boost = parse_boost(data.get("boost"))
         include_unverified = data.get("include_unverified") is True
         available = len(rows if include_unverified else verified_rows(rows))
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
         if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
         numbers, groups = exam_mode.build_exam(
-            rows, count, parse_weights(data.get("weights"), exam), include_unverified=include_unverified
+            rows,
+            count,
+            parse_weights(data.get("weights"), exam),
+            include_unverified=include_unverified,
+            favour=favoured(rows, saved, boost),
         )
         found = exam_questions(exam, numbers, Permissions(request.user))
         return Response(

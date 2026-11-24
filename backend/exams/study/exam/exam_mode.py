@@ -42,7 +42,14 @@ def allocate(slots, weights, capacity):
     return counts, remaining
 
 
-def spread_over_areas(rows, slots, weights, rng):
+def pick(rows, count, favour, rng):
+    """`count` random rows; with `favour` ({number: multiplier}) the favoured ones are likelier (weighted draw without replacement)."""
+    if not favour:
+        return rng.sample(rows, count)
+    return sorted(rows, key=lambda row: rng.random() ** (1 / favour.get(row["number"], 1)), reverse=True)[:count]
+
+
+def spread_over_areas(rows, slots, weights, rng, favour=None):
     """`slots` random rows, spread over areas by the wished weights (equal by default); areas that run
     out hand their share on.
     """
@@ -57,10 +64,10 @@ def spread_over_areas(rows, slots, weights, rng):
     if left:
         extra, _ = allocate(left, dict.fromkeys(areas, 1), {area: capacity[area] - counts[area] for area in areas})
         counts = {area: counts[area] + extra[area] for area in areas}
-    return [row for area in areas for row in rng.sample(by_area[area], counts[area])]
+    return [row for area in areas for row in pick(by_area[area], counts[area], favour, rng)]
 
 
-def build_exam(rows, count, weights=None, rng=random, include_unverified=False):
+def build_exam(rows, count, weights=None, rng=random, include_unverified=False, favour=None):
     """Question numbers of one exam and its group sizes: one case study first, a random middle, one scenario last."""
     candidates = rows if include_unverified else verified_rows(rows)
     count = min(count, len(candidates))
@@ -74,10 +81,10 @@ def build_exam(rows, count, weights=None, rng=random, include_unverified=False):
     slots = count - len(case) - len(scenario)
     taken = {row["number"] for row in [*case, *scenario]}
     free = [row for row in candidates if row["number"] not in taken]
-    middle = spread_over_areas([row for row in free if not row["panel_kind"]], slots, weights, rng)
+    middle = spread_over_areas([row for row in free if not row["panel_kind"]], slots, weights, rng, favour)
     if len(middle) < slots:
         chosen = {row["number"] for row in middle}
         rest = [row for row in free if row["number"] not in chosen]
-        middle += rng.sample(rest, min(slots - len(middle), len(rest)))
+        middle += pick(rest, min(slots - len(middle), len(rest)), favour, rng)
     rng.shuffle(middle)
     return [row["number"] for row in [*case, *middle, *scenario]], {"case_study": len(case), "scenario": len(scenario)}

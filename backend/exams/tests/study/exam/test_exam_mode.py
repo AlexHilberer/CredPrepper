@@ -84,6 +84,15 @@ class ComposeExamTests(SimpleTestCase):
         numbers, _ = exam_mode.build_exam(rows, 25, None, random.Random(1), include_unverified=True)
         self.assertEqual(len(numbers), 25)
 
+    def test_favoured_questions_are_picked_more_often(self):
+        rows = plain(40)
+        favour = {number: 8 for number in range(1, 6)}
+        picked = Counter()
+        for seed in range(200):
+            numbers, _ = exam_mode.build_exam(rows, 5, None, random.Random(seed), favour=favour)
+            picked.update(number for number in numbers if number <= 5)
+        self.assertGreater(picked.total() / 200, 2.0)  # 0.6 without a favour
+
     def test_the_same_seed_gives_the_same_exam(self):
         rows = plain(50)
         self.assertEqual(self.build(rows, 20, seed=7), self.build(rows, 20, seed=7))
