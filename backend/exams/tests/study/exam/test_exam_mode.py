@@ -3,7 +3,7 @@ from collections import Counter
 
 from django.test import SimpleTestCase
 
-from exams.practice import exam_mode
+from exams.study.exam import exam_mode
 
 
 def row(number, area=1, kind="", panel="", status="Verified"):

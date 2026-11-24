@@ -10,7 +10,7 @@ import './domain/question.css';
 import './domain/exam.css';
 import './features/catalog.css';
 import './features/practice.css';
-import './features/exam-mode.css';
+import './features/exam.css';
 import './features/cards.css';
 import './features/statistics.css';
 import './features/question-form.css';

@@ -16,7 +16,7 @@ import ImportJob from '../features/imports/ImportJob.jsx';
 import Imports from '../features/imports/Imports.jsx';
 import ExamList from '../features/catalog/ExamList.jsx';
 import ExamLanding from '../features/catalog/ExamLanding.jsx';
-import ExamMode from '../features/exam-mode/ExamMode.jsx';
+import ExamMode from '../features/exam/ExamMode.jsx';
 import CardsMode from '../features/cards/CardsMode.jsx';
 import Statistics from '../features/statistics/Statistics.jsx';
 import ExamRunner from '../features/practice/ExamRunner.jsx';

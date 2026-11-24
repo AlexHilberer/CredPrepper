@@ -13,7 +13,7 @@ The pieces every study mode shares: the filter menu that narrows which questions
 ```mermaid
 flowchart LR
   Practice[features/practice] --> Study[domain/study]
-  Exam[features/exam-mode] --> Study
+  Exam[features/exam] --> Study
   Cards[features/cards] --> Study
   Stats[features/statistics] --> Study
   Study --> API[shared/lib/api.js]

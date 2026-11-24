@@ -9,11 +9,11 @@ from django.core import signing
 from exams.assistants.mcp_data import grade as grading
 from exams.assistants.mcp_data import present
 from exams.core.text import plain_text
-from exams.practice.service import is_tracking
 from exams.store import catalog, questions
 from exams.store import panels as panel_store
 from exams.store import progress as progress_store
 from exams.store.records import STATUS_VERIFIED
+from exams.study.service import is_tracking
 
 TOKEN_SALT = "assistant-question"
 TOKEN_MAX_AGE = 6 * 3600

@@ -32,9 +32,9 @@ flowchart TD
 | File | What it does |
 |------|--------------|
 | `main.jsx` | Entry point: renders `App` inside `BrowserRouter`, `AuthProvider` and `NotifyProvider` (in that order, under `React.StrictMode`) and imports the styles. |
-| `features/` | One folder per screen area: `account`, `admin`, `catalog`, `editor`, `exam-mode`, `imports`, `practice`, `question-form`, `review`, `voice`. |
+| `features/` | One folder per screen area: `account`, `admin`, `catalog`, `editor`, `exam`, `imports`, `practice`, `question-form`, `review`, `voice`. |
 
-The other folders have their own READMEs: [app/](app/README.md), [shared/](shared/README.md), [domain/](domain/README.md), [styles/](styles/README.md) and [assets/](assets/README.md). Some features have one too, for example [features/catalog/](features/catalog/README.md), [features/practice/](features/practice/README.md) and [features/exam-mode/](features/exam-mode/README.md).
+The other folders have their own READMEs: [app/](app/README.md), [shared/](shared/README.md), [domain/](domain/README.md), [styles/](styles/README.md) and [assets/](assets/README.md). Some features have one too, for example [features/catalog/](features/catalog/README.md), [features/practice/](features/practice/README.md) and [features/exam/](features/exam/README.md).
 
 ## How it works
 
@@ -48,7 +48,7 @@ All routes are defined in `app/App.jsx` and sit behind sign-in:
 | `/:providerSlug` | `features/catalog/ExamList` | Exams of one provider, grouped by level. |
 | `/:providerSlug/:examSlug` | `features/catalog/ExamLanding` | Exam page: progress, PDFs, links to practice and exam mode. |
 | `/:providerSlug/:examSlug/questions` | `features/practice/ExamRunner` | Practice, filters and options kept in the URL. |
-| `/:providerSlug/:examSlug/exam` | `features/exam-mode/ExamMode` | Timed exam: setup, running, self-check, result. |
+| `/:providerSlug/:examSlug/exam` | `features/exam/ExamMode` | Timed exam: setup, running, self-check, result. |
 | `/:providerSlug/:examSlug/new` | `features/editor/QuestionEditor` | Add a question. |
 | `/:providerSlug/:examSlug/questions/:questionId/edit` | `features/editor/QuestionEditor` | Edit a question. |
 | `/import` | `features/imports/Imports` | List of imports and the upload. |

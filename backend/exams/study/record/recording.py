@@ -1,20 +1,20 @@
 from rest_framework.exceptions import ValidationError
 
 from exams.core.inputs import whole_number
-from exams.practice import study
-from exams.practice.service import is_tracking
 from exams.store import questions
 from exams.store import study as study_store
+from exams.study.record import memory
+from exams.study.service import is_tracking
 
 MAX_RESULTS = 1000
 
 
 def mode_of(value, required=True):
-    if value in study.MODES:
+    if value in memory.MODES:
         return value
     if value in (None, "") and not required:
         return None
-    raise ValidationError({"mode": f"Send one of {', '.join(study.MODES)}."})
+    raise ValidationError({"mode": f"Send one of {', '.join(memory.MODES)}."})
 
 
 def known_numbers(slug, numbers):
@@ -36,7 +36,7 @@ def checked_results(slug, data):
         correct = whole_number(item, "correct")
         if correct > total:
             raise ValidationError({"correct": "Cannot be more than total."})
-        results.append((number, study.outcome_of(correct, total), bool(item.get("replace"))))
+        results.append((number, memory.outcome_of(correct, total), bool(item.get("replace"))))
     missing = {number for number, _, _ in results} - known_numbers(slug, [number for number, _, _ in results])
     if missing:
         raise ValidationError({"number": f"No such question: {min(missing)}."})
@@ -50,6 +50,6 @@ def record_results(user, slug, mode, results):
 
     def change(saved):
         for number, outcome, replace in results:
-            study.record(saved, mode, number, outcome, replace)
+            memory.record(saved, mode, number, outcome, replace)
 
     study_store.modify_study(user.id, slug, change)

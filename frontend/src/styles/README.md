@@ -35,7 +35,7 @@ One dark theme (terminal look) and one light theme (modern look) share the same 
 | `shared/` | `light.css` | The light theme: its token block and the overrides of terminal decorations and shadows. |
 | `app/` | `shell.css`, `loader.css` | App bar, user menu, banners, theme toggle; the loading screen. |
 | `domain/` | `question.css`, `exam.css` | Question card, answer renderers, source pages and context panels; exam and export dialogs. |
-| `features/` | `account.css`, `admin.css`, `catalog.css`, `editor.css`, `exam-mode.css`, `imports.css`, `practice.css`, `question-form.css`, `review.css`, `voice.css` | One stylesheet per feature folder of the same name. |
+| `features/` | `account.css`, `admin.css`, `catalog.css`, `editor.css`, `exam.css`, `imports.css`, `practice.css`, `question-form.css`, `review.css`, `voice.css` | One stylesheet per feature folder of the same name. |
 
 ### Rules
 

@@ -18,18 +18,18 @@ flowchart TB
     ai --> catalog
     accounts --> catalog
     catalog --> questions
-    questions --> practice
+    questions --> study
     questions --> imports
     questions --> exports
     questions --> admin_api
-    practice --> assistants
+    study --> assistants
     imports --> assistants
     exports --> assistants
     admin_api --> assistants
     assistants --> media
 ```
 
-An arrow leads from a package to the packages that import it; a package may import every package above it, not only its neighbour. `management/`, `backup/` and `tests/` are tooling on top and may use anything. `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate [`../mcp_server/`](../mcp_server/README.md) package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.
+An arrow leads from a package to the packages that import it; a package may import every package above it, not only its neighbour. `management/`, `backup/` and `tests/` are tooling on top and may use anything. `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate [`../mcp_server/`](../mcp_server/README.md) package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `study` and `assistants`.
 
 ## Files
 
@@ -48,7 +48,7 @@ An arrow leads from a package to the packages that import it; a package may impo
 | [`accounts/`](accounts/README.md) | Users, sign-in modes, roles and permissions |
 | [`catalog/`](catalog/README.md) | Providers, exams, areas and exam descriptions |
 | [`questions/`](questions/README.md) | Questions: submit, edit, review, verify, retire, flags, trash, the public format in [`schema/`](questions/schema/README.md) |
-| [`practice/`](practice/README.md) | Practice progress, exam mode and attempt history |
+| [`study/`](study/README.md) | Study modes: practice progress, exam mode, attempt history and the shared study record |
 | [`imports/`](imports/README.md) | Bulk import of PDF, JSON and ZIP files and the question banks |
 | [`exports/`](exports/README.md) | Requests and state of the offline PDFs |
 | [`admin_api/`](admin_api/README.md) | Statistics, the activity log and the backup list for the Admin page |

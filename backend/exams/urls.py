@@ -6,7 +6,7 @@ urlpatterns = [
     path("", include("exams.accounts.urls")),
     path("", include("exams.catalog.urls")),
     path("", include("exams.questions.urls")),
-    path("", include("exams.practice.urls")),
+    path("", include("exams.study.urls")),
     path("", include("exams.imports.urls")),
     path("", include("exams.exports.urls")),
     path("", include("exams.assistants.urls")),

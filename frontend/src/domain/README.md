@@ -16,7 +16,7 @@ flowchart TB
   domain --> shared
 ```
 
-`domain/` may import `shared/` and other files of `domain/`; it never imports `features/` or `app/` (enforced by `src/architecture.test.js`). It is used by catalog, practice, exam-mode, editor, imports, question-form, review and admin.
+`domain/` may import `shared/` and other files of `domain/`; it never imports `features/` or `app/` (enforced by `src/architecture.test.js`). It is used by catalog, practice, exam, editor, imports, question-form, review and admin.
 
 | Folder                          | Contents                                                                                                                                                                            |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

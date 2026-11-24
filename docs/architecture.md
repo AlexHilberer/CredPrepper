@@ -110,7 +110,7 @@ flowchart LR
     Study --> Stats["Statistics<br/>delete per question, mode or all"]
 ```
 
-See [`backend/exams/practice/`](../backend/exams/practice/README.md) and [`frontend/src/domain/study/`](../frontend/src/domain/study/README.md).
+See [`backend/exams/study/`](../backend/exams/study/README.md) and [`frontend/src/domain/study/`](../frontend/src/domain/study/README.md).
 
 ## Sign-in and start-up
 

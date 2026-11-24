@@ -4,22 +4,22 @@ from rest_framework.views import APIView
 
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body, whole_number
-from exams.practice import study
-from exams.practice.service import is_tracking
-from exams.practice.study_recording import checked_results, known_numbers, mode_of, record_results
 from exams.store import study as study_store
+from exams.study.record import memory
+from exams.study.record.recording import checked_results, known_numbers, mode_of, record_results
+from exams.study.service import is_tracking
 
 
 class StudyView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        tracking = {mode: is_tracking(request.user, mode) for mode in study.MODES}
-        return Response({"tracking": tracking, **study.payload(study_store.get_study(request.user.id, slug))})
+        tracking = {mode: is_tracking(request.user, mode) for mode in memory.MODES}
+        return Response({"tracking": tracking, **memory.payload(study_store.get_study(request.user.id, slug))})
 
     def delete(self, request, slug):
         load_exam(slug)
         mode = mode_of(request.query_params.get("mode"), required=False)
-        study_store.modify_study(request.user.id, slug, lambda saved: study.delete_results(saved, mode=mode))
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.delete_results(saved, mode=mode))
         return Response(status=204)
 
 
@@ -27,7 +27,7 @@ class StudyQuestionView(APIView):
     def delete(self, request, slug, number):
         load_exam(slug)
         mode = mode_of(request.query_params.get("mode"), required=False)
-        study_store.modify_study(request.user.id, slug, lambda saved: study.delete_results(saved, number, mode))
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.delete_results(saved, number, mode))
         return Response(status=204)
 
 
@@ -50,13 +50,13 @@ class StudyTagsView(APIView):
             raise ValidationError({"tags": "Send a list of tag names and true or false for marked."})
         if not known_numbers(slug, [number]):
             raise NotFound("No such question.")
-        study_store.modify_study(request.user.id, slug, lambda saved: study.set_tags(saved, number, tags, marked))
-        return Response(study.payload(study_store.get_study(request.user.id, slug)))
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.set_tags(saved, number, tags, marked))
+        return Response(memory.payload(study_store.get_study(request.user.id, slug)))
 
     def delete(self, request, slug):
         load_exam(slug)
         name = request.query_params.get("name", "")
-        study_store.modify_study(request.user.id, slug, lambda saved: study.delete_tag(saved, name))
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.delete_tag(saved, name))
         return Response(status=204)
 
 
@@ -65,6 +65,6 @@ class TagRenameView(APIView):
         load_exam(slug)
         data = body(request)
         study_store.modify_study(
-            request.user.id, slug, lambda saved: study.rename_tag(saved, data.get("from", ""), data.get("to", ""))
+            request.user.id, slug, lambda saved: memory.rename_tag(saved, data.get("from", ""), data.get("to", ""))
         )
-        return Response(study.payload(study_store.get_study(request.user.id, slug)))
+        return Response(memory.payload(study_store.get_study(request.user.id, slug)))

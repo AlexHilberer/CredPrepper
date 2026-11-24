@@ -5,8 +5,8 @@ from django.test import SimpleTestCase
 
 from exams.core.errors import DocumentTooLarge, UpdateConflict
 from exams.core.inputs import parse_int
-from exams.practice import exam_mode
 from exams.store import questions
+from exams.study.exam import exam_mode
 from exams.tests.questions.test_submissions import PAYLOADS
 from exams.tests.support import StorageTestCase, json_post
 

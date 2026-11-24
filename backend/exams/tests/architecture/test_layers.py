@@ -16,7 +16,7 @@ LAYERS = {
     "accounts": 2,
     "catalog": 3,
     "questions": 4,
-    "practice": 5,
+    "study": 5,
     "imports": 5,
     "exports": 5,
     "admin_api": 5,
@@ -79,7 +79,7 @@ class LayerTests(SimpleTestCase):
                 )
 
     def test_the_separate_mcp_server_only_reaches_the_data_layer_and_the_assistant_logic(self):
-        allowed = {"core", "store", "ai", "accounts", "assistants", "practice", "questions", "catalog"}
+        allowed = {"core", "store", "ai", "accounts", "assistants", "study", "questions", "catalog"}
         wrong = []
         for path in sorted((BACKEND / "mcp_server").rglob("*.py")):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

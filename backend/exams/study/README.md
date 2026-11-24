@@ -1,4 +1,4 @@
-# Practice
+# Study
 
 The server side of practising an exam: composing a timed exam, storing a person's progress and the history of their exam attempts.
 
@@ -14,17 +14,15 @@ It is on the fifth level of [`exams/`](../README.md), above `questions` and `cat
 
 | File | What it does |
 |------|--------------|
-| `exam_mode.py` | `build_exam` (picks the questions of an exam), the area allocation, `is_passed`, and the constants `PASS_PERCENT` and `DEFAULT_COUNT`. |
 | `service.py` | `is_tracking(user, mode)`: whether the user keeps the results of a study mode (`track_practice`, `track_exam` or `track_cards`). |
-| `study.py` | The shared study record: outcome of a result (good, partial, wrong), the Leitner box rules, per-mode counts, tags and the difficult mark (limits from `[study]`), deleting results, the payload. |
-| `study_recording.py` | Validates checked results (`checked_results`, `known_numbers`) and stores them in the person's record (`record_results`); used by the progress, attempt and study endpoints. |
-| `study_views.py` | The study endpoints: the record (GET, DELETE), results, tags (PUT, DELETE), tag rename, delete one question's results. |
 | `urls.py` | Routes of progress, answers, study, exam start and attempts. |
-| `views.py` | The five endpoint groups: progress (GET, PUT, DELETE), stored answers, exam start, attempts (list, create, delete one or all). |
+| `practice/` | Practice mode: `views.py` has progress (GET, PUT, DELETE) and the stored answers. |
+| `exam/` | Exam mode: `exam_mode.py` has `build_exam` (picks the questions of an exam), the area allocation, `is_passed` and the constants `PASS_PERCENT` and `DEFAULT_COUNT`; `views.py` has exam start and attempts (list, create, delete one or all). |
+| `record/` | The record all modes share: `memory.py` (outcome of a result, Leitner box rules, per-mode counts, tags and the difficult mark, deleting results, the payload), `recording.py` (validates checked results and stores them) and `views.py` (the study endpoints: record, results, tags, tag rename, delete one question's results). |
 
 ## How it works
 
-**Building an exam** (`exam_mode.build_exam(rows, count, weights)`) works on the light question rows of the exam; retired questions are already hidden by `questions.scan`.
+**Building an exam** (`exam/exam_mode.build_exam(rows, count, weights)`) works on the light question rows of the exam; retired questions are already hidden by `questions.scan`.
 
 ```mermaid
 flowchart LR
@@ -73,8 +71,8 @@ Settings in [`../../config/system.toml`](../../config/README.md): `[exam_mode] p
 
 ## Tests
 
-`../tests/practice/` covers exam composition, progress and attempts.
+`../tests/study/` covers exam composition, progress and attempts.
 
 ```bash
-docker compose exec backend python manage.py test exams.tests.practice --parallel 4
+docker compose exec backend python manage.py test exams.tests.study --parallel 4
 ```

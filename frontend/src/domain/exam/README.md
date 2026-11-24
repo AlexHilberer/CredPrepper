@@ -8,7 +8,7 @@ The pieces that more than one screen needs about an exam: scoring and the clock 
 
 ## Where it fits
 
-Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reuses the grading of `question/grading.js`). Used by catalog and exam-mode (`examMode.js`, `examSession.js`, `ExportDialog`), admin and review (`AreaEditor`), and admin and catalog (the new-exam, new-provider and delete dialogs, `exportOptions.js`). Styles: `styles/domain/exam.css`.
+Part of `domain/`: it imports `shared/` and `domain/question` (`examMode.js` reuses the grading of `question/grading.js`). Used by catalog and the exam feature (`examMode.js`, `examSession.js`, `ExportDialog`), admin and review (`AreaEditor`), and admin and catalog (the new-exam, new-provider and delete dialogs, `exportOptions.js`). Styles: `styles/domain/exam.css`.
 
 ## Files
 

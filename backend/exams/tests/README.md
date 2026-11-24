@@ -26,7 +26,7 @@ It is tooling on top of every layer, like [`management/`](../management/README.m
 | `imports/` | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the package upload command. |
 | `media/` | Uploads, crop records and file streaming. |
 | `pdf_samples.py` | `make_pdf`: builds tiny valid PDFs (text pages and blank pages that poppler reads as scans) for the PDF import tests. |
-| `practice/` | Exam composition, progress and attempts. |
+| `study/` | Study record, exam composition, progress and attempts, one folder per mode. |
 | `questions/` | Question endpoints, validation, flags, problems, trash, panels, question edits, the public format. |
 | `store/` | Concurrency (ETags), import records, table scans, search index. |
 | `support.py` | `StorageTestCase`, helpers to make users, exams and questions, log in, load the fixture bank and queue an import, plus shared import samples and request helpers. |
