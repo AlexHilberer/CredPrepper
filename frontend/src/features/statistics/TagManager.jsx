@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import SectionTitle from './SectionTitle.jsx';
 import { tagCounts } from './tagList.js';
 
 export default function TagManager({ study, selected, onOpen, onRename, onDelete }) {
@@ -22,7 +23,7 @@ export default function TagManager({ study, selected, onOpen, onRename, onDelete
 
   return (
     <section className="exam-panel" aria-label="My tags">
-      <h2 className="panel-title">My tags</h2>
+      <SectionTitle icon="tag">My tags</SectionTitle>
       <p className="hint">
         Click a tag to see its questions and change their tags. Renaming a tag to the name of another tag merges the
         two.

@@ -1,4 +1,7 @@
 import { modeTiles } from './summary.js';
+import SectionTitle from './SectionTitle.jsx';
+
+const ICONS = { practice: 'book', exam: 'clock', cards: 'cards' };
 
 const PARTS = [
   ['good', 'Good'],
@@ -11,7 +14,7 @@ export default function ModeTiles({ study, onDelete }) {
     <section className="stats-tiles" aria-label="Results per mode">
       {modeTiles(study.totals).map(tile => (
         <div key={tile.mode} className="exam-panel stats-tile">
-          <h2 className="panel-title">{tile.label}</h2>
+          <SectionTitle icon={ICONS[tile.mode]}>{tile.label}</SectionTitle>
           {tile.total === 0 ? (
             <p className="hint">No answers yet.</p>
           ) : (

@@ -8,9 +8,12 @@ import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
+import ExamHistory from './ExamHistory.jsx';
 import HiddenQuestions from './HiddenQuestions.jsx';
 import KnowledgeBoxes from './KnowledgeBoxes.jsx';
 import ModeTiles from './ModeTiles.jsx';
+import MarkManager from './MarkManager.jsx';
+import PracticeProgress from './PracticeProgress.jsx';
 import QuestionTable from './QuestionTable.jsx';
 import TagManager from './TagManager.jsx';
 import TagQuestions from './TagQuestions.jsx';
@@ -69,8 +72,24 @@ export default function Statistics() {
           )}
           <ModeTiles study={study} onDelete={removeResults} />
           <KnowledgeBoxes study={study} questionCount={questions.data.length - study.hidden.length} />
+          <PracticeProgress examSlug={examSlug} />
+          <ExamHistory examSlug={examSlug} />
           <QuestionTable questions={questions.data} study={study} onDelete={removeResults} />
           <HiddenQuestions questions={questions.data} study={study} onRestore={number => setHidden(number, false)} />
+          <MarkManager
+            study={study}
+            onRemove={(mode, label, count) =>
+              setRequest({
+                title: 'Remove difficult marks?',
+                message: `${label.toLowerCase()}: ${count} ${count === 1 ? 'mark is' : 'marks are'} removed. Your results and tags stay.`,
+                confirmLabel: 'Remove marks',
+                run: async () => {
+                  await api.deleteStudyMarks(examSlug, mode);
+                  reload();
+                },
+              })
+            }
+          />
           <TagManager
             study={study}
             selected={openTag}

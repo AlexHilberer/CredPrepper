@@ -77,3 +77,36 @@ class HiddenQuestionsAdminTests(StorageTestCase):
         self.assertEqual(self.client.get("/api/admin/hidden-questions/").status_code, 403)
         self.logout()
         self.assertIn(self.client.get("/api/admin/hidden-questions/").status_code, (401, 403))
+
+
+class MarksDeleteTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()
+        self.login(self.make_user("tester"))
+        base = "/api/exams/demo-100/study/"
+        for number in (1, 2):
+            self.client.put(
+                base + "tags/", {"number": number, "tags": [], "marked": True}, content_type="application/json"
+            )
+        self.client.post(
+            base + "results/",
+            {"mode": "cards", "results": [{"number": 1, "correct": 1, "total": 1}]},
+            content_type="application/json",
+        )
+
+    def marked(self):
+        return self.client.get("/api/exams/demo-100/study/").json()["marked"]
+
+    def test_the_marks_of_one_mode_go_and_the_others_stay(self):
+        self.assertEqual(self.client.delete("/api/exams/demo-100/study/marks/?mode=exam").status_code, 204)
+        self.assertEqual(self.marked(), [1, 2])
+        self.client.delete("/api/exams/demo-100/study/marks/?mode=cards")
+        self.assertEqual(self.marked(), [2])
+
+    def test_without_a_mode_all_marks_go(self):
+        self.client.delete("/api/exams/demo-100/study/marks/")
+        self.assertEqual(self.marked(), [])
+
+    def test_an_unknown_mode_is_refused(self):
+        self.assertEqual(self.client.delete("/api/exams/demo-100/study/marks/?mode=x").status_code, 400)

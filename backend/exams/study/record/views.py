@@ -23,6 +23,14 @@ class StudyView(APIView):
         return Response(status=204)
 
 
+class StudyMarksView(APIView):
+    def delete(self, request, slug):
+        load_exam(slug)
+        mode = mode_of(request.query_params.get("mode"), required=False)
+        study_store.modify_study(request.user.id, slug, lambda saved: memory.delete_marks(saved, mode))
+        return Response(status=204)
+
+
 class StudyQuestionView(APIView):
     def delete(self, request, slug, number):
         load_exam(slug)

@@ -73,6 +73,14 @@ def delete_results(study, number=None, mode=None):
             del study.questions[key]
 
 
+def delete_marks(study, mode=None):
+    """Remove the difficult mark from every question (or from those with results in one mode)."""
+    if mode is None:
+        study.marked = []
+        return
+    study.marked = [number for number in study.marked if not study.questions.get(str(number), {}).get(mode)]
+
+
 def clean_tag(name):
     tag = normalize_tag(name)
     if not tag:

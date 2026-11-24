@@ -1,4 +1,5 @@
 import { stemPreview } from './rows.js';
+import SectionTitle from './SectionTitle.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 
 /** The questions the person hid for themselves, each with a button that brings it back. */
@@ -7,7 +8,7 @@ export default function HiddenQuestions({ questions, study, onRestore }) {
   if (shown.length === 0) return null;
   return (
     <section className="exam-panel" aria-label="Hidden questions">
-      <h2 className="panel-title">Hidden questions</h2>
+      <SectionTitle icon="eye-off">Hidden questions</SectionTitle>
       <p className="hint">You hid these for yourself. They do not show up in any study mode until you restore them.</p>
       <ul className="stats-tag-questions">
         {shown.map(question => (

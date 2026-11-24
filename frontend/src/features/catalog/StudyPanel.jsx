@@ -13,7 +13,8 @@ import useStudy from '../../domain/study/useStudy.js';
 import Status from '../../shared/ui/Status.jsx';
 import { loadSession } from '../../domain/exam/examSession.js';
 import { memoryShares, modeUrl } from './studyPanel.js';
-import { continueUrl, describeProgress } from './progress.js';
+import { continueUrl } from './progress.js';
+import { describeProgress } from '../../domain/study/practiceProgress.js';
 
 const SHARE_LABELS = { good: 'Good', medium: 'Medium', poor: 'Poor' };
 const SHARE_TONES = { good: 'success', medium: 'warning', poor: 'danger' };

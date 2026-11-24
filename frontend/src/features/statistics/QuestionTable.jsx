@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import SectionTitle from './SectionTitle.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
 import { MEMORY_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst } from './rows.js';
@@ -20,7 +21,7 @@ export default function QuestionTable({ questions, study, onDelete }) {
   return (
     <section className="exam-panel" aria-label="Questions">
       <div className="catalog-head">
-        <h2 className="panel-title">Questions, weakest first</h2>
+        <SectionTitle icon="chart">Questions, weakest first</SectionTitle>
         {all.length > 0 && (
           <button
             type="button"
