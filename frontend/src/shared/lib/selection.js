@@ -60,3 +60,16 @@ export function summarize({ options, value, multiple, allLabel, emptyMeansAll = 
   const labels = value.map(labelOf);
   return labels.length <= MAX_NAMED ? labels.join(', ') : `${labels.slice(0, 2).join(', ')} +${labels.length - 2} more`;
 }
+
+/**
+ * The row to highlight after a key in the list: arrows move one row, Home and End jump. `-1` is the search field
+ * (when there is one), so the arrow up from the first row goes back to typing.
+ */
+export function moveActive(current, key, count, hasSearch = true) {
+  if (count === 0) return -1;
+  if (key === 'ArrowDown') return Math.min(current + 1, count - 1);
+  if (key === 'ArrowUp') return Math.max(current - 1, hasSearch ? -1 : 0);
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return current;
+}

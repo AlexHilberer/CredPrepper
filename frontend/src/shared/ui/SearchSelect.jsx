@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import usePopover from '../hooks/usePopover.js';
+import Icon from './Icon.jsx';
 import {
   MIN_SEARCHABLE,
   canSelectAll,
   filterOptions,
   groupOptions,
   isChecked,
+  moveActive,
   selectAll,
   summarize,
   toggleValue,
 } from '../lib/selection.js';
 
-function Row({ option, multiple, checked, onPick }) {
+function Row({ option, multiple, checked, onPick, index, isActive }) {
   const body = (
     <>
       <span className="filter-label">
@@ -27,7 +29,8 @@ function Row({ option, multiple, checked, onPick }) {
         type="button"
         role="radio"
         aria-checked={checked}
-        className={`filter-option search-select-row ${checked ? 'is-checked' : ''}`}
+        className={`filter-option search-select-row ${checked ? 'is-checked' : ''} ${isActive ? 'is-active' : ''}`}
+        data-index={index}
         disabled={option.disabled}
         onClick={onPick}
       >
@@ -36,7 +39,7 @@ function Row({ option, multiple, checked, onPick }) {
     );
   }
   return (
-    <label className="filter-option search-select-row">
+    <label className={`filter-option search-select-row ${isActive ? 'is-active' : ''}`} data-index={index}>
       <input type="checkbox" checked={checked} disabled={option.disabled} onChange={onPick} />
       {body}
     </label>
@@ -65,6 +68,8 @@ export default function SearchSelect({
 }) {
   const { isOpen, toggle, close, container } = usePopover();
   const [query, setQuery] = useState('');
+  const [active, setActive] = useState(-1);
+  const byKeyboard = useRef(false);
   const values = useMemo(() => options.map(option => option.value), [options]);
   const hasSearch = searchable ?? options.length >= MIN_SEARCHABLE;
   const visible = useMemo(() => filterOptions(options, query), [options, query]);
@@ -79,6 +84,7 @@ export default function SearchSelect({
 
   function open() {
     setQuery('');
+    setActive(-1);
     toggle();
   }
 
@@ -89,6 +95,35 @@ export default function SearchSelect({
   }
 
   const showClearRow = !multiple && allLabel && !query.trim();
+  const rows = [
+    ...(showClearRow ? [{ value: '', label: allLabel }] : []),
+    ...groupOptions(visible).flatMap(item => item.options),
+  ];
+
+  // The arrow keys move through the rows while the focus follows; back above the first row is the search field.
+  useEffect(() => {
+    if (!isOpen || !byKeyboard.current) return;
+    const panel = container.current?.querySelector('.search-select-panel');
+    const target =
+      active < 0 ? panel?.querySelector('input[type=search]') : panel?.querySelector(`[data-index="${active}"]`);
+    const focusable = target?.matches('input, button') ? target : target?.querySelector('input, button');
+    focusable?.focus();
+    target?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, isOpen, container]);
+
+  function handleKey(event) {
+    const inSearch = event.target.matches('input[type=search]');
+    const isMove = ['ArrowDown', 'ArrowUp'].includes(event.key) || (['Home', 'End'].includes(event.key) && !inSearch);
+    if (isMove) {
+      event.preventDefault();
+      byKeyboard.current = true;
+      setActive(current => moveActive(current, event.key, rows.length, hasSearch));
+    } else if (event.key === 'Enter' && rows[active] && (inSearch || event.target.matches('input[type=checkbox]'))) {
+      event.preventDefault();
+      pick(rows[active]);
+    }
+  }
+
   return (
     <div className={`field search-select ${className}`} ref={container}>
       {showLabel && <span className="search-select-caption">{label}</span>}
@@ -107,14 +142,29 @@ export default function SearchSelect({
             <path d="M7 10l5 5 5-5z" />
           </svg>
         </button>
+        {!multiple && allLabel && value && !disabled && (
+          <button
+            type="button"
+            className="search-select-clear"
+            aria-label={`Clear ${label}`}
+            title={`Clear: ${allLabel}`}
+            onClick={() => onChange('')}
+          >
+            <Icon name="close" />
+          </button>
+        )}
         {isOpen && (
-          <div className="filter-panel search-select-panel" role="dialog" aria-label={label}>
+          <div className="filter-panel search-select-panel" role="dialog" aria-label={label} onKeyDown={handleKey}>
             {hasSearch && (
               <input
                 className="editor-input"
                 type="search"
                 value={query}
-                onChange={event => setQuery(event.target.value)}
+                onChange={event => {
+                  byKeyboard.current = false;
+                  setQuery(event.target.value);
+                  setActive(event.target.value.trim() ? 0 : -1);
+                }}
                 placeholder="Search"
                 aria-label={`Search ${label}`}
               />
@@ -144,10 +194,12 @@ export default function SearchSelect({
             <div className="search-select-list" role={multiple ? 'group' : 'radiogroup'} aria-label={label}>
               {showClearRow && (
                 <Row
-                  option={{ value: '', label: allLabel }}
+                  option={rows[0]}
                   multiple={false}
                   checked={!value}
-                  onPick={() => pick({ value: '' })}
+                  index={0}
+                  isActive={active === 0}
+                  onPick={() => pick(rows[0])}
                 />
               )}
               {isLoading && <p className="hint">Loading…</p>}
@@ -160,6 +212,8 @@ export default function SearchSelect({
                       option={option}
                       multiple={multiple}
                       checked={multiple ? isChecked(selected, option.value, emptyMeansAll) : option.value === value}
+                      index={rows.indexOf(option)}
+                      isActive={rows.indexOf(option) === active}
                       onPick={() => pick(option)}
                     />
                   ))}

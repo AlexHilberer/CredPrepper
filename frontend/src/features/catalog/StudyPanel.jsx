@@ -42,7 +42,8 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const examUrl = `/${providerSlug}/${exam.slug}`;
   const data = progress.data;
-  const hasProgress = Boolean(data?.enabled && data.answered > 0);
+  const isTracked = Boolean(data?.enabled);
+  const hasProgress = isTracked && data.answered > 0;
   const verified = exam.status_counts.Verified;
   const { percentDone, percentCorrect } = data ? describeProgress(data) : { percentDone: 0, percentCorrect: 0 };
 
@@ -54,21 +55,19 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
           icon="book"
           title="Practice"
           text={
-            hasProgress
-              ? `${data.answered} of ${data.total} checked · ${percentCorrect}% correct`
+            isTracked
+              ? `${data.answered} of ${data.total} checked${hasProgress ? ` · ${percentCorrect}% correct` : ''}`
               : 'Work through the questions at your own pace, with solutions on request.'
           }
           to={hasProgress ? continueUrl(`${examUrl}/questions`, data) : modeUrl(examUrl, 'practice')}
           action={hasProgress ? 'Continue practicing' : 'Start practicing'}
         >
+          {isTracked && <ProgressBar done={percentDone} total={100} label="Questions checked" />}
           {hasProgress && (
-            <>
-              <ProgressBar done={percentDone} total={100} label="Questions checked" />
-              <button type="button" className="button button-text study-reset" onClick={() => setIsConfirming(true)}>
-                <Icon name="undo" />
-                Reset progress
-              </button>
-            </>
+            <button type="button" className="button button-text study-reset" onClick={() => setIsConfirming(true)}>
+              <Icon name="undo" />
+              Reset progress
+            </button>
           )}
         </ModeTile>
         {verified > 0 && (

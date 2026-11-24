@@ -7,6 +7,7 @@ import {
   selectAll,
   summarize,
   toggleValue,
+  moveActive,
 } from './selection.js';
 
 const options = [
@@ -100,5 +101,26 @@ describe('summarize', () => {
     expect(summarize({ ...base, value: ['a', 'b', 'c', 'd'] })).toBe(
       'AZ-900 · Fundamentals, Cloud Practitioner +2 more',
     );
+  });
+});
+
+describe('moveActive', () => {
+  it('moves one row with the arrows and stops at the ends', () => {
+    expect(moveActive(-1, 'ArrowDown', 3)).toBe(0);
+    expect(moveActive(0, 'ArrowDown', 3)).toBe(1);
+    expect(moveActive(2, 'ArrowDown', 3)).toBe(2);
+    expect(moveActive(2, 'ArrowUp', 3)).toBe(1);
+  });
+
+  it('goes back to the search field from the first row, or stays on it without one', () => {
+    expect(moveActive(0, 'ArrowUp', 3)).toBe(-1);
+    expect(moveActive(0, 'ArrowUp', 3, false)).toBe(0);
+  });
+
+  it('jumps with Home and End, ignores other keys and handles an empty list', () => {
+    expect(moveActive(1, 'Home', 4)).toBe(0);
+    expect(moveActive(1, 'End', 4)).toBe(3);
+    expect(moveActive(1, 'a', 4)).toBe(1);
+    expect(moveActive(0, 'ArrowDown', 0)).toBe(-1);
   });
 });
