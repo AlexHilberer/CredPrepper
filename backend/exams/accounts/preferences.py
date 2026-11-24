@@ -10,6 +10,8 @@ CHOICES = {
     "page_size": [25, 1, 5, 10, 50],
     "verified_only": [True, False],
     "reveal_solutions": [False, True],
+    "unverified_exam": [False, True],
+    "unverified_cards": [False, True],
     "random_cards": [True, False],
     "track_practice": [True, False],
     "track_exam": [True, False],

@@ -79,6 +79,11 @@ class ComposeExamTests(SimpleTestCase):
         numbers, _ = self.build(rows, 30)
         self.assertEqual(sorted(numbers), [1, 2, 3, 4, 5])
 
+    def test_unverified_questions_are_used_when_asked_for(self):
+        rows = plain(5) + [row(50 + i, status="Unverified") for i in range(20)]
+        numbers, _ = exam_mode.build_exam(rows, 25, None, random.Random(1), include_unverified=True)
+        self.assertEqual(len(numbers), 25)
+
     def test_the_same_seed_gives_the_same_exam(self):
         rows = plain(50)
         self.assertEqual(self.build(rows, 20, seed=7), self.build(rows, 20, seed=7))

@@ -5,6 +5,7 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import ExamResult from './ExamResult.jsx';
 import ExamRunning from './ExamRunning.jsx';
 import ExamSetup from './ExamSetup.jsx';
+import { useAuth } from '../../shared/session/auth.jsx';
 import AttemptHistory from '../../domain/exam/AttemptHistory.jsx';
 import useAttempts from '../../domain/exam/useAttempts.js';
 import SelfCheck from './SelfCheck.jsx';
@@ -19,7 +20,8 @@ function SetupHistory({ examSlug }) {
 }
 
 function ExamModePage({ providerSlug, examSlug }) {
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
+  const includeUnverified = useAuth().user.preferences.unverified_exam;
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
   const flow = useExamSession(examSlug);
   const studied = useStudy(examSlug);
   const { session, phase } = flow;
@@ -66,7 +68,7 @@ function ExamModePage({ providerSlug, examSlug }) {
       {exam.data && (
         <>
           <PageTitle to={examUrl}>Exam mode · {exam.data.code}</PageTitle>
-          {exam.data.status_counts.Verified === 0 ? (
+          {exam.data.status_counts.Verified + (includeUnverified ? exam.data.status_counts.Unverified : 0) === 0 ? (
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
             <>

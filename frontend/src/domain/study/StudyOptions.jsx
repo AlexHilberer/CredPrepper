@@ -8,12 +8,16 @@ import Switch from '../../shared/ui/Switch.jsx';
 const MIX_HELP =
   'Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. The same mix comes back every time until you mix again.';
 
+const UNVERIFIED_HELP =
+  'Also use questions no maintainer has verified yet. They may contain mistakes. Off: only verified questions.';
+
 /**
  * The order and answer-mixing choices of a study mode. A shuffle is saved as its seed (empty when off), so the
  * same order comes back on the next visit; `againLabel` adds a button that draws a new seed (not on index cards).
  */
 const OPTIONS = {
   cards: [
+    { key: 'unverified_cards', label: 'Include unverified questions', help: UNVERIFIED_HELP },
     {
       key: 'random_cards',
       label: 'Random order, weak cards more often',
@@ -21,7 +25,10 @@ const OPTIONS = {
     },
     { key: 'mix_cards', label: 'Mix answer options', help: MIX_HELP, isSeed: true },
   ],
-  exam: [{ key: 'mix_exam', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' }],
+  exam: [
+    { key: 'unverified_exam', label: 'Include unverified questions', help: UNVERIFIED_HELP },
+    { key: 'mix_exam', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' },
+  ],
 };
 
 export default function StudyOptions({ mode }) {

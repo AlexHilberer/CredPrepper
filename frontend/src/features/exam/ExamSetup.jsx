@@ -10,7 +10,8 @@ import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 
 export default function ExamSetup({ exam, onStarted }) {
-  const available = exam.status_counts.Verified;
+  const includeUnverified = useAuth().user.preferences.unverified_exam;
+  const available = exam.status_counts.Verified + (includeUnverified ? exam.status_counts.Unverified : 0);
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
@@ -34,6 +35,7 @@ export default function ExamSetup({ exam, onStarted }) {
     return starting.run(async () => {
       const body = {
         count,
+        include_unverified: includeUnverified,
         ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}),
       };
       const started = await api.startExam(exam.slug, body);

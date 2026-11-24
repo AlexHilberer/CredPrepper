@@ -41,11 +41,14 @@ class ExamStartView(APIView):
         exam = load_exam(slug)
         data = body(request)
         rows = questions.scan(slug)
-        available = len(verified_rows(rows))
+        include_unverified = data.get("include_unverified") is True
+        available = len(rows if include_unverified else verified_rows(rows))
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
         if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
-        numbers, groups = exam_mode.build_exam(rows, count, parse_weights(data.get("weights"), exam))
+        numbers, groups = exam_mode.build_exam(
+            rows, count, parse_weights(data.get("weights"), exam), include_unverified=include_unverified
+        )
         found = exam_questions(exam, numbers, Permissions(request.user))
         return Response(
             {

@@ -16,9 +16,10 @@ import CardSetup from './CardSetup.jsx';
 import Summary from './Summary.jsx';
 
 function CardsPage({ providerSlug, examSlug }) {
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
-  const studied = useStudy(examSlug);
   const { user } = useAuth();
+  const includeUnverified = user.preferences.unverified_cards;
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
+  const studied = useStudy(examSlug);
   const [searchParams, setSearchParams] = useSearchParams();
   const [saved] = useState(() => (searchParams.get('resume') ? cardsStore.load(user.id, examSlug) : null));
   const [selected, setSelected] = useState(() => saved?.selected ?? selectionFromParams(searchParams));
@@ -32,7 +33,7 @@ function CardsPage({ providerSlug, examSlug }) {
     setPhase('loading');
     setLoadError(null);
     try {
-      const loaded = await loadAllQuestions(examSlug, filters);
+      const loaded = await loadAllQuestions(examSlug, filters, { verifiedOnly: !includeUnverified });
       setQuestions(loaded);
       if (loaded.length === 0) return setPhase('setup');
       if (!resumed) {
@@ -63,6 +64,9 @@ function CardsPage({ providerSlug, examSlug }) {
   }
 
   const ready = exam.data && studied.study;
+  const available = exam.data
+    ? exam.data.status_counts.Verified + (includeUnverified ? exam.data.status_counts.Unverified : 0)
+    : 0;
   return (
     <>
       <Breadcrumbs providerSlug={providerSlug} examSlug={examSlug} examCode={exam.data?.code} current="index cards" />
@@ -71,10 +75,8 @@ function CardsPage({ providerSlug, examSlug }) {
       {ready && (
         <>
           <PageTitle to={examUrl}>Index cards · {exam.data.code}</PageTitle>
-          {exam.data.status_counts.Verified === 0 && (
-            <p className="message">This exam has no verified questions yet.</p>
-          )}
-          {exam.data.status_counts.Verified > 0 && (phase === 'setup' || phase === 'loading') && (
+          {available === 0 && <p className="message">This exam has no verified questions yet.</p>}
+          {available > 0 && (phase === 'setup' || phase === 'loading') && (
             <>
               <Status error={loadError} />
               <CardSetup
@@ -84,6 +86,7 @@ function CardsPage({ providerSlug, examSlug }) {
                 onSelect={(key, values) => setSelected(current => ({ ...current, [key]: values }))}
                 onStart={start}
                 isLoading={phase === 'loading'}
+                includeUnverified={includeUnverified}
               />
             </>
           )}

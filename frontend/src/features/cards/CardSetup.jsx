@@ -9,10 +9,13 @@ export function activeFilters(groups, selected) {
   return Object.fromEntries(Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length));
 }
 
-export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading }) {
+export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading, includeUnverified }) {
   const groups = filterGroups(exam, study);
   const filters = activeFilters(groups, selected);
-  const matching = useFetch(() => api.questions(exam.slug, 1, 1, filters, true), [exam.slug, JSON.stringify(filters)]);
+  const matching = useFetch(
+    () => api.questions(exam.slug, 1, 1, filters, !includeUnverified),
+    [exam.slug, JSON.stringify(filters), includeUnverified],
+  );
   const count = matching.data?.count;
 
   return (
