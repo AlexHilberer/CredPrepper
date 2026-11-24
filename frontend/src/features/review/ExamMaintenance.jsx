@@ -93,12 +93,15 @@ export default function ExamMaintenance() {
           />
           <Status fetch={scope} />
           {scope.isLoaded && scope.mine.length === 0 && <span className="hint">You do not maintain any exam.</span>}
+          <span className="review-scope-help">
+            <HelpTip label={current.label}>{help}</HelpTip>
+          </span>
         </div>
       )}
       <div {...tabPanelProps('review', kind)}>
         <p className="editor-intro">
           {current.intro}
-          <HelpTip label={current.label}>{help}</HelpTip>
+          {kind === 'areas' && <HelpTip label={current.label}>{help}</HelpTip>}
         </p>
         {notice && (
           <p className="notice" role="status">

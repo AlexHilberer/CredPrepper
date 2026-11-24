@@ -14,7 +14,7 @@ import Pagination from '../../shared/ui/Pagination.jsx';
 import SearchSelect from '../../shared/ui/SearchSelect.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Status from '../../shared/ui/Status.jsx';
-import BrowseFilters from './BrowseFilters.jsx';
+import BrowseFilters, { FilterField } from './BrowseFilters.jsx';
 import {
   PAGE_SIZE,
   PRESETS,
@@ -88,6 +88,13 @@ export default function QuestionsTab({ onChanged }) {
   };
   const check = useCheckRun({ scopeKey, onFinished: reloadAll });
   const [isAsking, setIsAsking] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(
+    () =>
+      Object.values(selected).some(values => values.length > 0) ||
+      Boolean(problem) ||
+      preset === 'problems' ||
+      preset === 'verifier',
+  );
   const allIds = (!list.isSwitching && data?.all_ids) || [];
   const isAllPicked = allIds.length > 0 && allIds.every(id => check.picked.has(id));
   const isCapped = !list.isSwitching && (data?.count ?? 0) > allIds.length;
@@ -131,6 +138,7 @@ export default function QuestionsTab({ onChanged }) {
     event.preventDefault();
     if (!hint) search.submit();
   };
+  const activeFilterCount = Object.values(selected).filter(values => values.length > 0).length + (problem ? 1 : 0);
   const clearFilters = () => update({ area: [], type: [], verdict: [], problem: '' });
   const tabCount = item =>
     counts && !item.needsCheck ? counts[item.id] - (item.id === preset ? list.hiddenCount : 0) : null;
@@ -176,47 +184,73 @@ export default function QuestionsTab({ onChanged }) {
           </button>
           {!exam && <HelpTip label="searching all exams">{REVIEW_HELP.search}</HelpTip>}
         </form>
-        <BrowseFilters
-          areas={areas.data?.areas ?? []}
-          selected={selected}
-          onChange={(key, values) => update({ [key]: values })}
-          showVerdicts={isCheckable && !(isVerifier && verifierState === 'ok')}
-          counts={summary.data?.summary}
-        />
-        {isVerifier && (
-          <SearchSelect
-            label="Verifier state"
-            showLabel={false}
-            options={VERIFIER_STATES.map(item => ({ value: item.id, label: item.label, count: stateCount(item) }))}
-            value={verifierState}
-            onChange={next => update({ preset: 'verifier', check: next === 'findings' ? '' : next, verdict: [] })}
-          />
-        )}
-        {preset === 'problems' && (
-          <>
-            <SearchSelect
-              label="Problem"
-              showLabel={false}
-              allLabel="All problems"
-              options={Object.entries(PROBLEM_LABELS).map(([value, label]) => ({ value, label }))}
-              value={problem}
-              onChange={next => update({ problem: next })}
-            />
-            <SearchSelect
-              label="Show"
-              showLabel={false}
-              options={STATES.map(([value, label]) => ({ value, label }))}
-              value={state}
-              onChange={next => update({ state: next === 'open' ? '' : next })}
-            />
-          </>
-        )}
-        {isNarrowed && (
-          <button type="button" className="button button-text" onClick={clearFilters}>
-            Clear filters
-          </button>
-        )}
+        <button
+          type="button"
+          className={`button button-secondary browse-filter-toggle ${filtersOpen ? 'is-open' : ''}`}
+          aria-expanded={filtersOpen}
+          aria-controls="browse-filter-panel"
+          onClick={() => setFiltersOpen(open => !open)}
+        >
+          <Icon name="sliders" />
+          Filters{activeFilterCount > 0 && <span className="filter-badge">{activeFilterCount}</span>}
+        </button>
       </div>
+      {filtersOpen && (
+        <div id="browse-filter-panel" className="browse-filter-panel">
+          <div className="filter-fields">
+            <BrowseFilters
+              areas={areas.data?.areas ?? []}
+              selected={selected}
+              onChange={(key, values) => update({ [key]: values })}
+              showVerdicts={isCheckable && !(isVerifier && verifierState === 'ok')}
+              counts={summary.data?.summary}
+            />
+            {isVerifier && (
+              <FilterField label="Verifier state">
+                <SearchSelect
+                  label="Verifier state"
+                  showLabel={false}
+                  options={VERIFIER_STATES.map(item => ({
+                    value: item.id,
+                    label: item.label,
+                    count: stateCount(item),
+                  }))}
+                  value={verifierState}
+                  onChange={next => update({ preset: 'verifier', check: next === 'findings' ? '' : next, verdict: [] })}
+                />
+              </FilterField>
+            )}
+            {preset === 'problems' && (
+              <>
+                <FilterField label="Problem">
+                  <SearchSelect
+                    label="Problem"
+                    showLabel={false}
+                    allLabel="All problems"
+                    options={Object.entries(PROBLEM_LABELS).map(([value, label]) => ({ value, label }))}
+                    value={problem}
+                    onChange={next => update({ problem: next })}
+                  />
+                </FilterField>
+                <FilterField label="Show">
+                  <SearchSelect
+                    label="Show"
+                    showLabel={false}
+                    options={STATES.map(([value, label]) => ({ value, label }))}
+                    value={state}
+                    onChange={next => update({ state: next === 'open' ? '' : next })}
+                  />
+                </FilterField>
+              </>
+            )}
+          </div>
+          {isNarrowed && (
+            <button type="button" className="button button-text" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
       {hint && (
         <p className="hint" role="status">
           {hint}

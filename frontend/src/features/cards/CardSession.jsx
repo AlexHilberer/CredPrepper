@@ -93,6 +93,9 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
       {reported && <ResultPanel reported={reported} isRemembered={study.tracking.cards} onAdjust={adjust} />}
       {flags.dialog}
       <div className="cards-actions cards-session-actions">
+        <button type="button" className="button button-text" onClick={() => onEnd(counts)}>
+          End session
+        </button>
         {reported ? (
           <button type="button" className="button button-primary" onClick={() => next()}>
             Next card
@@ -102,9 +105,6 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
             Skip
           </button>
         )}
-        <button type="button" className="button button-text" onClick={() => onEnd(counts)}>
-          End session
-        </button>
       </div>
     </>
   );

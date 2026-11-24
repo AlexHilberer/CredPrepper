@@ -12,6 +12,7 @@
 .cards-rating .hint { margin-bottom: 8px; }
 .cards-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .cards-actions .button { min-height: 44px; justify-content: center; }
+.cards-session-actions { justify-content: space-between; }
 .cards-summary h2 { margin-top: 0; }
 .cards-summary h3 { margin: 16px 0 8px; font-size: 1rem; }
 .cards-distribution { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
@@ -21,6 +22,7 @@
   .cards-setup .filter-menu { width: 100%; }
   .cards-setup .filter-panel { position: static; width: auto; max-height: none; box-shadow: none; margin-top: 6px; }
   .cards-actions { flex-direction: column; }
+  .cards-session-actions { flex-direction: column-reverse; }
   .cards-actions .button { width: 100%; }
   .cards-rating .cards-actions, .cards-result .cards-actions { margin-top: 0; }
   /* the card actions stay under the thumb while a long card scrolls */

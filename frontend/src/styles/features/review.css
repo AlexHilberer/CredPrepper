@@ -207,3 +207,21 @@
   .browse-narrow .search-select-wrap { min-width: 0; }
   .review-bulk { margin-left: 0; width: 100%; }
 }
+
+.review-scope-help { margin-left: auto; }
+
+.browse-filter-toggle { gap: 8px; min-height: 40px; }
+.browse-filter-toggle.is-open { border-color: var(--color-primary); }
+.filter-badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--color-primary); color: #fff; font-size: 0.75rem; line-height: 20px; text-align: center; }
+
+.browse-filter-panel { display: grid; gap: 8px; margin: 0 0 12px; padding: 14px; border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface); }
+.filter-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+.filter-field { display: grid; gap: 4px; min-width: 0; }
+.filter-field-label { color: var(--color-text-muted); font-size: 0.8rem; font-weight: 600; }
+.filter-field .search-select { width: 100%; }
+.browse-filter-panel > .button { justify-self: start; }
+
+@media (max-width: 640px) {
+  .browse-filter-toggle { flex: 1 1 100%; justify-content: center; }
+  .filter-fields { grid-template-columns: 1fr; }
+}

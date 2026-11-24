@@ -14,6 +14,7 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 
 | File                  | What it does                                                                                                                                                                |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BackToExam.jsx`      | A button at the bottom right, shown after scrolling, that goes back to the exam page.                                                                                       |
 | `ExamRunner.jsx`      | The page: loads the exam and one page of questions, restores saved answers, renders a `QuestionCard` per question, pagination, export and flag dialogs.                     |
 | `useRunnerParams.js`  | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them.                                                        |
 | `preferences.js`      | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |

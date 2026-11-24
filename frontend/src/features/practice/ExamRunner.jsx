@@ -23,6 +23,7 @@ import { useAuth } from '../../shared/session/auth.jsx';
 import { PAGE_SIZES } from '../../shared/lib/pagination.js';
 import { fromStoredResponse, shuffleQuestion, toStoredResponse } from '../../domain/question/shuffleOptions.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import BackToExam from './BackToExam.jsx';
 
 export default function ExamRunner() {
   const { providerSlug, examSlug } = useParams();
@@ -165,6 +166,7 @@ export default function ExamRunner() {
         )}
       </div>
       {flags.dialog}
+      <BackToExam to={`/${providerSlug}/${examSlug}`} />
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status isLoading={(questions.isLoading && !questions.data) || isSwitching} error={questions.error} />
       <Status isLoading={answers.isLoading && !isListShown} error={answers.error} />
