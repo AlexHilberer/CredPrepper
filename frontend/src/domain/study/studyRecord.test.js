@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allTags, EMPTY_STUDY, isMarked, normalizeTag, tagsOf, withResult, withTags } from './studyRecord.js';
+import { allTags, EMPTY_STUDY, isMarked, isUnseen, normalizeTag, tagsOf, withResult, withTags } from './studyRecord.js';
 
 const study = { ...EMPTY_STUDY, tags: { net: [1, 2], vm: [2] }, marked: [2], boxes: { 1: 2 } };
 
@@ -47,5 +47,13 @@ describe('normalizeTag', () => {
     for (const text of ['My Tag', 'my-tag', 'MY_TAG', '  my   tag ', '-my__tag-'])
       expect(normalizeTag(text)).toBe('my-tag');
     expect(normalizeTag(' _ - ')).toBe('');
+  });
+});
+
+describe('isUnseen', () => {
+  it('is true for a question without a box and false once it was answered', () => {
+    expect(isUnseen({ boxes: { 1: 2 } }, 1)).toBe(false);
+    expect(isUnseen({ boxes: { 1: 2 } }, 2)).toBe(true);
+    expect(isUnseen({ boxes: { 3: 0 } }, 3)).toBe(true);
   });
 });

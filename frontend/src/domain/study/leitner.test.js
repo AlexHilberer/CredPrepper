@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxAfter, memoryGroupOf, memoryOf, outcomeOf, pickInOrder, pickNext } from './leitner.js';
+import { boxAfter, memoryGroupOf, memoryOf, outcomeOf, percentOf, pickInOrder, pickNext } from './leitner.js';
 
 describe('outcomeOf', () => {
   it('is good when everything is right, wrong when nothing is, else partial', () => {
@@ -57,5 +57,13 @@ describe('pickInOrder', () => {
     expect(pickInOrder([4, 7, 9], 9)).toBe(4);
     expect(pickInOrder([4, 7, 9], 5)).toBe(4);
     expect(pickInOrder([])).toBeNull();
+  });
+});
+
+describe('percentOf', () => {
+  it('rounds to a whole percentage and is 0 without a total', () => {
+    expect(percentOf(1, 3)).toBe(33);
+    expect(percentOf(2, 3)).toBe(67);
+    expect(percentOf(5, 0)).toBe(0);
   });
 });

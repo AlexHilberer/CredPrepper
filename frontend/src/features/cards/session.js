@@ -1,4 +1,4 @@
-import { MEMORY_GROUPS, boxAfter, memoryGroupOf, memoryOf, outcomeOf } from '../../domain/study/leitner.js';
+import { MEMORY_GROUPS, boxAfter, memoryGroupOf, memoryOf, outcomeOf, percentOf } from '../../domain/study/leitner.js';
 
 export const EMPTY_COUNTS = { seen: 0, good: 0, partial: 0, wrong: 0 };
 
@@ -48,5 +48,10 @@ export function adjustments(outcome) {
 export function poolDistribution(numbers, boxes) {
   const counts = Object.fromEntries(MEMORY_GROUPS.map(group => [group.value, 0]));
   for (const number of numbers) counts[memoryGroupOf(memoryOf(boxes, number))] += 1;
-  return MEMORY_GROUPS.map(group => ({ value: group.value, label: group.label, count: counts[group.value] }));
+  return MEMORY_GROUPS.map(group => ({
+    value: group.value,
+    label: group.label,
+    count: counts[group.value],
+    percent: percentOf(counts[group.value], numbers.length),
+  }));
 }

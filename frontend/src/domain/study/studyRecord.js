@@ -15,6 +15,9 @@ export const tagsOf = (study, number) =>
     .filter(name => study.tags[name].includes(number))
     .sort((first, second) => first.localeCompare(second));
 
+/** True when the person has never answered the question in any remembered mode (it has no Leitner box yet). */
+export const isUnseen = (study, number) => !(study.boxes[String(number)] > 0);
+
 export const isMarked = (study, number) => study.marked.includes(number);
 
 /** A tag as stored: lowercase, with spaces, hyphens and underscores as one hyphen ("My_Tag" is "my-tag"). */

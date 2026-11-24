@@ -11,6 +11,9 @@ export const MEMORY_GROUPS = [
 /** How often a question in a box is drawn compared with the others: weak boxes come back more often. */
 export const BOX_WEIGHTS = { 0: 3, 1: 8, 2: 4, 3: 2, 4: 1, 5: 0.5 };
 
+/** `count` as a whole percentage of `total` (0 when there is no total). */
+export const percentOf = (count, total) => (total > 0 ? Math.round((count * 100) / total) : 0);
+
 export const memoryOf = (boxes, number) => boxes[String(number)] ?? 0;
 
 export const memoryGroupOf = box => MEMORY_GROUPS.find(group => group.boxes.includes(box)).value;

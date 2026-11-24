@@ -201,19 +201,26 @@
 
 .study-panel { display: grid; gap: 14px; margin-bottom: 20px; }
 .study-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.study-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: var(--border); border-radius: var(--radius); background: var(--color-surface); }
+.study-tile { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: var(--border); border-radius: var(--radius); background: var(--color-surface); }
 .study-tile h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
 .study-tile h3 .icon { color: var(--color-primary-text); }
-.study-tile .hint { flex: 1; margin: 0; }
+.study-tile-text { margin: 0; color: var(--color-text-muted); font-size: 0.85rem; }
+.study-tile-stats { display: grid; flex: 1; gap: 8px; align-content: start; min-width: 0; }
+.study-tile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.study-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.study-score { display: flex; align-items: center; gap: 12px; }
+.study-score strong { font: 600 1.5rem var(--font-mono); }
+.study-score .stacked-bar { flex: 1; }
 .study-footer { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 640px) {
   .study-tiles { grid-template-columns: minmax(0, 1fr); }
-  .study-tile .button { width: 100%; justify-content: center; min-height: var(--tap); }
+  .study-tile-actions .button { min-height: var(--tap); justify-content: center; }
+  .study-tile-actions .button-primary { flex: 1 1 auto; }
   .study-footer .button { min-height: var(--tap); }
 }
 
-.study-tile .study-reset { min-height: 32px; padding: 0 8px; }
+.study-tile .study-reset { padding: 0 10px; }
 .study-history { width: 100%; font-size: 0.85rem; }
 .study-history summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: var(--tap); }
 .attempt-list { display: grid; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
@@ -223,3 +230,10 @@
 
 .exam-header > div:has(> .page-title) { flex: 1 1 100%; min-width: 0; }
 .exam-setup + .study-history { max-width: 640px; margin-top: 16px; }
+
+.stacked-bar { display: flex; width: 100%; height: 8px; overflow: hidden; border-radius: var(--pill); background: var(--color-surface-3, var(--color-border)); }
+.stacked-bar span { display: block; height: 100%; }
+.stacked-success { background: var(--color-success); }
+.stacked-danger { background: var(--color-danger); }
+.stacked-primary { background: var(--color-primary-fill); }
+.stacked-warning { background: var(--color-warning); }

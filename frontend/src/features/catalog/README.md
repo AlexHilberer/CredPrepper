@@ -35,8 +35,8 @@ The landing page links to the other features: `/<provider>/<exam>/questions` (pr
 | `PinnedExams.jsx` | The pinned section of the start page: a card per pinned exam, in pin order, each with an unpin button; nothing when none is pinned. |
 | `catalogHelp.js` | The text behind the "?" on Pinned exams. |
 | `QuickActions.jsx` | The shortcuts under the search of the start page: Import questions (PDF), Exam maintenance (only for people who maintain an exam) and My flags, with their badges. |
-| `StudyPanel.jsx` | The "Study" panel of the exam page: tiles for practice (with its progress bar, Continue and a confirmed Reset progress), index cards and exam (with Resume and the exam history from `domain/exam`), and the link to the statistics. What narrows the questions is chosen when a mode starts; the numbers about the person's results are on the statistics page. |
-| `studyPanel.js` | `modeUrl`: a mode's route, optionally with a filter in its query. |
+| `StudyPanel.jsx` | The "Study" panel of the exam page, one tile per mode with a small bar each: practice (correct, wrong and open questions as a split bar, with Continue and a confirmed Reset progress), index cards (Good, Medium and Poor as a split bar with their percentages) and exam (the average score over all recorded exams, with Resume and the exam history from `domain/exam`); and the link to the statistics. What narrows the questions is chosen when a mode starts; the full numbers are on the statistics page. |
+| `studyPanel.js` | `modeUrl` (a mode's route, optionally with a filter in its query) and `memoryShares` (Good, Medium and Poor as counts and percentages). |
 | `progress.js` | `describeProgress` (percent answered and correct), `continueUrl` (runner link with `page` and `focus` of the first unanswered question). |
 
 ## How it works

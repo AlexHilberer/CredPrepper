@@ -6,11 +6,17 @@ import ExamResult from './ExamResult.jsx';
 import ExamRunning from './ExamRunning.jsx';
 import ExamSetup from './ExamSetup.jsx';
 import AttemptHistory from '../../domain/exam/AttemptHistory.jsx';
+import useAttempts from '../../domain/exam/useAttempts.js';
 import SelfCheck from './SelfCheck.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useExamSession from './useExamSession.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useStudy from '../../domain/study/useStudy.js';
+
+function SetupHistory({ examSlug }) {
+  const attempts = useAttempts(examSlug);
+  return <AttemptHistory examSlug={examSlug} attempts={attempts} standalone />;
+}
 
 function ExamModePage({ providerSlug, examSlug }) {
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
@@ -65,7 +71,7 @@ function ExamModePage({ providerSlug, examSlug }) {
           ) : (
             <>
               <ExamSetup exam={exam.data} onStarted={flow.start} />
-              <AttemptHistory examSlug={examSlug} standalone />
+              <SetupHistory examSlug={examSlug} />
             </>
           )}
         </>

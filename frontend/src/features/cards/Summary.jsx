@@ -15,7 +15,7 @@ export default function Summary({ counts, numbers, boxes, isRemembered, examUrl,
           <ul className="cards-distribution">
             {poolDistribution(numbers, boxes).map(group => (
               <li key={group.value}>
-                <strong>{group.count}</strong> {group.label}
+                <strong>{group.count}</strong> {group.label} ({group.percent}%)
               </li>
             ))}
           </ul>

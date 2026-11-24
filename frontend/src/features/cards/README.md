@@ -21,7 +21,7 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 | `ProgressStrip.jsx` | The compact line of cards seen and good, partly right and wrong counts.                                                                                                         |
 | `ResultPanel.jsx`   | The result line (outcome and new box) and the correction buttons.                                                                                                               |
 | `SelfRating.jsx`    | "I was right" and "I was wrong" for `answer_reveal` cards, which are not graded automatically; they appear once the person has shown the solution, as in the exam's self check. |
-| `Summary.jsx`       | The end screen: session counts, New/Poor/Medium/Good distribution of the pool, Study again and Back to the exam page.                                                           |
+| `Summary.jsx`       | The end screen: session counts, New/Poor/Medium/Good distribution of the pool (counts and percentages), Study again and Back to the exam page.                                                           |
 | `cardsStore.js`     | The running session (filter, current card, counts) kept in `sessionStorage` per person and exam, so a trip to the editor or a reload continues where the person was.            |
 | `session.js`        | Pure logic: counters, result and corrected result with boxes, result line text, correction options, pool distribution.                                                          |
 

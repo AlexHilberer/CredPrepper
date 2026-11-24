@@ -10,6 +10,7 @@ import { answeredCount, answerStates, isShown, responseOf, unansweredCount } fro
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import ExamQuestion from './ExamQuestion.jsx';
+import { isUnseen } from '../../domain/study/studyRecord.js';
 import Overview from './Overview.jsx';
 import QuestionNav from './QuestionNav.jsx';
 import ScenarioWarning from './ScenarioWarning.jsx';
@@ -135,6 +136,7 @@ export default function ExamRunning({ session, now, actions, studied, onLeave })
             index={session.index}
             total={session.questions.length}
             study={studied.forQuestion(question.number) ?? undefined}
+            isUnseen={Boolean(studied.study) && isUnseen(studied.study, question.number)}
           />
         </>
       )}
