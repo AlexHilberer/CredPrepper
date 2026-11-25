@@ -16,6 +16,16 @@ const UNVERIFIED_HELP =
  * same order comes back on the next visit; `againLabel` adds a button that draws a new seed (not on index cards).
  */
 const OPTIONS = {
+  practice: [
+    {
+      key: 'random_practice',
+      label: 'Random order',
+      help: 'Show the questions in a random order. The same order comes back every time until you shuffle again.',
+      isSeed: true,
+      againLabel: 'Shuffle again',
+    },
+    { key: 'mix_practice', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' },
+  ],
   cards: [
     { key: 'unverified_cards', label: 'Include unverified questions', help: UNVERIFIED_HELP },
     {

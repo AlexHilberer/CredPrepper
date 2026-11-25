@@ -47,3 +47,12 @@
 .switch-row .help-tip { margin: 0; }
 
 .settings-group { margin: 12px 0 0; }
+
+.settings-wide { margin-bottom: 20px; }
+
+.mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: var(--border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font: inherit; }
+.mode-tab.is-active { border-color: var(--color-primary); color: var(--color-primary-text); font-weight: 600; }
+.mode-settings { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
+.mode-settings .setting-row { justify-content: space-between; }
+.mode-settings .study-options { display: flex; flex-direction: column; gap: 14px; }

@@ -17,12 +17,13 @@ A feature folder of the frontend. It imports only `shared/` (the `auth` session,
 
 ## Files
 
-| File                      | What it does                                                                                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Login.jsx`               | The sign-in screen for the server's `auth_mode`: Static Web App link (`azure`), username and password form (`local`); a "Can't reach the server" state with retry.                                               |
-| `Settings.jsx`            | Settings page: colour theme (Auto, Dark, Light), page size and the three switches (verified only, show solutions at once, remember progress), maintenance link with the waiting count, assistants, account text. |
-| `settingsHelp.js`         | The texts behind the "?" next to the three "Remember my results" switches.                                                                                                                                         |
-| `ConnectedAssistants.jsx` | The Assistants card: the connector address of the MCP server to copy, the list of connected assistants and a confirmed Disconnect. Hidden when the API reports no connector address.                             |
+| File                      | What it does                                                                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Login.jsx`               | The sign-in screen for the server's `auth_mode`: Static Web App link (`azure`), username and password form (`local`); a "Can't reach the server" state with retry.                                                                                             |
+| `Settings.jsx`            | Settings page: the Study modes card (`StudySettings`), colour theme (Auto, Dark, Light), assistants, account text.                                                                                                                                             |
+| `StudySettings.jsx`       | The Study modes card: one tab per mode (practice, exam, index cards) with remember my results and that mode's options (practice: page size, verified only, solutions at once, random order, mix; exam: unverified, mix; cards: unverified, random order, mix). |
+| `settingsHelp.js`         | The texts behind the "?" next to the three "Remember my results" switches.                                                                                                                                                                                     |
+| `ConnectedAssistants.jsx` | The Assistants card: the connector address of the MCP server to copy, the list of connected assistants and a confirmed Disconnect. Hidden when the API reports no connector address.                                                                           |
 
 ## How it works
 
