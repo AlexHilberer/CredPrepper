@@ -3,6 +3,8 @@ import {
   EMPTY_COUNTS,
   adjustments,
   correctedResult,
+  savedCounts,
+  stripCounts,
   countResult,
   poolDistribution,
   recountResult,
@@ -57,5 +59,31 @@ describe('poolDistribution', () => {
       ['Medium', 1],
       ['Good', 1],
     ]);
+  });
+});
+
+describe('the saved strip', () => {
+  const stats = { 1: { cards: [2, 1, 0] }, 2: { practice: [1, 0, 0] }, 3: { cards: [0, 0, 1] } };
+
+  it('adds up the card results of the questions in scope', () => {
+    const saved = savedCounts(stats, [1, 2, 3]);
+    expect([saved.good, saved.partial, saved.wrong, saved.seen.size]).toEqual([2, 1, 1, 2]);
+  });
+
+  it('adds the session without counting a repeated card twice as seen', () => {
+    const saved = savedCounts(stats, [1, 2, 3]);
+    const strip = stripCounts(saved, new Set([1, 2]), { seen: 2, good: 1, partial: 0, wrong: 1 });
+    expect(strip).toEqual({ seen: 3, good: 3, partial: 1, wrong: 2 });
+  });
+
+  it('leaves out what a resumed session already holds', () => {
+    const saved = savedCounts(stats, [1]);
+    const strip = stripCounts(
+      saved,
+      new Set(),
+      { seen: 1, good: 1, partial: 0, wrong: 0 },
+      { seen: 1, good: 1, partial: 0, wrong: 0 },
+    );
+    expect(strip.good).toBe(2);
   });
 });

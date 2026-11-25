@@ -7,7 +7,15 @@ import useQuestionFlags from '../../domain/question/useQuestionFlags.jsx';
 import ProgressStrip from './ProgressStrip.jsx';
 import ResultPanel from './ResultPanel.jsx';
 import SelfRating from './SelfRating.jsx';
-import { EMPTY_COUNTS, correctedResult, countResult, recountResult, resultOf } from './session.js';
+import {
+  EMPTY_COUNTS,
+  correctedResult,
+  countResult,
+  recountResult,
+  resultOf,
+  savedCounts,
+  stripCounts,
+} from './session.js';
 
 /** One card at a time from `questions`, drawn by box; results are reported as the person checks. */
 export default function CardSession({ questions, studied, examUrl, examSlug, initial, onProgress, onEnd }) {
@@ -34,6 +42,9 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
   const [reported, setReported] = useState(null);
   const [isRevealed, setIsRevealed] = useState(false);
   const [removed, setRemoved] = useState(0);
+  const saved = useRef(savedCounts(study.stats, numbers.current));
+  const offset = useRef(initial?.counts ?? EMPTY_COUNTS);
+  const [sessionSeen, setSessionSeen] = useState(() => new Set());
   const question = byNumber.current.get(draw.number);
 
   useEffect(
@@ -59,6 +70,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
     if (reported) return adjust(result);
     const entry = resultOf(study.boxes, question.number, result);
     setReported(entry);
+    setSessionSeen(current => new Set(current).add(question.number));
     setCounts(current => countResult(current, entry.outcome));
     report('cards', question.number, result);
   }
@@ -72,7 +84,10 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
 
   return (
     <>
-      <ProgressStrip counts={counts} total={questions.length - removed} />
+      <ProgressStrip
+        counts={study.tracking.cards ? stripCounts(saved.current, sessionSeen, counts, offset.current) : counts}
+        total={questions.length - removed}
+      />
       <QuestionCard
         key={draw.id}
         question={question}

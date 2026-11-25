@@ -10,6 +10,30 @@ export const SELF_RATINGS = [
   { label: 'I was wrong', result: { correct: 0, total: 1 } },
 ];
 
+/** What the record already holds of the index cards for these questions: the card results and which were seen. */
+export function savedCounts(stats, numbers) {
+  const saved = { good: 0, partial: 0, wrong: 0, seen: new Set() };
+  for (const number of numbers) {
+    const [good = 0, partial = 0, wrong = 0] = stats[String(number)]?.cards ?? [];
+    if (good + partial + wrong === 0) continue;
+    saved.good += good;
+    saved.partial += partial;
+    saved.wrong += wrong;
+    saved.seen.add(number);
+  }
+  return saved;
+}
+
+/** The numbers of the strip: the saved state plus this session; `offset` is the part of the session that the record already holds (a resumed session). */
+export function stripCounts(saved, sessionSeen, counts, offset = EMPTY_COUNTS) {
+  return {
+    seen: new Set([...saved.seen, ...sessionSeen]).size,
+    good: saved.good + counts.good - offset.good,
+    partial: saved.partial + counts.partial - offset.partial,
+    wrong: saved.wrong + counts.wrong - offset.wrong,
+  };
+}
+
 export const countResult = (counts, outcome) => ({ ...counts, seen: counts.seen + 1, [outcome]: counts[outcome] + 1 });
 
 /** A corrected result replaces the earlier one without counting another card. */

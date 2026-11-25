@@ -60,6 +60,7 @@ function CardsPage({ providerSlug, examSlug }) {
     cardsStore.clear(user.id, examSlug);
     setSearchParams({}, { replace: true });
     setCounts(finalCounts);
+    studied.reload();
     setPhase('summary');
   }
 
