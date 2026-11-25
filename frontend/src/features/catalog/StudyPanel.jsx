@@ -144,16 +144,21 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
             action={loadSession(user.id, exam.slug) ? 'Resume exam' : 'Start exam'}
           >
             {average !== null && (
-              <div className="study-score">
-                <strong>{average}%</strong>
+              <>
                 <StackedBar
                   label="Average exam score"
                   total={100}
-                  segments={[{ value: average, tone: 'primary', label: 'percent' }]}
+                  segments={[
+                    { value: average, tone: 'success', label: 'points won' },
+                    { value: 100 - average, tone: 'danger', label: 'points missed' },
+                  ]}
                 />
-              </div>
+                <div className="study-badges">
+                  <Chip tone="success">{average}% average</Chip>
+                </div>
+              </>
             )}
-            <AttemptHistory examSlug={exam.slug} attempts={attempts} />
+            <AttemptHistory examSlug={exam.slug} attempts={attempts} showLast={false} />
           </ModeTile>
         )}
       </div>

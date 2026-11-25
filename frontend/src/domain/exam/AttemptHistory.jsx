@@ -11,7 +11,7 @@ import Status from '../../shared/ui/Status.jsx';
  * The person's earlier attempts of an exam (`attempts` from `useAttempts`) as a fold-out, with delete one or all. In the Exam tile of the exam page it
  * starts shut; `standalone` (the start page of exam mode) makes it a panel of its own, open.
  */
-export default function AttemptHistory({ examSlug, attempts, standalone = false, embedded = false }) {
+export default function AttemptHistory({ examSlug, attempts, standalone = false, embedded = false, showLast = true }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const remove = useAction({ label: 'Removing the attempt', success: 'Attempt removed.' }, async attemptId => {
     await api.deleteAttempt(examSlug, attemptId);
@@ -25,8 +25,13 @@ export default function AttemptHistory({ examSlug, attempts, standalone = false,
   return (
     <details className={`study-history ${standalone ? 'exam-panel' : ''}`} open={standalone || embedded || undefined}>
       <summary>
-        Exam history ({data.length}) · last{' '}
-        <span className={`chip ${last.passed ? 'chip-success' : 'chip-danger'}`}>{last.percent}%</span>
+        Exam history ({data.length})
+        {showLast && (
+          <>
+            {' '}
+            · last <span className={`chip ${last.passed ? 'chip-success' : 'chip-danger'}`}>{last.percent}%</span>
+          </>
+        )}
       </summary>
       <ErrorNote error={remove.error} />
       <ul className="attempt-list">

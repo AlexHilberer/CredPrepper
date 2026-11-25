@@ -208,9 +208,6 @@
 .study-tile-stats { display: grid; flex: 1; gap: 8px; align-content: start; min-width: 0; }
 .study-tile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .study-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.study-score { display: flex; align-items: center; gap: 12px; }
-.study-score strong { font: 600 1.5rem var(--font-mono); }
-.study-score .stacked-bar { flex: 1; }
 .study-footer { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 640px) {
