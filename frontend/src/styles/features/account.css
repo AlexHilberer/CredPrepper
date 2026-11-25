@@ -53,6 +53,12 @@
 .mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .mode-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: var(--border); border-radius: 22px; background: var(--color-surface); color: var(--color-text-muted); font: inherit; }
 .mode-tab.is-active { border-color: var(--color-primary); color: var(--color-primary-text); font-weight: 600; }
-.mode-settings { display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
-.mode-settings .setting-row { justify-content: space-between; }
-.mode-settings .study-options { display: flex; flex-direction: column; gap: 14px; }
+.mode-settings { display: flex; flex-direction: column; gap: 4px; max-width: 380px; }
+.mode-settings .setting-row { justify-content: space-between; min-height: 36px; }
+.mode-settings .setting-row .switch { flex: 0 1 auto; }
+.mode-settings .study-options { display: flex; flex-direction: column; gap: 4px; }
+.mode-settings .switch-row, .mode-settings > .switch { min-height: 36px; }
+
+@media (max-width: 640px) {
+  .mode-tab { flex: 1 1 0; justify-content: center; gap: 6px; padding: 0 8px; font-size: 0.85rem; }
+}
