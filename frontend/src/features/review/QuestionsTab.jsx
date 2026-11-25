@@ -179,9 +179,6 @@ export default function QuestionsTab({ onChanged }) {
             value={search.text}
             onChange={event => search.setText(event.target.value)}
           />
-          <button type="submit" className="button button-secondary">
-            Search
-          </button>
           {!exam && <HelpTip label="searching all exams">{REVIEW_HELP.search}</HelpTip>}
         </form>
         <button

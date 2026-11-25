@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Icon from '../../shared/ui/Icon.jsx';
 import SectionTitle from './SectionTitle.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
@@ -97,6 +98,24 @@ export default function QuestionTable({ questions, study, onDelete }) {
                 {MODES.map(({ value, label }) => (
                   <td key={value} className="number stats-count" data-label={label}>
                     {row.cells[value].join('/')}
+                    {row.cells[value].some(Boolean) && (
+                      <button
+                        type="button"
+                        className="stats-count-delete"
+                        aria-label={`Delete the ${label.toLowerCase()} results of question ${row.number}`}
+                        title={`Delete the ${label.toLowerCase()} results only`}
+                        onClick={() =>
+                          onDelete(
+                            `Delete the ${label.toLowerCase()} results of question ${row.number}?`,
+                            `Only its ${label.toLowerCase()} results are deleted. The other modes keep theirs and the memory box stays as it is, unless no results are left in any mode.`,
+                            'Delete',
+                            { number: row.number, mode: value },
+                          )
+                        }
+                      >
+                        <Icon name="close" />
+                      </button>
+                    )}
                   </td>
                 ))}
                 <td data-label="Memory">
@@ -117,7 +136,7 @@ export default function QuestionTable({ questions, study, onDelete }) {
                         )
                       }
                     >
-                      Delete
+                      Delete all
                     </button>
                   )}
                 </td>

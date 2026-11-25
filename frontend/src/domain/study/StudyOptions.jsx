@@ -41,7 +41,7 @@ const OPTIONS = {
   ],
 };
 
-export default function StudyOptions({ mode }) {
+export default function StudyOptions({ mode, showAgain = true }) {
   const { user, savePreferences } = useAuth();
   const banners = useNotify();
   const save = changes =>
@@ -63,7 +63,7 @@ export default function StudyOptions({ mode }) {
               {label}
             </Switch>
             <HelpTip label={label}>{help}</HelpTip>
-            {againLabel && value && (
+            {showAgain && againLabel && value && (
               <button
                 type="button"
                 className="button button-text settings-again"

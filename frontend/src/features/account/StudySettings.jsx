@@ -69,7 +69,7 @@ export default function StudySettings({ save }) {
             </Switch>
           </>
         )}
-        <StudyOptions key={mode.id} mode={mode.id} />
+        <StudyOptions key={mode.id} mode={mode.id} showAgain={false} />
       </div>
     </section>
   );

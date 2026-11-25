@@ -287,3 +287,5 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .with-tip { display: flex; align-items: center; gap: 8px; }
 
 .with-tip .help-tip { margin: 0; }
+
+.icon-button .icon { margin: 0; }
