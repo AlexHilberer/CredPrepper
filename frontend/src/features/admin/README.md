@@ -12,35 +12,35 @@ A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEdito
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `Admin.jsx` | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change. |
-| `adminTabs.js` | Tab list (Overview, Activity, Catalog, PDFs, Backups, Users, Deleted) and reading the tab from the URL. |
-| `adminHelp.js` | The texts behind the "?" tips: roles, unsaved catalog changes, PDF variants, backups, the trash, activity filters. |
-| `AdminSection.jsx` | An admin card with a heading row (title, search box, main buttons); used by Catalog and PDFs. |
-| `CollapsibleRow.jsx` | A `details` row for a provider or exam: name, meta and actions in the summary. |
-| `useCounter.js` | A number that goes up on every `bump()`, so children reload when something else changed. |
-| `Overview.jsx` | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers. |
-| `ActivityChart.jsx` | The weekly activity chart drawn as SVG; it scrolls sideways below 640px, the tooltip also opens on touch and stays inside the chart. |
-| `chartScale.js` | Rounds an axis maximum to 1, 2 or 5 times a power of ten. |
-| `ActivityLog.jsx` | The activity log with kind checkboxes shown as chips (plus Select all and Reset), an entry count and "show more"; entries link to where they can be handled. |
-| `activityKinds.js` | The kinds (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling. |
-| `CatalogManager.jsx` | Providers and exams: level and retired switch per exam, unsaved changes saved together, new and delete dialogs. |
-| `ExamRow.jsx` | One exam row: level select, retired switch, rename, delete. |
-| `RenameExamDialog.jsx` | Changes an exam's code and title (admins); the address and questions stay. |
-| `examRename.js` | The fields of a rename that differ from the saved exam, trimmed; null when nothing changes or a field is empty. |
-| `HiddenQuestions.jsx` | Admin → Hidden: the questions people hid for themselves, most hidden first, with who hid them. |
-| `LevelsEditor.jsx` | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other. |
-| `catalogPending.js` | Merges one exam's change into the pending changes and drops values equal to the saved ones. |
-| `MaintainedExamsField.jsx` | Multi `SearchSelect` grouped by provider that picks the exams a maintainer looks after (Users page); empty means none. |
-| `ExportsManager.jsx` | PDF exports per exam: summary chips, build outdated or all; the variant rows come from `domain/exam/VariantTable` (state chips, failure reasons, build one). |
-| `useRebuildQueue.js` | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building. |
-| `rebuildProgress.js` | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message. |
-| `Backups.jsx` | The Backups tab: intro with schedule and target, Back up now (confirm), the request status (polled every 5 s while queued or running), the archive table (date, size, rows, pictures, tier, Download, Delete) with the newest marked. |
-| `backupFormat.js` | `sizeLabel` (bytes as KB/MB/GB), `stampLabel`, `ageLabel` and `requestStatus` (text, tone, active) for the backups. |
-| `UsersTable.jsx` | Users with last activity, role select, maintained exams, save and delete. |
-| `userDraft.js` | Whether the role or the maintained exams differ from the saved user. |
-| `DeletedItems.jsx` | Deleted questions, exams and providers (one `DeletedTable` each) with Restore and Delete for good (`PurgeDialog`: typed confirmation for exams and providers), and a preview of a deleted question (the list holds the newest 200 and says so). |
+| File                       | What it does                                                                                                                                                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Admin.jsx`                | The page: title, tabs, and the active tab's component; a counter makes the other tabs reload after a change.                                                                                                                                    |
+| `adminTabs.js`             | Tab list (Overview, Activity, Catalog, PDFs, Backups, Users, Deleted) and reading the tab from the URL.                                                                                                                                         |
+| `adminHelp.js`             | The texts behind the "?" tips: roles, unsaved catalog changes, PDF variants, backups, the trash, activity filters.                                                                                                                              |
+| `AdminSection.jsx`         | An admin card with a heading row (title, search box, main buttons); used by Catalog and PDFs.                                                                                                                                                   |
+| `CollapsibleRow.jsx`       | A `details` row for a provider or exam: name, meta and actions in the summary.                                                                                                                                                                  |
+| `useCounter.js`            | A number that goes up on every `bump()`, so children reload when something else changed.                                                                                                                                                        |
+| `Overview.jsx`             | Totals (users, questions, verified, waiting), the 12-week activity chart, top contributors and reviewers, review queue, providers.                                                                                                              |
+| `ActivityChart.jsx`        | The weekly activity chart drawn as SVG; it scrolls sideways below 640px, the tooltip also opens on touch and stays inside the chart.                                                                                                            |
+| `chartScale.js`            | Rounds an axis maximum to 1, 2 or 5 times a power of ten.                                                                                                                                                                                       |
+| `ActivityLog.jsx`          | The activity log: kind checkboxes shown as chips with icons (plus Select all and Reset), an entry count, entries grouped by day with an icon badge, time and exam code, and "show more"; entries link to where they can be handled.             |
+| `activityKinds.js`         | The kinds with their icons (added, verified, imports, flags, PDF builds), the default selection without PDF builds, toggling, and `groupByDay`.                                                                                                 |
+| `CatalogManager.jsx`       | Providers and exams: level and retired switch per exam, unsaved changes saved together, new and delete dialogs.                                                                                                                                 |
+| `ExamRow.jsx`              | One exam row: level select, retired switch, rename, delete.                                                                                                                                                                                     |
+| `RenameExamDialog.jsx`     | Changes an exam's code and title (admins); the address and questions stay.                                                                                                                                                                      |
+| `examRename.js`            | The fields of a rename that differ from the saved exam, trimmed; null when nothing changes or a field is empty.                                                                                                                                 |
+| `HiddenQuestions.jsx`      | Admin → Hidden: the questions people hid for themselves, most hidden first, with who hid them.                                                                                                                                                  |
+| `LevelsEditor.jsx`         | A provider's ordered levels; a rename keeps the exams (`was`), a removed level moves them to Other.                                                                                                                                             |
+| `catalogPending.js`        | Merges one exam's change into the pending changes and drops values equal to the saved ones.                                                                                                                                                     |
+| `MaintainedExamsField.jsx` | Multi `SearchSelect` grouped by provider that picks the exams a maintainer looks after (Users page); empty means none.                                                                                                                          |
+| `ExportsManager.jsx`       | PDF exports per exam: summary chips, build outdated or all; the variant rows come from `domain/exam/VariantTable` (state chips, failure reasons, build one).                                                                                    |
+| `useRebuildQueue.js`       | The admin PDF list; queues rebuilds one exam per request, polls every 8 s while PDFs are building.                                                                                                                                              |
+| `rebuildProgress.js`       | Which exams still need a rebuild, progress of the queued rebuild, the reducer and the finished message.                                                                                                                                         |
+| `Backups.jsx`              | The Backups tab: intro with schedule and target, Back up now (confirm), the request status (polled every 5 s while queued or running), the archive table (date, size, rows, pictures, tier, Download, Delete) with the newest marked.           |
+| `backupFormat.js`          | `sizeLabel` (bytes as KB/MB/GB), `stampLabel`, `ageLabel` and `requestStatus` (text, tone, active) for the backups.                                                                                                                             |
+| `UsersTable.jsx`           | Users with last activity, role select, maintained exams, save and delete.                                                                                                                                                                       |
+| `userDraft.js`             | Whether the role or the maintained exams differ from the saved user.                                                                                                                                                                            |
+| `DeletedItems.jsx`         | Deleted questions, exams and providers (one `DeletedTable` each) with Restore and Delete for good (`PurgeDialog`: typed confirmation for exams and providers), and a preview of a deleted question (the list holds the newest 200 and says so). |
 
 ## How it works
 

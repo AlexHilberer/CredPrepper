@@ -187,7 +187,6 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-chip:has(input:checked) { border-color: var(--color-primary); color: var(--color-primary-text); font-weight: 600; }
 
-.activity-chip:has(input:checked) span::before { content: '\2713'; margin-right: 6px; }
 
 .activity-chip:has(input:focus-visible) { outline: 2px solid var(--color-primary-text); outline-offset: 2px; }
 
@@ -195,17 +194,26 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 
 .activity-filter-actions .button { min-height: 44px; }
 
+.activity-day { margin-top: 16px; }
+
+.activity-day-title { position: sticky; top: 0; z-index: var(--z-sticky); margin: 0 0 4px; padding: 6px 0; background: var(--color-surface); color: var(--color-text-muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
 .activity-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 
-.activity-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: var(--border-dashed); }
+.activity-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 12px; padding: 10px 0; border-bottom: var(--border-dashed); }
 
 .activity-list li:last-child { border-bottom: none; }
 
-.activity-list time { flex: none; min-width: 9.5rem; }
+.activity-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-primary-soft, #e6efff); color: var(--color-primary-text); }
 
-.activity-list .chip { white-space: normal; }
+.activity-icon-flagged { background: var(--color-danger-soft); color: var(--color-danger); }
+.activity-icon-verified { background: var(--color-success-soft, #e3f5e8); color: var(--color-success, #1e7a3c); }
 
-.activity-list a { flex: 1; min-width: min(12rem, 100%); overflow-wrap: anywhere; }
+.activity-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.activity-body a { overflow-wrap: anywhere; font-weight: 600; }
+
+.activity-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--color-text-muted); font-size: 0.85rem; }
 
 .users-table td:last-child { white-space: nowrap; }
 

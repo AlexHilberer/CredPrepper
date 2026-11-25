@@ -1,9 +1,9 @@
 export const ACTIVITY_KINDS = [
-  { id: 'added', label: 'Questions added' },
-  { id: 'verified', label: 'Verified' },
-  { id: 'import', label: 'Imports' },
-  { id: 'flagged', label: 'Flags' },
-  { id: 'pdfs', label: 'PDF builds' },
+  { id: 'added', label: 'Questions added', icon: 'plus' },
+  { id: 'verified', label: 'Verified', icon: 'verify' },
+  { id: 'import', label: 'Imports', icon: 'upload' },
+  { id: 'flagged', label: 'Flags', icon: 'flag' },
+  { id: 'pdfs', label: 'PDF builds', icon: 'download' },
 ];
 
 /** What the log shows at first: everything but the PDF builds, which are many (the weekly rebuild). */
@@ -17,3 +17,15 @@ export function toggleKind(kinds, id) {
 }
 
 export const PAGE = 40;
+
+/** The entries (newest first) as `[{ day, entries }]`, one group per calendar day of `dayOf(entry)`. */
+export function groupByDay(entries, dayOf) {
+  const groups = [];
+  for (const entry of entries) {
+    const day = dayOf(entry.when);
+    const last = groups[groups.length - 1];
+    if (last?.day === day) last.entries.push(entry);
+    else groups.push({ day, entries: [entry] });
+  }
+  return groups;
+}
