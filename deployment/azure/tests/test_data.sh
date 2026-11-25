@@ -12,6 +12,8 @@ cat > "$work/bin/az" <<'STUB'
 #!/usr/bin/env bash
 echo "az $*" >> "$LOG"
 case "$*" in
+  "acr build"*) echo "WARNING: Queued a build with ID: cb1" >&2 ;;
+  "acr task show-run"*) echo Succeeded ;;
   "storage blob list"*)
     # ARCHIVES (newline separated blob names) is what the container holds
     printf '%s\n' ${ARCHIVES-certprepper-20261103T020000Z.zip} ;;

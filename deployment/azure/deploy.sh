@@ -30,9 +30,13 @@ up() {
     $terraform apply -target=azurerm_container_registry.main $approve
   fi
   local registry; registry="$(output registry_name)"
-  acr_build "certprepper-exporter:$tag" exporter.Dockerfile backend exporter
-  acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend exporter
-  build_importer
+  # The snapshot has just built the importer image from the same code.
+  local importer_step=build_importer
+  [ -z "${IMPORTER_BUILT:-}" ] || importer_step=true
+  in_parallel \
+    'acr_build "certprepper-exporter:$tag" exporter.Dockerfile backend exporter' \
+    'acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend exporter' \
+    "$importer_step"
   TF_VAR_image_tag="$tag" $terraform apply $approve
   drop_stray_webjobs_setting
   prune_images "$registry"

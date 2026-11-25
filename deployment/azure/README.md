@@ -34,7 +34,7 @@ flowchart LR
 |------|--------------|
 | `deploy.sh` | The deployment command; loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az`, npm and the Static Web Apps CLI. |
 | `data.sh` | Manage commands in the importer job (`run_manage_command`, `run_import_job`, `build_importer`) and the backup steps built on them: `snapshot`, `snapshot_before_change`, `restore_check`, `bank_export` and the `BANK` choice (`deployment_is_fresh`, `bank_choice`, `load_bank`). |
-| `lib.sh` | Helpers sourced by `deploy.sh`: `acr_build`, `poll`, `page_has` and temporary-folder cleanup. |
+| `lib.sh` | Helpers sourced by `deploy.sh`: `acr_build` (queues a registry build and polls its status, so it never hangs on a log stream), `in_parallel`, `poll` and `page_has`. |
 | `tests/` | `test_lib.sh` and `test_data.sh`, which run the helpers against stub `az`, `curl`, `terraform`, `python3` and `sleep` commands. |
 | `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
 | `agent.Dockerfile` | Hosted agent image (`agents/import_agent/` or `agents/verify_agent/`, chosen by build argument `AGENT`): backend, `agents/common`, poppler and the pinned hosting packages; listens on port 8088. |
@@ -69,7 +69,7 @@ flowchart TD
   s --> b{registry in state?}
   b -->|no| c["terraform apply -target registry"]
   b -->|yes| d
-  c --> d["az acr build: exporter, mcp, importer"]
+  c --> d["az acr build in parallel: exporter, mcp, importer (not again after a snapshot)"]
   d --> f["terraform apply with the image tag"]
   f --> g[prune old image tags]
   g --> h["api: zip deploy, wait for build id"]

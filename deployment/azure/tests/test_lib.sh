@@ -11,7 +11,9 @@ export LOG="$work/log"
 cat > "$work/bin/az" <<'STUB'
 #!/usr/bin/env bash
 echo "az $*" >> "$LOG"
+case "$*" in "acr task show-run"*) echo Succeeded; exit 0 ;; "acr build"*) echo "WARNING: Queued a build with ID: cb1" >&2 ;; esac
 for last; do :; done
+set -- "$@" ; args=("$@"); for i in "${!args[@]}"; do [ "${args[$i]}" = --file ] && { [ -f "${args[$((i + 1))]}" ] || { echo "Unable to find ${args[$((i + 1))]}" >&2; exit 1; }; }; done
 [ -d "$last" ] && (cd "$last" && find . -type f | sort | sed 's/^/ctx /' >> "$LOG")
 exit 0
 STUB
@@ -42,15 +44,32 @@ trap 'rm -rf "${tmp_dirs[@]}" "$work"' EXIT
 # acr_build uploads only the named folders plus the Dockerfile
 acr_build "certprepper-exporter:$tag" x.Dockerfile backend exporter
 line="$(grep '^az acr build' "$LOG")"
-case "$line" in *"--registry myregistry --image certprepper-exporter:t1 --file deploy/x.Dockerfile /"*) ;; *) fail "unexpected acr build: $line" ;; esac
+case "$line" in *"--registry myregistry --image certprepper-exporter:t1 --file deploy/x.Dockerfile --no-wait ."*) ;; *) fail "unexpected acr build: $line" ;; esac
 expect "ctx ./backend/a.py"; expect "ctx ./exporter/b.py"; expect "ctx ./deploy/x.Dockerfile"
 [ "$(count '^ctx')" -eq 3 ] || fail "context holds more than backend, exporter and the Dockerfile"
 
 # build args come after the double dash
 : > "$LOG"
 acr_build certprepper-agent:t1 agent.Dockerfile backend deployment/azure/agents -- --build-arg AGENT=import_agent
-grep -q -- '--file deploy/agent.Dockerfile --build-arg AGENT=import_agent /' "$LOG" || fail "build arg missing"
+grep -q -- '--file deploy/agent.Dockerfile --build-arg AGENT=import_agent --no-wait .' "$LOG" || fail "build arg missing"
 expect "ctx ./agents/import_agent/main.py"
+
+# in_parallel runs every command and fails when one fails
+: > "$LOG"
+in_parallel 'echo a >> "$LOG"' 'echo b >> "$LOG"' || fail "in_parallel failed"
+[ "$(count '^[ab]$')" -eq 2 ] || fail "in_parallel did not run both"
+if in_parallel 'true' 'false' 'echo c >> "$LOG"'; then fail "in_parallel hid a failure"; fi
+expect c
+
+# a failed build is reported
+: > "$LOG"
+cp "$work/bin/az" "$work/az.orig"
+cat > "$work/bin/az" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in "acr build"*) echo "WARNING: Queued a build with ID: cb9" >&2 ;; "acr task show-run"*) echo Failed ;; esac
+STUB
+if acr_build certprepper-exporter:t1 x.Dockerfile backend 2>/dev/null; then fail "a failed build counted as built"; fi
+cp "$work/az.orig" "$work/bin/az"
 
 # poll: succeeds on the third try after two sleeps
 : > "$LOG"

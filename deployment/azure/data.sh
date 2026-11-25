@@ -1,7 +1,7 @@
 # Manage commands in the importer job and the backup steps built on them; sourced by deploy.sh and its tests, expects `output`, `terraform`, `tag` and the helpers of lib.sh.
 
 # The maintenance image runs manage commands in Azure (report, backup_data, restore_data); the question bank is not part of it.
-build_importer() { acr_build certprepper-importer:import importer.Dockerfile backend; }
+build_importer() { acr_build certprepper-importer:import importer.Dockerfile backend && IMPORTER_BUILT=1; }
 
 run_import_job() {
   local group job execution state
