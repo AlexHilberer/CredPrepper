@@ -102,6 +102,14 @@ Details: [questions](../backend/exams/questions/README.md), [verify agent](../de
 | Why | A wrong answer in practice should make a question come back in the cards and show up as Poor in the filters; separate bookkeeping per mode would not. Boxes without due dates suit learning in sessions before an exam. Other tools schedule on a calendar: Anki's scheduler ([manual](https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm), [deck options](https://docs.ankiweb.net/deck-options.html)) keeps an ease (start 2.5) and an interval per card and stretches the interval after each success; its newer FSRS model fits stability and difficulty to the review history for a target retention. StudySmarter ([help](https://studysmarter.zendesk.com/hc/en-gb/articles/5617520656924)) takes a rating per card and publishes no intervals. Both need regular daily use to pay off. |
 | Trade-off | A box says how well a question went, not when to review it, so there is no due list. One document per person and exam is read and written whole; it stays small (a few hundred bytes per question) and merges concurrent saves with ETags. Exam answers count like any other result, including questions left blank. |
 
+### Hiding a question is personal and visible to admins
+
+| | |
+|---|---|
+| Decision | A person's "delete" of a question in a study mode only hides it for them (stored in their study record); maintainers and admins can still delete it for everyone, and the last purge stays admin-only. Admins see in Admin → Hidden how many people hid which question. |
+| Why | A normal user must not change the bank for others, but "I never want to see this again" is a useful, honest signal. Many hides of one question usually mean it is wrong, outdated or unclear. |
+| Trade-off | The admin view reads every person's study rows (a table scan), which is fine at this size. A hidden question is shared with nobody, so it never counts as a flag and needs no review. |
+
 Details: [study](../backend/exams/study/README.md), [study](../frontend/src/domain/study/README.md).
 
 ### Long-running model work runs as hosted Foundry agents
