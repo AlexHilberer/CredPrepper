@@ -1,4 +1,3 @@
-import { typeLabel } from '../../domain/question/questionTypes.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import { pluralize } from '../../shared/lib/format.js';
 
@@ -26,7 +25,7 @@ export default function Overview({ questions, states, reachable, onOpen, onBack,
           <thead>
             <tr>
               <th>#</th>
-              <th>Type</th>
+              <th>Context</th>
               <th>Status</th>
               <th />
             </tr>
@@ -37,12 +36,7 @@ export default function Overview({ questions, states, reachable, onOpen, onBack,
               return (
                 <tr key={question.number}>
                   <td>{index + 1}</td>
-                  <td>
-                    {typeLabel(question)}
-                    {question.panel && (
-                      <span className="hint"> · {question.panel.kind === 'scenario' ? 'scenario' : 'case study'}</span>
-                    )}
-                  </td>
+                  <td>{question.panel ? (question.panel.kind === 'scenario' ? 'Scenario' : 'Case study') : ''}</td>
                   <td>
                     <span className={`chip chip-${tone}`}>{text}</span>
                   </td>

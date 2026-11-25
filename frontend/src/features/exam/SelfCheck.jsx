@@ -8,7 +8,6 @@ function RevealCard({ question, grade, onGrade }) {
   return (
     <article className="question-card">
       <header className="question-header">
-        <span className="question-number">Question {question.number}</span>
         <span className="chip">1 point</span>
       </header>
       {question.panel && <ContextPanel panel={question.panel} />}

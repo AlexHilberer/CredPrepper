@@ -12,7 +12,6 @@ import { emptyResponse, gradeQuestion, isAnswered } from './grading.js';
 import { optimistically } from '../../shared/lib/optimistic.js';
 import { RENDERERS } from './renderers/renderers.js';
 import { StatusChip } from './StatusChips.jsx';
-import { typeLabel } from './questionTypes.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
 function provenance(question) {
@@ -94,8 +93,6 @@ export default function QuestionCard({
   return (
     <article className="question-card" id={`question-${question.number}`}>
       <header className="question-header">
-        <span className="question-number">Question {question.number}</span>
-        <span className="chip">{typeLabel(question)}</span>
         {question.area && (
           <span className="chip" title={question.area}>
             {question.area}

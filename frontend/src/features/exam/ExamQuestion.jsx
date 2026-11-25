@@ -2,19 +2,14 @@ import ContextPanel from '../../domain/question/ContextPanel.jsx';
 import RichText from '../../shared/ui/RichText.jsx';
 import { RENDERERS } from '../../domain/question/renderers/renderers.js';
 import { maxPoints } from '../../domain/exam/examMode.js';
-import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
 import TagControl from '../../domain/study/TagControl.jsx';
 
-export default function ExamQuestion({ question, response, onChange, index, total, study, isUnseen = false }) {
+export default function ExamQuestion({ question, response, onChange, study, isUnseen = false }) {
   const Renderer = RENDERERS[question.type];
   const points = maxPoints(question);
   return (
     <article className="question-card">
       <header className="question-header">
-        <span className="question-number">
-          Question {index + 1} of {total}
-        </span>
-        <span className="chip">{TYPE_LABELS[question.type]}</span>
         <span className="chip">
           {points} {points === 1 ? 'point' : 'points'}
         </span>

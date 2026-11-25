@@ -133,8 +133,6 @@ export default function ExamRunning({ session, now, actions, studied, onLeave })
             question={question}
             response={responseOf(session, question)}
             onChange={next => actions.answer(question, next)}
-            index={session.index}
-            total={session.questions.length}
             study={studied.forQuestion(question.number) ?? undefined}
             isUnseen={Boolean(studied.study) && isUnseen(studied.study, question.number)}
           />
