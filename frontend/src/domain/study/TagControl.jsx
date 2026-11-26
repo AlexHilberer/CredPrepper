@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import usePopover from '../../shared/hooks/usePopover.js';
 import Icon from '../../shared/ui/Icon.jsx';
+import Tooltip from '../../shared/ui/Tooltip.jsx';
 import { normalizeTag } from './studyRecord.js';
 
 /**
@@ -24,33 +25,31 @@ export default function TagControl({ study, canTag = true }) {
 
   return (
     <span className="tag-control">
-      <button
-        type="button"
-        className={`card-action star-button ${study.isMarked ? 'is-on' : ''}`}
-        aria-pressed={study.isMarked}
-        title={
+      <Tooltip
+        text={
           study.isMarked
-            ? 'Marked as difficult. Click to remove the mark.'
-            : 'Mark as difficult for you. Marked questions come up more often in index cards, and you can filter by the mark and favour it in exams.'
+            ? 'Remove the difficult mark.'
+            : 'Mark as difficult: it comes up more often in index cards and can be filtered.'
         }
-        onClick={() => study.onChange(study.tags, !study.isMarked)}
       >
-        <Icon name="star" />
-        {study.isMarked ? 'Difficult' : 'Mark difficult'}
-      </button>
+        <button
+          type="button"
+          className={`card-action star-button ${study.isMarked ? 'is-on' : ''}`}
+          aria-pressed={study.isMarked}
+          onClick={() => study.onChange(study.tags, !study.isMarked)}
+        >
+          <Icon name="star" />
+          {study.isMarked ? 'Difficult' : 'Mark difficult'}
+        </button>
+      </Tooltip>
       {canTag && (
         <span className="tag-picker" ref={container}>
-          <button
-            type="button"
-            className="card-action"
-            title="Add your own tags to find and filter this question later."
-            onClick={toggle}
-            aria-expanded={isOpen}
-            aria-haspopup="true"
-          >
-            <Icon name="tag" />
-            {study.tags.length ? `Tags (${study.tags.length})` : 'Add tag'}
-          </button>
+          <Tooltip text="Add your own tags to find and filter this question later.">
+            <button type="button" className="card-action" onClick={toggle} aria-expanded={isOpen} aria-haspopup="true">
+              <Icon name="tag" />
+              {study.tags.length ? `Tags (${study.tags.length})` : 'Add tag'}
+            </button>
+          </Tooltip>
           {isOpen && (
             <div className="tag-panel">
               <form className="tag-new" onSubmit={addDraft}>

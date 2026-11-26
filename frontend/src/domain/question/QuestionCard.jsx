@@ -13,6 +13,7 @@ import { optimistically } from '../../shared/lib/optimistic.js';
 import { RENDERERS } from './renderers/renderers.js';
 import { StatusChip } from './StatusChips.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
+import Tooltip from '../../shared/ui/Tooltip.jsx';
 
 function provenance(question) {
   const parts = question.created_by ? [`added by ${question.created_by}`] : [];
@@ -109,30 +110,24 @@ export default function QuestionCard({
           {provenance(question) && <span className="provenance">{provenance(question)}</span>}
           <FlagActions question={question} myFlags={myFlags} onFlag={onFlag} onRetireChange={onRetireChange} />
           {editUrl && question.can_edit && (
-            <Link
-              to={editUrl}
-              state={{ from: returnTo ?? location.pathname + location.search }}
-              className="card-action"
-              title="Change the text, answers or explanation of this question."
-            >
-              <Icon name="edit" />
-              Edit
-            </Link>
+            <Tooltip text="Change the text or answers of this question.">
+              <Link
+                to={editUrl}
+                state={{ from: returnTo ?? location.pathname + location.search }}
+                className="card-action"
+              >
+                <Icon name="edit" />
+                Edit
+              </Link>
+            </Tooltip>
           )}
           {(onHide || (onDeleted && question.can_delete)) && (
-            <button
-              type="button"
-              className="card-action is-danger"
-              title={
-                onHide
-                  ? 'Hide this question for yourself.'
-                  : 'Delete this question for everyone. An admin can restore it.'
-              }
-              onClick={() => setIsConfirmingDelete(true)}
-            >
-              <Icon name={onHide ? 'eye-off' : 'trash'} />
-              {onHide ? 'Hide' : 'Delete'}
-            </button>
+            <Tooltip text={onHide ? 'Hide this question for yourself.' : 'Delete this question for everyone.'}>
+              <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>
+                <Icon name={onHide ? 'eye-off' : 'trash'} />
+                {onHide ? 'Hide' : 'Delete'}
+              </button>
+            </Tooltip>
           )}
         </span>
       </header>

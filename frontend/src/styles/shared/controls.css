@@ -289,3 +289,25 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .with-tip .help-tip { margin: 0; }
 
 .icon-button .icon { margin: 0; }
+
+.tip { position: relative; display: inline-flex; }
+.tip-bubble {
+  --arrow: 50%;
+  position: fixed; z-index: var(--z-popover); top: 0; left: 0; width: max-content; max-width: min(260px, 80vw);
+  padding: 6px 10px; border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); box-shadow: var(--shadow);
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 400; line-height: 1.45; letter-spacing: normal; text-align: left; text-transform: none; white-space: normal;
+  translate: 0 4px; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.12s ease, translate 0.12s ease, visibility 0s linear 0.12s;
+}
+.tip-hash::before { content: var(--deco-hash); color: var(--color-primary-text); }
+.tip-bubble::before {
+  content: ''; position: absolute; top: -5px; left: var(--arrow); width: 8px; height: 8px; background: var(--color-bg);
+  border-top: 1px solid var(--color-primary); border-left: 1px solid var(--color-primary); translate: -50% 0; rotate: 45deg;
+}
+.tip-bubble.is-above { translate: 0 -4px; }
+.tip-bubble.is-above::before { top: auto; bottom: -5px; rotate: 225deg; }
+.tip:focus-within .tip-bubble { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0.35s; }
+@media (hover: hover) {
+  .tip:hover .tip-bubble { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0.35s; }
+}
+@media (hover: none) { .tip:focus-within .tip-bubble { opacity: 0; visibility: hidden; } }
