@@ -31,7 +31,7 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 
 - Flag and Edit (for maintainers) are on every card. Editing returns to `cards?resume=1`, which restores the saved session.
 
-- Start loads every matching verified question with `loadAllQuestions`; the next card comes from `pickNext(numbers, study.boxes, random, last)`, so it never repeats the card just shown unless it is the only one.
+- Start loads every matching verified question with `loadAllQuestions`; the next card comes from `pickNext(numbers, study.boxes, random, last, study.marked)` (a question marked as difficult weighs twice as much), so it never repeats the card just shown unless it is the only one.
 - When `QuestionCard` calls `onChecked`, the result is reported at once and the box shown is `boxAfter(previousBox, outcome)`. A correction re-reports with `replace: true` and the box from before the first report, and moves the session count instead of adding one. Checking the same card again after "Try again" counts as a correction.
 - `answer_reveal` questions are never graded by `QuestionCard`: the solution stays hidden until the person shows it (`onRevealChange`), then they say whether they were right.
 - With remembering turned off the setup says so and results show no box.

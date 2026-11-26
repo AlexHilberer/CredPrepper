@@ -38,6 +38,13 @@ describe('pickNext', () => {
     expect(pickNext([1, 2], boxes, () => 0.99)).toBe(2);
   });
 
+  it('weighs a marked question twice as much', () => {
+    // box 5 weighs 0.5 and box 4 weighs 1; marking question 1 makes both weigh 1
+    expect(pickNext([1, 2], { 1: 5, 2: 4 }, () => 0.4)).toBe(2);
+    expect(pickNext([1, 2], { 1: 5, 2: 4 }, () => 0.4, null, [1])).toBe(1);
+    expect(pickNext([1, 2], { 1: 5, 2: 4 }, () => 0.51, null, [1])).toBe(2);
+  });
+
   it('never repeats the question just shown while another is left', () => {
     expect(pickNext([1, 2], boxes, () => 0, 1)).toBe(2);
     expect(pickNext([1], boxes, () => 0, 1)).toBe(1);

@@ -27,7 +27,7 @@ export default function CardSession({ questions, studied, examUrl, examSlug, ini
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const choose = (boxes, last) =>
-    isRandom ? pickNext(numbers.current, boxes, Math.random, last) : pickInOrder(numbers.current, last);
+    isRandom ? pickNext(numbers.current, boxes, Math.random, last, study.marked) : pickInOrder(numbers.current, last);
   const flags = useQuestionFlags(examSlug);
   const byNumber = useRef(new Map(shown.map(question => [question.number, question])));
   const numbers = useRef(shown.map(question => question.number));

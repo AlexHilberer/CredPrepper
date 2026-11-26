@@ -11,6 +11,9 @@ export const MEMORY_GROUPS = [
 /** How often a question in a box is drawn compared with the others: weak boxes come back more often. */
 export const BOX_WEIGHTS = { 0: 3, 1: 8, 2: 4, 3: 2, 4: 1, 5: 0.5 };
 
+/** Questions the person marked as difficult weigh this many times as much in the draw. */
+export const MARKED_WEIGHT = 2;
+
 /** `count` as a whole percentage of `total` (0 when there is no total). */
 export const percentOf = (count, total) => (total > 0 ? Math.round((count * 100) / total) : 0);
 
@@ -32,12 +35,15 @@ export function boxAfter(box, outcome) {
 
 /**
  * The next question number: a weighted draw over `numbers` (weak boxes weigh more), never the one just shown
- * unless it is the only one left. `random` gives numbers from 0 up to 1.
+ * unless it is the only one left. Marked (difficult) questions weigh `MARKED_WEIGHT` times as much. `random` gives
+ * numbers from 0 up to 1.
  */
-export function pickNext(numbers, boxes, random = Math.random, last = null) {
+export function pickNext(numbers, boxes, random = Math.random, last = null, marked = []) {
   const pool = numbers.length > 1 ? numbers.filter(number => number !== last) : numbers;
   if (pool.length === 0) return null;
-  const weights = pool.map(number => BOX_WEIGHTS[memoryOf(boxes, number)]);
+  const weights = pool.map(
+    number => BOX_WEIGHTS[memoryOf(boxes, number)] * (marked.includes(number) ? MARKED_WEIGHT : 1),
+  );
   let point = random() * weights.reduce((sum, weight) => sum + weight, 0);
   for (let index = 0; index < pool.length; index += 1) {
     point -= weights[index];

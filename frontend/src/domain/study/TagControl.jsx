@@ -31,7 +31,7 @@ export default function TagControl({ study, canTag = true }) {
         title={
           study.isMarked
             ? 'Marked as difficult. Click to remove the mark.'
-            : 'Mark as difficult for you. You can filter by it and give marked questions more weight in exams.'
+            : 'Mark as difficult for you. Marked questions come up more often in index cards, and you can filter by the mark and favour it in exams.'
         }
         onClick={() => study.onChange(study.tags, !study.isMarked)}
       >

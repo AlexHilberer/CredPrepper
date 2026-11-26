@@ -44,7 +44,7 @@ Features never import each other, so everything they share about studying lives 
 
 ## Interfaces
 
-`filterGroups(exam, study)`, `knownSelection`, `summarize`, `pickNext(numbers, boxes, random, last)`, `outcomeOf`, `boxAfter`, `useStudy(examSlug)`, `<TagControl study canTag />`, `<FilterMenu groups selected onChange />`.
+`filterGroups(exam, study)`, `knownSelection`, `summarize`, `pickNext(numbers, boxes, random, last, marked)`, `outcomeOf`, `boxAfter`, `useStudy(examSlug)`, `<TagControl study canTag />`, `<FilterMenu groups selected onChange />`.
 
 ## Testing
 
