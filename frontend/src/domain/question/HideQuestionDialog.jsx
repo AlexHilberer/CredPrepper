@@ -16,9 +16,9 @@ export default function HideQuestionDialog({ question, canDelete, onHide, onDele
   });
   const where = question.exam_code ?? 'this exam';
   return (
-    <Dialog title={`Remove question ${question.number}?`} onClose={onClose} isBusy={confirm.isBusy}>
+    <Dialog title={`Hide question ${question.number}?`} onClose={onClose} isBusy={confirm.isBusy}>
       <div className="dialog-body">
-        <div className="flag-kinds" role="radiogroup" aria-label="Remove for">
+        <div className="flag-kinds" role="radiogroup" aria-label="Hide or delete">
           <label className={`flag-kind ${choice === 'me' ? 'is-selected' : ''}`}>
             <input type="radio" name="remove" checked={choice === 'me'} onChange={() => setChoice('me')} />
             <strong>Hide it for me</strong>

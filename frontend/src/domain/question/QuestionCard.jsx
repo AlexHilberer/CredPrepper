@@ -125,13 +125,13 @@ export default function QuestionCard({
               className="card-action is-danger"
               title={
                 onHide
-                  ? 'Hide this question for yourself. Maintainers can also delete it for everyone.'
+                  ? 'Hide this question for yourself. Maintainers of the exam can also delete it for everyone from there.'
                   : 'Delete this question for everyone. An admin can restore it.'
               }
               onClick={() => setIsConfirmingDelete(true)}
             >
-              <Icon name="trash" />
-              Delete
+              <Icon name={onHide ? 'eye-off' : 'trash'} />
+              {onHide ? 'Hide' : 'Delete'}
             </button>
           )}
         </span>
