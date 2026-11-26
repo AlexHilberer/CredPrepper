@@ -61,6 +61,9 @@
 
 body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
 
+/* One pointer everywhere: links, buttons and form controls keep the arrow, so nothing changes under the mouse. */
+:where(a, button, summary, label, select, input:not([type='text'], [type='search'], [type='email'], [type='url'], [type='password'], [type='number']), [role='button'], [role='radio'], [role='tab']) { cursor: default; }
+
 a { color: var(--color-primary-text); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
 
 a:hover { text-decoration-color: currentColor; }

@@ -12,30 +12,30 @@ One dark theme (terminal look) and one light theme (modern look) share the same 
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `index.js` | Imports every stylesheet in the order the cascade needs. |
-| `shared/` | Tokens and base layout, controls, tabs, dialogs, the phone overrides and the light theme. |
-| `app/` | The shell: app bar, brand, user menu, banners, theme toggle and the loading screen. |
-| `domain/` | The question card and its renderers, and exam-level pieces (export dialog and similar). |
-| `features/` | One file per feature area. |
+| File        | What it does                                                                              |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `index.js`  | Imports every stylesheet in the order the cascade needs.                                  |
+| `shared/`   | Tokens and base layout, controls, tabs, dialogs, the phone overrides and the light theme. |
+| `app/`      | The shell: app bar, brand, user menu, banners, theme toggle and the loading screen.       |
+| `domain/`   | The question card and its renderers, and exam-level pieces (export dialog and similar).   |
+| `features/` | One file per feature area.                                                                |
 
 ## How it works
 
 ### Style files
 
-| Folder | File | Contents |
-|--------|------|----------|
-| `shared/` | `base.css` | `:root` tokens (the dark theme), body, headings, links, focus ring, page container, breadcrumbs, page title. |
-| `shared/` | `controls.css` | Chips, buttons, inputs, switches, segmented controls, messages, spinners, pagination, help tips, rich text. |
-| `shared/` | `search-select.css` | The `SearchSelect` trigger, popover and its phone bottom sheet. |
-| `shared/` | `tabs.css` | Tab strip. |
-| `shared/` | `dialog.css` | Dialogs and the crop editor. |
-| `shared/` | `mobile.css` | Phone overrides (`max-width: 640px`, including a taller `--app-bar-height` and the sticky exam bar) and the `pointer: coarse` tap targets (40px). |
-| `shared/` | `light.css` | The light theme: its token block and the overrides of terminal decorations and shadows. |
-| `app/` | `shell.css`, `loader.css` | App bar, user menu, banners, theme toggle; the loading screen. |
-| `domain/` | `question.css`, `exam.css` | Question card, answer renderers, source pages and context panels; exam and export dialogs. |
-| `features/` | `account.css`, `admin.css`, `catalog.css`, `editor.css`, `exam.css`, `imports.css`, `practice.css`, `question-form.css`, `review.css`, `voice.css` | One stylesheet per feature folder of the same name. |
+| Folder      | File                                                                                                                                               | Contents                                                                                                                                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/`   | `base.css`                                                                                                                                         | `:root` tokens (the dark theme), body, headings, links, the one mouse pointer rule (links, buttons and form controls keep the arrow, so a component never sets its own `cursor`), focus ring, page container, breadcrumbs, page title. |
+| `shared/`   | `controls.css`                                                                                                                                     | Chips, buttons, inputs, switches, segmented controls, messages, spinners, pagination, help tips, rich text.                                                                                                                            |
+| `shared/`   | `search-select.css`                                                                                                                                | The `SearchSelect` trigger, popover and its phone bottom sheet.                                                                                                                                                                        |
+| `shared/`   | `tabs.css`                                                                                                                                         | Tab strip.                                                                                                                                                                                                                             |
+| `shared/`   | `dialog.css`                                                                                                                                       | Dialogs and the crop editor.                                                                                                                                                                                                           |
+| `shared/`   | `mobile.css`                                                                                                                                       | Phone overrides (`max-width: 640px`, including a taller `--app-bar-height` and the sticky exam bar) and the `pointer: coarse` tap targets (40px).                                                                                      |
+| `shared/`   | `light.css`                                                                                                                                        | The light theme: its token block and the overrides of terminal decorations and shadows.                                                                                                                                                |
+| `app/`      | `shell.css`, `loader.css`                                                                                                                          | App bar, user menu, banners, theme toggle; the loading screen.                                                                                                                                                                         |
+| `domain/`   | `question.css`, `exam.css`                                                                                                                         | Question card, answer renderers, source pages and context panels; exam and export dialogs.                                                                                                                                             |
+| `features/` | `account.css`, `admin.css`, `catalog.css`, `editor.css`, `exam.css`, `imports.css`, `practice.css`, `question-form.css`, `review.css`, `voice.css` | One stylesheet per feature folder of the same name.                                                                                                                                                                                    |
 
 ### Rules
 

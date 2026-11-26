@@ -20,7 +20,7 @@
   padding: 8px 8px 2px; color: var(--color-text-muted); font: 0.72rem var(--font-mono);
 }
 
-.search-select-row { width: 100%; min-height: var(--tap); border: none; background: none; text-align: left; cursor: pointer; }
+.search-select-row { width: 100%; min-height: var(--tap); border: none; background: none; text-align: left; }
 
 .search-select-row.is-checked { color: var(--color-primary-text); background: var(--color-primary-soft); }
 
