@@ -18,6 +18,10 @@ A certification exam trainer on Azure. Learners practise exams from curated ques
 | Practice | Exam mode |
 |---|---|
 | ![Practice](docs/images/practice.png) | ![Exam mode](docs/images/exam-mode.png) |
+| **Study tiles** | **Index cards** |
+| ![Study tiles](docs/images/study.png) | ![Index cards](docs/images/cards.png) |
+| **Statistics** | **Settings** |
+| ![Statistics](docs/images/statistics.png) | ![Settings](docs/images/settings.png) |
 | **Review** | **Import** |
 | ![Review](docs/images/review.png) | ![Import](docs/images/import.png) |
 

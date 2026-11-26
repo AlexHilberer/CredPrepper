@@ -14,7 +14,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 
 | File | What it does |
 |------|--------------|
-| `run.sh` | Runs one script in the Playwright image against http://localhost:5173 and optionally copies the screenshots out. |
+| `run.sh` | Runs one script in the Playwright image against http://localhost:5173 (as the `TEST_USER_*` of `deployment/local/.env`, or as the user given in those variables) and optionally copies the screenshots out. |
 | `lib.js` | Shared by every script: `check`, `finish` (closes the browser, prints `ALL PASSED` or `SOME FAILED`, sets the exit code), `run` (exit code 2 on an error), `login`, `open` (browser, context and page logged in as the test user), `makeApi` (`api` and `csrf`), `importJob` (example ZIP upload, start, wait for review), `overflow` (sideways overflow and the widest offenders), `until`, `sleep`. |
 | `visual.js` | Screenshots of about 20 screens at desktop (1280x900) and phone (390x844) width for before/after comparison. |
 | `compare_screens.py` | Compares two folders of `visual.js` screenshots pixel by pixel. |
@@ -40,7 +40,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `loader.js` | The Previsionz loading screen: shown on every page load for at least 2 s, until the sign-in and the start page data are in, not again on in-app navigation, scaled to phones (320x568 to 844x390 landscape, both themes), the start-up calls made at once, the sign-in method remembered; with a simulated Static Web Apps answer: signed out shows the Entra sign-in at once without loader and API calls, signed in shows the loader. |
 | `loader_retry.js` | After the server did not answer (about 70 s), the sign-in page's "Try again" shows the spinner, not the loading screen again; the start page appears afterwards. |
 | `backups.js` | Admin > Backups at 320 and 1280 px with mocked endpoints: list, Newest mark, sizes, Archive row without download, Back up now (confirm, queued, done), Delete, a 409 message, 40px buttons, no overflow. Screenshots `backups-*.png`. |
-| `docs_screenshots.js` | Imports a synthetic demo exam (the example ZIP as Northwind Learning / DEMO-101, verified) and saves the portfolio PNGs in dark theme (home, mobile-home, practice, exam-mode, review, admin, import) with the real bank hidden from the lists. Run `SHOTS_OUT=/tmp/shots frontend/uicheck/run.sh docs_screenshots`, then copy `/tmp/shots/*.png` to `docs/images/`. |
+| `docs_screenshots.js` | Imports a synthetic demo exam (the example ZIP as Northwind Learning / DEMO-101, verified) and saves the portfolio PNGs in dark theme (home, mobile-home, practice, exam-mode, study tiles, index cards, statistics, settings, review, admin, import; a few results are recorded first so the study screens have numbers) with the real bank hidden from the lists. Run `SHOTS_OUT=/tmp/shots frontend/uicheck/run.sh docs_screenshots` (with a throwaway admin as `TEST_USER_USERNAME` and `TEST_USER_PASSWORD`, so no results land in a real account), then copy `/tmp/shots/*.png` to `docs/images/`. |
 | `admin.js` | Admin and maintenance: the preview dialog scrolls, the Cases & scenarios list, deleting a user. |
 | `activity.js` | Admin > Activity at 320, 360 and 390 px: no sideways overflow, filter controls at least 40px tall, toggling a kind changes the list. |
 | `imports.js` | Import screens: upload card wording, leave warning, no parallel uploads, list and details layout. |

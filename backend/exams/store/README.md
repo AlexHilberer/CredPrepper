@@ -38,7 +38,7 @@ flowchart LR
 | `imports.py` | Import jobs and their candidate items, summaries for the review, the import queue messages (`queue_of(action)` picks the queue), progress. |
 | `lifecycle.py` | Soft delete and restore of exams and providers, purge cascades, `recount` (refresh counts and bump `Exam.version`; the counts are computed inside the optimistic retry). |
 | `mcp_vault.py` | Expiring records of the MCP server's OAuth flow (apps, pending sign-ins, codes, hashed tokens). |
-| `study.py` | One row per user and exam: what the person knows of each question (Leitner box, results per study mode), their tags and difficult marks, merged safely under concurrent saves. |
+| `study.py` | One row per user and exam: what the person knows of each question (Leitner box, results per study mode), their tags, difficult marks and the questions they hid for themselves, merged safely under concurrent saves. |
 | `panels.py` | Panels store (case studies and scenarios of an exam). |
 | `progress.py` | One row per user and exam: results and remembered answers, merged safely under concurrent saves. |
 | `questions.py` | Questions store (create, save with version check, batch save, scan, fetch, delete, numbering). |

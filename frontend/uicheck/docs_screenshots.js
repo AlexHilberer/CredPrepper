@@ -104,6 +104,22 @@ run(async () => {
     await p.locator('input[type=radio]').nth(1).check();
   });
 
+  // Some results first, so the study screens have something to show.
+  const results = (mode, items) => api('POST', `/api/exams/${slugs.exam}/study/results/`, { mode, results: items });
+  const answer = (number, correct) => ({ number, correct, total: 1 });
+  for (const item of [answer(1, 1), answer(2, 1), answer(3, 0), answer(4, 1), answer(5, 0)]) {
+    await api('PUT', `/api/exams/${slugs.exam}/progress/`, item);
+  }
+  await results('cards', [answer(1, 1), answer(1, 1), answer(2, 1), answer(3, 0), answer(6, 1), answer(7, 0)]);
+  await api('PUT', `/api/exams/${slugs.exam}/study/tags/`, { number: 3, tags: ['networking'], marked: true });
+  await shot(page, exam, 'study', p => p.locator('.study-panel .study-tile').first().waitFor());
+  await shot(page, `${exam}/cards`, 'cards', async p => {
+    await p.getByRole('button', { name: 'Start', exact: true }).click();
+    await p.locator('article.question-card').waitFor();
+  });
+  await shot(page, `${exam}/statistics`, 'statistics', p => p.getByText('Questions, weakest first').waitFor());
+  await shot(page, '/settings', 'settings', p => p.getByText('Study modes').waitFor());
+
   const phone = await run1(browser, { theme: 'dark', width: 360, height: 740, mobile: true });
   await shot(phone.page, '/', 'mobile-home', home, false);
 

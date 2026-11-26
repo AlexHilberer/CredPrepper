@@ -103,7 +103,7 @@ Practice, exam and index cards share one memory; practice and index cards also s
 flowchart LR
     Scope["Scope<br/>areas, kinds, my tags,<br/>difficult, memory"] --> Practice["Practice"]
     Scope --> Cards["Index cards"]
-    Practice -->|"results"| Study[("study record<br/>box, counts per mode,<br/>tags, marks")]
+    Practice -->|"results"| Study[("study record<br/>box, counts per mode,<br/>tags, marks,<br/>hidden questions")]
     Exam -->|"results"| Study
     Cards -->|"results"| Study
     Study -->|"memory, tags"| Scope
