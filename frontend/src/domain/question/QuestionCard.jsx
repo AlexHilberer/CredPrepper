@@ -113,13 +113,23 @@ export default function QuestionCard({
               to={editUrl}
               state={{ from: returnTo ?? location.pathname + location.search }}
               className="card-action"
+              title="Change the text, answers or explanation of this question."
             >
               <Icon name="edit" />
               Edit
             </Link>
           )}
           {(onHide || (onDeleted && question.can_delete)) && (
-            <button type="button" className="card-action is-danger" onClick={() => setIsConfirmingDelete(true)}>
+            <button
+              type="button"
+              className="card-action is-danger"
+              title={
+                onHide
+                  ? 'Hide this question for yourself. Maintainers can also delete it for everyone.'
+                  : 'Delete this question for everyone. An admin can restore it.'
+              }
+              onClick={() => setIsConfirmingDelete(true)}
+            >
               <Icon name="trash" />
               Delete
             </button>

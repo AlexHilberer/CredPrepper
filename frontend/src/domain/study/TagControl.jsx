@@ -28,7 +28,11 @@ export default function TagControl({ study, canTag = true }) {
         type="button"
         className={`card-action star-button ${study.isMarked ? 'is-on' : ''}`}
         aria-pressed={study.isMarked}
-        title="Mark this question as difficult for you"
+        title={
+          study.isMarked
+            ? 'Marked as difficult. Click to remove the mark.'
+            : 'Mark as difficult for you. You can filter by it and give marked questions more weight in exams.'
+        }
         onClick={() => study.onChange(study.tags, !study.isMarked)}
       >
         <Icon name="star" />
@@ -36,7 +40,14 @@ export default function TagControl({ study, canTag = true }) {
       </button>
       {canTag && (
         <span className="tag-picker" ref={container}>
-          <button type="button" className="card-action" onClick={toggle} aria-expanded={isOpen} aria-haspopup="true">
+          <button
+            type="button"
+            className="card-action"
+            title="Add your own tags to find and filter this question later."
+            onClick={toggle}
+            aria-expanded={isOpen}
+            aria-haspopup="true"
+          >
             <Icon name="tag" />
             {study.tags.length ? `Tags (${study.tags.length})` : 'Add tag'}
           </button>

@@ -24,7 +24,7 @@ export default function FlagActions({ question, myFlags = [], onFlag, onRetireCh
           title={
             open.length > 0
               ? 'You flagged this; a maintainer will answer (see My flags). You can send another.'
-              : undefined
+              : 'Tell a maintainer that something is wrong with this question.'
           }
           onClick={onFlag}
         >
@@ -36,6 +36,11 @@ export default function FlagActions({ question, myFlags = [], onFlag, onRetireCh
         <button
           type="button"
           className="card-action"
+          title={
+            question.retired
+              ? 'Put this question back into practice and exams.'
+              : 'Take this question out of practice and exams because it is no longer valid.'
+          }
           onClick={question.retired ? reactivate.run : () => setIsRetiring(true)}
           disabled={reactivate.isBusy}
         >
