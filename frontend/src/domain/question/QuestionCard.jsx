@@ -125,7 +125,7 @@ export default function QuestionCard({
               className="card-action is-danger"
               title={
                 onHide
-                  ? 'Hide this question for yourself. Maintainers of the exam can also delete it for everyone from there.'
+                  ? 'Hide this question for yourself.'
                   : 'Delete this question for everyone. An admin can restore it.'
               }
               onClick={() => setIsConfirmingDelete(true)}
